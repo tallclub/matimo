@@ -531,7 +531,7 @@ When you call `MatimoInstance.init(autoDiscover: true)` or `Matimo.init(auto_dis
 
 | Provider | Tool Count | Status |
 |----------|-----------|--------|
-| **Core** (9 built-in + 15 meta-tools) | 24 | Included by default |
+| **Core** (15 built-in + 15 meta-tools) | 30 | Included by default |
 | `@matimo/slack` (or `matimo-slack`) | 16 | Requires `@matimo/slack` package + `SLACK_BOT_TOKEN` |
 | `@matimo/github` (or `matimo-github`) | 22 | Requires `@matimo/github` package + `GITHUB_TOKEN` |
 | `@matimo/gmail` (or `matimo-gmail`) | 6 | Requires `@matimo/gmail` package + `GMAIL_ACCESS_TOKEN` |
@@ -543,7 +543,7 @@ When you call `MatimoInstance.init(autoDiscover: true)` or `Matimo.init(auto_dis
 | `@matimo/microsoft` (or `matimo-microsoft`) | 9 | Requires `@matimo/microsoft` package + `MICROSOFT_GRAPH_ACCESS_TOKEN` |
 | `@matimo/bruno` (or `matimo-bruno`) | 7 | Requires `@matimo/bruno` package and the `bru` CLI on PATH |
 | **Total (all native providers installed)** | **159** | 129 provider tools + 30 core |
-| **Total (default, core only)** | **24** | n/a |
+| **Total (default, core only)** | **30** | n/a |
 
 `@matimo/composio` adds another 449 tools when installed. That is too many to expose to most clients, so use `--tools` to pick a subset.
 
@@ -597,11 +597,11 @@ if __name__ == "__main__":
 
 #### Tools discovered per package
 
-Both SDKs discover the same tool definitions from each installed package (counted from the YAML definitions shipped in 0.2.0):
+Both SDKs discover the same tool definitions from each installed package (counted from the YAML definitions shipped in 0.5.0):
 
 | Package | TypeScript | Python |
 |---------|-----------:|-------:|
-| core (built-in tools and meta-tools) | 24 | 24 |
+| core (built-in tools and meta-tools) | 30 | 30 |
 | slack | 16 | 16 |
 | github | 22 | 22 |
 | gmail | 6 | 6 |
@@ -611,6 +611,7 @@ Both SDKs discover the same tool definitions from each installed package (counte
 | hubspot | 50 | 50 |
 | mailchimp | 7 | 7 |
 | microsoft | 9 | 9 |
+| bruno | 7 | 7 |
 
 The server lists only the packages installed in its environment, plus any `toolPaths` you pass.
 

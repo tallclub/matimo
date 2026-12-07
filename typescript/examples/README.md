@@ -91,6 +91,7 @@ Pass a short, relevant tool list: OpenAI rejects more than 128 tools. See [LangC
 |------|---------|-------------|
 | Pattern overviews | `agent:factory`, `agent:decorator`, `agent:langchain`, `agent:skills-policy` | `OPENAI_API_KEY` |
 | Core tools | `<tool>:factory`, `:decorator`, `:langchain` for `read`, `edit`, `search`, `execute`, `web`, `web-scraper`, `extract-from-file`, `convert-to-file` | none for factory/decorator; `OPENAI_API_KEY` for langchain |
+| File and code tools | `file-tools:factory`, `file-tools:decorator`, `file-tools:langchain` | none for factory/decorator; `OPENAI_API_KEY` for langchain |
 | Slack | `slack:factory`, `slack:decorator`, `slack:langchain` | `SLACK_BOT_TOKEN` |
 | Gmail | `gmail:factory`, `gmail:decorator`, `gmail:langchain` | `GMAIL_ACCESS_TOKEN` |
 | GitHub | `github:factory`, `github:decorator`, `github:langchain`, `github:approval` | `GITHUB_TOKEN` |

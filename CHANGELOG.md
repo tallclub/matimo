@@ -49,6 +49,7 @@ Still different: TypeScript skips files over 5 MB, caps `maxResults` at 1000 and
 - Examples: search examples return results, the TypeScript search decorator example passes `maxResults` in the right position, the Python edit example works on Windows, and `validate-implementation.ts` starts its demos on Windows
 
 ### 📚 Docs
+- Docs index, roadmap, MCP tool inventory, file roots, security notes, READMEs, notebooks and `llms.txt` updated for 0.5.0
 - Package READMEs: relative links that broke on npm and PyPI are now absolute, and dead `docs.matimo.dev` links point at matimo.dev/docs
 - The MCP example README states that HTTP mode requires a bearer token
 

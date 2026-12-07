@@ -166,6 +166,9 @@ pnpm edit:factory | pnpm edit:decorator | pnpm edit:langchain
 # Search:
 pnpm search:factory | pnpm search:decorator | pnpm search:langchain
 
+# File and code tools (write, find_files, notebook_edit, background commands):
+pnpm file-tools:factory | pnpm file-tools:decorator | pnpm file-tools:langchain
+
 # Web scraping:
 pnpm web:factory | pnpm web:decorator | pnpm web:langchain
 ```
@@ -354,6 +357,7 @@ examples/tools/
 ├── read/                               # Read files (3 patterns)
 ├── edit/                               # Edit files (3 patterns)
 ├── search/                             # Search files (3 patterns)
+├── file-tools/                         # File and code tools (3 patterns)
 ├── web/                                # Web scraping (3 patterns)
 ├── meta-flow/                          # Meta-tools integration demo
 ├── policy/                             # Policy engine demo, approval modes, audit log, response size
@@ -525,7 +529,7 @@ Both this example's agents use the exact same YAML tools - just different callin
 
 ## 🚀 Available Tools
 
-With `autoDiscover: true` the examples see the core tools (`calculator`, `read`, `edit`, `search`, `execute`, `web`, `web_scraper`, `extract_from_file`, `convert_to_file`, and the `matimo_*` meta-tools) plus every `@matimo/*` package in `package.json`. List them with `matimo.listTools()`.
+With `autoDiscover: true` the examples see the core tools (`calculator`, `read`, `write`, `edit`, `search`, `find_files`, `notebook_edit`, `execute`, `execute_start`, `execute_output`, `execute_stop`, `web`, `web_scraper`, `extract_from_file`, `convert_to_file`, and the `matimo_*` meta-tools) plus every `@matimo/*` package in `package.json`. List them with `matimo.listTools()`.
 
 ## 🧪 Testing
 

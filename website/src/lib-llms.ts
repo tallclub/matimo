@@ -17,6 +17,7 @@ export const CORE = [
   'api-reference/policy-and-lifecycle',
   'api-reference/approval-system',
   'api-reference/meta-tools',
+  'api-reference/file-and-code-tools',
   'mcp-server',
   'skills/skills',
   'tool-development/tool-specification',
