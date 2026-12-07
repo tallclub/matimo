@@ -1,0 +1,45 @@
+# matimo-spreadsheet
+
+Read and write local `.xlsx` workbooks with Matimo. No credentials and no network.
+
+## Tools
+
+| Tool | What it does | Risk |
+| --- | --- | --- |
+| `spreadsheet_list_sheets` | Sheet names and how many rows and columns each uses | low |
+| `spreadsheet_read_range` | Cell values from a sheet or range, 200 rows by default and 5000 at most | low |
+| `spreadsheet_write_range` | Write cells from a start cell, creating the workbook or sheet when missing | medium |
+| `spreadsheet_append_rows` | Add rows after the last row that holds data | medium |
+
+## Install
+
+```bash
+pip install matimo matimo-spreadsheet
+```
+
+## Use
+
+```python
+from matimo import Matimo
+
+matimo = await Matimo.init(auto_discover=True, on_approval=on_approval)
+await matimo.execute(
+    "spreadsheet_write_range",
+    {"filePath": "./sales.xlsx", "values": [["Item", "Qty"], ["Pen", 12]]},
+)
+result = await matimo.execute("spreadsheet_read_range", {"filePath": "./sales.xlsx"})
+```
+
+## How it behaves
+
+- Only local `.xlsx` files, 10 MB at most (100 MB unpacked). Paths follow `MATIMO_FILE_ROOTS`.
+- Every tool asks for approval, reading included.
+- Formulas are read and written as text. Nothing is calculated, and macros are never run.
+- A value that starts with `=` is refused unless `allowFormulas` is set, so data from outside cannot become a formula by accident.
+- Cells given as text become numbers or booleans when they are plain (`"12"`, `"-2.5"`, `"true"`). Text with leading zeros (`"00123"`) or more than 15 digits stays text. Set `parseValues: false` to keep everything as text.
+- Dates are returned as ISO text, such as `2026-01-02T00:00:00`.
+- **Saving rewrites the whole file.** Charts, images, macros and some formatting in an existing workbook may be lost. Work on a copy of any workbook that matters.
+
+## License
+
+MIT

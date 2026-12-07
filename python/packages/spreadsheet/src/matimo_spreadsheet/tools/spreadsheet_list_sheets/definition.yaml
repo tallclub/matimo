@@ -1,0 +1,29 @@
+name: spreadsheet_list_sheets
+version: '1.0.0'
+risk: low
+description: >-
+  List the sheets of an .xlsx workbook with the number of rows and columns each uses.
+requires_approval: true
+
+parameters:
+  filePath:
+    type: string
+    description: Path of the .xlsx workbook (10 MB at most)
+    required: true
+    example: './sales.xlsx'
+
+execution:
+  type: function
+  code: './executor.py'
+
+output_schema:
+  type: object
+  properties:
+    success:
+      type: boolean
+    sheets:
+      type: array
+      description: Sheets in order, each with name, rows and columns
+  required: [success, sheets]
+
+tags: [spreadsheet, xlsx, excel, file-io]

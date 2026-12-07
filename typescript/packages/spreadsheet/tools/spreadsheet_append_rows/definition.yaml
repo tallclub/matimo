@@ -1,0 +1,65 @@
+name: spreadsheet_append_rows
+version: '1.0.0'
+risk: medium
+description: >-
+  Add rows after the last row that holds data in a sheet of an existing .xlsx workbook. Saving rewrites the file: charts, images and macros it holds may be lost.
+requires_approval: true
+
+parameters:
+  filePath:
+    type: string
+    description: Path of the .xlsx workbook (10 MB at most)
+    required: true
+    example: './sales.xlsx'
+
+  sheet:
+    type: string
+    description: Sheet name. Default is the first sheet.
+    required: false
+    example: 'Sheet1'
+
+  rows:
+    type: array
+    items:
+      type: array
+      items:
+        type: string
+    description: >-
+      Rows of cells to add, starting in column A.
+    required: true
+    example: [['Item', 'Qty'], ['Pen', '12']]
+
+  allowFormulas:
+    type: boolean
+    description: Write values that start with = as formulas. Without it they are refused.
+    required: false
+    default: false
+
+  parseValues:
+    type: boolean
+    description: >-
+      Store plain numbers and true/false given as text as numbers and booleans. Text with leading
+      zeros or more than 15 digits stays text. Set false to keep everything as text.
+    required: false
+    default: true
+
+execution:
+  type: function
+  code: './index.js'
+
+output_schema:
+  type: object
+  properties:
+    success:
+      type: boolean
+    filePath:
+      type: string
+    sheet:
+      type: string
+    range:
+      type: string
+    rowsAppended:
+      type: number
+  required: [success, filePath, range]
+
+tags: [spreadsheet, xlsx, excel, file-io]

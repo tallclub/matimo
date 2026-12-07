@@ -1,0 +1,57 @@
+name: spreadsheet_read_range
+version: '1.0.0'
+risk: low
+description: >-
+  Read cell values from an .xlsx sheet. Formulas are returned as text and are not calculated, and dates as ISO text.
+requires_approval: true
+
+parameters:
+  filePath:
+    type: string
+    description: Path of the .xlsx workbook (10 MB at most)
+    required: true
+    example: './sales.xlsx'
+
+  sheet:
+    type: string
+    description: Sheet name. Default is the first sheet.
+    required: false
+    example: 'Sheet1'
+
+  range:
+    type: string
+    description: Cells to read, such as A1:C20 or B2. Default is everything from A1 that holds data.
+    required: false
+    example: 'A1:C20'
+
+  maxRows:
+    type: number
+    description: Most rows to return (default 200, at most 5000)
+    required: false
+    default: 200
+
+execution:
+  type: function
+  code: './executor.py'
+
+output_schema:
+  type: object
+  properties:
+    success:
+      type: boolean
+    sheet:
+      type: string
+    range:
+      type: string
+      description: The range actually returned
+    rows:
+      type: array
+      description: Rows of cell values (text, number, boolean or null)
+    rowCount:
+      type: number
+    truncated:
+      type: boolean
+      description: True when rows or columns were left out
+  required: [success, rows]
+
+tags: [spreadsheet, xlsx, excel, file-io]

@@ -1,0 +1,22 @@
+{
+  "name": "@matimo/spreadsheet",
+  "version": "0.5.0",
+  "description": "Read and write .xlsx spreadsheets with Matimo",
+  "license": "MIT",
+  "files": [
+    "tools",
+    "skills",
+    "README.md",
+    "definition.yaml"
+  ],
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@matimo/core": "workspace:*",
+    "exceljs": "^4.4.0"
+  },
+  "peerDependencies": {
+    "matimo": "workspace:*"
+  }
+}

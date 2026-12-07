@@ -26,6 +26,7 @@ members = [
     "matimo-notion",
     "matimo-postgres",
     "matimo-slack",
+    "matimo-spreadsheet",
     "matimo-twilio",
     "matimo-workspace",
 ]
@@ -2594,6 +2595,7 @@ dependencies = [
     { name = "matimo-notion" },
     { name = "matimo-postgres" },
     { name = "matimo-slack" },
+    { name = "matimo-spreadsheet" },
     { name = "matimo-twilio" },
     { name = "python-dotenv" },
 ]
@@ -2621,6 +2623,7 @@ requires-dist = [
     { name = "matimo-notion", editable = "packages/notion" },
     { name = "matimo-postgres", editable = "packages/postgres" },
     { name = "matimo-slack", editable = "packages/slack" },
+    { name = "matimo-spreadsheet", editable = "packages/spreadsheet" },
     { name = "matimo-twilio", editable = "packages/twilio" },
     { name = "python-dotenv", specifier = ">=1.0" },
     { name = "rich", marker = "extra == 'dev'", specifier = ">=13.0" },
@@ -2720,6 +2723,21 @@ dependencies = [
 requires-dist = [{ name = "matimo-core", editable = "packages/core" }]
 
 [[package]]
+name = "matimo-spreadsheet"
+version = "0.5.0"
+source = { editable = "packages/spreadsheet" }
+dependencies = [
+    { name = "matimo-core" },
+    { name = "openpyxl" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "matimo-core", editable = "packages/core" },
+    { name = "openpyxl", specifier = ">=3.1.5" },
+]
+
+[[package]]
 name = "matimo-twilio"
 version = "0.5.0"
 source = { editable = "packages/twilio" }
@@ -2750,6 +2768,7 @@ dependencies = [
     { name = "matimo-notion" },
     { name = "matimo-postgres" },
     { name = "matimo-slack" },
+    { name = "matimo-spreadsheet" },
     { name = "matimo-twilio" },
 ]
 
@@ -2786,6 +2805,7 @@ requires-dist = [
     { name = "matimo-notion", editable = "packages/notion" },
     { name = "matimo-postgres", editable = "packages/postgres" },
     { name = "matimo-slack", editable = "packages/slack" },
+    { name = "matimo-spreadsheet", editable = "packages/spreadsheet" },
     { name = "matimo-twilio", editable = "packages/twilio" },
 ]
 
