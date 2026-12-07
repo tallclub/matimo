@@ -1,0 +1,54 @@
+name: document_replace_text
+version: '1.0.0'
+risk: medium
+description: >-
+  Replace exact text in an existing .docx, keeping its formatting. Covers the body, tables, headers and footers. The replacement takes the formatting of the first character it replaces. A match cannot span paragraphs, tabs or line breaks.
+requires_approval: true
+
+parameters:
+  filePath:
+    type: string
+    description: Path of the .docx to read (10 MB at most)
+    required: true
+    example: './contract.docx'
+
+  oldText:
+    type: string
+    description: Exact text to find
+    required: true
+    example: 'ACME Ltd'
+
+  newText:
+    type: string
+    description: Text to put in its place, without line breaks or tabs
+    required: true
+    example: 'Globex Ltd'
+
+  replaceAll:
+    type: boolean
+    description: Replace every occurrence. Without it the text must occur exactly once.
+    required: false
+    default: false
+
+  outputPath:
+    type: string
+    description: Where to save the result. Default is to change filePath itself.
+    required: false
+
+execution:
+  type: function
+  code: './index.js'
+
+output_schema:
+  type: object
+  properties:
+    success:
+      type: boolean
+    filePath:
+      type: string
+      description: The file that was written
+    replacements:
+      type: number
+  required: [success, filePath, replacements]
+
+tags: [documents, file-io]

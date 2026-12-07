@@ -1,0 +1,34 @@
+name: presentation_extract
+version: '1.0.0'
+risk: low
+description: >-
+  Read the text and speaker notes of each slide of a .pptx presentation, in order.
+requires_approval: true
+
+parameters:
+  filePath:
+    type: string
+    description: Path of the .pptx file (10 MB at most)
+    required: true
+    example: './deck.pptx'
+
+execution:
+  type: function
+  code: './index.js'
+
+output_schema:
+  type: object
+  properties:
+    success:
+      type: boolean
+    slideCount:
+      type: number
+    slides:
+      type: array
+      description: One entry per slide with number, text (a list of lines) and notes
+    truncated:
+      type: boolean
+      description: True when text was left out to keep the result small
+  required: [success, slides]
+
+tags: [documents, file-io]

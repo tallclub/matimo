@@ -1,0 +1,49 @@
+name: document_create
+version: '1.0.0'
+risk: medium
+description: >-
+  Create a .docx or .pdf document from Markdown: headings, paragraphs, bold, italic, code, nested bulleted and numbered lists, tables and quotes. Images are not fetched. PDF output covers Latin characters only; use .docx for other scripts.
+requires_approval: true
+
+parameters:
+  filePath:
+    type: string
+    description: Where to write the document, ending in .docx or .pdf
+    required: true
+    example: './report.docx'
+
+  markdown:
+    type: string
+    description: The content, as Markdown (500000 characters at most)
+    required: true
+    example: '# Report\n\n- First point'
+
+  title:
+    type: string
+    description: Title shown above the content
+    required: false
+
+  overwrite:
+    type: boolean
+    description: Replace the file when it already exists
+    required: false
+    default: false
+
+execution:
+  type: function
+  code: './executor.py'
+
+output_schema:
+  type: object
+  properties:
+    success:
+      type: boolean
+    filePath:
+      type: string
+    format:
+      type: string
+    bytes:
+      type: number
+  required: [success, filePath]
+
+tags: [documents, file-io]

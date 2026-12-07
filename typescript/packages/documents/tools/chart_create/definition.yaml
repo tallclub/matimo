@@ -1,0 +1,84 @@
+name: chart_create
+version: '1.0.0'
+risk: medium
+description: >-
+  Draw a bar, line, pie or scatter chart from numbers and save it as an .svg file. A pie chart takes one series of values that are zero or more; a scatter chart needs numbers as labels.
+requires_approval: true
+
+parameters:
+  filePath:
+    type: string
+    description: Where to write the chart, ending in .svg
+    required: true
+    example: './sales.svg'
+
+  chartType:
+    type: string
+    description: 'Kind of chart: bar, line, pie, scatter'
+    required: true
+    enum: [bar, line, pie, scatter]
+
+  labels:
+    type: array
+    items:
+      type: string
+    description: One label per point or slice (500 at most, 24 for a pie)
+    required: true
+    example: ['Jan', 'Feb']
+
+  series:
+    type: array
+    items:
+      type: array
+      items:
+        type: number
+    description: >-
+      One list of numbers per series, each as long as labels, 8 series at most. A single series is
+      [[1, 2]].
+    required: true
+    example: [[10, 20]]
+
+  seriesNames:
+    type: array
+    items:
+      type: string
+    description: Names for the legend, one per series
+    required: false
+
+  title:
+    type: string
+    description: Chart title
+    required: false
+
+  xLabel:
+    type: string
+    description: Text under the horizontal axis
+    required: false
+
+  yLabel:
+    type: string
+    description: Text beside the vertical axis
+    required: false
+
+  overwrite:
+    type: boolean
+    description: Replace the file when it already exists
+    required: false
+    default: false
+
+execution:
+  type: function
+  code: './index.js'
+
+output_schema:
+  type: object
+  properties:
+    success:
+      type: boolean
+    filePath:
+      type: string
+    bytes:
+      type: number
+  required: [success, filePath]
+
+tags: [documents, file-io]

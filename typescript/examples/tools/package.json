@@ -91,6 +91,8 @@
     "@langchain/core": "^1.2.14",
     "@langchain/openai": "^1.6.2",
     "@matimo/bruno": "workspace:*",
+    "@matimo/documents": "workspace:*",
+    "@matimo/spreadsheet": "workspace:*",
     "@matimo/core": "workspace:*",
     "@matimo/github": "workspace:*",
     "@matimo/gmail": "workspace:*",

@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "matimo-documents"
+version = "0.5.0"
+description = "Matimo provider: create documents and charts, and read slides"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11.5"
+keywords = ["ai", "tools", "agents", "matimo", "docx", "pdf", "pptx", "chart"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.11",
+]
+dependencies = [
+    "matimo-core>=0.5.0,<0.6.0",
+    "python-docx>=1.1",
+    "reportlab>=4.0",
+    "mistune>=3.0",
+]
+
+[project.entry-points."matimo.providers"]
+documents = "matimo_documents:get_tools_path"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/matimo_documents"]

@@ -17,6 +17,7 @@ members = [
     "matimo-bruno",
     "matimo-cli",
     "matimo-core",
+    "matimo-documents",
     "matimo-examples",
     "matimo-github",
     "matimo-gmail",
@@ -2575,6 +2576,25 @@ requires-dist = [
 provides-extras = ["langchain", "crewai", "agno", "mcp", "vault", "aws", "dotenv", "all", "dev"]
 
 [[package]]
+name = "matimo-documents"
+version = "0.5.0"
+source = { editable = "packages/documents" }
+dependencies = [
+    { name = "matimo-core" },
+    { name = "mistune" },
+    { name = "python-docx" },
+    { name = "reportlab" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "matimo-core", editable = "packages/core" },
+    { name = "mistune", specifier = ">=3.0" },
+    { name = "python-docx", specifier = ">=1.1" },
+    { name = "reportlab", specifier = ">=4.0" },
+]
+
+[[package]]
 name = "matimo-examples"
 version = "0.1.0"
 source = { virtual = "examples" }
@@ -2587,6 +2607,7 @@ dependencies = [
     { name = "langgraph" },
     { name = "matimo-bruno" },
     { name = "matimo-core" },
+    { name = "matimo-documents" },
     { name = "matimo-github" },
     { name = "matimo-gmail" },
     { name = "matimo-hubspot" },
@@ -2615,6 +2636,7 @@ requires-dist = [
     { name = "langgraph", specifier = ">=0.2" },
     { name = "matimo-bruno", editable = "packages/bruno" },
     { name = "matimo-core", editable = "packages/core" },
+    { name = "matimo-documents", editable = "packages/documents" },
     { name = "matimo-github", editable = "packages/github" },
     { name = "matimo-gmail", editable = "packages/gmail" },
     { name = "matimo-hubspot", editable = "packages/hubspot" },
@@ -2760,6 +2782,7 @@ dependencies = [
     { name = "matimo-bruno" },
     { name = "matimo-cli" },
     { name = "matimo-core" },
+    { name = "matimo-documents" },
     { name = "matimo-github" },
     { name = "matimo-gmail" },
     { name = "matimo-hubspot" },
@@ -2797,6 +2820,7 @@ requires-dist = [
     { name = "matimo-bruno", editable = "packages/bruno" },
     { name = "matimo-cli", editable = "packages/cli" },
     { name = "matimo-core", editable = "packages/core" },
+    { name = "matimo-documents", editable = "packages/documents" },
     { name = "matimo-github", editable = "packages/github" },
     { name = "matimo-gmail", editable = "packages/gmail" },
     { name = "matimo-hubspot", editable = "packages/hubspot" },

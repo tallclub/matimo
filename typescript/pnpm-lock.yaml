@@ -165,6 +165,9 @@ importers:
       '@matimo/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@matimo/documents':
+        specifier: workspace:*
+        version: link:../../packages/documents
       '@matimo/github':
         specifier: workspace:*
         version: link:../../packages/github
@@ -385,6 +388,27 @@ importers:
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
+
+  packages/documents:
+    dependencies:
+      '@matimo/core':
+        specifier: workspace:*
+        version: link:../core
+      docx:
+        specifier: ^9.8.1
+        version: 9.8.1
+      jszip:
+        specifier: ^3.10.2
+        version: 3.10.2
+      marked:
+        specifier: ^15.0.12
+        version: 15.0.12
+      matimo:
+        specifier: workspace:*
+        version: link:../..
+      pdfkit:
+        specifier: ^0.19.1
+        version: 0.19.1
 
   packages/github:
     dependencies:

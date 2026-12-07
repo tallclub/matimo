@@ -7,6 +7,7 @@ dependencies = [
     "matimo-core",
     "matimo-cli",
     "matimo-bruno",
+    "matimo-documents",
     "matimo-spreadsheet",
     "matimo-github",
     "matimo-gmail",
@@ -45,6 +46,7 @@ members = [
     "packages/cli",
     "packages/matimo",
     "packages/bruno",
+    "packages/documents",
     "packages/spreadsheet",
     "packages/github",
     "packages/gmail",
@@ -63,6 +65,7 @@ matimo-core = { workspace = true }
 matimo = { workspace = true }
 matimo-cli = { workspace = true }
 matimo-bruno = { workspace = true }
+matimo-documents = { workspace = true }
 matimo-spreadsheet = { workspace = true }
 matimo-github = { workspace = true }
 matimo-gmail = { workspace = true }
