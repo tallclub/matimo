@@ -20,11 +20,11 @@ parameters:
   filePattern:
     type: string
     description: >-
-      File glob pattern, relative to directory, such as '**/*.ts' or 'src/*.ts'. Use a leading
-      '**/' to match at any depth: a bare '*.ts' matches only the top folder in the TypeScript
-      SDK and every folder in the Python SDK.
+      File glob pattern, relative to directory, such as '*.ts', 'src/*.ts' or '*.{ts,md}'. A pattern
+      without a slash matches at any depth. node_modules, .git and dotfiles are skipped unless
+      the pattern names them.
     required: false
-    example: '**/*.ts'
+    example: '*.ts'
 
   isRegex:
     type: boolean
@@ -42,7 +42,7 @@ parameters:
     type: array
     items:
       type: string
-    description: Glob patterns to exclude
+    description: Glob patterns to exclude, relative to directory, in addition to the default skips
     required: false
     example: ['node_modules/**', 'dist/**']
 

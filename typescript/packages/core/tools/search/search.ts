@@ -46,18 +46,35 @@ function toGlobPath(pattern: string): string {
   return path.sep === '\\' ? pattern.replace(/\\/g, '/') : pattern;
 }
 
+/** Skipped unless filePattern names the folder. */
+const DEFAULT_SKIPPED = ['node_modules', '.git'];
+
+/** A pattern without a slash, such as *.ts, matches at any depth. */
+function anyDepth(pattern: string): string {
+  return pattern.includes('/') ? pattern : `**/${pattern}`;
+}
+
 /**
  * Exclude patterns are relative to the searched directory. A pattern written relative to the
  * working directory (how they matched up to 0.4.1) is accepted too.
  */
-function toIgnorePatterns(excludePatterns: string[], searchDir: string): string[] {
+function toIgnorePatterns(
+  excludePatterns: string[],
+  filePattern: string,
+  searchDir: string
+): string[] {
   const fromCwd = toGlobPath(path.relative(process.cwd(), searchDir));
-  return excludePatterns.flatMap((raw) => {
+  const named = filePattern.split('/');
+  const defaults = DEFAULT_SKIPPED.filter((dir) => !named.includes(dir)).map(
+    (dir) => `**/${dir}/**`
+  );
+  const requested = excludePatterns.flatMap((raw) => {
     const pattern = toGlobPath(raw);
     return fromCwd && pattern.startsWith(`${fromCwd}/`)
       ? [pattern, pattern.slice(fromCwd.length + 1)]
-      : [pattern];
+      : [anyDepth(pattern)];
   });
+  return [...defaults, ...requested];
 }
 
 /**
@@ -133,23 +150,16 @@ export default async function searchTool(params: SearchParams): Promise<SearchRe
   let files: string[] = [];
 
   try {
-    const globOptions: {
-      cwd: string;
-      nodir: true;
-      absolute: true;
-      ignore?: string[];
-    } = {
+    // posix.join keeps a leading slash from turning the pattern into an absolute path.
+    const given = toGlobPath(filePattern);
+    const pattern = path.posix.join('.', anyDepth(given));
+
+    files = await glob(pattern, {
       cwd: resolvedDir,
       nodir: true,
       absolute: true,
-    };
-
-    if (excludePatterns && excludePatterns.length > 0) {
-      globOptions.ignore = toIgnorePatterns(excludePatterns, resolvedDir);
-    }
-
-    // posix.join keeps a leading slash from turning the pattern into an absolute path.
-    files = await glob(path.posix.join('.', toGlobPath(filePattern)), globOptions);
+      ignore: toIgnorePatterns(excludePatterns ?? [], pattern, resolvedDir),
+    });
   } catch {
     throw new MatimoError('Invalid glob pattern', ErrorCode.INVALID_PARAMETER, {
       pattern: filePattern,

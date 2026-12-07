@@ -126,3 +126,48 @@ describe('search tool glob walk', () => {
     ).rejects.toMatchObject({ code: ErrorCode.FILE_NOT_FOUND });
   });
 });
+
+// Keep this table in step with python/packages/core/tests/unit/test_search_tool.py.
+describe('search tool matching rules', () => {
+  let base: string;
+
+  beforeAll(() => {
+    base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'matimo-search-rules-')));
+    for (const file of ['top.ts', 'src/a.ts', 'src/c.md', 'src/nested/b.ts', 'dist/out.ts', '.env', '.github/ci.ts', 'node_modules/dep/index.ts', '.git/hook.ts']) {
+      fs.mkdirSync(path.dirname(path.join(base, file)), { recursive: true });
+      fs.writeFileSync(path.join(base, file), 'NEEDLE\n');
+    }
+  });
+
+  afterAll(() => {
+    fs.rmSync(base, { recursive: true, force: true });
+  });
+
+  it.each<[string | undefined, string[] | undefined, string[]]>([
+    ['*.ts', undefined, ['dist/out.ts', 'src/a.ts', 'src/nested/b.ts', 'top.ts']],
+    ['**/*.ts', undefined, ['dist/out.ts', 'src/a.ts', 'src/nested/b.ts', 'top.ts']],
+    [undefined, undefined, ['dist/out.ts', 'src/a.ts', 'src/c.md', 'src/nested/b.ts', 'top.ts']],
+    ['src/*.ts', undefined, ['src/a.ts']],
+    ['./src/**/*.ts', undefined, ['src/a.ts', 'src/nested/b.ts']],
+    ['*.{md,ts}', undefined, ['dist/out.ts', 'src/a.ts', 'src/c.md', 'src/nested/b.ts', 'top.ts']],
+    ['src/{a,nested/b}.ts', undefined, ['src/a.ts', 'src/nested/b.ts']],
+    ['.env', undefined, ['.env']],
+    ['.github/*.ts', undefined, ['.github/ci.ts']],
+    ['node_modules/**/*.ts', undefined, ['node_modules/dep/index.ts']],
+    ['*.ts', ['dist/**'], ['src/a.ts', 'src/nested/b.ts', 'top.ts']],
+    ['*.ts', ['a.ts'], ['dist/out.ts', 'src/nested/b.ts', 'top.ts']],
+    ['*.ts', ['src/*'], ['dist/out.ts', 'src/nested/b.ts', 'top.ts']],
+    ['*.ts', ['**/nested/**'], ['dist/out.ts', 'src/a.ts', 'top.ts']],
+  ])('filePattern %j, excludePatterns %j', async (filePattern, excludePatterns, expected) => {
+    const result = await searchTool({
+      query: 'NEEDLE',
+      directory: base,
+      filePattern,
+      excludePatterns,
+    });
+    const found = result.matches
+      .map((m) => path.relative(base, m.filePath).split(path.sep).join('/'))
+      .sort();
+    expect(found).toEqual(expected);
+  });
+});

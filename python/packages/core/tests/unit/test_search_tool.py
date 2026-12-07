@@ -86,17 +86,50 @@ async def test_file_roots_still_apply_to_resolved_paths(tmp_path: Path, monkeypa
     assert await _found(allowed) == ["in.ts"]
 
 
-@pytest.mark.parametrize(
-    ("file_pattern", "expected"),
-    [
-        ("src/*.ts", ["src/a.ts"]),
-        ("./src/*.ts", ["src/a.ts"]),
-        ("src/**/*.ts", ["src/a.ts", "src/nested/b.ts"]),
-        # Unchanged: a bare pattern matches file names at any depth, and **/ includes the top folder.
-        ("*.ts", ["src/a.ts", "src/nested/b.ts", "vendor/d.ts"]),
-        ("**/*.ts", ["src/a.ts", "src/nested/b.ts", "vendor/d.ts"]),
-        ("nope/*.ts", []),
-    ],
-)
-async def test_file_patterns(tree: Path, file_pattern: str, expected: list[str]) -> None:
-    assert await _found(tree, filePattern=file_pattern) == expected
+# Keep this table in step with typescript/packages/core/test/unit/tools/search-glob.test.ts.
+RULE_FILES = [
+    "top.ts",
+    "src/a.ts",
+    "src/c.md",
+    "src/nested/b.ts",
+    "dist/out.ts",
+    ".env",
+    ".github/ci.ts",
+    "node_modules/dep/index.ts",
+    ".git/hook.ts",
+]
+RULE_CASES = [
+    ("*.ts", None, ["dist/out.ts", "src/a.ts", "src/nested/b.ts", "top.ts"]),
+    ("**/*.ts", None, ["dist/out.ts", "src/a.ts", "src/nested/b.ts", "top.ts"]),
+    (None, None, ["dist/out.ts", "src/a.ts", "src/c.md", "src/nested/b.ts", "top.ts"]),
+    ("src/*.ts", None, ["src/a.ts"]),
+    ("./src/**/*.ts", None, ["src/a.ts", "src/nested/b.ts"]),
+    ("*.{md,ts}", None, ["dist/out.ts", "src/a.ts", "src/c.md", "src/nested/b.ts", "top.ts"]),
+    ("src/{a,nested/b}.ts", None, ["src/a.ts", "src/nested/b.ts"]),
+    (".env", None, [".env"]),
+    (".github/*.ts", None, [".github/ci.ts"]),
+    ("node_modules/**/*.ts", None, ["node_modules/dep/index.ts"]),
+    ("*.ts", ["dist/**"], ["src/a.ts", "src/nested/b.ts", "top.ts"]),
+    ("*.ts", ["a.ts"], ["dist/out.ts", "src/nested/b.ts", "top.ts"]),
+    ("*.ts", ["src/*"], ["dist/out.ts", "src/nested/b.ts", "top.ts"]),
+    ("*.ts", ["**/nested/**"], ["dist/out.ts", "src/a.ts", "top.ts"]),
+]
+
+
+@pytest.mark.parametrize(("file_pattern", "excludes", "expected"), RULE_CASES)
+async def test_matching_rules(
+    tmp_path: Path, file_pattern: str | None, excludes: list[str] | None, expected: list[str]
+) -> None:
+    for rel in RULE_FILES:
+        _write(tmp_path, rel)
+    params: dict[str, object] = {}
+    if file_pattern is not None:
+        params["filePattern"] = file_pattern
+    if excludes is not None:
+        params["excludePatterns"] = excludes
+    assert await _found(tmp_path, **params) == expected
+
+
+async def test_absolute_exclude_pattern(tree: Path) -> None:
+    excluded = str(tree.resolve() / "vendor" / "**")
+    assert await _found(tree, excludePatterns=[excluded]) == ["src/a.ts", "src/c.md", "src/nested/b.ts"]

@@ -15,7 +15,8 @@ from matimo.policy.file_roots import enforce_file_roots
 
 logger = logging.getLogger("matimo")
 
-ALWAYS_EXCLUDE = {"node_modules", ".git", "dist", "build", "__pycache__", ".venv", ".mypy_cache"}
+# Skipped unless filePattern names the folder.
+DEFAULT_SKIPPED = ("node_modules", ".git")
 
 
 def _resolve_dir(directory: str) -> Path:
@@ -24,50 +25,84 @@ def _resolve_dir(directory: str) -> Path:
     return enforce_file_roots(Path(directory).resolve())
 
 
-def _match_segments(parts: list[str], patterns: list[str]) -> bool:
-    """Match path segments one by one: * stays inside a folder, ** spans any number."""
+def _expand_braces(pattern: str) -> list[str]:
+    """Expand {a,b} alternatives, including nested ones. A brace without a comma is literal."""
+    stack: list[tuple[int, list[int]]] = []
+    for i, char in enumerate(pattern):
+        if char == "{":
+            stack.append((i, []))
+        elif char == "," and stack:
+            stack[-1][1].append(i)
+        elif char == "}" and stack:
+            start, commas = stack.pop()
+            if not commas:
+                continue
+            cuts = [start, *commas, i]
+            return [
+                expanded
+                for left, right in zip(cuts, cuts[1:], strict=False)
+                for expanded in _expand_braces(pattern[:start] + pattern[left + 1 : right] + pattern[i + 1 :])
+            ]
+    return [pattern]
+
+
+def _compile(pattern: str) -> list[list[str]]:
+    """
+    Turn a glob into segment lists, one per brace alternative, relative to the searched
+    directory. A pattern without a slash, such as *.ts, matches at any depth.
+    """
+    posix = pattern.replace(os.sep, "/")
+    compiled = []
+    for alternative in _expand_braces(posix):
+        segments = [s for s in alternative.split("/") if s not in ("", ".")]
+        compiled.append(segments if "/" in alternative else ["**", *segments])
+    return compiled
+
+
+def _match_segments(parts: tuple[str, ...], patterns: list[str], dot: bool) -> bool:
+    """
+    Match path segments one by one: * stays inside a folder, ** spans any number.
+    Unless dot is True, a wildcard does not match a name that starts with a dot.
+    """
     if not patterns:
         return not parts
-    if patterns[0] == "**":
-        return _match_segments(parts, patterns[1:]) or (bool(parts) and _match_segments(parts[1:], patterns))
-    return bool(parts) and fnmatch.fnmatch(parts[0], patterns[0]) and _match_segments(parts[1:], patterns[1:])
-
-
-def _matches_pattern(path: Path, rel: Path, file_pattern: str) -> bool:
-    if fnmatch.fnmatch(path.name, file_pattern) or fnmatch.fnmatch(str(path), file_pattern):
-        return True
-    posix = file_pattern.replace(os.sep, "/")
-    if "/" not in posix:
-        return False
-    # A pattern with a folder in it, such as src/*.ts, is relative to the searched directory.
-    segments = [s for s in posix.split("/") if s not in ("", ".")]
-    return _match_segments(list(rel.parts), segments)
-
-
-def _matches_exclude(rel: str, pattern: str) -> bool:
-    if fnmatch.fnmatch(rel, pattern):
-        return True
-    # A leading **/ also matches zero folders, as it does in the TypeScript SDK.
-    return pattern.startswith("**/") and _matches_exclude(rel, pattern[3:])
-
-
-def _excluded(path: Path, exclude_patterns: list[str]) -> bool:
-    for part in path.parts:
-        if part in ALWAYS_EXCLUDE:
+    head, rest = patterns[0], patterns[1:]
+    hidden = bool(parts) and parts[0].startswith(".") and not dot
+    if head == "**":
+        if _match_segments(parts, rest, dot):
             return True
-    return any(_matches_exclude(str(path), pat) for pat in exclude_patterns)
+        return bool(parts) and not hidden and _match_segments(parts[1:], patterns, dot)
+    if not parts or (hidden and not head.startswith(".")):
+        return False
+    return fnmatch.fnmatch(parts[0], head) and _match_segments(parts[1:], rest, dot)
 
 
-def _excluded_dir(rel_dir: Path, exclude_patterns: list[str]) -> bool:
-    """True when every file under rel_dir would be excluded, so the walk can skip it."""
-    if rel_dir.name in ALWAYS_EXCLUDE:
-        return True
-    posix = rel_dir.as_posix()
-    return any(
-        _matches_exclude(posix, pat[: pat.rindex("/")])
-        for pat in (p.replace(os.sep, "/") for p in exclude_patterns)
-        if pat.endswith(("/**", "/*"))
-    )
+class _Filter:
+    """Decides which folders to walk and which files to search."""
+
+    def __init__(self, root: Path, file_pattern: str, exclude_patterns: list[str]) -> None:
+        self.include = _compile(file_pattern)
+        named = {segment for segments in self.include for segment in segments}
+        self.skipped = {d for d in DEFAULT_SKIPPED if d not in named}
+        # Hidden folders are only worth walking if the pattern names one.
+        self.walk_hidden = any(s.startswith(".") for segments in self.include for s in segments[:-1])
+        prefix = root.as_posix() + "/"
+        self.exclude = [
+            segments
+            for raw in exclude_patterns
+            for segments in _compile(raw.replace(os.sep, "/").removeprefix(prefix))
+        ]
+
+    def skips_folder(self, rel: Path) -> bool:
+        if rel.name in self.skipped or (rel.name.startswith(".") and not self.walk_hidden):
+            return True
+        # Only a pattern ending in /** covers everything below a folder.
+        return any(s[-1] == "**" and _match_segments(rel.parts, s[:-1], dot=True) for s in self.exclude)
+
+    def selects_file(self, rel: Path) -> bool:
+        if not any(_match_segments(rel.parts, s, dot=False) for s in self.include):
+            return False
+        return not any(_match_segments(rel.parts, s, dot=True) for s in self.exclude)
 
 
 def _is_junction(path: str) -> bool:
@@ -79,29 +114,28 @@ def _is_junction(path: str) -> bool:
     return tag != 0 and tag == getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT", None)
 
 
-def _walk_files(root: Path, exclude_patterns: list[str]) -> Iterator[Path]:
-    """Yield files under root without entering excluded folders, symlinked folders or junctions."""
+def _walk_files(root: Path, wanted: _Filter) -> Iterator[Path]:
+    """Yield wanted files without entering skipped folders, symlinked folders or junctions."""
     for current, dirs, files in os.walk(root):  # os.walk does not follow symlinked folders
         folder = Path(current)
         rel_folder = folder.relative_to(root)
         dirs[:] = [
-            d
-            for d in dirs
-            if not _excluded_dir(rel_folder / d, exclude_patterns) and not _is_junction(os.path.join(current, d))
+            d for d in dirs if not wanted.skips_folder(rel_folder / d) and not _is_junction(os.path.join(current, d))
         ]
         for name in files:
-            yield folder / name
+            if wanted.selects_file(rel_folder / name):
+                yield folder / name
 
 
 async def run(params: dict) -> dict:  # type: ignore[type-arg]
     query: str = params["query"]
     directory: str = params.get("directory", ".")
-    file_pattern: str = params.get("filePattern", "*")
+    file_pattern: str = params.get("filePattern", "**/*")
     is_regex: bool = bool(params.get("isRegex", False))
     case_sensitive: bool = bool(params.get("caseSensitive", False))
     max_results: int = int(params.get("maxResults", 50))
     context_lines: int = int(params.get("contextLines", 2))
-    exclude_patterns: list[str] = params.get("excludePatterns", ["**/node_modules/**", "**/.git/**"])
+    exclude_patterns: list[str] = params.get("excludePatterns") or []
 
     resolved_dir = _resolve_dir(directory)
     if not resolved_dir.exists():
@@ -119,12 +153,8 @@ async def run(params: dict) -> dict:  # type: ignore[type-arg]
     files_searched = 0
     truncated = False
 
-    for fp in sorted(_walk_files(resolved_dir, exclude_patterns)):
-        rel = fp.relative_to(resolved_dir)
-        if _excluded(rel, exclude_patterns):
-            continue
-        if file_pattern != "*" and not _matches_pattern(fp, rel, file_pattern):
-            continue
+    wanted = _Filter(resolved_dir, file_pattern, exclude_patterns)
+    for fp in sorted(_walk_files(resolved_dir, wanted)):
         if not fp.is_file():
             continue
         try:
