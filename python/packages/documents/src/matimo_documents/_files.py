@@ -5,6 +5,7 @@ Mirrors: typescript/packages/documents/tools/shared/files.ts
 
 from __future__ import annotations
 
+import contextlib
 import io
 import os
 import re
@@ -51,7 +52,9 @@ def save_file(resolved: Path, data: bytes) -> None:
             handle.write(data)
         os.replace(temporary, resolved)
     except OSError as exc:
-        temporary.unlink(missing_ok=True)
+        # On Linux this fails when a parent is a file. Report the save error, not this one.
+        with contextlib.suppress(OSError):
+            temporary.unlink(missing_ok=True)
         raise MatimoError(
             "Could not save the file",
             ErrorCode.EXECUTION_FAILED,

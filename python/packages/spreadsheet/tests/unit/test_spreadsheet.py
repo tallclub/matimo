@@ -215,3 +215,15 @@ async def test_stays_inside_file_roots(
     monkeypatch.setenv("MATIMO_FILE_ROOTS", str(inside))
     assert await _code(_write(matimo, book, [["a"]])) == ErrorCode.POLICY_DENIED
     assert not Path(book).exists()
+
+
+@pytest.mark.asyncio
+async def test_reports_a_workbook_that_cannot_be_saved(
+    matimo: Any, tmp_path: Path
+) -> None:
+    (tmp_path / "blocked").write_text("")
+    with pytest.raises(MatimoError, match="Could not save the workbook"):
+        await matimo.execute(
+            "spreadsheet_write_range",
+            {"filePath": str(tmp_path / "blocked" / "a.xlsx"), "values": [["x"]]},
+        )

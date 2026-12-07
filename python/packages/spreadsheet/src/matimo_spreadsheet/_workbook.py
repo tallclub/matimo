@@ -6,6 +6,7 @@ Mirrors: typescript/packages/spreadsheet/tools/shared/workbook.ts
 from __future__ import annotations
 
 import datetime
+import contextlib
 import io
 import math
 import os
@@ -86,7 +87,9 @@ def save(workbook: Workbook, resolved: Path) -> None:
             handle.write(buffer.getvalue())
         os.replace(temporary, resolved)
     except OSError as exc:
-        temporary.unlink(missing_ok=True)
+        # On Linux this fails when a parent is a file. Report the save error, not this one.
+        with contextlib.suppress(OSError):
+            temporary.unlink(missing_ok=True)
         raise MatimoError(
             "Could not save the workbook",
             ErrorCode.EXECUTION_FAILED,

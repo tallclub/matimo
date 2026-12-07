@@ -43,7 +43,11 @@ export function saveFile(resolved: string, data: Buffer): void {
     fs.writeFileSync(temporary, data, { flag: 'wx' });
     fs.renameSync(temporary, resolved);
   } catch (error) {
-    fs.rmSync(temporary, { force: true });
+    try {
+      fs.rmSync(temporary, { force: true });
+    } catch {
+      // On Linux this fails when a parent is a file. Report the save error, not this one.
+    }
     throw new MatimoError('Could not save the file', ErrorCode.EXECUTION_FAILED, {
       filePath: resolved,
       reason: `${(error as Error).message}. Close the file if another program has it open.`,

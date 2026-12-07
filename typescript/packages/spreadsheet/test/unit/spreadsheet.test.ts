@@ -200,4 +200,11 @@ describe('spreadsheet tools', () => {
       expect({ ...ours, execution: undefined }).toEqual({ ...theirs, execution: undefined });
     }
   });
+
+  it('reports a workbook that cannot be saved', async () => {
+    fs.writeFileSync(path.join(dir, 'blocked'), '');
+    await expect(
+      writeRange({ filePath: path.join(dir, 'blocked', 'a.xlsx'), values: [['x']] })
+    ).rejects.toEqual(expect.objectContaining({ code: ErrorCode.EXECUTION_FAILED }));
+  });
 });
