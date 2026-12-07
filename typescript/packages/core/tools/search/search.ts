@@ -41,6 +41,25 @@ interface SearchResult {
   truncated: boolean;
 }
 
+/** glob reads a backslash as an escape, so Windows separators must become forward slashes. */
+function toGlobPath(pattern: string): string {
+  return path.sep === '\\' ? pattern.replace(/\\/g, '/') : pattern;
+}
+
+/**
+ * Exclude patterns are relative to the searched directory. A pattern written relative to the
+ * working directory (how they matched up to 0.4.1) is accepted too.
+ */
+function toIgnorePatterns(excludePatterns: string[], searchDir: string): string[] {
+  const fromCwd = toGlobPath(path.relative(process.cwd(), searchDir));
+  return excludePatterns.flatMap((raw) => {
+    const pattern = toGlobPath(raw);
+    return fromCwd && pattern.startsWith(`${fromCwd}/`)
+      ? [pattern, pattern.slice(fromCwd.length + 1)]
+      : [pattern];
+  });
+}
+
 /**
  * Search files for pattern matches
  */
@@ -109,25 +128,28 @@ export default async function searchTool(params: SearchParams): Promise<SearchRe
   // Enforce max results cap
   const safeMaxResults = Math.min(maxResults, 1000);
 
-  // Find files matching pattern
-  const globPattern = path.join(resolvedDir, filePattern);
+  // Find files matching pattern. The directory is passed as `cwd` rather than joined into the
+  // pattern, so its name is never read as glob syntax (`[id]`, Windows backslashes).
   let files: string[] = [];
 
   try {
     const globOptions: {
+      cwd: string;
       nodir: true;
       absolute: true;
       ignore?: string[];
     } = {
+      cwd: resolvedDir,
       nodir: true,
       absolute: true,
     };
 
     if (excludePatterns && excludePatterns.length > 0) {
-      globOptions.ignore = excludePatterns;
+      globOptions.ignore = toIgnorePatterns(excludePatterns, resolvedDir);
     }
 
-    files = await glob(globPattern, globOptions);
+    // posix.join keeps a leading slash from turning the pattern into an absolute path.
+    files = await glob(path.posix.join('.', toGlobPath(filePattern)), globOptions);
   } catch {
     throw new MatimoError('Invalid glob pattern', ErrorCode.INVALID_PARAMETER, {
       pattern: filePattern,

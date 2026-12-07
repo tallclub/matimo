@@ -19,9 +19,12 @@ parameters:
 
   filePattern:
     type: string
-    description: File glob pattern (e.g. '*.ts', '**/*.test.ts')
+    description: >-
+      File glob pattern, relative to directory, such as '**/*.ts' or 'src/*.ts'. Use a leading
+      '**/' to match at any depth: a bare '*.ts' matches only the top folder in the TypeScript
+      SDK and every folder in the Python SDK.
     required: false
-    example: '*.ts'
+    example: '**/*.ts'
 
   isRegex:
     type: boolean
@@ -122,7 +125,7 @@ examples:
     params:
       query: 'function'
       directory: './src'
-      filePattern: '*.ts'
+      filePattern: '**/*.ts'
       maxResults: 20
   - name: 'Regex search in codebase'
     description: 'Search using regex pattern'
@@ -144,7 +147,7 @@ examples:
     params:
       query: 'export class'
       directory: './src/core'
-      filePattern: '*.ts'
+      filePattern: '**/*.ts'
       contextLines: 3
       maxResults: 30
 

@@ -44,6 +44,67 @@ describe('search tool glob walk', () => {
     expect(relFiles(result)).toEqual(['src/a.ts']);
   });
 
+  it('searches every subfolder when no filePattern is given', async () => {
+    const result = await searchTool({ query: 'NEEDLE', directory: base });
+    expect(result.filesSearched).toBe(4);
+    expect(relFiles(result)).toEqual(['src/a.ts', 'src/c.md', 'src/nested/b.ts', 'vendor/d.ts']);
+  });
+
+  it('reads excludePatterns relative to the searched directory', async () => {
+    const result = await searchTool({
+      query: 'NEEDLE',
+      directory: base,
+      filePattern: '**/*.ts',
+      excludePatterns: ['vendor/**', 'src/nested/**'],
+    });
+    expect(relFiles(result)).toEqual(['src/a.ts']);
+  });
+
+  it('accepts excludePatterns written with the platform separator or as absolute paths', async () => {
+    const result = await searchTool({
+      query: 'NEEDLE',
+      directory: base,
+      filePattern: '**/*.ts',
+      excludePatterns: [path.join('src', 'nested', '**'), path.join(base, 'vendor', '**')],
+    });
+    expect(relFiles(result)).toEqual(['src/a.ts']);
+  });
+
+  it('still accepts excludePatterns written relative to the working directory', async () => {
+    const cwd = jest.spyOn(process, 'cwd').mockReturnValue(base);
+    try {
+      const result = await searchTool({
+        query: 'NEEDLE',
+        directory: path.join(base, 'src'),
+        filePattern: '**/*.ts',
+        excludePatterns: ['src/nested/**'],
+      });
+      expect(relFiles(result)).toEqual(['src/a.ts']);
+    } finally {
+      cwd.mockRestore();
+    }
+  });
+
+  it('treats glob characters in the directory name literally', async () => {
+    const dir = path.join(base, 'app (v2)', '[id]', '{a,b}');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'page.ts'), 'NEEDLE\n');
+    const result = await searchTool({ query: 'NEEDLE', directory: dir, filePattern: '*.ts' });
+    expect(relFiles(result)).toEqual(['app (v2)/[id]/{a,b}/page.ts']);
+  });
+
+  it('keeps a pattern with a leading slash inside the searched directory', async () => {
+    const result = await searchTool({ query: 'NEEDLE', directory: base, filePattern: '/src/*.ts' });
+    expect(relFiles(result)).toEqual(['src/a.ts']);
+  });
+
+  it('returns from a tree with a directory cycle', async () => {
+    // A junction on Windows (what pnpm creates), a symlink elsewhere.
+    fs.symlinkSync(base, path.join(base, 'src', 'loop'), 'junction');
+    const result = await searchTool({ query: 'NEEDLE', directory: base, filePattern: '**/*.ts' });
+    expect(relFiles(result)).toEqual(['src/a.ts', 'src/nested/b.ts', 'vendor/d.ts']);
+  });
+
   it('supports brace patterns', async () => {
     const result = await searchTool({
       query: 'NEEDLE',
