@@ -33,8 +33,8 @@ parameters:
       items:
         type: number
     description: >-
-      One list of numbers per series, each as long as labels, 8 series at most. A single series is
-      [[1, 2]].
+      A list that holds one list of numbers per series, each as long as labels, 8 series at
+      most. For three labels, one series is [[12, 3, 7]], not [[12], [3], [7]].
     required: true
     example: [[10, 20]]
 

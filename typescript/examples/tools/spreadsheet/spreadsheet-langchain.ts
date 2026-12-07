@@ -1,0 +1,88 @@
+/**
+ * A LangChain agent that works on a spreadsheet with Matimo's spreadsheet tools.
+ *
+ *   OPENAI_API_KEY=sk-... pnpm spreadsheet:langchain
+ *
+ * The agent is confined to a temporary folder, and you approve each call, reads included.
+ * Without a terminal, every call is refused.
+ */
+
+import 'dotenv/config';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import * as readline from 'readline/promises';
+import { createAgent } from 'langchain';
+import { ChatOpenAI } from '@langchain/openai';
+import {
+  MatimoInstance,
+  convertToolsToLangChain,
+  type ApprovalRequest,
+  type ToolDefinition,
+} from '@matimo/core';
+
+const TOOLS = [
+  'spreadsheet_list_sheets',
+  'spreadsheet_read_range',
+  'spreadsheet_write_range',
+  'spreadsheet_append_rows',
+];
+
+async function approve(request: ApprovalRequest): Promise<boolean> {
+  console.info(`\nApproval required: ${request.toolName} ${JSON.stringify(request.params)}`);
+  if (!process.stdin.isTTY) return false;
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  const answer = await rl.question('Approve? [y/N] ');
+  rl.close();
+  return /^y(es)?$/i.test(answer.trim());
+}
+
+async function main() {
+  if (!process.env.OPENAI_API_KEY) {
+    console.error('Set OPENAI_API_KEY in .env');
+    process.exitCode = 1;
+    return;
+  }
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'matimo-spreadsheet-agent-'));
+  process.env.MATIMO_FILE_ROOTS = dir;
+  // Make the starting workbook, then hand every later call to a person.
+  const setup = await MatimoInstance.init({ autoDiscover: true, onApproval: async () => true });
+  await setup.execute('spreadsheet_write_range', {
+    filePath: path.join(dir, 'sales.xlsx'),
+    sheet: 'Sales',
+    values: [
+      ['Item', 'Units'],
+      ['Pen', '12'],
+      ['Ink', '3'],
+      ['Pad', '7'],
+    ],
+  });
+  await setup.close();
+  const task = [
+    `The workbook is ${path.join(dir, 'sales.xlsx')}.`,
+    '1. Find which item sold the most units.',
+    "2. Add one row for a new item, 'Clip', with 5 units.",
+    'Report what you found and changed.',
+  ].join('\n');
+
+  const matimo = await MatimoInstance.init({ autoDiscover: true, onApproval: approve });
+  const tools = matimo.listTools().filter((tool: ToolDefinition) => TOOLS.includes(tool.name));
+  const agent = createAgent({
+    model: new ChatOpenAI({ model: 'gpt-4o-mini' }),
+    tools: (await convertToolsToLangChain(tools, matimo)) as never,
+  });
+
+  try {
+    const result = await agent.invoke({ messages: [{ role: 'user', content: task }] });
+    console.info(`\n${String(result.messages[result.messages.length - 1]?.content)}`);
+  } finally {
+    await matimo.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

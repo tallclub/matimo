@@ -169,6 +169,12 @@ pnpm search:factory | pnpm search:decorator | pnpm search:langchain
 # File and code tools (write, find_files, notebook_edit, background commands):
 pnpm file-tools:factory | pnpm file-tools:decorator | pnpm file-tools:langchain
 
+# Spreadsheets (@matimo/spreadsheet):
+pnpm spreadsheet:factory | pnpm spreadsheet:decorator | pnpm spreadsheet:langchain
+
+# Documents, slides and charts (@matimo/documents):
+pnpm documents:factory | pnpm documents:decorator | pnpm documents:langchain
+
 # Web scraping:
 pnpm web:factory | pnpm web:decorator | pnpm web:langchain
 ```
@@ -358,6 +364,8 @@ examples/tools/
 ├── edit/                               # Edit files (3 patterns)
 ├── search/                             # Search files (3 patterns)
 ├── file-tools/                         # File and code tools (3 patterns)
+├── spreadsheet/                        # Spreadsheets (3 patterns)
+├── documents/                          # Documents, slides and charts (3 patterns)
 ├── web/                                # Web scraping (3 patterns)
 ├── meta-flow/                          # Meta-tools integration demo
 ├── policy/                             # Policy engine demo, approval modes, audit log, response size

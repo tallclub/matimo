@@ -116,6 +116,12 @@ examples/
 │   ├── file_tools/
 │   │   ├── file_tools_factory.py        ← File and code tools
 │   │   └── file_tools_decorator.py
+│   ├── spreadsheet/
+│   │   ├── spreadsheet_factory.py       ← Spreadsheet tools
+│   │   └── spreadsheet_decorator.py
+│   ├── documents/
+│   │   ├── documents_factory.py         ← Document, slide and chart tools
+│   │   └── documents_decorator.py
 │   │
 │   ├── web/
 │   │   ├── web_factory.py               ← Web fetch tool
@@ -185,12 +191,20 @@ examples/
 │   │   └── edit_langchain.py
 │   ├── file_tools/
 │   │   └── file_tools_langchain_agent.py
+│   ├── spreadsheet/
+│   │   └── spreadsheet_langchain_agent.py
+│   ├── documents/
+│   │   └── documents_langchain_agent.py
 │   └── web/
 │       └── web_langchain.py
 │
 └── crewai/                 ← CrewAI multi-agent examples
     ├── file_tools/
     │   └── file_tools_crewai.py
+    ├── spreadsheet/
+    │   └── spreadsheet_crewai.py
+    ├── documents/
+    │   └── documents_crewai.py
     ├── agents/
     │   ├── crewai_agent.py           ← Single-agent CrewAI with Matimo tools
     │   └── multi_agent_crew.py       ← Multi-agent crew orchestration
