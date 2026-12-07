@@ -11,7 +11,7 @@ parameters:
   command:
     type: string
     description: >-
-      Command to run (e.g. 'node server.js'). Pipes, redirection and expansion do not work. Quote a program path that contains spaces, or it is split apart.
+      Command to run (e.g. 'node server.js'). Pipes, redirection and expansion do not work. Quote a program path that contains spaces, or give the full path alone here and its arguments in args.
     required: true
     example: 'node server.js'
 

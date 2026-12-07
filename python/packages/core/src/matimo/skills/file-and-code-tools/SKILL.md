@@ -42,7 +42,7 @@ Read the `.ipynb` file to see its cells, then call `notebook_edit`. `cellIndex` 
 
 ## Long Running Commands
 
-1. `execute_start` returns a `processId` at once. Commands run without a shell, so pipes, `&&` and redirection do not work.
+1. `execute_start` returns a `processId` at once. Commands run without a shell, so pipes, `&&` and redirection do not work. Quote a program path that contains spaces, or put only the full path in `command` and the arguments in `args`.
 2. `execute_output` returns what the process has printed and whether it is still running. Pass the returned `next` as `since` to get only new output. A server may need a moment before it prints anything.
 3. `execute_stop` ends it and anything it started. Stop what you start.
 

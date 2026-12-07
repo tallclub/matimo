@@ -8,7 +8,7 @@ parameters:
   command:
     type: string
     description: >-
-      Shell command to execute (e.g., 'npm test', 'git status', 'ls -la'). Quote a program path that contains spaces, or it is split apart.
+      Shell command to execute (e.g., 'npm test', 'git status', 'ls -la'). Quote a program path that contains spaces, or give the full path alone here and its arguments in args.
     required: true
     example: 'npm test'
 

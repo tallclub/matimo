@@ -40,6 +40,7 @@ The six new tools are loaded with the core tools. If your policy or MCP server a
 Still different: TypeScript skips files over 5 MB, caps `maxResults` at 1000 and trims `lineContent`; Python does none of these.
 
 ### 🐛 Fixes
+- `execute` and `execute_start` accept an unquoted full program path that contains spaces, such as `C:\Program Files\nodejs\node.exe`, when the arguments are given in `args`
 - Python `search` no longer hangs on Windows in a tree with pnpm `node_modules` (#232)
 - TypeScript `search` returns matches on Windows. It returned `success: true` with no matches (#233)
 - TypeScript `search` works in a directory whose name contains glob characters, such as `app/[id]`

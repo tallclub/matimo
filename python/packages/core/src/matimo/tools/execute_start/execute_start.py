@@ -11,9 +11,9 @@ from typing import Any
 from matimo.errors import ErrorCode, MatimoError
 from matimo.executors.command_line import (
     BATCH_FILE_REFUSED,
+    command_argv,
     detect_injection,
     is_batch_file,
-    split_command,
 )
 from matimo.executors.function_executor import FunctionToolContext
 from matimo.executors.process_registry import (
@@ -64,7 +64,7 @@ async def run(
         or not 1 <= timeout <= MAX_LIFETIME_MS
     ):
         raise _invalid("Invalid timeout", f"timeout must be between 1 and {MAX_LIFETIME_MS} ms")
-    argv = [*split_command(command), *args]
+    argv = command_argv(command, args)
     if not argv:
         raise _invalid("Command required", "No command provided")
     if is_batch_file(argv[0]):

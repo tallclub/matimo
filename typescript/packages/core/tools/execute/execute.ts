@@ -15,7 +15,7 @@ import {
   ErrorCode,
   getGlobalMatimoLogger,
   detectCommandInjection,
-  splitCommand,
+  commandArgv,
 } from '@matimo/core/runtime';
 
 const execFileAsync = promisify(execFile);
@@ -118,7 +118,7 @@ export default async function executeCommand(
   // Explicit args are appended verbatim (never re-split), so an argument with spaces stays one argument.
   const argv = useShell
     ? [shell as string, ...shellInvocation(shell as string, command, extraArgs)]
-    : [...splitCommand(command), ...extraArgs];
+    : commandArgv(command, extraArgs);
   if (argv.length === 0) {
     throw new MatimoError('Command required', ErrorCode.INVALID_PARAMETER, {
       reason: 'No command provided',

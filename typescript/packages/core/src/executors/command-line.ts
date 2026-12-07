@@ -4,6 +4,8 @@
  * Mirrors: python/packages/core/src/matimo/executors/command_line.py
  */
 
+import fs from 'fs';
+import path from 'path';
 import { MatimoError, ErrorCode } from '../errors/matimo-error.js';
 
 /**
@@ -98,4 +100,26 @@ export function splitCommand(command: string): string[] {
   }
   if (inArg) args.push(current);
   return args;
+}
+
+function isFile(file: string): boolean {
+  try {
+    return fs.statSync(file).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The argv for running `command` with `args`, without a shell.
+ *
+ * `command` is split as above, with one exception: when `args` are given and the whole of
+ * `command` is the full path of an existing file, it is the program. So an unquoted
+ * `C:\Program Files\nodejs\node.exe` or `/opt/My Tools/run` is not cut at the space.
+ */
+export function commandArgv(command: string, args: string[] = []): string[] {
+  if (args.length > 0 && path.isAbsolute(command) && isFile(command)) {
+    return [command, ...args];
+  }
+  return [...splitCommand(command), ...args];
 }

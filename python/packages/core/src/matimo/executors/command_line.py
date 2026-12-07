@@ -4,6 +4,7 @@ Mirrors: typescript/packages/core/src/executors/command-line.ts
 """
 from __future__ import annotations
 
+import os
 import re
 import sys
 
@@ -84,6 +85,19 @@ def split_command(command: str) -> list[str]:
     if in_arg:
         args.append("".join(current))
     return args
+
+
+def command_argv(command: str, args: list[str]) -> list[str]:
+    """
+    The argv for running `command` with `args`, without a shell.
+
+    `command` is split as above, with one exception: when `args` are given and the whole of
+    `command` is the full path of an existing file, it is the program. So an unquoted
+    `C:\\Program Files\\nodejs\\node.exe` or `/opt/My Tools/run` is not cut at the space.
+    """
+    if args and os.path.isabs(command) and os.path.isfile(command):
+        return [command, *args]
+    return [*split_command(command), *args]
 
 
 def is_batch_file(program: str) -> bool:

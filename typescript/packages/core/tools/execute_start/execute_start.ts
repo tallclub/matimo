@@ -8,7 +8,7 @@ import {
   MatimoError,
   ErrorCode,
   detectCommandInjection,
-  splitCommand,
+  commandArgv,
   startProcess,
   resolveToolPath,
   DEFAULT_LIFETIME_MS,
@@ -56,7 +56,7 @@ export default async function executeStartTool(params: Params, context?: Functio
   if (!Number.isInteger(timeout) || timeout < 1 || timeout > MAX_LIFETIME_MS) {
     throw invalid('Invalid timeout', `timeout must be between 1 and ${MAX_LIFETIME_MS} ms`);
   }
-  const argv = [...splitCommand(command), ...args];
+  const argv = commandArgv(command, args);
   if (argv.length === 0) {
     throw invalid('Command required', 'No command provided');
   }

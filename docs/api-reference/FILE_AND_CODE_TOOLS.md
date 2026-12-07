@@ -73,6 +73,8 @@ matimo = await Matimo.init(auto_discover=True, on_approval=on_approval)
 await matimo.close()
 ```
 
+A program path with spaces can be quoted in `command`. In `execute` and `execute_start` you can also give the full path alone in `command`, unquoted, with the arguments in `args`. This works the same on Windows and Linux.
+
 On Windows, `.bat` and `.cmd` files cannot be run without a shell, so `npm` and similar launchers do not start this way. Run the program itself, such as `node`.
 
 ## File roots

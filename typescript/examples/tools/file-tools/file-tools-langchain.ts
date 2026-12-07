@@ -64,7 +64,7 @@ async function main() {
     `Work in the folder ${dir}.`,
     '1. Search the file contents for "retries" and change that setting to 3.',
     '2. Add a markdown cell to notes.ipynb saying what you changed.',
-    '3. Start server.js in the background with node, check that it prints ready, then stop it.',
+    `3. Start server.js in the background with the command "${process.execPath}", check that it prints ready, then stop it.`,
     'Report what you did.',
   ].join('\n');
 

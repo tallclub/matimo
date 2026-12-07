@@ -16,9 +16,9 @@ from typing import Any
 from matimo.errors import ErrorCode, MatimoError
 from matimo.executors.command_line import (
     BATCH_FILE_REFUSED,
+    command_argv,
     detect_injection,
     is_batch_file,
-    split_command,
 )
 
 
@@ -90,7 +90,7 @@ async def run(params: dict[str, Any]) -> dict[str, Any]:
         shell = str(shell_param)
         parts = [shell, *_shell_invocation(shell, command, extra_args)]
     else:
-        parts = [*split_command(command), *extra_args]
+        parts = command_argv(command, extra_args)
     if not parts:
         raise MatimoError(
             "Command required", ErrorCode.INVALID_PARAMETER, {"reason": "No command provided"}
