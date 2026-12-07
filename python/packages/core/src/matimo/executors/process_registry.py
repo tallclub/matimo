@@ -54,6 +54,8 @@ class _Entry:
     running: bool = True
     exit_code: int | None = None
     timed_out: bool = False
+    # We ended it, so whatever code the system gave it means nothing.
+    killed: bool = False
     done: threading.Event = field(default_factory=threading.Event)
 
 
@@ -78,6 +80,12 @@ def _kill_tree(process: subprocess.Popen[bytes]) -> None:
         process.kill()
 
 
+def _end(entry: _Entry) -> None:
+    if entry.process.poll() is None:
+        entry.killed = True
+    _kill_tree(entry.process)
+
+
 def _pump(entry: _Entry, name: str, pipe: IO[bytes]) -> None:
     decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
     # The pipe may be closed under us when the process tree is killed.
@@ -100,14 +108,14 @@ def _watch(entry: _Entry, readers: list[threading.Thread], lifetime_s: float) ->
         entry.process.wait(timeout=lifetime_s)
     except subprocess.TimeoutExpired:
         entry.timed_out = True
-        _kill_tree(entry.process)
+        _end(entry)
         entry.process.wait()
     for reader in readers:
         reader.join(DRAIN_S)
     with _lock:
         code = entry.process.returncode
-        # A process ended by a signal, or by us, has no exit code of its own.
-        entry.exit_code = -1 if entry.timed_out or code < 0 else code
+        # A process ended by us, or by a signal, has no exit code of its own.
+        entry.exit_code = -1 if entry.killed or code < 0 else code
         entry.running = False
         entry.done.set()
         _forget_old_finished(entry.owner.instance_id)
@@ -208,7 +216,7 @@ def stop_process(owner: ProcessOwner, process_id: str) -> dict[str, Any]:
         entry = _find(owner, process_id)
         stopped = entry.running
     if stopped:
-        _kill_tree(entry.process)
+        _end(entry)
         entry.done.wait()
     return {
         "processId": process_id,
@@ -224,7 +232,7 @@ def stop_instance_processes(instance_id: str) -> None:
         owned = [e for e in _entries.values() if e.owner.instance_id == instance_id]
     for entry in owned:
         if entry.running:
-            _kill_tree(entry.process)
+            _end(entry)
     for entry in owned:
         entry.done.wait()
         with _lock:

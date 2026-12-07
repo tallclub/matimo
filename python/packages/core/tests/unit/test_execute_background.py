@@ -144,7 +144,7 @@ async def test_stop_ends_the_process_and_its_children() -> None:
 
     result = await stop_run({"processId": process_id}, ME)
 
-    assert (result["stopped"], result["running"]) == (True, False)
+    assert (result["stopped"], result["running"], result["exitCode"]) == (True, False, -1)
     assert _until(lambda: not _alive(started["pid"]) and not _alive(int(child)))
     assert (await stop_run({"processId": process_id}, ME))["stopped"] is False
 

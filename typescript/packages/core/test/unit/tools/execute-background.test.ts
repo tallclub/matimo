@@ -122,7 +122,7 @@ describe('background commands', () => {
 
     const result = await stopTool({ processId }, ME);
 
-    expect(result).toMatchObject({ stopped: true, running: false });
+    expect(result).toMatchObject({ stopped: true, running: false, exitCode: -1 });
     expect(await until(() => alive(pid) || alive(child), (any) => !any)).toBe(false);
     expect(await stopTool({ processId }, ME)).toMatchObject({ stopped: false });
   });

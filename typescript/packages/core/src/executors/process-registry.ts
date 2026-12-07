@@ -57,6 +57,8 @@ interface Entry {
   running: boolean;
   exitCode: number | null;
   timedOut: boolean;
+  /** We ended it, so whatever code the system gave it means nothing. */
+  killed: boolean;
   done: Promise<void>;
 }
 
@@ -88,6 +90,11 @@ function killTree(child: ChildProcess, blocking = false): void {
   } catch {
     child.kill('SIGKILL');
   }
+}
+
+function end(entry: Entry): void {
+  if (entry.child.exitCode === null && entry.child.signalCode === null) entry.killed = true;
+  killTree(entry.child);
 }
 
 function append(entry: Entry, stream: Stream, text: string): void {
@@ -160,6 +167,7 @@ export async function startProcess(
     running: true,
     exitCode: null,
     timedOut: false,
+    killed: false,
     done: new Promise<void>((resolve) => {
       finish = resolve;
     }),
@@ -178,7 +186,7 @@ export async function startProcess(
 
   const lifetime = setTimeout(() => {
     entry.timedOut = true;
-    killTree(child);
+    end(entry);
   }, options.lifetimeMs);
   lifetime.unref();
 
@@ -186,8 +194,8 @@ export async function startProcess(
     if (!entry.running) return;
     clearTimeout(lifetime);
     entry.running = false;
-    // A process ended by a signal has no exit code of its own.
-    entry.exitCode = entry.timedOut ? -1 : (child.exitCode ?? -1);
+    // A process ended by us, or by a signal, has no exit code of its own.
+    entry.exitCode = entry.killed ? -1 : (child.exitCode ?? -1);
     finish();
     forgetOldFinished(owner.instanceId);
   };
@@ -245,7 +253,7 @@ export async function stopProcess(
   const entry = find(owner, processId);
   const stopped = entry.running;
   if (stopped) {
-    killTree(entry.child);
+    end(entry);
     await entry.done;
   }
   return { processId, stopped, running: entry.running, exitCode: entry.exitCode };
@@ -257,7 +265,7 @@ export async function stopInstanceProcesses(instanceId: string): Promise<void> {
   await Promise.all(
     owned.map(async (entry) => {
       if (entry.running) {
-        killTree(entry.child);
+        end(entry);
         await entry.done;
       }
       entries.delete(entry.id);
