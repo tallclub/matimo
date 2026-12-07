@@ -23,7 +23,9 @@ class Workbook:
     async def write(self, filePath: str, sheet: str, values: list[list[str]]) -> Any: ...
 
     @tool("spreadsheet_append_rows")
-    async def append(self, filePath: str, sheet: str, rows: list[list[str]]) -> Any: ...
+    async def append(
+        self, filePath: str, sheet: str, rows: list[list[str]], columns: list[str]
+    ) -> Any: ...
 
     @tool("spreadsheet_list_sheets")
     async def sheets(self, filePath: str) -> Any: ...
@@ -43,7 +45,7 @@ async def demo(folder: Path) -> None:
     path = str(folder / "tasks.xlsx")
     try:
         await workbook.write(path, "Tasks", [["Task", "Done"], ["Draft", "true"]])
-        await workbook.append(path, "Tasks", [["Review", "false"]])
+        await workbook.append(path, "Tasks", [["Review", "false"]], ["Task", "Done"])
         print(f"sheets: {(await workbook.sheets(path))['sheets']}")
         print(f"rows: {(await workbook.read(path, 'Tasks'))['rows']}")
     finally:

@@ -39,9 +39,11 @@ This package uses `exceljs`, whose own dependencies `npm audit` reports with mod
 
 - Only local `.xlsx` files, 10 MB at most (100 MB unpacked). Paths follow `MATIMO_FILE_ROOTS`.
 - Every tool asks for approval, reading included.
-- Formulas are read and written as text. Nothing is calculated, and macros are never run.
-- A value that starts with `=` is refused unless `allowFormulas` is set, so data from outside cannot become a formula by accident.
-- Cells given as text become numbers or booleans when they are plain (`"12"`, `"-2.5"`, `"true"`). Text with leading zeros (`"00123"`) or more than 15 digits stays text. Set `parseValues: false` to keep everything as text.
+- Formulas are read and written as text. Nothing is calculated, and macros are never run. `computed` holds the value Excel last stored for each formula cell, if there is one.
+- A value that starts with `=` is refused unless `allowFormulas` is set. A leading single quote (`'=...`) stores it as plain text, which is the right choice for anything that came from outside.
+- Cells given as text become numbers or booleans when they are plain (`"12"`, `"-2.5"`, `"TRUE"`). Text with leading zeros (`"00123"`) or more than 15 digits stays text. Set `parseValues: false` to keep everything as text.
+- When a sheet has a heading row, `spreadsheet_append_rows` needs `columns`, the heading of each value, and places the values under their headings. `columns: []` appends by position.
+- Error messages say why and what to do next, such as the sheet names that do exist.
 - Dates are returned as ISO text, such as `2026-01-02T00:00:00`.
 - **Saving rewrites the whole file.** Charts, images, macros and some formatting in an existing workbook may be lost. Work on a copy of any workbook that matters.
 

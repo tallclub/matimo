@@ -2,7 +2,7 @@ name: spreadsheet_list_sheets
 version: '1.0.0'
 risk: low
 description: >-
-  List the sheets of an .xlsx workbook with the number of rows and columns each uses.
+  List the sheets of an .xlsx workbook with each sheet's size and first row (the column headings). Call this first when you do not know the sheet names or columns. Not for .csv: use read.
 requires_approval: true
 
 parameters:
@@ -23,7 +23,7 @@ output_schema:
       type: boolean
     sheets:
       type: array
-      description: Sheets in order, each with name, rows and columns
+      description: Sheets in order, each with name, rows, columns and header (the first row)
   required: [success, sheets]
 
 tags: [spreadsheet, xlsx, excel, file-io]

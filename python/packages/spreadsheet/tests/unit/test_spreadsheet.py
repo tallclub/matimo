@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import datetime
+import re
+import zipfile
 from pathlib import Path
 from typing import Any
 
 import pytest
 import pytest_asyncio
-from openpyxl import Workbook
+from openpyxl import Workbook, load_workbook
 from openpyxl.cell.rich_text import CellRichText
 
 from matimo import Matimo
@@ -111,8 +113,8 @@ async def test_writes_at_a_start_cell_and_into_a_new_sheet(
     written = await _write(matimo, book, [["x"]], sheet="Second", startCell="B3")
     assert (written["range"], written["created"]) == ("B3:B3", False)
     assert await _sheets(matimo, book) == [
-        {"name": "Sheet1", "rows": 1, "columns": 1},
-        {"name": "Second", "rows": 3, "columns": 2},
+        {"name": "Sheet1", "rows": 1, "columns": 1, "header": ["keep"]},
+        {"name": "Second", "rows": 3, "columns": 2, "header": [None, None]},
     ]
     assert (await _read(matimo, book))["rows"] == [["keep"]]
     assert (await _read(matimo, book, sheet="second"))["rows"] == [
@@ -227,3 +229,163 @@ async def test_reports_a_workbook_that_cannot_be_saved(
             "spreadsheet_write_range",
             {"filePath": str(tmp_path / "blocked" / "a.xlsx"), "values": [["x"]]},
         )
+
+
+async def _message(awaitable: Any) -> str:
+    with pytest.raises(MatimoError) as caught:
+        await awaitable
+    return str(caught.value)
+
+
+@pytest.mark.asyncio
+async def test_says_what_went_wrong_and_what_to_do(matimo: Matimo, book: str) -> None:
+    await _write(matimo, book, [["a"]])
+    await _write(matimo, book, [["b"]], sheet="2026 Sales")
+    assert await _message(_read(matimo, book, sheet="sales")) == (
+        'Sheet not found. There is no sheet "sales". Sheets: "Sheet1", "2026 Sales". '
+        "Use one of these names."
+    )
+    formula = await _message(_write(matimo, book, [["x", "=A1"]]))
+    assert "Row 1, column 2 of values starts with =, so nothing was written." in formula
+    assert "allowFormulas: true" in formula
+    assert "single quote" in formula
+    csv = str(Path(book).with_name("data.csv"))
+    assert "with the read tool" in await _message(_read(matimo, csv))
+    missing = str(Path(book).with_name("no.xlsx"))
+    append = matimo.execute("spreadsheet_append_rows", {"filePath": missing, "rows": [["x"]]})
+    assert "spreadsheet_write_range to create" in await _message(append)
+    assert '"top": Write a range' in await _message(_read(matimo, book, range="top"))
+    assert "Invalid range" in await _message(_read(matimo, book, range="A0"))
+
+
+@pytest.mark.asyncio
+async def test_reads_whole_columns_rows_and_a_named_sheet(matimo: Matimo, book: str) -> None:
+    values = [["a", "b", "c"], ["1", "2", "3"], ["4", "5", "6"]]
+    await _write(matimo, book, values, sheet="Bob's data")
+
+    async def rows(**extra: Any) -> Any:
+        return (await _read(matimo, book, **extra))["rows"]
+
+    assert await rows(range="B:C") == [["b", "c"], [2, 3], [5, 6]]
+    assert await rows(range="3:2") == [[1, 2, 3], [4, 5, 6]]
+    assert await rows(range="'Bob''s data'!$B$2:$B$3") == [[2], [5]]
+    assert await rows(range="Bob's data!A1", sheet="bob's data") == [["a"]]
+    assert "Give one of them" in await _message(
+        _read(matimo, book, range="Other!A1", sheet="Sheet1")
+    )
+
+
+@pytest.mark.asyncio
+async def test_says_where_to_read_on(matimo: Matimo, book: str) -> None:
+    await _write(matimo, book, [["1"], ["2"], ["3"], ["4"], ["5"]])
+    first = await _read(matimo, book, maxRows=2)
+    assert (first["totalRows"], first["truncated"], first["nextRange"]) == (5, True, "A3:A5")
+    rest = await _read(matimo, book, range=first["nextRange"])
+    assert rest["rows"] == [[3], [4], [5]]
+    assert "nextRange" not in rest
+    assert "computed" not in rest
+
+
+def _store_results(book: str, results: dict[str, str]) -> None:
+    """Give formula cells the results Excel would have stored; openpyxl cannot."""
+    with zipfile.ZipFile(book) as archive:
+        parts = {name: archive.read(name) for name in archive.namelist()}
+    xml = parts["xl/worksheets/sheet1.xml"].decode()
+    for formula, value in results.items():
+        xml, found = re.subn(
+            rf"<f>{re.escape(formula)}</f>(<v\s*/>|<v></v>)",
+            f"<f>{formula}</f><v>{value}</v>",
+            xml,
+        )
+        assert found == 1, xml
+    parts["xl/worksheets/sheet1.xml"] = xml.encode()
+    with zipfile.ZipFile(book, "w") as archive:
+        for name, data in parts.items():
+            archive.writestr(name, data)
+
+
+@pytest.mark.asyncio
+async def test_gives_the_stored_result_of_a_formula(matimo: Matimo, book: str) -> None:
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.append([2, "=A1*2", "=A1*0"])
+    sheet.append([None, "=A1*3"])
+    workbook.save(book)
+    _store_results(book, {"A1*2": "4", "A1*0": "0"})
+    result = await _read(matimo, book)
+    assert result["rows"] == [[2, "=A1*2", "=A1*0"], [None, "=A1*3", None]]
+    assert result["computed"] == {"B1": 4, "C1": 0}
+
+
+@pytest.mark.asyncio
+async def test_true_in_any_case_and_new_sheets(matimo: Matimo, book: str) -> None:
+    created = await _write(matimo, book, [["TRUE", "False", "007"]])
+    assert created["sheetCreated"] is True
+    assert (await _read(matimo, book))["rows"] == [[True, False, "007"]]
+    assert (await _write(matimo, book, [["x"]]))["sheetCreated"] is False
+
+
+@pytest.mark.asyncio
+async def test_text_after_a_leading_quote_stays_text(matimo: Matimo, book: str) -> None:
+    await _write(matimo, book, [["comment"]])
+    added = await matimo.execute(
+        "spreadsheet_append_rows", {"filePath": book, "rows": [["'=HYPERLINK(1)"]]}
+    )
+    assert added["header"] == ["comment"]
+    cell = load_workbook(book).worksheets[0]["A2"]
+    assert (cell.data_type, cell.value) == ("s", "=HYPERLINK(1)")
+    read = await _read(matimo, book)
+    assert read["rows"] == [["comment"], ["'=HYPERLINK(1)"]]
+    assert "computed" not in read
+    await _write(matimo, book, read["rows"])
+    assert (await _read(matimo, book))["rows"] == read["rows"]
+    assert load_workbook(book).worksheets[0]["A2"].data_type == "s"
+
+
+@pytest.mark.asyncio
+async def test_places_appended_values_under_their_headings(matimo: Matimo, book: str) -> None:
+    await _write(matimo, book, [["Price", "Item", "Qty"], ["1", "Pen", "2"]])
+
+    def append(rows: Any, **extra: Any) -> Any:
+        return matimo.execute(
+            "spreadsheet_append_rows", {"filePath": book, "rows": rows, **extra}
+        )
+
+    assert 'This sheet has the headings "Price", "Item", "Qty".' in await _message(
+        append([["Ink", "4", "3"]])
+    )
+    await append([["Ink", "4"]], columns=["item", "QTY "])
+    assert (await _read(matimo, book))["rows"][2] == [None, "Ink", 4]
+    await append([["9", "Pad", "1"]], columns=[])
+    assert (await _read(matimo, book))["rows"][3] == [9, "Pad", 1]
+    assert 'No heading "Cost".' in await _message(append([["1"]], columns=["Cost"]))
+    twice = append([["1", "2"]], columns=["Item", "item"])
+    assert "Name each column once." in await _message(twice)
+    short = append([["1", "2"]], columns=["Item"])
+    assert "Row 1 has 2 values for 1 columns." in await _message(short)
+    assert "columns is a list of headings." in await _message(
+        append([["1"]], columns="Item")
+    )
+    assert len((await _read(matimo, book))["rows"]) == 4
+
+
+@pytest.mark.asyncio
+async def test_accepts_nothing_over_a_covered_cell(matimo: Matimo, book: str) -> None:
+    workbook = Workbook()
+    workbook.active["A1"] = "Draft"
+    workbook.active.merge_cells("A1:C1")
+    workbook.save(book)
+    written = await _write(matimo, book, [["Final", None, ""]])
+    assert written["cellsWritten"] == 1
+    assert (await _read(matimo, book))["rows"] == [["Final"]]
+
+
+@pytest.mark.asyncio
+async def test_refuses_to_write_inside_a_merged_range(matimo: Matimo, book: str) -> None:
+    workbook = Workbook()
+    workbook.active["A1"] = "title"
+    workbook.active.merge_cells("A1:B1")
+    workbook.save(book)
+    message = await _message(_write(matimo, book, [["x"]], startCell="B1"))
+    assert "B1 is merged into A1. Write to A1 instead." in message
+    assert (await _read(matimo, book))["rows"] == [["title"]]

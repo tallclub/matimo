@@ -8,8 +8,11 @@ from __future__ import annotations
 from typing import Any
 
 from matimo_spreadsheet._workbook import (
+    column_order,
     find_sheet,
+    header_row,
     load,
+    place_under,
     prepare_rows,
     resolve_workbook_path,
     save,
@@ -28,7 +31,14 @@ async def run(params: dict[str, Any]) -> dict[str, Any]:
     )
     workbook = load(resolved)
     sheet = find_sheet(workbook, params.get("sheet"))
-    used, _ = write_rows(sheet, used_extent(sheet)[0] + 1, 1, rows)
+    header = header_row(sheet)
+    order = column_order(header, params.get("columns"))
+    used, _ = write_rows(
+        sheet,
+        used_extent(sheet)[0] + 1,
+        1,
+        place_under(rows, order) if order else rows,
+    )
     save(workbook, resolved)
     return {
         "success": True,
@@ -36,4 +46,5 @@ async def run(params: dict[str, Any]) -> dict[str, Any]:
         "sheet": sheet.title,
         "range": used,
         "rowsAppended": len(rows),
+        "header": header,
     }

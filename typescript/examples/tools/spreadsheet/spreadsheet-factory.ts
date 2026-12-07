@@ -35,7 +35,8 @@ async function main() {
     const added = await run('spreadsheet_append_rows', {
       filePath,
       sheet: 'Sales',
-      rows: [['Pad', '7', '2.25']],
+      rows: [['Pad', '2.25', '7']],
+      columns: ['Item', 'Price', 'Qty'], // each value goes under its heading
     });
     console.info(`spreadsheet_append_rows: wrote ${added.range}`);
 

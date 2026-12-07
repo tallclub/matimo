@@ -78,8 +78,8 @@ describe('spreadsheet tools', () => {
     });
     expect(written).toMatchObject({ range: 'B3:B3', created: false });
     expect((await listSheets({ filePath: file })).sheets).toEqual([
-      { name: 'Sheet1', rows: 1, columns: 1 },
-      { name: 'Second', rows: 3, columns: 2 },
+      { name: 'Sheet1', rows: 1, columns: 1, header: ['keep'] },
+      { name: 'Second', rows: 3, columns: 2, header: [null, null] },
     ]);
     expect(await rows()).toEqual([['keep']]);
     expect(await rows({ sheet: 'second' })).toEqual([
@@ -206,5 +206,147 @@ describe('spreadsheet tools', () => {
     await expect(
       writeRange({ filePath: path.join(dir, 'blocked', 'a.xlsx'), values: [['x']] })
     ).rejects.toEqual(expect.objectContaining({ code: ErrorCode.EXECUTION_FAILED }));
+  });
+
+  it('says what went wrong and what to do in the message itself', async () => {
+    await writeRange({ filePath: file, values: [['a']] });
+    await writeRange({ filePath: file, sheet: '2026 Sales', values: [['b']] });
+    await expect(readRange({ filePath: file, sheet: 'sales' })).rejects.toThrow(
+      'Sheet not found. There is no sheet "sales". Sheets: "Sheet1", "2026 Sales". Use one of these names.'
+    );
+    await expect(writeRange({ filePath: file, values: [['x', '=A1']] })).rejects.toThrow(
+      /Row 1, column 2 of values starts with =, so nothing was written\..*allowFormulas: true.*single quote/
+    );
+    await expect(readRange({ filePath: path.join(dir, 'data.csv') })).rejects.toThrow(
+      /with the read tool/
+    );
+    await expect(
+      appendRows({ filePath: path.join(dir, 'no.xlsx'), rows: [['x']] })
+    ).rejects.toThrow(/File not found\..*spreadsheet_write_range to create/);
+    await expect(readRange({ filePath: file, range: 'top' })).rejects.toThrow(
+      /"top": Write a range/
+    );
+    await expect(readRange({ filePath: file, range: 'A0' })).rejects.toThrow(/Invalid range/);
+  });
+
+  it('reads whole columns, whole rows and a sheet named in the range', async () => {
+    await writeRange({
+      filePath: file,
+      sheet: "Bob's data",
+      values: [
+        ['a', 'b', 'c'],
+        ['1', '2', '3'],
+        ['4', '5', '6'],
+      ],
+    });
+    expect(await rows({ range: 'B:C' })).toEqual([
+      ['b', 'c'],
+      [2, 3],
+      [5, 6],
+    ]);
+    expect(await rows({ range: '3:2' })).toEqual([
+      [1, 2, 3],
+      [4, 5, 6],
+    ]);
+    expect(await rows({ range: "'Bob''s data'!$B$2:$B$3" })).toEqual([[2], [5]]);
+    expect(await rows({ range: "Bob's data!A1", sheet: "bob's data" })).toEqual([['a']]);
+    await expect(readRange({ filePath: file, range: 'Other!A1', sheet: 'Sheet1' })).rejects.toThrow(
+      /Give one of them/
+    );
+  });
+
+  it('says where to read on when it leaves rows out', async () => {
+    await writeRange({ filePath: file, values: [['1'], ['2'], ['3'], ['4'], ['5']] });
+    const first = await readRange({ filePath: file, maxRows: 2 });
+    expect(first).toMatchObject({ totalRows: 5, truncated: true, nextRange: 'A3:A5' });
+    const rest = await readRange({ filePath: file, range: first.nextRange });
+    expect(rest.rows).toEqual([[3], [4], [5]]);
+    expect(rest).not.toHaveProperty('nextRange');
+    expect(rest).not.toHaveProperty('computed');
+  });
+
+  it('gives the stored result of a formula beside its text', async () => {
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('S');
+    sheet.addRow([2, { formula: 'A1*2', result: 4 }, { formula: 'A1*0', result: 0 }]);
+    sheet.addRow([null, { formula: 'A1*3' }]);
+    await workbook.xlsx.writeFile(file);
+    const result = await readRange({ filePath: file });
+    expect(result.rows).toEqual([
+      [2, '=A1*2', '=A1*0'],
+      [null, '=A1*3', null],
+    ]);
+    expect(result.computed).toEqual({ B1: 4, C1: 0 });
+  });
+
+  it('stores TRUE and False as booleans, and says when it adds a sheet', async () => {
+    const created = await writeRange({ filePath: file, values: [['TRUE', 'False', '007']] });
+    expect(created.sheetCreated).toBe(true);
+    expect(await rows()).toEqual([[true, false, '007']]);
+    const again = await writeRange({ filePath: file, values: [['x']] });
+    expect(again.sheetCreated).toBe(false);
+  });
+
+  it("stores text after a leading ' as text, and keeps it text when written back", async () => {
+    await writeRange({ filePath: file, values: [['comment']] });
+    const added = await appendRows({ filePath: file, rows: [["'=HYPERLINK(1)"]] });
+    expect(added.header).toEqual(['comment']);
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.readFile(file);
+    const cell = workbook.worksheets[0].getCell('A2');
+    expect(cell.formula).toBeUndefined();
+    expect(cell.value).toBe('=HYPERLINK(1)');
+    const read = await readRange({ filePath: file });
+    expect(read.rows).toEqual([['comment'], ["'=HYPERLINK(1)"]]);
+    expect(read).not.toHaveProperty('computed');
+    await writeRange({ filePath: file, values: read.rows });
+    expect(await rows()).toEqual(read.rows);
+  });
+
+  it('places appended values under their headings', async () => {
+    await writeRange({
+      filePath: file,
+      values: [
+        ['Price', 'Item', 'Qty'],
+        ['1', 'Pen', '2'],
+      ],
+    });
+    await expect(appendRows({ filePath: file, rows: [['Ink', '4', '3']] })).rejects.toThrow(
+      'This sheet has the headings "Price", "Item", "Qty".'
+    );
+    await appendRows({ filePath: file, columns: ['item', 'QTY '], rows: [['Ink', '4']] });
+    expect((await rows())[2]).toEqual([null, 'Ink', 4]);
+    await appendRows({ filePath: file, columns: [], rows: [['9', 'Pad', '1']] });
+    expect((await rows())[3]).toEqual([9, 'Pad', 1]);
+    const append = (columns: unknown, row: string[]) =>
+      appendRows({ filePath: file, columns, rows: [row] });
+    await expect(append(['Cost'], ['1'])).rejects.toThrow('No heading "Cost".');
+    await expect(append(['Item', 'item'], ['1', '2'])).rejects.toThrow('Name each column once.');
+    await expect(append(['Item'], ['1', '2'])).rejects.toThrow('Row 1 has 2 values for 1 columns.');
+    await expect(append('Item', ['1'])).rejects.toThrow('columns is a list of headings.');
+    expect(await rows()).toHaveLength(4);
+  });
+
+  it('accepts nothing over a cell that a merged range covers', async () => {
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('S');
+    sheet.getCell('A1').value = 'Draft';
+    sheet.mergeCells('A1:C1');
+    await workbook.xlsx.writeFile(file);
+    const written = await writeRange({ filePath: file, values: [['Final', null, '']] });
+    expect(written.cellsWritten).toBe(1);
+    expect(await rows()).toEqual([['Final']]);
+  });
+
+  it('refuses to write inside a merged range, naming its first cell', async () => {
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('S');
+    sheet.getCell('A1').value = 'title';
+    sheet.mergeCells('A1:B1');
+    await workbook.xlsx.writeFile(file);
+    await expect(writeRange({ filePath: file, startCell: 'B1', values: [['x']] })).rejects.toThrow(
+      'B1 is merged into A1. Write to A1 instead.'
+    );
+    expect(await rows()).toEqual([['title']]);
   });
 });

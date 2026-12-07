@@ -39,6 +39,7 @@ export default async function writeRange(params: Params) {
   let sheet = wanted
     ? workbook.worksheets.find((s) => s.name.toLowerCase() === wanted.toLowerCase())
     : workbook.worksheets[0];
+  const sheetCreated = !sheet;
   if (!sheet) {
     const name = wanted || 'Sheet1';
     checkSheetName(name);
@@ -47,5 +48,12 @@ export default async function writeRange(params: Params) {
 
   const written = writeRows(sheet, start, rows);
   await saveWorkbook(workbook, resolved);
-  return { success: true, filePath: resolved, sheet: sheet.name, ...written, created };
+  return {
+    success: true,
+    filePath: resolved,
+    sheet: sheet.name,
+    ...written,
+    created,
+    sheetCreated,
+  };
 }

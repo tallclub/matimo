@@ -4,8 +4,11 @@
  */
 
 import {
+  columnOrder,
   findSheet,
+  headerRow,
   loadWorkbook,
+  placeUnder,
   prepareRows,
   resolveWorkbookPath,
   saveWorkbook,
@@ -17,6 +20,7 @@ interface Params {
   filePath: string;
   sheet?: string;
   rows: unknown;
+  columns?: unknown;
   allowFormulas?: boolean;
   parseValues?: boolean;
 }
@@ -29,7 +33,13 @@ export default async function appendRows(params: Params) {
   });
   const workbook = await loadWorkbook(resolved);
   const sheet = findSheet(workbook, params.sheet);
-  const { range } = writeRows(sheet, { row: usedExtent(sheet).row + 1, column: 1 }, rows);
+  const header = headerRow(sheet);
+  const order = columnOrder(header, params.columns);
+  const { range } = writeRows(
+    sheet,
+    { row: usedExtent(sheet).row + 1, column: 1 },
+    order ? placeUnder(rows, order) : rows
+  );
   await saveWorkbook(workbook, resolved);
   return {
     success: true,
@@ -37,5 +47,6 @@ export default async function appendRows(params: Params) {
     sheet: sheet.name,
     range,
     rowsAppended: rows.length,
+    header,
   };
 }

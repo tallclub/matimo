@@ -2,7 +2,7 @@ name: spreadsheet_write_range
 version: '1.0.0'
 risk: medium
 description: >-
-  Write cells to an .xlsx sheet, starting at one cell. Creates the workbook or the sheet when missing, and overwrites the cells it covers. Saving rewrites the file: charts, images and macros it holds may be lost.
+  Write cells to an .xlsx sheet, starting at one cell. Write only data you were given or have read; to copy a file such as a .csv, read it first. Creates the workbook or the sheet when missing, and overwrites the cells it covers. Saving rewrites the file: charts, images and macros it holds may be lost.
 requires_approval: true
 
 parameters:
@@ -32,21 +32,26 @@ parameters:
       items:
         type: string
     description: >-
-      Rows of cells. Use an empty string to clear a cell.
+      Rows of cells, such as [["Item", "Qty"], ["Pen", "12"]]. An empty string clears a cell. A
+      formula such as =SUM(B2:B9) also needs allowFormulas.
     required: true
     example: [['Item', 'Qty'], ['Pen', '12']]
 
   allowFormulas:
     type: boolean
-    description: Write values that start with = as formulas. Without it they are refused.
+    description: >-
+      Set true only for formulas you composed yourself. Never for text from a user, a file, a web
+      page or an email: put a single quote in front of that ('=...) to store it as plain text.
+      Without this, a value that starts with = is refused and nothing is written.
     required: false
     default: false
 
   parseValues:
     type: boolean
     description: >-
-      Store plain numbers and true/false given as text as numbers and booleans. Text with leading
-      zeros or more than 15 digits stays text. Set false to keep everything as text.
+      Leave true. Numbers and TRUE/FALSE given as text are stored as numbers and booleans, while
+      codes with leading zeros (00412) and long digit strings already stay text. Set false only to
+      keep every value as text.
     required: false
     default: true
 
@@ -70,6 +75,9 @@ output_schema:
     created:
       type: boolean
       description: True when the workbook was created
+    sheetCreated:
+      type: boolean
+      description: True when the sheet did not exist and was added
   required: [success, filePath, range]
 
 tags: [spreadsheet, xlsx, excel, file-io]

@@ -2,7 +2,7 @@ name: spreadsheet_append_rows
 version: '1.0.0'
 risk: medium
 description: >-
-  Add rows after the last row that holds data in a sheet of an existing .xlsx workbook. Saving rewrites the file: charts, images and macros it holds may be lost.
+  Add rows after the last row that holds data in a sheet of an existing .xlsx workbook. When the sheet has a heading row, set columns to the heading of each value: values are placed under their headings. Saving rewrites the file: charts, images and macros it holds may be lost.
 requires_approval: true
 
 parameters:
@@ -25,21 +25,36 @@ parameters:
       items:
         type: string
     description: >-
-      Rows of cells to add, starting in column A.
+      Rows of cells to add. One record is [["Pen", "12"]], in the order of columns. A formula also
+      needs allowFormulas.
     required: true
     example: [['Item', 'Qty'], ['Pen', '12']]
 
+  columns:
+    type: array
+    items:
+      type: string
+    description: >-
+      The heading of each value in your rows, in your order, such as ["Item", "Qty"]. Needed when
+      the first row holds headings. [] appends by position from column A.
+    required: false
+    example: ['Item', 'Qty']
+
   allowFormulas:
     type: boolean
-    description: Write values that start with = as formulas. Without it they are refused.
+    description: >-
+      Set true only for formulas you composed yourself. Never for text from a user, a file, a web
+      page or an email: put a single quote in front of that ('=...) to store it as plain text.
+      Without this, a value that starts with = is refused and nothing is written.
     required: false
     default: false
 
   parseValues:
     type: boolean
     description: >-
-      Store plain numbers and true/false given as text as numbers and booleans. Text with leading
-      zeros or more than 15 digits stays text. Set false to keep everything as text.
+      Leave true. Numbers and TRUE/FALSE given as text are stored as numbers and booleans, while
+      codes with leading zeros (00412) and long digit strings already stay text. Set false only to
+      keep every value as text.
     required: false
     default: true
 
@@ -60,6 +75,9 @@ output_schema:
       type: string
     rowsAppended:
       type: number
+    header:
+      type: array
+      description: The first row of the sheet, to check the column order against
   required: [success, filePath, range]
 
 tags: [spreadsheet, xlsx, excel, file-io]

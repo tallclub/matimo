@@ -34,7 +34,12 @@ async def demo(folder: Path) -> None:
 
         added = await matimo.execute(
             "spreadsheet_append_rows",
-            {"filePath": path, "sheet": "Sales", "rows": [["Pad", "7", "2.25"]]},
+            {
+                "filePath": path,
+                "sheet": "Sales",
+                "rows": [["Pad", "2.25", "7"]],
+                "columns": ["Item", "Price", "Qty"],  # each value goes under its heading
+            },
         )
         print(f"spreadsheet_append_rows: wrote {added['range']}")
 

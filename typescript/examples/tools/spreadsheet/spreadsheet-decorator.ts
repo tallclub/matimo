@@ -27,7 +27,12 @@ class Workbook {
   ): Promise<any> {}
 
   @tool('spreadsheet_append_rows')
-  async append(filePath: string, sheet: string, rows: string[][]): Promise<any> {}
+  async append(
+    filePath: string,
+    sheet: string,
+    rows: string[][],
+    columns: string[]
+  ): Promise<any> {}
 
   @tool('spreadsheet_list_sheets')
   async sheets(filePath: string): Promise<any> {}
@@ -49,7 +54,7 @@ async function main() {
       ['Task', 'Done'],
       ['Draft', 'true'],
     ]);
-    await workbook.append(filePath, 'Tasks', [['Review', 'false']]);
+    await workbook.append(filePath, 'Tasks', [['Review', 'false']], ['Task', 'Done']);
     console.info(`sheets: ${JSON.stringify((await workbook.sheets(filePath)).sheets)}`);
     console.info(`rows: ${JSON.stringify((await workbook.read(filePath, 'Tasks')).rows)}`);
   } finally {

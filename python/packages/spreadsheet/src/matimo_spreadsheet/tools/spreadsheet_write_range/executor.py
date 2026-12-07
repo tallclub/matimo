@@ -44,6 +44,7 @@ async def run(params: dict[str, Any]) -> dict[str, Any]:
         if wanted
         else next(iter(workbook.worksheets), None)
     )
+    sheet_created = sheet is None
     if sheet is None:
         name = wanted or "Sheet1"
         check_sheet_name(name)
@@ -58,4 +59,5 @@ async def run(params: dict[str, Any]) -> dict[str, Any]:
         "range": used,
         "cellsWritten": written,
         "created": created,
+        "sheetCreated": sheet_created,
     }
