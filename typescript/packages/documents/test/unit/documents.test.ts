@@ -15,7 +15,8 @@ import { fmt } from '../../tools/shared/chart';
 import { parseMarkdown } from '../../tools/shared/markdown';
 
 const INVALID = expect.objectContaining({ code: ErrorCode.INVALID_PARAMETER });
-const invalidWith = (message: string) => expect.objectContaining({ message });
+const invalidWith = (start: string) =>
+  expect.objectContaining({ message: expect.stringContaining(start) });
 
 const MARKDOWN = `# Report & "plan"
 
@@ -421,6 +422,85 @@ describe('document tools', () => {
       await chart({ ...base, filePath: at('c.svg') });
       await expect(chart({ ...base, filePath: at('c.svg') })).rejects.toEqual(
         invalidWith('File already exists')
+      );
+    });
+  });
+
+  describe('messages an agent can act on', () => {
+    const failure = async (call: Promise<unknown>) =>
+      (
+        await call.then(
+          () => new Error('it did not fail'),
+          (error: Error) => error
+        )
+      ).message;
+    const target = (name: string) => path.join(folderForMessages, name);
+    let folderForMessages: string;
+
+    beforeEach(() => {
+      folderForMessages = fs.mkdtempSync(path.join(os.tmpdir(), 'matimo msg '));
+    });
+    afterEach(() => fs.rmSync(folderForMessages, { recursive: true, force: true }));
+
+    it('shows the text the document does have', async () => {
+      const filePath = target('a.docx');
+      await create({ filePath, markdown: 'Between Initech and the client\u2019s agent.' });
+      const near = await failure(replaceText({ filePath, oldText: 'INITECH', newText: 'x' }));
+      expect(near).toContain(
+        'Text not found. There is no exact match, but the document has "Initech"'
+      );
+      expect(await failure(replaceText({ filePath, oldText: "client's", newText: 'x' }))).toContain(
+        'has "client\u2019s"'
+      );
+      expect(await failure(replaceText({ filePath, oldText: 'Globex', newText: 'x' }))).toContain(
+        'Read the document with extract_from_file'
+      );
+      expect(await failure(replaceText({ filePath, oldText: 'a\nb', newText: 'x' }))).toContain(
+        'Replace one line at a time'
+      );
+    });
+
+    it('explains the shape of series', async () => {
+      const base = { filePath: target('c.svg'), chartType: 'bar', labels: ['a', 'b', 'c'] };
+      expect(await failure(chart({ ...base, series: [[12], [3.5], [7]] }))).toContain(
+        'Send [[12, 3.5, 7]].'
+      );
+      expect(await failure(chart({ ...base, series: [[1, 2]] }))).toContain(
+        'Series 1 has 2 numbers for 3 labels.'
+      );
+      expect(
+        await failure(
+          chart({
+            ...base,
+            chartType: 'pie',
+            series: [
+              [1, 2, 3],
+              [1, 2, 3],
+            ],
+          })
+        )
+      ).toContain('A pie chart takes one series and there are 2.');
+      expect(
+        await failure(chart({ ...base, series: [[1, 2, 3]], seriesNames: ['a', 'b'] }))
+      ).toContain('there are 1 series and 2 names');
+    });
+
+    it('names the extension, the character and the way out', async () => {
+      expect(await failure(create({ filePath: target('a.doc'), markdown: 'x' }))).toContain(
+        'filePath must end in .docx or .pdf. Save old Office files'
+      );
+      expect(await failure(create({ filePath: target('a.pdf'), markdown: '\u20b94' }))).toContain(
+        '(U+20B9) cannot be shown: PDF output covers Latin characters only. Use a .docx path'
+      );
+    });
+
+    it('warns that images are left out', async () => {
+      const result = await create({ filePath: target('i.docx'), markdown: '![logo](l.png)' });
+      expect(result.warnings).toEqual([
+        'Images were not embedded; their alt text was written instead.',
+      ]);
+      expect(await create({ filePath: target('n.docx'), markdown: 'x' })).not.toHaveProperty(
+        'warnings'
       );
     });
   });

@@ -83,6 +83,45 @@ function replaceInLine(line: Piece[], matches: number[], oldLength: number, newT
   line.forEach((piece, i) => (piece.text = texts[i]));
 }
 
+const SAME: Record<string, string> = {
+  '\u2018': "'",
+  '\u2019': "'",
+  '\u201c': '"',
+  '\u201d': '"',
+  '\u00a0': ' ',
+  '\u2013': '-',
+  '\u2014': '-',
+};
+
+/** Ignore capitals, curly quotes, long dashes and non-breaking spaces, keeping the length. */
+function fold(text: string): string {
+  let out = '';
+  for (const ch of text) {
+    const lower = (SAME[ch] ?? ch).toLowerCase();
+    out += lower.length === ch.length ? lower : ch;
+  }
+  return out;
+}
+
+/** Why nothing matched, and the closest thing the document does say. */
+function whyNotFound(texts: string[], oldText: string): string {
+  const wanted = fold(oldText);
+  const near = new Set<string>();
+  for (const text of texts) {
+    for (const at of positions(fold(text), wanted)) near.add(text.slice(at, at + oldText.length));
+  }
+  if (near.size) {
+    const forms = [...near]
+      .slice(0, 3)
+      .map((form) => `"${form}"`)
+      .join(' or ');
+    return `There is no exact match, but the document has ${forms} (different capitals, quotes, dashes or spaces). Call again with that as oldText.`;
+  }
+  return /[\r\n\t]/.test(oldText)
+    ? 'A match cannot span paragraphs, tabs or line breaks. Replace one line at a time.'
+    : 'Read the document with extract_from_file and copy the text exactly; a match cannot span paragraphs.';
+}
+
 interface Params {
   filePath: string;
   oldText: string;
@@ -105,28 +144,39 @@ export default async function documentReplaceText(params: Params) {
   }
   if (/[\r\n\t]/.test(newText) || hasControlCharacters(newText)) {
     throw invalid('Invalid newText', {
-      reason: 'line breaks, tabs and control characters are not allowed',
+      reason:
+        'newText cannot hold line breaks, tabs or control characters. Replace one paragraph at a time.',
     });
   }
 
   const archive = await openArchive(resolved, '.docx', 'word/document.xml');
   const parts: { name: string; xml: string; found: { line: Piece[]; at: number[] }[] }[] = [];
   let total = 0;
+  const texts: string[] = [];
   for (const name of Object.keys(archive.files)
     .filter((n) => TEXT_PARTS.test(n))
     .sort()) {
     const xml = await archive.files[name].async('string');
     const found = lines(xml)
-      .map((line) => ({ line, at: positions(line.map((p) => p.text).join(''), oldText) }))
+      .map((line) => {
+        const text = line.map((p) => p.text).join('');
+        texts.push(text);
+        return { line, at: positions(text, oldText) };
+      })
       .filter((entry) => entry.at.length);
     total += found.reduce((sum, entry) => sum + entry.at.length, 0);
     if (found.length) parts.push({ name, xml, found });
   }
-  if (total === 0) throw invalid('Text not found', { oldText: oldText.slice(0, 200) });
+  if (total === 0) {
+    throw invalid('Text not found', {
+      oldText: oldText.slice(0, 200),
+      reason: whyNotFound(texts, oldText),
+    });
+  }
   if (total > 1 && !replaceAll) {
     throw invalid('Text occurs more than once', {
       occurrences: total,
-      reason: 'give more of the surrounding text, or set replaceAll',
+      reason: `It occurs ${total} times. Set replaceAll to true to change every one, or include more of the surrounding text.`,
     });
   }
 

@@ -12,16 +12,39 @@ import { MatimoError, ErrorCode, resolveToolPath } from '@matimo/core/runtime';
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 export const MAX_UNZIPPED_BYTES = 100 * 1024 * 1024;
 
+/** Agents often see only the message, so it carries the reason and what to do next. */
+export function fail(
+  message: string,
+  code: ErrorCode,
+  details: Record<string, unknown>
+): MatimoError {
+  return new MatimoError(details.reason ? `${message}. ${details.reason}` : message, code, details);
+}
+
 export function invalid(message: string, details: Record<string, unknown>): MatimoError {
-  return new MatimoError(message, ErrorCode.INVALID_PARAMETER, details);
+  return fail(message, ErrorCode.INVALID_PARAMETER, details);
+}
+
+function tooLarge(bytes: number, maxBytes: number, details: Record<string, unknown>): MatimoError {
+  return invalid('File too large', {
+    ...details,
+    maxBytes,
+    reason: `The file takes ${bytes} bytes and the limit is ${maxBytes}.`,
+  });
 }
 
 export function resolvePath(value: unknown, name: string, extensions: string[]): string {
   if (typeof value !== 'string' || !value) {
     throw invalid('Missing required parameter', { reason: `${name} is required` });
   }
-  if (!extensions.includes(path.extname(value).toLowerCase())) {
-    throw invalid('Unsupported file type', { [name]: value, supported: extensions });
+  const extension = path.extname(value).toLowerCase();
+  if (!extensions.includes(extension)) {
+    const old = ['.doc', '.xls', '.ppt'].includes(extension);
+    throw invalid('Unsupported file type', {
+      [name]: value,
+      supported: extensions,
+      reason: `${name} must end in ${extensions.join(' or ')}.${old ? ' Save old Office files (.doc, .xls, .ppt) in the newer format first.' : ''}`,
+    });
   }
   return resolveToolPath(value);
 }
@@ -30,7 +53,7 @@ export function checkNotExisting(resolved: string, overwrite: boolean): void {
   if (!overwrite && fs.existsSync(resolved)) {
     throw invalid('File already exists', {
       filePath: resolved,
-      reason: 'set overwrite to replace it',
+      reason: `${resolved} is there already. Set overwrite to true to replace it, or choose another path.`,
     });
   }
 }
@@ -48,7 +71,7 @@ export function saveFile(resolved: string, data: Buffer): void {
     } catch {
       // On Linux this fails when a parent is a file. Report the save error, not this one.
     }
-    throw new MatimoError('Could not save the file', ErrorCode.EXECUTION_FAILED, {
+    throw fail('Could not save the file', ErrorCode.EXECUTION_FAILED, {
       filePath: resolved,
       reason: `${(error as Error).message}. Close the file if another program has it open.`,
     });
@@ -82,17 +105,23 @@ export async function openArchive(
 ): Promise<JSZip> {
   const stats = fs.statSync(resolved, { throwIfNoEntry: false });
   if (!stats?.isFile()) {
-    throw new MatimoError('File not found', ErrorCode.FILE_NOT_FOUND, { filePath: resolved });
+    throw fail('File not found', ErrorCode.FILE_NOT_FOUND, {
+      filePath: resolved,
+      reason: `There is no file at ${resolved}. Use find_files to look for it.`,
+    });
   }
   if (stats.size > MAX_FILE_BYTES) {
-    throw invalid('File too large', { bytes: stats.size, maxBytes: MAX_FILE_BYTES });
+    throw tooLarge(stats.size, MAX_FILE_BYTES, { bytes: stats.size });
   }
   const data = fs.readFileSync(resolved);
-  const bad = invalid(`Not a ${kind} file`, { filePath: resolved });
+  const bad = invalid(`Not a ${kind} file`, {
+    filePath: resolved,
+    reason: `${resolved} cannot be read. It may be damaged, password protected, or another format with the wrong extension.`,
+  });
   const size = unzippedSize(data);
   if (size === null) throw bad;
   if (size > MAX_UNZIPPED_BYTES) {
-    throw invalid('File too large', { unzippedBytes: size, maxBytes: MAX_UNZIPPED_BYTES });
+    throw tooLarge(size, MAX_UNZIPPED_BYTES, { unzippedBytes: size });
   }
   const archive = await JSZip.loadAsync(data).catch(() => {
     throw bad;

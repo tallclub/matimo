@@ -2,7 +2,7 @@ name: document_replace_text
 version: '1.0.0'
 risk: medium
 description: >-
-  Replace exact text in an existing .docx, keeping its formatting. Covers the body, tables, headers and footers. The replacement takes the formatting of the first character it replaces. A match cannot span paragraphs, tabs or line breaks.
+  Replace exact text in an existing .docx, keeping its formatting. Covers the body, tables, headers and footers. The replacement takes the formatting of the first character it replaces. A match cannot span paragraphs, tabs or line breaks. Matching is exact, including capitals; read the document with extract_from_file first when unsure.
 requires_approval: true
 
 parameters:

@@ -30,10 +30,16 @@ export default async function documentCreate(params: Params) {
     throw invalid('Missing required parameter', { reason: 'markdown is required' });
   }
   if (markdown.length > MAX_MARKDOWN) {
-    throw invalid('Content too long', { characters: markdown.length, max: MAX_MARKDOWN });
+    throw invalid('Content too long', {
+      characters: markdown.length,
+      max: MAX_MARKDOWN,
+      reason: `markdown has ${markdown.length} characters and the limit is ${MAX_MARKDOWN}. Split it into several documents.`,
+    });
   }
   if (hasControlCharacters(markdown) || hasControlCharacters(title ?? '')) {
-    throw invalid('Invalid content', { reason: 'control characters are not allowed' });
+    throw invalid('Invalid content', {
+      reason: 'Remove the control characters from markdown and title.',
+    });
   }
   checkNotExisting(resolved, overwrite === true);
 
@@ -41,5 +47,14 @@ export default async function documentCreate(params: Params) {
   const blocks = parseMarkdown(markdown.replace(/\r\n?/g, '\n'));
   const data = format === 'pdf' ? await renderPdf(blocks, title) : await renderDocx(blocks, title);
   saveFile(resolved, data);
-  return { success: true, filePath: resolved, format, bytes: data.length };
+  const images = /!\[[^\]]*\]\([^)]*\)/.test(markdown);
+  return {
+    success: true,
+    filePath: resolved,
+    format,
+    bytes: data.length,
+    ...(images
+      ? { warnings: ['Images were not embedded; their alt text was written instead.'] }
+      : {}),
+  };
 }

@@ -101,7 +101,7 @@ function pie(chart: Chart): string[] {
   const total = values.reduce((sum, v) => sum + v, 0);
   if (values.some((v) => v < 0) || total <= 0) {
     throw invalid('Invalid values', {
-      reason: 'a pie chart needs values of zero or more, not all zero',
+      reason: 'A pie chart needs values of zero or more, not all zero.',
     });
   }
   const cx = 280;
@@ -156,7 +156,9 @@ function plot(chart: Chart): string[] {
   if (type === 'scatter') {
     const xs = labels.map((label) => Number(label));
     if (labels.some((label, i) => label.trim() === '' || !Number.isFinite(xs[i]))) {
-      throw invalid('Invalid labels', { reason: 'a scatter chart needs numbers as labels' });
+      throw invalid('Invalid labels', {
+        reason: 'A scatter chart needs numbers as labels. For text labels use bar or line.',
+      });
     }
     const x = axis(Math.min(...xs), Math.max(...xs));
     const px = (v: number) => LEFT + ((v - x.min) / (x.max - x.min)) * plotWidth;

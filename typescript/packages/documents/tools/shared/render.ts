@@ -136,9 +136,10 @@ function checkPdfText(texts: string[]): void {
         (code >= 0xa0 && code <= 0xff) ||
         PDF_EXTRA.includes(ch);
       if (!ok) {
+        const point = code.toString(16).toUpperCase().padStart(4, '0');
         throw invalid('Character not supported in PDF', {
           character: ch,
-          reason: 'PDF output covers Latin characters only; create a .docx instead',
+          reason: `"${ch}" (U+${point}) cannot be shown: PDF output covers Latin characters only. Use a .docx path instead, or write it with Latin letters.`,
         });
       }
     }

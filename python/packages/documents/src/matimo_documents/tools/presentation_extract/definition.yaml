@@ -2,7 +2,7 @@ name: presentation_extract
 version: '1.0.0'
 risk: low
 description: >-
-  Read the text and speaker notes of each slide of a .pptx presentation, in order.
+  Read the text and speaker notes of each slide of a .pptx presentation, in order. It cannot create or change presentations.
 requires_approval: true
 
 parameters:

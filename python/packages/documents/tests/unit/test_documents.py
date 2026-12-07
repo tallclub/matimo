@@ -495,3 +495,73 @@ async def test_chart_keeps_an_existing_file(execute: Execute, folder: Path) -> N
         execute("chart_create", filePath=folder / "c.svg", **params),
         "File already exists",
     )
+
+
+async def _message(call: Any) -> str:
+    with pytest.raises(MatimoError) as caught:
+        await call
+    return str(caught.value)
+
+
+@pytest.mark.asyncio
+async def test_shows_the_text_the_document_does_have(execute: Execute, folder: Path) -> None:
+    file = str(folder / "a.docx")
+    await execute(
+        "document_create", filePath=file, markdown="Between Initech and the client\u2019s agent."
+    )
+
+    async def replace(old: str) -> str:
+        return await _message(
+            execute("document_replace_text", filePath=file, oldText=old, newText="x")
+        )
+
+    assert (
+        'Text not found. There is no exact match, but the document has "Initech"'
+        in await replace("INITECH")
+    )
+    assert 'has "client\u2019s"' in await replace("client's")
+    assert "Read the document with extract_from_file" in await replace("Globex")
+    assert "Replace one line at a time" in await replace("a\nb")
+
+
+@pytest.mark.asyncio
+async def test_explains_the_shape_of_series(execute: Execute, folder: Path) -> None:
+    async def draw(series: Any, kind: str = "bar", **extra: Any) -> str:
+        return await _message(
+            execute(
+                "chart_create",
+                filePath=str(folder / "c.svg"),
+                chartType=kind,
+                labels=["a", "b", "c"],
+                series=series,
+                **extra,
+            )
+        )
+
+    assert "Send [[12, 3.5, 7]]." in await draw([[12.0], [3.5], [7]])
+    assert "Series 1 has 2 numbers for 3 labels." in await draw([[1, 2]])
+    assert "A pie chart takes one series and there are 2." in await draw(
+        [[1, 2, 3], [1, 2, 3]], "pie"
+    )
+    assert "there are 1 series and 2 names" in await draw([[1, 2, 3]], seriesNames=["a", "b"])
+
+
+@pytest.mark.asyncio
+async def test_names_the_extension_character_and_way_out(execute: Execute, folder: Path) -> None:
+    old = execute("document_create", filePath=str(folder / "a.doc"), markdown="x")
+    assert "filePath must end in .docx or .pdf. Save old Office files" in await _message(old)
+    rupee = execute("document_create", filePath=str(folder / "a.pdf"), markdown="\u20b94")
+    assert (
+        "(U+20B9) cannot be shown: PDF output covers Latin characters only. Use a .docx path"
+        in await _message(rupee)
+    )
+
+
+@pytest.mark.asyncio
+async def test_warns_that_images_are_left_out(execute: Execute, folder: Path) -> None:
+    result = await execute(
+        "document_create", filePath=str(folder / "i.docx"), markdown="![logo](l.png)"
+    )
+    assert result["warnings"] == ["Images were not embedded; their alt text was written instead."]
+    plain = await execute("document_create", filePath=str(folder / "n.docx"), markdown="x")
+    assert "warnings" not in plain

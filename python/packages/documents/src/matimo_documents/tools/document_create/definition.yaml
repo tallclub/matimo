@@ -2,7 +2,7 @@ name: document_create
 version: '1.0.0'
 risk: medium
 description: >-
-  Create a .docx or .pdf document from Markdown: headings, paragraphs, bold, italic, code, nested bulleted and numbered lists, tables and quotes. Images are not fetched. PDF output covers Latin characters only; use .docx for other scripts.
+  Create a .docx or .pdf document from Markdown: headings, paragraphs, bold, italic, code, nested bulleted and numbered lists, tables and quotes. Images are not embedded (alt text is written). To change an existing .docx use document_replace_text, and to read a .docx or .pdf use extract_from_file. PDF output covers Latin characters only; use .docx for other scripts.
 requires_approval: true
 
 parameters:
@@ -20,7 +20,7 @@ parameters:
 
   title:
     type: string
-    description: Title shown above the content
+    description: Title shown above the content. Do not repeat it as a heading in markdown.
     required: false
 
   overwrite:

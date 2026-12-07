@@ -127,8 +127,9 @@ def _check_pdf_text(texts: list[str]) -> None:
                     "Character not supported in PDF",
                     {
                         "character": ch,
-                        "reason": "PDF output covers Latin characters only; "
-                        "create a .docx instead",
+                        "reason": f'"{ch}" (U+{code:04X}) cannot be shown: PDF output covers '
+                        "Latin characters only. Use a .docx path instead, or write it with "
+                        "Latin letters.",
                     },
                 )
 

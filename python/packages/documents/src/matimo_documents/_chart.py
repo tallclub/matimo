@@ -111,7 +111,7 @@ def _pie(chart: Chart) -> list[str]:
     if any(v < 0 for v in values) or total <= 0:
         raise invalid(
             "Invalid values",
-            {"reason": "a pie chart needs values of zero or more, not all zero"},
+            {"reason": "A pie chart needs values of zero or more, not all zero."},
         )
     cx, cy, r = 280, 260, 170
     out: list[str] = []
@@ -179,7 +179,11 @@ def _plot(chart: Chart) -> list[str]:
         xs = [v for v in parsed if v is not None]
         if len(xs) != len(labels):
             raise invalid(
-                "Invalid labels", {"reason": "a scatter chart needs numbers as labels"}
+                "Invalid labels",
+                {
+                    "reason": "A scatter chart needs numbers as labels. "
+                    "For text labels use bar or line."
+                },
             )
         x_min, x_max, x_ticks = _axis(min(xs), max(xs))
 

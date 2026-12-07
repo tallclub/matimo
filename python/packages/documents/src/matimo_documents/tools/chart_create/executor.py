@@ -31,7 +31,11 @@ def _texts(value: Any, name: str) -> list[str]:
         for v in value
     ):
         raise invalid(
-            f"Invalid {name}", {"reason": f"{name} must be a list of short texts"}
+            f"Invalid {name}",
+            {
+                "reason": f"{name} takes short texts of 200 characters at most, "
+                'such as ["Jan","Feb"].'
+            },
         )
     return value
 
@@ -45,39 +49,82 @@ def _is_number(value: Any) -> bool:
     )
 
 
+def _shown(value: Any) -> str:
+    """A number as JavaScript prints it: 12.0 is "12"."""
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value)
+
+
 async def run(params: dict[str, Any]) -> dict[str, Any]:
     chart_type = params.get("chartType")
     series = params.get("series")
     resolved = resolve_path(params.get("filePath"), "filePath", [".svg"])
     if chart_type not in TYPES:
         raise invalid(
-            "Unknown chartType", {"chartType": chart_type, "supportedTypes": TYPES}
+            "Unknown chartType",
+            {
+                "chartType": chart_type,
+                "supportedTypes": TYPES,
+                "reason": "Use bar, line, pie or scatter.",
+            },
         )
     labels = _texts(params.get("labels"), "labels")
     max_points = MAX_SLICES if chart_type == "pie" else MAX_POINTS
     if not labels or len(labels) > max_points:
-        raise invalid("Invalid labels", {"count": len(labels), "max": max_points})
-    max_series = 1 if chart_type == "pie" else MAX_SERIES
-    if not isinstance(series, list) or not series or len(series) > max_series:
         raise invalid(
-            "Invalid series", {"reason": f"give 1 to {max_series} lists of numbers"}
+            "Invalid labels",
+            {
+                "count": len(labels),
+                "max": max_points,
+                "reason": f"A {chart_type} chart takes 1 to {max_points} labels "
+                f"and there are {len(labels)}.",
+            },
         )
-    for row in series:
-        if (
-            not isinstance(row, list)
-            or len(row) != len(labels)
-            or not all(_is_number(v) for v in row)
-        ):
-            raise invalid(
-                "Invalid series",
-                {
-                    "reason": "each series needs one number per label, up to 1e12 in size"
-                },
+    max_series = 1 if chart_type == "pie" else MAX_SERIES
+
+    def bad_series(reason: str) -> Exception:
+        return invalid("Invalid series", {"reason": reason})
+
+    if (
+        not isinstance(series, list)
+        or not series
+        or not all(isinstance(row, list) for row in series)
+    ):
+        raise bad_series("series is a list of lists of numbers, such as [[12, 3, 7]].")
+    # [[12], [3], [7]] for three labels is the usual mistake.
+    if (
+        len(labels) > 1
+        and len(series) == len(labels)
+        and all(len(row) == 1 for row in series)
+    ):
+        flat = ", ".join(_shown(row[0]) for row in series)
+        raise bad_series(
+            f"Each series is one list with a number per label. Send [[{flat}]]."
+        )
+    if len(series) > max_series:
+        limit = "one series" if max_series == 1 else f"{max_series} series at most"
+        raise bad_series(
+            f"A {chart_type} chart takes {limit} and there are {len(series)}."
+        )
+    for i, row in enumerate(series):
+        if len(row) != len(labels):
+            raise bad_series(
+                f"Series {i + 1} has {len(row)} numbers for {len(labels)} labels. "
+                "Give one number per label."
             )
+        if not all(_is_number(v) for v in row):
+            raise bad_series(f"Series {i + 1} must hold only numbers, up to 1e12 in size.")
     names_param = params.get("seriesNames")
     names = [] if names_param is None else _texts(names_param, "seriesNames")
     if names and len(names) != len(series):
-        raise invalid("Invalid seriesNames", {"reason": "give one name per series"})
+        raise invalid(
+            "Invalid seriesNames",
+            {
+                "reason": f"Give one name per series: there are {len(series)} series "
+                f"and {len(names)} names."
+            },
+        )
     title, x_label, y_label = _texts(
         [
             params.get("title") or "",

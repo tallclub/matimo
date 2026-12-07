@@ -93,6 +93,47 @@ def _replace_in_line(
         piece.text = text
 
 
+SAME = str.maketrans(
+    {
+        "\u2018": "'",
+        "\u2019": "'",
+        "\u201c": '"',
+        "\u201d": '"',
+        "\u00a0": " ",
+        "\u2013": "-",
+        "\u2014": "-",
+    }
+)
+
+
+def _fold(text: str) -> str:
+    """Ignore capitals, curly quotes, long dashes and non-breaking spaces, keeping the length."""
+    return "".join(
+        low if len(low := ch.translate(SAME).lower()) == 1 else ch for ch in text
+    )
+
+
+def _why_not_found(texts: list[str], old_text: str) -> str:
+    """Why nothing matched, and the closest thing the document does say."""
+    wanted = _fold(old_text)
+    near: dict[str, None] = {}
+    for text in texts:
+        for at in _positions(_fold(text), wanted):
+            near[text[at : at + len(old_text)]] = None
+    if near:
+        forms = " or ".join(f'"{form}"' for form in list(near)[:3])
+        return (
+            f"There is no exact match, but the document has {forms} (different capitals, "
+            "quotes, dashes or spaces). Call again with that as oldText."
+        )
+    if re.search(r"[\r\n\t]", old_text):
+        return "A match cannot span paragraphs, tabs or line breaks. Replace one line at a time."
+    return (
+        "Read the document with extract_from_file and copy the text exactly; "
+        "a match cannot span paragraphs."
+    )
+
+
 async def run(params: dict[str, Any]) -> dict[str, Any]:
     old_text = params.get("oldText")
     new_text = params.get("newText")
@@ -106,30 +147,39 @@ async def run(params: dict[str, Any]) -> dict[str, Any]:
     if re.search(r"[\r\n\t]", new_text) or has_control_characters(new_text):
         raise invalid(
             "Invalid newText",
-            {"reason": "line breaks, tabs and control characters are not allowed"},
+            {
+                "reason": "newText cannot hold line breaks, tabs or control characters. "
+                "Replace one paragraph at a time."
+            },
         )
 
     archive = open_archive(resolved, ".docx", "word/document.xml")
     parts: list[tuple[str, str, list[tuple[list[Piece], list[int]]]]] = []
     total = 0
+    texts: list[str] = []
     for name in sorted(n for n in archive.namelist() if TEXT_PARTS.fullmatch(n)):
         xml = archive.read(name).decode("utf-8")
-        found = [
-            (line, at)
-            for line in _lines(xml)
-            if (at := _positions("".join(p.text for p in line), old_text))
-        ]
+        found = []
+        for line in _lines(xml):
+            text = "".join(p.text for p in line)
+            texts.append(text)
+            if at := _positions(text, old_text):
+                found.append((line, at))
         total += sum(len(at) for _, at in found)
         if found:
             parts.append((name, xml, found))
     if total == 0:
-        raise invalid("Text not found", {"oldText": old_text[:200]})
+        raise invalid(
+            "Text not found",
+            {"oldText": old_text[:200], "reason": _why_not_found(texts, old_text)},
+        )
     if total > 1 and params.get("replaceAll") is not True:
         raise invalid(
             "Text occurs more than once",
             {
                 "occurrences": total,
-                "reason": "give more of the surrounding text, or set replaceAll",
+                "reason": f"It occurs {total} times. Set replaceAll to true to change every "
+                "one, or include more of the surrounding text.",
             },
         )
 

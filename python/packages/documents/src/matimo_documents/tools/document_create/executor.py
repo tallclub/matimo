@@ -5,6 +5,7 @@ Mirrors: typescript/packages/documents/tools/document_create/index.ts
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from matimo_documents._files import (
@@ -28,11 +29,18 @@ async def run(params: dict[str, Any]) -> dict[str, Any]:
         raise invalid("Missing required parameter", {"reason": "markdown is required"})
     if len(markdown) > MAX_MARKDOWN:
         raise invalid(
-            "Content too long", {"characters": len(markdown), "max": MAX_MARKDOWN}
+            "Content too long",
+            {
+                "characters": len(markdown),
+                "max": MAX_MARKDOWN,
+                "reason": f"markdown has {len(markdown)} characters and the limit is "
+                f"{MAX_MARKDOWN}. Split it into several documents.",
+            },
         )
     if has_control_characters(markdown) or has_control_characters(str(title or "")):
         raise invalid(
-            "Invalid content", {"reason": "control characters are not allowed"}
+            "Invalid content",
+            {"reason": "Remove the control characters from markdown and title."},
         )
     check_not_existing(resolved, params.get("overwrite") is True)
 
@@ -41,9 +49,12 @@ async def run(params: dict[str, Any]) -> dict[str, Any]:
     render = render_pdf if file_format == "pdf" else render_docx
     data = render(blocks, str(title) if title else None)
     save_file(resolved, data)
-    return {
+    response: dict[str, Any] = {
         "success": True,
         "filePath": str(resolved),
         "format": file_format,
         "bytes": len(data),
     }
+    if re.search(r"!\[[^\]]*\]\([^)]*\)", markdown):
+        response["warnings"] = ["Images were not embedded; their alt text was written instead."]
+    return response
