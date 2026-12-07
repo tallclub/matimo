@@ -287,7 +287,7 @@ while (true) {
 
 ## 🤝 Contributing
 
-See [CONTRIBUTING.md](../../../CONTRIBUTING.md) for guidelines on contributing to Matimo.
+See [CONTRIBUTING.md](https://github.com/tallclub/matimo/blob/main/CONTRIBUTING.md) for guidelines on contributing to Matimo.
 
 ---
 

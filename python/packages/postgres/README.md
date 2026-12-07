@@ -3,7 +3,7 @@
 > PostgreSQL tools for [Matimo](https://matimo.dev) - execute SQL queries safely with policy-gated approval.
 
 [![PyPI](https://img.shields.io/pypi/v/matimo-postgres)](https://pypi.org/project/matimo-postgres/)
-[![Docs](https://img.shields.io/badge/docs-matimo.dev-blue)](https://docs.matimo.dev)
+[![Docs](https://img.shields.io/badge/docs-matimo.dev-blue)](https://matimo.dev/docs/)
 
 ---
 
@@ -23,7 +23,7 @@ pip install matimo matimo-postgres
 
 The tool does not set `requires_approval` itself - if you want destructive operations
 (INSERT, UPDATE, DELETE, DROP) to require human approval, gate them yourself via a
-[policy file](https://docs.matimo.dev/api-reference/POLICY_AND_LIFECYCLE) or a custom
+[policy file](https://matimo.dev/docs/api-reference/policy-and-lifecycle/) or a custom
 `PolicyEngine`.
 
 ---
@@ -97,14 +97,14 @@ export MATIMO_POSTGRES_SSL="verify-full"   # disable (default), require, verify-
 - All SQL queries go through Matimo's **content validator** - SSRF and injection patterns are detected
 - The tool's YAML does not set `requires_approval`, but the approval handler asks before SQL that writes, changes the schema, or reaches files, the OS or other servers (`COPY`, `pg_read_file`, `lo_export`, `dblink`, `DO`, `CALL`, ...). Without an `on_approval` callback those queries are refused
 - Use a **read-only database user** for agent workloads when possible
-- Consider a [policy file](https://docs.matimo.dev/api-reference/POLICY_AND_LIFECYCLE) to restrict allowed SQL patterns
+- Consider a [policy file](https://matimo.dev/docs/api-reference/policy-and-lifecycle/) to restrict allowed SQL patterns
 
 ---
 
 ## Documentation
 
-- [Approval System](https://docs.matimo.dev/api-reference/APPROVAL-SYSTEM)
-- [Policy & Lifecycle](https://docs.matimo.dev/api-reference/POLICY_AND_LIFECYCLE)
+- [Approval System](https://matimo.dev/docs/api-reference/approval-system/)
+- [Policy & Lifecycle](https://matimo.dev/docs/api-reference/policy-and-lifecycle/)
 - [Python Examples](https://github.com/tallclub/matimo/tree/main/python/examples/langchain/postgres)
 
 ---

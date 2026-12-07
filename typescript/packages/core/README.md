@@ -87,7 +87,7 @@ All core tools use **function-based execution** (not shell commands) for better 
 - Decorator pattern: use `@tool()` and `setGlobalMatimoInstance()` for class-based code
 - LangChain integration: convert Matimo tools to LangChain function schemas
 
-See the full SDK docs: [docs/api-reference/SDK.md](../../../docs/api-reference/SDK.md)
+See the full SDK docs: [docs/api-reference/SDK.md](https://github.com/tallclub/matimo/blob/main/docs/api-reference/SDK.md)
 
 ## ⚙️ Executors
 
@@ -188,7 +188,7 @@ try {
 - `NETWORK_ERROR` - Connection-level failure with no HTTP response at all (DNS, connection refused)
 - `TOOL_NOT_FOUND` - Tool not found in registry
 
-HTTP-sourced errors also carry `details.retryable` (`true` for 429, 5xx, timeouts, and network failures) — see the [Error Codes Reference](../../../docs/api-reference/ERRORS.md) for the complete list.
+HTTP-sourced errors also carry `details.retryable` (`true` for 429, 5xx, timeouts, and network failures) — see the [Error Codes Reference](https://github.com/tallclub/matimo/blob/main/docs/api-reference/ERRORS.md) for the complete list.
 
 **Error chaining:**
 The optional `cause` field preserves the original error for debugging:
@@ -268,7 +268,7 @@ const matimo = await MatimoInstance.init({
 | **medium** | HTTP `POST`, `PUT`, `PATCH` |
 | **low** | HTTP `GET`, `HEAD`, `OPTIONS` |
 
-See the full guide: [docs/api-reference/POLICY_AND_LIFECYCLE.md](../../../docs/api-reference/POLICY_AND_LIFECYCLE.md)
+See the full guide: [docs/api-reference/POLICY_AND_LIFECYCLE.md](https://github.com/tallclub/matimo/blob/main/docs/api-reference/POLICY_AND_LIFECYCLE.md)
 
 ## 🔄 Tool Lifecycle (Create → Approve → Reload → Use)
 
@@ -308,7 +308,7 @@ const result = await matimo.execute('city_lookup', { id: '1' });
 
 This lifecycle works identically across SDK, LangChain, and MCP interfaces.
 
-See the full reference: [docs/api-reference/META_TOOLS.md](../../../docs/api-reference/META_TOOLS.md)
+See the full reference: [docs/api-reference/META_TOOLS.md](https://github.com/tallclub/matimo/blob/main/docs/api-reference/META_TOOLS.md)
 
 ## ✅ Approval System
 
@@ -334,7 +334,7 @@ Tools that are always safe in your setting can skip the question: `MATIMO_APPROV
 
 **MCP approval:** the MCP server asks the client's user through MCP elicitation. `_matimo_approved: true` in the arguments only counts when the server runs with `trustClientApproval: true`.
 
-See: [docs/api-reference/APPROVAL-SYSTEM.md](../../../docs/api-reference/APPROVAL-SYSTEM.md)
+See: [docs/api-reference/APPROVAL-SYSTEM.md](https://github.com/tallclub/matimo/blob/main/docs/api-reference/APPROVAL-SYSTEM.md)
 
 ## 🌐 MCP Server
 
@@ -361,7 +361,7 @@ await server.start();
 - Tool lifecycle via meta-tools (create, approve, reload)
 - Automatic `notifications/tools/list_changed` on reload
 
-See: [docs/MCP.md](../../../docs/MCP.md)
+See: [docs/MCP.md](https://github.com/tallclub/matimo/blob/main/docs/MCP.md)
 
 ## ✅ Validation & Output Schema
 
@@ -418,14 +418,14 @@ pnpm --filter "@matimo/core" build
 
 ## 📚 Documentation
 
-- [Quick Start](../../../docs/getting-started/QUICK_START.md)
-- [API Reference](../../../docs/api-reference/SDK.md)
-- [Policy & Lifecycle Guide](../../../docs/api-reference/POLICY_AND_LIFECYCLE.md)
-- [Meta-Tools Reference](../../../docs/api-reference/META_TOOLS.md)
-- [Approval System](../../../docs/api-reference/APPROVAL-SYSTEM.md)
-- [MCP Server](../../../docs/MCP.md)
-- [Tool Specification](../../../docs/tool-development/TOOL_SPECIFICATION.md)
-- [Adding Tools](../../../docs/tool-development/ADDING_TOOLS.md)
+- [Quick Start](https://github.com/tallclub/matimo/blob/main/docs/getting-started/QUICK_START.md)
+- [API Reference](https://github.com/tallclub/matimo/blob/main/docs/api-reference/SDK.md)
+- [Policy & Lifecycle Guide](https://github.com/tallclub/matimo/blob/main/docs/api-reference/POLICY_AND_LIFECYCLE.md)
+- [Meta-Tools Reference](https://github.com/tallclub/matimo/blob/main/docs/api-reference/META_TOOLS.md)
+- [Approval System](https://github.com/tallclub/matimo/blob/main/docs/api-reference/APPROVAL-SYSTEM.md)
+- [MCP Server](https://github.com/tallclub/matimo/blob/main/docs/MCP.md)
+- [Tool Specification](https://github.com/tallclub/matimo/blob/main/docs/tool-development/TOOL_SPECIFICATION.md)
+- [Adding Tools](https://github.com/tallclub/matimo/blob/main/docs/tool-development/ADDING_TOOLS.md)
 - [Contributing](https://github.com/tallclub/matimo/blob/main/CONTRIBUTING.md)
 
 ---

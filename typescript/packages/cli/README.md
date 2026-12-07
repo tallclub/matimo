@@ -58,7 +58,7 @@ matimo install slack
 matimo install github notion hubspot
 
 # Install specific version
-matimo install slack@0.2.0
+matimo install slack@0.4.2
 ```
 
 The CLI automatically resolves `{package}` to `@matimo/{package}` and installs from npm.
@@ -214,7 +214,7 @@ Matimo packages are published to npm with the `@matimo` scope:
 
 ## Creating Tool Packages
 
-Want to create your own tools? See the [Adding Tools to Matimo](../../../docs/tool-development/ADDING_TOOLS.md) guide.
+Want to create your own tools? See the [Adding Tools to Matimo](https://github.com/tallclub/matimo/blob/main/docs/tool-development/ADDING_TOOLS.md) guide.
 
 **Summary:** Create a package with YAML tool definitions and publish it to npm as `@matimo/{provider}`.
 
@@ -327,12 +327,12 @@ const matimo = await MatimoInstance.init({ autoDiscover: true });
 ### Need specific version?
 
 ```bash
-matimo install slack@0.2.0
+matimo install slack@0.4.2
 npm install @matimo/slack@1.2.0
 ```
 
 ## Support
 
-- 📖 [Matimo Documentation](../../../docs/index.md)
-- 🛠️ [Tool Development Guide](../../../docs/tool-development/ADDING_TOOLS.md)
+- 📖 [Matimo Documentation](https://github.com/tallclub/matimo/blob/main/docs/index.md)
+- 🛠️ [Tool Development Guide](https://github.com/tallclub/matimo/blob/main/docs/tool-development/ADDING_TOOLS.md)
 - 💬 [GitHub Issues](https://github.com/tallclub/matimo/issues)

@@ -1,327 +1,242 @@
-# Matimo - Enable AI Agents To Build Themselves
+# Matimo - Policy-Governed Tool Execution for AI Agents
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/tallclub/matimo/main/docs/assets/logo.png" alt="Matimo Logo" width="300" />
 </p>
 <p align="center">
-    <strong>Self-extending agents with enterprise-grade control</strong>
+    <strong>A policy gate for agent tools. Meta-tools run under approval, not as an IQ boost.</strong>
 </p>
 
 <p align="center">
   <a href="https://github.com/tallclub/matimo/actions/workflows/ci.yml?branch=main"><img src="https://img.shields.io/github/actions/workflow/status/tallclub/matimo/ci.yml?branch=main&style=for-the-badge" alt="CI status"></a>
   <a href="https://www.npmjs.com/package/matimo"><img src="https://img.shields.io/npm/v/matimo.svg?style=for-the-badge" alt="npm version"></a>
+  <a href="https://pypi.org/project/matimo/"><img src="https://img.shields.io/pypi/v/matimo.svg?style=for-the-badge" alt="PyPI version"></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge" alt="MIT License"></a>
-  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.9+-blue?style=for-the-badge" alt="TypeScript"></a>
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11+-blue?style=for-the-badge" alt="Python"></a>
   <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-22.19+-green?style=for-the-badge" alt="Node.js"></a>
-</p>
-
-<p align="center">
   <a href="https://discord.gg/3JPt4mxWDV"><img src="https://img.shields.io/badge/Discord-Join%20Chat-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a>
 </p>
 
-## The TypeScript AI SDK with Meta-Tools, Policy Engine, Governance and Human-in-the-Loop Control
+<p align="center">
+  <a href="https://matimo.dev">Docs</a> ·
+  <a href="#quick-start-no-api-keys-needed">Quick Start</a> ·
+  <a href="https://github.com/tallclub/matimo/tree/main/typescript/examples">Examples (TS)</a> ·
+  <a href="https://github.com/tallclub/matimo/tree/main/python/examples">Examples (Python)</a> ·
+  <a href="https://discord.gg/3JPt4mxWDV">Community</a> ·
+  <a href="https://colab.research.google.com/github/tallclub/matimo/blob/main/docs/notebooks/00_index.ipynb">Colab</a>
+</p>
 
-Give your agents **129 production-ready tools** to start. Then activate **15 meta-tools** that let them create, validate, and approve new capabilities at runtime - governed by your **policy engine** with **human approval workflows** for critical actions.
+Matimo is a governance layer for the tools AI agents call. Define a tool once in YAML; run it from Python, TypeScript, LangChain, CrewAI or MCP. A policy engine sits between the agent and every tool: it classifies the call by risk (low, medium, high, critical), applies deterministic security rules, asks a human when the risk calls for it, and emits an audit event. That holds for built-in tools, third-party providers and tools an agent writes for itself.
 
-**Why this matters:**
+## Who this is for
 
-- 🔧 **Meta-Tools**: Agents write new tool definitions in YAML, validate schemas, approve for production, and hot-reload - all mid-conversation. No restart. No redeployment.
+- **Agents that call external systems** (APIs, databases, email, shell) and need risk gates, human approval and an audit trail.
+- **Teams on more than one framework**: one YAML tool definition runs from Python, TypeScript, LangChain, CrewAI and MCP, with the same policy everywhere.
+- **Agents that grow their own tools at runtime**, without silently running untrusted code.
 
-- 🛡️ **Policy Engine**: Classify every action by risk level (low/medium/high/critical). Block dangerous operations. Quarantine draft tools. Enforce your rules automatically.
+## Quick Start (no API keys needed)
 
-- 🤝 **Human-in-the-Loop (HITL)**: Critical tools require human approval before execution. Configurable timeouts, approval manifests, audit trails. You stay in control.
+**About 30 seconds · no API keys · `pip install matimo`**
 
-- 🌐 **Universal Integration**: One YAML definition works across TypeScript, LangChain, Claude MCP, OpenAI. Write once, run everywhere.
+`calculator` is built in and needs no credentials, so you can see a governed tool call working right away.
 
-> **Python SDK?** Install [`matimo` on PyPI](https://pypi.org/project/matimo/) - full feature parity with TypeScript.
+**Python** (3.11+)
 
----
+```bash
+pip install matimo
+```
 
-### See It In Action
+```python
+import asyncio
+from matimo import Matimo
+
+async def main():
+    matimo = await Matimo.init(auto_discover=True)
+    print(await matimo.execute('calculator', {'operation': 'add', 'a': 5, 'b': 3}))
+    print(await matimo.execute('calculator', {'expression': 'sqrt(16) + 2^3'}))
+
+asyncio.run(main())
+# {'result': 8.0, 'operation': 'add', ...}
+# {'result': 12.0, 'operation': 'expression', ...}
+```
+
+**TypeScript** (Node 22.19+, ES modules)
+
+```bash
+npm install matimo
+```
 
 ```typescript
-const matimo = await MatimoInstance.init({
-  autoDiscover: true,
-  toolPaths: ['./agent-tools'],
-  untrustedPaths: ['./agent-tools'], // agent-written tools must pass the content rules
-  onApproval: askReviewer,           // a human answers every call that needs approval
-});
-setGlobalMatimoInstance(matimo);
+import { MatimoInstance } from 'matimo';
 
-// The agent meets a new API mid-task and writes a tool for it (a draft)
+const matimo = await MatimoInstance.init({ autoDiscover: true });
+console.log(await matimo.execute('calculator', { operation: 'add', a: 5, b: 3 }));
+console.log(await matimo.execute('calculator', { expression: 'sqrt(16) + 2^3' }));
+```
+
+> On first run you will see a `No MATIMO_APPROVAL_SECRET set` warning. It is harmless for local experiments; set a long random value before you rely on approvals (required when `NODE_ENV` or `MATIMO_ENV` is `production`).
+
+### Next: your own tool, still no key
+
+Most tools are one YAML file describing an HTTP call. This one calls the public JSONPlaceholder test API.
+
+`tools/get_user/definition.yaml`
+
+```yaml
+name: get_user
+description: Look up a user by id on the JSONPlaceholder test API
+version: '1.0.0'
+parameters:
+  id: { type: number, required: true, description: 'User id (1-10)' }
+execution:
+  type: http
+  method: GET
+  url: 'https://jsonplaceholder.typicode.com/users/{id}'
+```
+
+```python
+matimo = await Matimo.init('./tools')
+user = await matimo.execute('get_user', {'id': 1})
+print(user['name'], '-', user['email'])   # Leanne Graham - Sincere@april.biz
+```
+
+The policy engine rated that call (a plain `GET` is low risk) and let it through. The same definition works from TypeScript with `MatimoInstance.init('./tools')`; there the response body is in `result.data`.
+
+### Then: real providers (these need API keys)
+
+Provider packages wrap real services and need their own credentials in your environment (for example `SLACK_BOT_TOKEN`). Anything that writes is at least medium risk, so give the instance a reviewer for calls that must ask first.
+
+```bash
+pip install matimo-slack          # Python
+npm install matimo @matimo/slack  # TypeScript
+```
+
+```python
+async def on_approval(request) -> bool:
+    return await confirm_with_user(request.tool_name, request.params)
+
+matimo = await Matimo.init(auto_discover=True, on_approval=on_approval)
+await matimo.execute('slack_send_channel_message', {'channel': '#general', 'text': 'Hello from Matimo!'})
+```
+
+Calls that need approval and have no reviewer are refused, not run. See the [Approval System](https://github.com/tallclub/matimo/blob/main/docs/api-reference/APPROVAL-SYSTEM.md).
+
+## How a call is governed
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/tallclub/matimo/main/website/src/assets/diagrams/policy-gate-dark.svg">
+    <img src="https://raw.githubusercontent.com/tallclub/matimo/main/website/src/assets/diagrams/policy-gate-light.svg" alt="The agent calls matimo.execute; the policy gate checks it (approval handler, content validator, risk classifier, integrity tracker, HMAC approval manifest) and only an allowed call reaches the tool executor." width="740">
+  </picture>
+</p>
+
+| Risk | Typical shape | Behaviour |
+|---|---|---|
+| low | HTTP `GET` | runs |
+| medium | HTTP `POST`, `PUT`, `PATCH` | runs, or asks first when HITL is on |
+| high | HTTP `DELETE`, shell commands, `requires_approval: true` | asks a human before every call |
+| critical | arbitrary code, such as `execute` | blocked for agent-created tools; developer-authored `function` tools use their declared `risk:` |
+
+Add an audit sink and every event goes to a hash-chained log in which an edit or deletion is detectable. Full reference: [Policy & Lifecycle](https://github.com/tallclub/matimo/blob/main/docs/api-reference/POLICY_AND_LIFECYCLE.md).
+
+## Meta-tools: agents that extend themselves, under control
+
+Matimo ships 15 meta-tools (`matimo_validate_tool`, `matimo_create_tool`, `matimo_approve_tool`, `matimo_reload_tools`, `matimo_get_tool_status`, `matimo_create_skill`, and more). They are **not** a way to make a model smarter. They are a governed loop that lets an agent propose a new capability while a human and the policy engine stay in charge:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/tallclub/matimo/main/website/src/assets/diagrams/agent-tool-lifecycle-dark.svg">
+    <img src="https://raw.githubusercontent.com/tallclub/matimo/main/website/src/assets/diagrams/agent-tool-lifecycle-light.svg" alt="Agent tool lifecycle: validate, create a draft that asks a human, reload, approve with a human, then reload and use, where each call still asks a human." width="560">
+  </picture>
+</p>
+
+<details>
+<summary>Show the full create, approve and reload flow</summary>
+
+```python
+matimo = await Matimo.init(
+    './agent-tools',
+    auto_discover=True,
+    untrusted_paths=['./agent-tools'],  # agent-written tools must pass the content rules
+    on_approval=ask_reviewer,           # a human answers every call that needs approval
+)
+
+# 1. The agent writes a tool definition. It is saved as a draft.
 await matimo.execute('matimo_create_tool', {
-  name: 'stripe_create_payment',
-  yaml_content: yamlContent, // agent-generated YAML
-  target_dir: './agent-tools',
-});
-
-// A human reviews the draft and approves it
-await matimo.execute(
-  'matimo_approve_tool',
-  { name: 'stripe_create_payment', tool_dir: './agent-tools' },
-  { context: { agentId: 'reviewer', roles: ['admin'] } }
-);
-await matimo.execute('matimo_reload_tools', {});
-
-// Live - and every call still asks the reviewer
-const payment = await matimo.execute('stripe_create_payment', { amount: 5000, currency: 'usd' });
+    'name': 'stripe_create_payment', 'yaml_content': yaml_content, 'target_dir': './agent-tools',
+})
+# 2. A human reviews the draft and approves it.
+await matimo.execute('matimo_approve_tool',
+    {'name': 'stripe_create_payment', 'tool_dir': './agent-tools'},
+    context=PolicyContext(agent_id='reviewer', roles=['admin']))
+# 3. Reload, then use it. Every call still asks the reviewer.
+await matimo.execute('matimo_reload_tools', {})
 ```
 
-**Other SDKs give agents a toolbox. Matimo gives them a workshop - with safety guardrails.**
+</details>
 
-🎯 **0.2.0** - secure by default: DELETE and command tools ask a human, per-instance approval callbacks, MCP elicitation, hash-chained audit log. Upgrading from 0.1.x? Read the [migration guide](https://github.com/tallclub/matimo/blob/main/docs/api-reference/POLICY_AND_LIFECYCLE.md#upgrading-to-020).
+**Governance in practice.** With `untrusted_paths` set, a tool the agent submits that tries to run code is rejected before it is saved:
 
-[📖 Documentation](https://github.com/tallclub/matimo/tree/main/docs) · [🚀 Quick Start](https://github.com/tallclub/matimo/blob/main/docs/getting-started/QUICK_START.md) · [📚 API Reference](https://github.com/tallclub/matimo/blob/main/docs/api-reference/SDK.md) · [🛠️ Add Tools](https://github.com/tallclub/matimo/blob/main/docs/tool-development/ADDING_TOOLS.md)
-
----
-
-## Quick Start
-
-### Installation
-
-```bash
-# Install the SDK + auto-discover provider tools
-npm install matimo
-npm install matimo @matimo/slack @matimo/gmail
+```text
+[critical] no-function-execution: Function execution tools are not permitted for untrusted sources
 ```
 
-### Minimal Example
+An agent-written HTTP tool, by contrast, is accepted as a `draft` in state `pending` and does nothing until a human approves it. Developer-authored tools in trusted paths, such as `calculator` above, run normally. The nine content rules are listed in [Policy & Lifecycle](https://github.com/tallclub/matimo/blob/main/docs/api-reference/POLICY_AND_LIFECYCLE.md).
 
-```typescript
-import { MatimoInstance } from '@matimo/core';
+## Works with your stack
 
-const matimo = await MatimoInstance.init({
-  autoDiscover: true,
-});
+| You use | How | Docs |
+|---|---|---|
+| Python or TypeScript directly | `matimo.execute(name, params)` (factory) or the `@tool` decorator | [SDK patterns](https://github.com/tallclub/matimo/blob/main/docs/user-guide/SDK_PATTERNS.md) |
+| LangChain | `convert_tools_to_langchain` / `convertToolsToLangChain` | [LangChain](https://github.com/tallclub/matimo/blob/main/docs/framework-integrations/LANGCHAIN.md) |
+| CrewAI, Agno (Python) | `pip install "matimo[crewai]"`, `"matimo[agno]"` | [Python SDK](https://github.com/tallclub/matimo/blob/main/python/README.md) |
+| MCP clients (Claude Desktop, Cursor, Windsurf) | `npx matimo mcp`, stdio or Streamable HTTP | [MCP](https://github.com/tallclub/matimo/blob/main/docs/MCP.md) |
 
-const result = await matimo.execute('slack_send_channel_message', {
-  channel: '#general',
-  text: 'Hello from Matimo!',
-});
-```
+Every integration goes through the same policy engine, so a rule you set once applies everywhere.
 
----
+## What's included
 
-## What's Included
+- **Policy engine**: risk classification, 9 content rules, per-call approval, HITL quarantine, HMAC-signed approvals, hash-chained audit log, policy hot-reload.
+- **Core tools**: calculator, file read/edit/search, web fetch and scrape, file conversion, and an approval-gated `execute` for shell commands.
+- **10 provider packages, 129 tools in total**: Slack, Gmail, GitHub, Notion, HubSpot, Postgres, Twilio, Mailchimp, Microsoft Graph, Bruno. Needs each provider's credentials.
+- **Governed Composio catalog** (TypeScript only): 449 more tools routed through [Composio](https://composio.dev) with Matimo's policy and HITL on top. See [why](https://github.com/tallclub/matimo/blob/main/typescript/packages/composio/README.md#-credit-where-its-due).
+- **Skills**: `SKILL.md` knowledge files ([Agent Skills spec](https://agentskills.io)) with TF-IDF search and section loading. See [Skills](https://github.com/tallclub/matimo/blob/main/docs/skills/SKILLS.md).
+- **CLI** (`npm install -g @matimo/cli`): `matimo list`, `matimo search`, `matimo install`, `matimo mcp setup`.
 
-- **Core Tools**: File I/O, Web fetch, Command execution, Code search
-- **MCP Server**: Expose all tools via stdio or Streamable HTTP to Claude Desktop, Cursor, Windsurf, and any MCP client (`npx matimo mcp`)
-- **Slack Integration**: Send messages, manage channels, reactions, threads, DMs
-- **Gmail Integration**: Send/read email, manage threads, drafts
-- **GitHub Integration**: Issues, pull requests, releases, code search
-- **Notion Integration**: Pages, databases, blocks, search
-- **HubSpot Tools**: Contacts, companies, deals, tickets
-- **Postgres Tools**: Query/modify data with safety checks
-- **Twilio Tools**: Send SMS/MMS, manage messages
-- **Mailchimp Tools**: Audiences, subscribers, email campaigns
-- **Auto-Discovery**: Automatic detection of `@matimo/*` providers from npm
-- **Matimo CLI**: Tool discovery, setup wizard, MCP config generation
-- **OAuth2 Support**: Provider-agnostic authorization for Slack, Gmail, GitHub, etc.
-- **Framework Support**: Factory pattern, Decorator pattern, LangChain
-- **Agent Skills System**: [SKILL.md](https://agentskills.io) knowledge files with TF-IDF keyword-relevance search, content chunking, and progressive disclosure
-- **Policy Engine**: 9 content rules for agent-written tools, per-call approval (`onApproval`), risk-based HITL quarantine, hot-reload, HMAC approvals, events and a hash-chained JSONL audit log
+The two SDKs aim for parity; the Composio catalog and a few instance methods are TypeScript-only (see [SDK.md](https://github.com/tallclub/matimo/blob/main/docs/api-reference/SDK.md)).
 
----
+**0.4.0** (one version for both SDKs): HTTP MCP servers bind localhost by default, network tools refuse internal addresses, `execute` takes `args` and an opt-in `shell` that always asks a human. Read the [CHANGELOG](https://github.com/tallclub/matimo/blob/main/CHANGELOG.md) before upgrading.
 
-## Four Integration Patterns
+## Contributing
 
-### 1️⃣ Factory Pattern (Simplest)
+Contributions are welcome, and the easiest way in is a new provider or a new tool on an existing one.
 
-```typescript
-const matimo = await MatimoInstance.init({ autoDiscover: true });
-const result = await matimo.execute('calculator', { operation: 'add', a: 5, b: 3 });
-```
+- Start with [CONTRIBUTING.md](https://github.com/tallclub/matimo/blob/main/CONTRIBUTING.md), which has a "Good First Contributions" section. Larger changes: open a [Discussion](https://github.com/tallclub/matimo/discussions) first.
+- **Add a provider**: follow [Adding Tools](https://github.com/tallclub/matimo/blob/main/docs/tool-development/ADDING_TOOLS.md). A provider is a package of YAML definitions plus one `SKILL.md`, so most need no code. We list community providers in the docs with you as maintainer.
+- **Security issues**: please report privately, see [SECURITY.md](https://github.com/tallclub/matimo/blob/main/SECURITY.md).
+- Bugs and ideas: [Issues](https://github.com/tallclub/matimo/issues) · Chat: [Discord](https://discord.gg/3JPt4mxWDV).
 
-### 2️⃣ Decorator Pattern (Class-Based)
-
-```typescript
-@tool('slack_send_channel_message')
-async sendMessage(channel: string, text: string) { /* Auto-executed */ }
-```
-
-### 3️⃣ LangChain Integration
-
-```typescript
-import { convertToolsToLangChain } from 'matimo';
-const tools = await convertToolsToLangChain(matimo.listTools(), matimo);
-```
-
-### 4️⃣ MCP Server (Claude Desktop, Cursor, Windsurf, any MCP client)
-
-```bash
-# Expose all installed @matimo/* tools via MCP in one command
-npx matimo mcp
-
-# Run the setup wizard to get a ready-to-paste client config
-npx matimo mcp setup
-
-# HTTP mode for remote access / Docker
-npx matimo mcp --transport http --port 3000 --self-signed
-```
-
-See [MCP Docs](https://github.com/tallclub/matimo/blob/main/docs/MCP.md) for the full reference.
-
----
-
-## Installation
-
-```bash
-npm install matimo
-
-# Install tool providers
-npm install @matimo/slack @matimo/gmail
-```
-
-Then use with auto-discovery:
-
-```typescript
-const matimo = await MatimoInstance.init({ autoDiscover: true });
-```
-
-### Matimo CLI (Tool Management)
-
-```bash
-npm install -g @matimo/cli
-
-matimo list          # Show installed packages
-matimo search email  # Find tools
-matimo install slack # Install a provider
-```
-
-### From Source (Contributors)
+From source:
 
 ```bash
 git clone https://github.com/tallclub/matimo
-cd matimo && pnpm install && pnpm build
-pnpm test
+cd matimo/typescript && pnpm install && pnpm build && pnpm test   # TypeScript
+cd ../python && make install && make test                          # Python
 ```
-
----
-
-## Skills System
-
-Matimo supports the [Agent Skills specification](https://agentskills.io) - structured knowledge files (`SKILL.md`) that teach agents domain expertise at runtime.
-
-```typescript
-// Discover available skills (Level 1 - metadata only)
-const skills = matimo.listSkills();
-
-// Load a specific skill (Level 2 - full content)
-const skill = matimo.getSkill('slack');
-
-// Load only the sections you need (smart context management)
-const content = matimo.getSkillContent('postgres', {
-  sections: ['Error Handling', 'Parameterized Queries'],
-  maxTokens: 500,
-});
-
-// Relevance search (TF-IDF) across all skills
-const results = await matimo.semanticSearchSkills('How do I handle rate limiting?');
-```
-
-**Each provider ships one skill** with domain knowledge for all its tools. Agents load skills on demand - no context bloat.
-
-See [Skills Documentation](https://github.com/tallclub/matimo/blob/main/docs/skills/SKILLS.md) for the full guide.
-
----
-
-## Policy Engine & HITL
-
-Matimo includes a defense-in-depth policy engine for agent tool usage:
-
-```typescript
-const matimo = await MatimoInstance.init({
-  toolPaths: ['./tools', './agent-tools'],
-  policyFile: './policy.yaml', // 9 security rules, domain allowlists
-  untrustedPaths: ['./agent-tools'], // Agent-created tools validated here
-  onHITL: async (request) => {
-    // Human-in-the-loop quarantine
-    console.log(`Approve ${request.toolName}? Risk: ${request.riskLevel}`);
-    return promptUser();
-  },
-  onEvent: (event) => auditLog.push(event),
-});
-
-// Hot-reload policy at runtime (no restart needed)
-await matimo.reloadPolicy('./policy-prod.yaml');
-```
-
-**Key features:**
-
-- 9 deterministic security rules (SSRF detection, namespace protection, credential allowlists)
-- HITL quarantine - medium-risk tools pause for human approval instead of auto-rejecting
-- Policy hot-reload - swap policies at runtime with automatic tool re-validation
-- SHA-256 integrity tracking + HMAC approval manifest
-- Full audit trail via structured events
-
-See [Policy & Lifecycle Docs](https://github.com/tallclub/matimo/blob/main/docs/api-reference/POLICY_AND_LIFECYCLE.md) for the complete reference.
-
----
-
-## Adding Tools to Matimo
-
-Create tool providers as independent npm packages. If you build `@matimo/<provider>` following this pattern, we'll list it in the official docs and README with you as maintainer.
-
-```bash
-mkdir packages/github
-cd packages/github && cat > package.json << 'EOF'
-{ "name": "@matimo/github", "type": "module", ... }
-EOF
-
-mkdir tools/github-create-issue
-cat > tools/github-create-issue/definition.yaml << 'EOF'
-name: github-create-issue
-parameters:
-  owner: { type: string, required: true }
-  repo: { type: string, required: true }
-  title: { type: string, required: true }
-execution:
-  type: http
-  method: POST
-  url: https://api.github.com/repos/{owner}/{repo}/issues
-  headers:
-    Authorization: "Bearer {GITHUB_TOKEN}"
-EOF
-```
-
-Then publish to npm as `@matimo/github`. Users install and auto-discover:
-
-```bash
-npm install @matimo/github
-# New tools automatically available!
-const matimo = await MatimoInstance.init({ autoDiscover: true });
-```
-
-See [Adding Tools to Matimo](https://github.com/tallclub/matimo/blob/main/docs/tool-development/ADDING_TOOLS.md) for the complete guide.
-
----
 
 ## Documentation
 
-- [Getting Started](https://github.com/tallclub/matimo/tree/main/docs/getting-started)
-- [API Reference](https://github.com/tallclub/matimo/blob/main/docs/api-reference/SDK.md)
-- [Skills System](https://github.com/tallclub/matimo/blob/main/docs/skills/SKILLS.md)
-- [Policy Engine & Tool Lifecycle](https://github.com/tallclub/matimo/blob/main/docs/api-reference/POLICY_AND_LIFECYCLE.md)
-- [LangChain Integration](https://github.com/tallclub/matimo/blob/main/docs/framework-integrations/LANGCHAIN.md)
-- [Tool Development](https://github.com/tallclub/matimo/blob/main/docs/tool-development/ADDING_TOOLS.md)
-- [Architecture Overview](https://github.com/tallclub/matimo/blob/main/docs/architecture/OVERVIEW.md)
-- [Contributing](https://github.com/tallclub/matimo/blob/main/CONTRIBUTING.md)
-- [Python SDK on PyPI](https://pypi.org/project/matimo/)
+[Getting Started](https://github.com/tallclub/matimo/tree/main/docs/getting-started/) · [Python SDK](https://github.com/tallclub/matimo/blob/main/python/README.md) · [API Reference](https://github.com/tallclub/matimo/blob/main/docs/api-reference/SDK.md) · [Policy & Lifecycle](https://github.com/tallclub/matimo/blob/main/docs/api-reference/POLICY_AND_LIFECYCLE.md) · [Skills](https://github.com/tallclub/matimo/blob/main/docs/skills/SKILLS.md) · [Tool Development](https://github.com/tallclub/matimo/blob/main/docs/tool-development/ADDING_TOOLS.md) · [Architecture](https://github.com/tallclub/matimo/blob/main/docs/architecture/OVERVIEW.md) · [Roadmap](https://github.com/tallclub/matimo/blob/main/docs/ROADMAP.md)
 
----
+Want a hosted runtime with a visual builder on top of this governance layer? See [Matimo Workbench](https://matimo.ai).
+
+## Acknowledgments
+
+Broad integration coverage (Asana, Jira, Linear, Google Workspace, Microsoft 365 and more, 449 tools in all) is made possible today by [Composio](https://composio.dev), whose catalog `@matimo/composio` wraps with Matimo's policy engine, risk classification and HITL approval. We use it as a deliberate, temporary bridge while we grow native `@matimo/<provider>` packages for the highest-usage toolkits. See [the composio package README](https://github.com/tallclub/matimo/blob/main/typescript/packages/composio/README.md#-credit-where-its-due) for the rationale.
 
 ## License
 
 MIT © 2026 ROAIQ TECHNOLOGIES PRIVATE LIMITED
-
----
-
-## Support the Project
-
-- ⭐ Star the repo
-- 🐛 Open issues for bugs or features
-- 🔀 Submit PRs (see [Contributing](https://github.com/tallclub/matimo/blob/main/CONTRIBUTING.md))
-- 📢 Share on Twitter, Reddit, Discord
 
 ---
 
@@ -334,10 +249,13 @@ MIT © 2026 ROAIQ TECHNOLOGIES PRIVATE LIMITED
 <div align="left">
   <a href="https://github.com/tallclub"><img src="https://avatars.githubusercontent.com/u/112923179?v=4&s=60" width="60" height="60" style="border-radius:50%;margin:0 10px;" alt="tallclub" title="tallclub - Code 💻 Documentation 📖 Design 🎨 Review 👀 Ideas 🤔 Maintenance 🚧"/></a>
   <a href="https://github.com/Genmin"><img src="https://avatars.githubusercontent.com/u/90125084?v=4&s=60" width="60" height="60" style="border-radius:50%;margin:0 10px;" alt="Genmin" title="Genmin - Code 💻 Security 🛡️"/></a>
+  <a href="https://github.com/marketcalls"><img src="https://avatars.githubusercontent.com/u/8728989?v=4&s=60" width="60" height="60" style="border-radius:50%;margin:0 10px;" alt="marketcalls" title="marketcalls - Code 💻 Documentation 📖"/></a>
+  <a href="https://github.com/Nitjsefnie"><img src="https://avatars.githubusercontent.com/u/75166987?v=4&s=60" width="60" height="60" style="border-radius:50%;margin:0 10px;" alt="Peter Z" title="Peter Z (Nitjsefnie) - Code 💻 Tests ⚠️"/></a>
 </div>
 
 <!-- markdownlint-enable -->
 <!-- prettier-ignore-end -->
+
 <!-- ALL-CONTRIBUTORS-LIST:END -->
 
 ---
