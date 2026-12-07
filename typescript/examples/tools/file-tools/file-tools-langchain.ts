@@ -21,7 +21,17 @@ import {
   type ToolDefinition,
 } from '@matimo/core';
 
-const TOOLS = ['find_files', 'search', 'read', 'write', 'edit', 'execute'];
+const TOOLS = [
+  'find_files',
+  'search',
+  'read',
+  'write',
+  'edit',
+  'notebook_edit',
+  'execute_start',
+  'execute_output',
+  'execute_stop',
+];
 
 async function approve(request: ApprovalRequest): Promise<boolean> {
   console.info(`\nApproval required: ${request.toolName} ${JSON.stringify(request.params)}`);
@@ -42,6 +52,21 @@ async function main() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'matimo-file-agent-'));
   process.env.MATIMO_FILE_ROOTS = dir;
   fs.writeFileSync(path.join(dir, 'config.js'), 'export const retries = 1;\n');
+  fs.writeFileSync(
+    path.join(dir, 'server.js'),
+    "console.log('ready');\nsetInterval(() => {}, 1000);\n"
+  );
+  fs.writeFileSync(
+    path.join(dir, 'notes.ipynb'),
+    JSON.stringify({ cells: [], metadata: {}, nbformat: 4, nbformat_minor: 5 })
+  );
+  const task = [
+    `Work in the folder ${dir}.`,
+    '1. Find the file that sets retries and change it to 3.',
+    '2. Add a markdown cell to notes.ipynb saying what you changed.',
+    `3. Start server.js in the background with the command "${process.execPath}", check that it prints ready, then stop it.`,
+    'Report what you did.',
+  ].join('\n');
 
   const matimo = await MatimoInstance.init({ autoDiscover: true, onApproval: approve });
   const tools = matimo.listTools().filter((tool: ToolDefinition) => TOOLS.includes(tool.name));
@@ -51,14 +76,7 @@ async function main() {
   });
 
   try {
-    const result = await agent.invoke({
-      messages: [
-        {
-          role: 'user',
-          content: `In ${dir}, find the file that sets retries, change it to 3, and tell me what you changed.`,
-        },
-      ],
-    });
+    const result = await agent.invoke({ messages: [{ role: 'user', content: task }] });
     console.info(`\n${String(result.messages[result.messages.length - 1]?.content)}`);
   } finally {
     await matimo.close();

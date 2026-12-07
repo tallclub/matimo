@@ -79,3 +79,16 @@ On Windows, `.bat` and `.cmd` files cannot be run without a shell, so `npm` and 
 ## File roots
 
 Set `MATIMO_FILE_ROOTS` to confine the file tools to chosen folders. It also applies to the `cwd` of `execute_start`. It does not limit what a command can do once it runs.
+
+## Examples
+
+All use a temporary folder.
+
+| Pattern | TypeScript (`typescript/examples/tools/file-tools/`) | Python (`python/examples/`) | Needs |
+| --- | --- | --- | --- |
+| Direct calls | `file-tools-factory.ts` | `native/file_tools/file_tools_factory.py` | nothing |
+| `@tool` decorator | `file-tools-decorator.ts` | `native/file_tools/file_tools_decorator.py` | nothing |
+| LangChain agent | `file-tools-langchain.ts` | `langchain/file_tools/file_tools_langchain_agent.py` | `OPENAI_API_KEY` |
+| CrewAI agent | none | `crewai/file_tools/file_tools_crewai.py` | `OPENAI_API_KEY` |
+
+A [Colab notebook](https://colab.research.google.com/github/tallclub/matimo/blob/main/docs/notebooks/07_file_and_code_tools.ipynb) walks through the tools in Python without an API key.

@@ -2,7 +2,7 @@
 """
 File and code tools, called directly. Needs no API key.
 
-    uv run python file_tools/file_tools_factory.py
+    uv run python native/file_tools/file_tools_factory.py
 
 Everything happens in a temporary folder. Approval is granted automatically here because the
 script only touches that folder; in your own code, ask a person.

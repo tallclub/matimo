@@ -17,7 +17,7 @@ New tools for files and commands, and a `search` tool that matches files by the 
 - `execute_start`, `execute_output` and `execute_stop`: run a command in the background
 - `notebook_edit`: replace, insert or delete a Jupyter notebook cell
 - `close()` on a Matimo instance, which stops its background commands
-- `file-and-code-tools` skill, examples and a reference page
+- `file-and-code-tools` skill, examples, a Colab notebook and a reference page
 
 The six new tools are loaded with the core tools. If your policy or MCP server allows tools by name, nothing changes until you add them; otherwise they are available, each behind approval except `execute_output`.
 

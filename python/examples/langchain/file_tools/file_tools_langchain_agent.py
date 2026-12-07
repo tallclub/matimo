@@ -2,12 +2,13 @@
 """
 A LangChain agent that works on files with Matimo's file and code tools.
 
-    OPENAI_API_KEY=sk-... uv run python file_tools/file_tools_langchain_agent.py
+    OPENAI_API_KEY=sk-... uv run python langchain/file_tools/file_tools_langchain_agent.py
 
 The agent is confined to a temporary folder, and you approve each call that changes or runs
 something. Without a terminal, every such call is refused.
 """
 import asyncio
+import json
 import os
 import sys
 import tempfile
@@ -20,7 +21,17 @@ from langchain_openai import ChatOpenAI
 from matimo import ApprovalRequest, Matimo
 from matimo.integrations.langchain import convert_tools_to_langchain
 
-TOOLS = {"find_files", "search", "read", "write", "edit", "execute"}
+TOOLS = {
+    "find_files",
+    "search",
+    "read",
+    "write",
+    "edit",
+    "notebook_edit",
+    "execute_start",
+    "execute_output",
+    "execute_stop",
+}
 
 load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
@@ -34,20 +45,28 @@ async def approve(request: ApprovalRequest) -> bool:
 
 async def demo(folder: Path) -> None:
     (folder / "config.py").write_text("retries = 1\n", encoding="utf-8")
+    (folder / "server.py").write_text(
+        "import time\nprint('ready', flush=True)\ntime.sleep(60)\n", encoding="utf-8"
+    )
+    notebook = {"cells": [], "metadata": {}, "nbformat": 4, "nbformat_minor": 5}
+    (folder / "notes.ipynb").write_text(json.dumps(notebook), encoding="utf-8")
+    task = (
+        f"Work in the folder {folder}.\n"
+        "1. Find the file that sets retries and change it to 3.\n"
+        "2. Add a markdown cell to notes.ipynb saying what you changed.\n"
+        f'3. Start server.py in the background with the command "{sys.executable}", '
+        "check that it prints ready, then stop it.\n"
+        "Report what you did."
+    )
     matimo = await Matimo.init(auto_discover=True, on_approval=approve)
     tools = convert_tools_to_langchain(
         [tool for tool in matimo.list_tools() if tool.name in TOOLS], matimo
     )
     by_name = {tool.name: tool for tool in tools}
     model = ChatOpenAI(model="gpt-4o-mini").bind_tools(tools)
-    messages: list = [  # type: ignore[type-arg]
-        HumanMessage(
-            f"In {folder}, find the file that sets retries, change it to 3, "
-            "and tell me what you changed."
-        )
-    ]
+    messages: list = [HumanMessage(task)]  # type: ignore[type-arg]
     try:
-        for _ in range(10):
+        for _ in range(20):
             reply = await model.ainvoke(messages)
             messages.append(reply)
             if not reply.tool_calls:
@@ -59,7 +78,7 @@ async def demo(folder: Path) -> None:
                 except Exception as exc:  # a refused or failed call goes back to the model
                     result = f"Error: {exc}"
                 messages.append(ToolMessage(content=str(result), tool_call_id=call["id"]))
-        print("Stopped after 10 steps.")
+        print("Stopped after 20 steps.")
     finally:
         await matimo.close()
 
