@@ -3,8 +3,8 @@
  *
  *   OPENAI_API_KEY=sk-... pnpm file-tools:langchain
  *
- * The agent is confined to a temporary folder, and you approve each call that changes or runs
- * something. Without a terminal, every such call is refused.
+ * The agent is confined to a temporary folder, and you approve each call, reads included
+ * (only execute_output needs no approval). Without a terminal, every such call is refused.
  */
 
 import 'dotenv/config';
@@ -62,9 +62,9 @@ async function main() {
   );
   const task = [
     `Work in the folder ${dir}.`,
-    '1. Find the file that sets retries and change it to 3.',
+    '1. Search the file contents for "retries" and change that setting to 3.',
     '2. Add a markdown cell to notes.ipynb saying what you changed.',
-    `3. Start server.js in the background with the command "${process.execPath}", check that it prints ready, then stop it.`,
+    '3. Start server.js in the background with node, check that it prints ready, then stop it.',
     'Report what you did.',
   ].join('\n');
 

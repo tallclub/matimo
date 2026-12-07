@@ -4,8 +4,8 @@ A CrewAI agent that works with Matimo's file and code tools.
 
     OPENAI_API_KEY=sk-... uv run python crewai/file_tools/file_tools_crewai.py
 
-The agent is confined to a temporary folder, and you approve each call that changes or runs
-something. Without a terminal, every such call is refused.
+The agent is confined to a temporary folder, and you approve each call, reads included
+(only execute_output needs no approval). Without a terminal, every such call is refused.
 """
 import asyncio
 import json
@@ -52,7 +52,7 @@ def prepare(folder: Path) -> str:
     (folder / "notes.ipynb").write_text(json.dumps(notebook), encoding="utf-8")
     return (
         f"Work in the folder {folder}.\n"
-        "1. Find the file that sets retries and change it to 3.\n"
+        "1. Search the file contents for 'retries' and change that setting to 3.\n"
         "2. Add a markdown cell to notes.ipynb saying what you changed.\n"
         f'3. Start server.py in the background with the command "{sys.executable}", '
         "check that it prints ready, then stop it.\n"
