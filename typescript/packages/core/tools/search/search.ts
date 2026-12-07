@@ -6,9 +6,8 @@
 
 import fs from 'fs';
 import path from 'path';
-import { glob } from 'glob';
 import { MatimoError, ErrorCode, getGlobalMatimoLogger } from '@matimo/core';
-import { resolveToolPath } from '@matimo/core/runtime';
+import { matchFiles, resolveToolPath } from '@matimo/core/runtime';
 
 interface SearchMatch {
   filePath: string;
@@ -39,42 +38,6 @@ interface SearchResult {
   filesSearched: number;
   duration: number;
   truncated: boolean;
-}
-
-/** glob reads a backslash as an escape, so Windows separators must become forward slashes. */
-function toGlobPath(pattern: string): string {
-  return path.sep === '\\' ? pattern.replace(/\\/g, '/') : pattern;
-}
-
-/** Skipped unless filePattern names the folder. */
-const DEFAULT_SKIPPED = ['node_modules', '.git'];
-
-/** A pattern without a slash, such as *.ts, matches at any depth. */
-function anyDepth(pattern: string): string {
-  return pattern.includes('/') ? pattern : `**/${pattern}`;
-}
-
-/**
- * Exclude patterns are relative to the searched directory. A pattern written relative to the
- * working directory (how they matched up to 0.4.1) is accepted too.
- */
-function toIgnorePatterns(
-  excludePatterns: string[],
-  filePattern: string,
-  searchDir: string
-): string[] {
-  const fromCwd = toGlobPath(path.relative(process.cwd(), searchDir));
-  const named = filePattern.split('/');
-  const defaults = DEFAULT_SKIPPED.filter((dir) => !named.includes(dir)).map(
-    (dir) => `**/${dir}/**`
-  );
-  const requested = excludePatterns.flatMap((raw) => {
-    const pattern = toGlobPath(raw);
-    return fromCwd && pattern.startsWith(`${fromCwd}/`)
-      ? [pattern, pattern.slice(fromCwd.length + 1)]
-      : [anyDepth(pattern)];
-  });
-  return [...defaults, ...requested];
 }
 
 /**
@@ -145,21 +108,10 @@ export default async function searchTool(params: SearchParams): Promise<SearchRe
   // Enforce max results cap
   const safeMaxResults = Math.min(maxResults, 1000);
 
-  // Find files matching pattern. The directory is passed as `cwd` rather than joined into the
-  // pattern, so its name is never read as glob syntax (`[id]`, Windows backslashes).
   let files: string[] = [];
 
   try {
-    // posix.join keeps a leading slash from turning the pattern into an absolute path.
-    const given = toGlobPath(filePattern);
-    const pattern = path.posix.join('.', anyDepth(given));
-
-    files = await glob(pattern, {
-      cwd: resolvedDir,
-      nodir: true,
-      absolute: true,
-      ignore: toIgnorePatterns(excludePatterns ?? [], pattern, resolvedDir),
-    });
+    files = await matchFiles(resolvedDir, filePattern, excludePatterns ?? []);
   } catch {
     throw new MatimoError('Invalid glob pattern', ErrorCode.INVALID_PARAMETER, {
       pattern: filePattern,

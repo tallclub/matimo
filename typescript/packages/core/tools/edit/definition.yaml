@@ -1,7 +1,7 @@
 name: edit
 version: '1.0.0'
 risk: high
-description: Edit file contents with precise line-based insertion, replacement, and deletion. Supports undo/backup creation.
+description: Edit a file by line number (insert, replace, delete, append) or by replacing exact text (replace_text). Creates a backup by default.
 requires_approval: true
 
 parameters:
@@ -13,7 +13,7 @@ parameters:
 
   operation:
     type: string
-    description: 'Edit operation: insert, replace, delete, append'
+    description: 'Edit operation: insert, replace, delete, append, replace_text'
     required: true
     example: 'replace'
 
@@ -25,8 +25,8 @@ parameters:
 
   startLine:
     type: number
-    description: Starting line number (1-based). For insert, line to insert before. For replace/delete, starting line.
-    required: true
+    description: Starting line number (1-based). For insert, line to insert before. For replace/delete, starting line. Required for every operation except replace_text.
+    required: false
     example: 10
 
   endLine:
@@ -40,6 +40,24 @@ parameters:
     description: Create backup file before editing (default true). Backup saved as {filename}.backup
     required: false
     default: true
+
+  oldText:
+    type: string
+    description: For replace_text, the exact text to find. It must occur once unless replaceAll is true.
+    required: false
+    example: 'const retries = 1;'
+
+  newText:
+    type: string
+    description: For replace_text, the text to put in its place (may be empty to remove oldText)
+    required: false
+    example: 'const retries = 3;'
+
+  replaceAll:
+    type: boolean
+    description: For replace_text, replace every occurrence (default false)
+    required: false
+    default: false
 
 execution:
   type: function
@@ -72,6 +90,9 @@ output_schema:
     newLineCount:
       type: number
       description: Total line count after edit
+    replacements:
+      type: number
+      description: Number of occurrences replaced (replace_text only)
     duration:
       type: number
       description: Edit operation duration in milliseconds
@@ -112,5 +133,12 @@ examples:
       operation: 'append'
       startLine: 1
       content: 'New log entry'
+  - name: 'Replace text'
+    description: 'Change one exact piece of text without knowing its line number'
+    params:
+      filePath: './src/config.ts'
+      operation: 'replace_text'
+      oldText: 'const retries = 1;'
+      newText: 'const retries = 3;'
 
 tags: [file-io, edit, write, filesystem, text-manipulation]
