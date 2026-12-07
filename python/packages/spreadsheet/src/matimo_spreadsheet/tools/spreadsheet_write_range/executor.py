@@ -2,6 +2,7 @@
 
 Mirrors: typescript/packages/spreadsheet/tools/spreadsheet_write_range/index.ts
 """
+
 from __future__ import annotations
 
 from typing import Any

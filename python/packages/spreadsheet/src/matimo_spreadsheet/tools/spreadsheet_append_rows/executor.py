@@ -2,6 +2,7 @@
 
 Mirrors: typescript/packages/spreadsheet/tools/spreadsheet_append_rows/index.ts
 """
+
 from __future__ import annotations
 
 from typing import Any

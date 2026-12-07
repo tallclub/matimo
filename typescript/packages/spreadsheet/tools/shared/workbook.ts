@@ -217,7 +217,9 @@ export function prepareRows(
       if (typeof value === 'boolean') return value;
       if (typeof value === 'number' && Number.isFinite(value)) return value;
       if (typeof value !== 'string') {
-        throw invalid(`Invalid ${name}`, { reason: 'a cell is text, a number, true, false or null' });
+        throw invalid(`Invalid ${name}`, {
+          reason: 'a cell is text, a number, true, false or null',
+        });
       }
       if (value.length > MAX_TEXT) {
         throw invalid(`Invalid ${name}`, { reason: `a cell holds ${MAX_TEXT} characters at most` });

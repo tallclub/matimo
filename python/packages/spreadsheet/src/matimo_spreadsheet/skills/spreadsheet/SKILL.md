@@ -33,8 +33,8 @@ Values that start with `=` are refused. Set `allowFormulas` only for formulas yo
 
 ## Errors
 
-| Message | What to do |
-| --- | --- |
-| Sheet not found | Use a name from the `sheets` list in the error |
-| Formulas are not allowed | Write the value instead, or ask the user about `allowFormulas` |
-| Could not save the workbook | Ask the user to close the file in Excel |
+| Message                     | What to do                                                     |
+| --------------------------- | -------------------------------------------------------------- |
+| Sheet not found             | Use a name from the `sheets` list in the error                 |
+| Formulas are not allowed    | Write the value instead, or ask the user about `allowFormulas` |
+| Could not save the workbook | Ask the user to close the file in Excel                        |

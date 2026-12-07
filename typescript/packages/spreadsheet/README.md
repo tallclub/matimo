@@ -4,12 +4,12 @@ Read and write local `.xlsx` workbooks with Matimo. No credentials and no networ
 
 ## Tools
 
-| Tool | What it does | Risk |
-| --- | --- | --- |
-| `spreadsheet_list_sheets` | Sheet names and how many rows and columns each uses | low |
-| `spreadsheet_read_range` | Cell values from a sheet or range, 200 rows by default and 5000 at most | low |
+| Tool                      | What it does                                                               | Risk   |
+| ------------------------- | -------------------------------------------------------------------------- | ------ |
+| `spreadsheet_list_sheets` | Sheet names and how many rows and columns each uses                        | low    |
+| `spreadsheet_read_range`  | Cell values from a sheet or range, 200 rows by default and 5000 at most    | low    |
 | `spreadsheet_write_range` | Write cells from a start cell, creating the workbook or sheet when missing | medium |
-| `spreadsheet_append_rows` | Add rows after the last row that holds data | medium |
+| `spreadsheet_append_rows` | Add rows after the last row that holds data                                | medium |
 
 ## Install
 
@@ -25,7 +25,10 @@ import { MatimoInstance } from '@matimo/core';
 const matimo = await MatimoInstance.init({ autoDiscover: true, onApproval });
 await matimo.execute('spreadsheet_write_range', {
   filePath: './sales.xlsx',
-  values: [['Item', 'Qty'], ['Pen', 12]],
+  values: [
+    ['Item', 'Qty'],
+    ['Pen', 12],
+  ],
 });
 const { rows } = await matimo.execute('spreadsheet_read_range', { filePath: './sales.xlsx' });
 ```

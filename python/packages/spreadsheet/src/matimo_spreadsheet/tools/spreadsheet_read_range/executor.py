@@ -2,6 +2,7 @@
 
 Mirrors: typescript/packages/spreadsheet/tools/spreadsheet_read_range/index.ts
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -31,7 +32,9 @@ async def run(params: dict[str, Any]) -> dict[str, Any]:
         or max_rows != int(max_rows)
         or not 1 <= max_rows <= MAX_ROWS
     ):
-        raise invalid("Invalid maxRows", {"maxRows": max_rows, "reason": f"1 to {MAX_ROWS}"})
+        raise invalid(
+            "Invalid maxRows", {"maxRows": max_rows, "reason": f"1 to {MAX_ROWS}"}
+        )
     resolved = resolve_workbook_path(params.get("filePath"))
     workbook = load(resolved)
     sheet = find_sheet(workbook, params.get("sheet"))

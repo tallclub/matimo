@@ -103,7 +103,14 @@ describe('spreadsheet tools', () => {
   });
 
   it('reads a range and reports truncation', async () => {
-    await writeRange({ filePath: file, values: [['1', '2'], ['3', '4'], ['5', '6']] });
+    await writeRange({
+      filePath: file,
+      values: [
+        ['1', '2'],
+        ['3', '4'],
+        ['5', '6'],
+      ],
+    });
     expect(await readRange({ filePath: file, range: 'B2:A1' })).toMatchObject({
       range: 'A1:B2',
       rows: [

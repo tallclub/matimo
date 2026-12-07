@@ -1,4 +1,5 @@
 """Spreadsheet tools. Keep in step with typescript/packages/spreadsheet/test/unit."""
+
 from __future__ import annotations
 
 import datetime
@@ -6,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import pytest_asyncio
 from openpyxl import Workbook
 from openpyxl.cell.rich_text import CellRichText
 
@@ -18,9 +20,11 @@ async def _approve(request: object) -> bool:
     return True
 
 
-@pytest.fixture()
+@pytest_asyncio.fixture()
 async def matimo() -> Any:
-    instance = await Matimo.init(get_tools_path(), log_level="error", on_approval=_approve)
+    instance = await Matimo.init(
+        get_tools_path(), log_level="error", on_approval=_approve
+    )
     yield instance
     await instance.close()
 
@@ -43,7 +47,9 @@ async def _read(matimo: Matimo, book: str, **extra: Any) -> Any:
 
 
 async def _sheets(matimo: Matimo, book: str) -> Any:
-    return (await matimo.execute("spreadsheet_list_sheets", {"filePath": book}))["sheets"]
+    return (await matimo.execute("spreadsheet_list_sheets", {"filePath": book}))[
+        "sheets"
+    ]
 
 
 async def _code(awaitable: Any) -> ErrorCode:
@@ -52,6 +58,7 @@ async def _code(awaitable: Any) -> ErrorCode:
     return caught.value.code
 
 
+@pytest.mark.asyncio
 async def test_creates_a_workbook_converting_numbers_and_booleans(
     matimo: Matimo, book: str
 ) -> None:
@@ -65,7 +72,11 @@ async def test_creates_a_workbook_converting_numbers_and_booleans(
         ],
     )
     assert result["sheet"] == "Sheet1"
-    assert (result["range"], result["cellsWritten"], result["created"]) == ("A1:F3", 18, True)
+    assert (result["range"], result["cellsWritten"], result["created"]) == (
+        "A1:F3",
+        18,
+        True,
+    )
     assert (await _read(matimo, book))["rows"] == [
         ["Item", "Qty", "Ok", "Code", "Id", "Price"],
         ["Pen", 12, True, "00123", "1234567890123456", 1.5],
@@ -73,22 +84,29 @@ async def test_creates_a_workbook_converting_numbers_and_booleans(
     ]
 
 
+@pytest.mark.asyncio
 async def test_keeps_text_when_parse_values_is_false(matimo: Matimo, book: str) -> None:
     await _write(matimo, book, [["12", "true"]], parseValues=False)
     assert (await _read(matimo, book))["rows"] == [["12", "true"]]
 
 
+@pytest.mark.asyncio
 async def test_refuses_formulas_unless_allowed(matimo: Matimo, book: str) -> None:
     assert await _code(_write(matimo, book, [["=1+1"]])) == ErrorCode.INVALID_PARAMETER
     assert not Path(book).exists()
     await _write(matimo, book, [["2", "=A1*2"]], allowFormulas=True)
     assert (await _read(matimo, book))["rows"] == [[2, "=A1*2"]]
-    append = matimo.execute("spreadsheet_append_rows", {"filePath": book, "rows": [["=cmd"]]})
+    append = matimo.execute(
+        "spreadsheet_append_rows", {"filePath": book, "rows": [["=cmd"]]}
+    )
     assert await _code(append) == ErrorCode.INVALID_PARAMETER
     assert (await _read(matimo, book))["rows"] == [[2, "=A1*2"]]
 
 
-async def test_writes_at_a_start_cell_and_into_a_new_sheet(matimo: Matimo, book: str) -> None:
+@pytest.mark.asyncio
+async def test_writes_at_a_start_cell_and_into_a_new_sheet(
+    matimo: Matimo, book: str
+) -> None:
     await _write(matimo, book, [["keep"]])
     written = await _write(matimo, book, [["x"]], sheet="Second", startCell="B3")
     assert (written["range"], written["created"]) == ("B3:B3", False)
@@ -104,6 +122,7 @@ async def test_writes_at_a_start_cell_and_into_a_new_sheet(matimo: Matimo, book:
     ]
 
 
+@pytest.mark.asyncio
 async def test_appends_after_the_last_row_with_data(matimo: Matimo, book: str) -> None:
     await _write(matimo, book, [["h"], ["1"]])
     result = await matimo.execute(
@@ -113,21 +132,30 @@ async def test_appends_after_the_last_row_with_data(matimo: Matimo, book: str) -
     assert (await _read(matimo, book))["rows"] == [["h"], [1], [2], [3]]
 
 
-async def test_clearing_a_cell_shrinks_the_used_range(matimo: Matimo, book: str) -> None:
+@pytest.mark.asyncio
+async def test_clearing_a_cell_shrinks_the_used_range(
+    matimo: Matimo, book: str
+) -> None:
     await _write(matimo, book, [["a", "b"]])
     await _write(matimo, book, [[""]], startCell="B1")
     assert (await _sheets(matimo, book))[0]["columns"] == 1
 
 
+@pytest.mark.asyncio
 async def test_reads_a_range_and_reports_truncation(matimo: Matimo, book: str) -> None:
     await _write(matimo, book, [["1", "2"], ["3", "4"], ["5", "6"]])
     part = await _read(matimo, book, range="B2:A1")
-    assert (part["range"], part["rows"], part["truncated"]) == ("A1:B2", [[1, 2], [3, 4]], False)
+    assert (part["range"], part["rows"], part["truncated"]) == (
+        "A1:B2",
+        [[1, 2], [3, 4]],
+        False,
+    )
     cut = await _read(matimo, book, maxRows=1)
     assert (cut["range"], cut["rowCount"], cut["truncated"]) == ("A1:B1", 1, True)
     assert (await _read(matimo, book, range="C9"))["rows"] == [[None]]
 
 
+@pytest.mark.asyncio
 async def test_returns_dates_and_rich_text_as_text(matimo: Matimo, book: str) -> None:
     workbook = Workbook()
     sheet = workbook.active
@@ -137,9 +165,12 @@ async def test_returns_dates_and_rich_text_as_text(matimo: Matimo, book: str) ->
     sheet.merge_cells("C1:D1")
     sheet["C1"] = "merged"
     workbook.save(book)
-    assert (await _read(matimo, book))["rows"] == [["2026-01-02T03:04:05", "ab", "merged"]]
+    assert (await _read(matimo, book))["rows"] == [
+        ["2026-01-02T03:04:05", "ab", "merged"]
+    ]
 
 
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("tool", "params"),
     [
@@ -165,6 +196,7 @@ async def test_rejects_bad_input(
     assert (await _read(matimo, book))["rows"] == [["a"]]
 
 
+@pytest.mark.asyncio
 async def test_rejects_other_files(matimo: Matimo, book: str, tmp_path: Path) -> None:
     csv = _read(matimo, str(tmp_path / "a.csv"))
     assert await _code(csv) == ErrorCode.INVALID_PARAMETER
@@ -174,6 +206,7 @@ async def test_rejects_other_files(matimo: Matimo, book: str, tmp_path: Path) ->
     assert await _code(_read(matimo, book)) == ErrorCode.INVALID_PARAMETER
 
 
+@pytest.mark.asyncio
 async def test_stays_inside_file_roots(
     matimo: Matimo, book: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

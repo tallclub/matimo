@@ -53,7 +53,8 @@ export default async function readRange(params: Params) {
 
   const wanted = Math.max(end.row - start.row + 1, 0);
   const width = Math.max(end.column - start.column + 1, 0);
-  if (width > MAX_CELLS) throw invalid('Range is too wide', { columns: width, maxCells: MAX_CELLS });
+  if (width > MAX_CELLS)
+    throw invalid('Range is too wide', { columns: width, maxCells: MAX_CELLS });
   const count = width === 0 ? 0 : Math.min(wanted, maxRows, Math.floor(MAX_CELLS / width));
   const rows: CellValue[][] = [];
   for (let r = start.row; r < start.row + count; r++) {

@@ -2,6 +2,7 @@
 
 Mirrors: typescript/packages/spreadsheet/tools/shared/workbook.ts
 """
+
 from __future__ import annotations
 
 import datetime
@@ -48,7 +49,9 @@ def resolve_workbook_path(file_path: Any) -> Path:
 
 def load(resolved: Path) -> Workbook:
     if not resolved.is_file():
-        raise MatimoError("File not found", ErrorCode.FILE_NOT_FOUND, {"filePath": str(resolved)})
+        raise MatimoError(
+            "File not found", ErrorCode.FILE_NOT_FOUND, {"filePath": str(resolved)}
+        )
     size = resolved.stat().st_size
     if size > MAX_FILE_BYTES:
         raise invalid("File too large", {"bytes": size, "maxBytes": MAX_FILE_BYTES})
@@ -61,7 +64,8 @@ def load(resolved: Path) -> Workbook:
         raise not_a_workbook from None
     if unzipped > MAX_UNZIPPED_BYTES:
         raise invalid(
-            "File too large", {"unzippedBytes": unzipped, "maxBytes": MAX_UNZIPPED_BYTES}
+            "File too large",
+            {"unzippedBytes": unzipped, "maxBytes": MAX_UNZIPPED_BYTES},
         )
     try:
         workbook = load_workbook(io.BytesIO(data))
@@ -94,7 +98,9 @@ def save(workbook: Workbook, resolved: Path) -> None:
 
 
 def sheet_by_name(workbook: Workbook, name: str) -> Worksheet | None:
-    return next((s for s in workbook.worksheets if s.title.lower() == name.lower()), None)
+    return next(
+        (s for s in workbook.worksheets if s.title.lower() == name.lower()), None
+    )
 
 
 def find_sheet(workbook: Workbook, name: Any) -> Worksheet:
@@ -103,13 +109,19 @@ def find_sheet(workbook: Workbook, name: Any) -> Worksheet:
     sheet = sheet_by_name(workbook, str(name))
     if sheet is None:
         raise invalid(
-            "Sheet not found", {"sheet": name, "sheets": [s.title for s in workbook.worksheets]}
+            "Sheet not found",
+            {"sheet": name, "sheets": [s.title for s in workbook.worksheets]},
         )
     return sheet
 
 
 def check_sheet_name(name: str) -> None:
-    if len(name) > 31 or SHEET_NAME_FORBIDDEN.search(name) or name[:1] == "'" or name[-1:] == "'":
+    if (
+        len(name) > 31
+        or SHEET_NAME_FORBIDDEN.search(name)
+        or name[:1] == "'"
+        or name[-1:] == "'"
+    ):
         raise invalid(
             "Invalid sheet name",
             {
@@ -179,10 +191,16 @@ class Formula(str):
     """A value the caller asked to store as a formula."""
 
 
-def prepare_rows(rows: Any, name: str, allow_formulas: bool, parse_values: bool) -> list[list[Any]]:
+def prepare_rows(
+    rows: Any, name: str, allow_formulas: bool, parse_values: bool
+) -> list[list[Any]]:
     """Validate a table before anything is changed, and return the value to store in each cell."""
     label = f"Invalid {name}"
-    if not isinstance(rows, list) or not rows or not all(isinstance(r, list) for r in rows):
+    if (
+        not isinstance(rows, list)
+        or not rows
+        or not all(isinstance(r, list) for r in rows)
+    ):
         raise invalid(label, {"reason": f"{name} must be a list of rows, each a list"})
     cells = sum(len(r) for r in rows)
     if cells == 0 or cells > MAX_CELLS:
@@ -191,12 +209,18 @@ def prepare_rows(rows: Any, name: str, allow_formulas: bool, parse_values: bool)
     def convert(value: Any) -> Any:
         if value is None or value == "":
             return None
-        if isinstance(value, bool | int) or (isinstance(value, float) and math.isfinite(value)):
+        if isinstance(value, bool | int) or (
+            isinstance(value, float) and math.isfinite(value)
+        ):
             return value
         if not isinstance(value, str):
-            raise invalid(label, {"reason": "a cell is text, a number, true, false or null"})
+            raise invalid(
+                label, {"reason": "a cell is text, a number, true, false or null"}
+            )
         if len(value) > MAX_TEXT:
-            raise invalid(label, {"reason": f"a cell holds {MAX_TEXT} characters at most"})
+            raise invalid(
+                label, {"reason": f"a cell holds {MAX_TEXT} characters at most"}
+            )
         if value.startswith("="):
             if not allow_formulas:
                 raise invalid(
@@ -233,7 +257,10 @@ def write_rows(
             if isinstance(cell, MergedCell):
                 raise invalid(
                     "Cell is part of a merged range",
-                    {"cell": address(row + r, column + c), "reason": "write to its first cell"},
+                    {
+                        "cell": address(row + r, column + c),
+                        "reason": "write to its first cell",
+                    },
                 )
             cell.value = str(value) if isinstance(value, Formula) else value
             written += 1
