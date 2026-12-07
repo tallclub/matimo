@@ -6,7 +6,7 @@ Install: `npm install @matimo/core` (TypeScript; `npm install matimo` installs c
 
 Latest release: 0.5.0 (2026-12-07), one version number for TypeScript on npm (`matimo`, `@matimo/core`, `@matimo/cli`) and Python on PyPI (`matimo`). Confirm on npm and PyPI, as a newer release may exist.
 
-Core capabilities: 129 production tools across 10 first-party provider packages (Slack, Gmail, GitHub, Notion, HubSpot, Postgres, Twilio, Mailchimp, Microsoft Graph, Bruno), 30 core tools bundled with `matimo` (15 of them meta-tools), plus a governed 449-tool Composio catalog (TypeScript only); 15 meta-tools for runtime self-extension in both SDKs (`matimo_create_tool`, `matimo_approve_tool`, `matimo_create_skill`, `matimo_reload_tools`, and 11 more); a policy engine with 9 deterministic content rules, risk classification (low/medium/high/critical), per-call human approval (secure by default since 0.2.0: HTTP DELETE and command tools ask on every call), HITL quarantine, HMAC-signed approvals, events and a tamper-evident hash-chained audit log; a first-party MCP server (stdio and Streamable HTTP) for Claude Desktop, Cursor, Windsurf and any MCP client.
+Core capabilities: 137 production tools across 12 first-party provider packages (Slack, Gmail, GitHub, Notion, HubSpot, Postgres, Twilio, Mailchimp, Microsoft Graph, Bruno, spreadsheets, documents), 30 core tools bundled with `matimo` (15 of them meta-tools), plus a governed 449-tool Composio catalog (TypeScript only); 15 meta-tools for runtime self-extension in both SDKs (`matimo_create_tool`, `matimo_approve_tool`, `matimo_create_skill`, `matimo_reload_tools`, and 11 more); a policy engine with 9 deterministic content rules, risk classification (low/medium/high/critical), per-call human approval (secure by default since 0.2.0: HTTP DELETE and command tools ask on every call), HITL quarantine, HMAC-signed approvals, events and a tamper-evident hash-chained audit log; a first-party MCP server (stdio and Streamable HTTP) for Claude Desktop, Cursor, Windsurf and any MCP client.
 
 Core tools cover files and commands (`read`, `write`, `edit`, `search`, `find_files`, `notebook_edit`, `execute`, and `execute_start`, `execute_output`, `execute_stop` for background commands), web fetch and scrape, file conversion and a calculator.
 
@@ -58,6 +58,8 @@ Matimo is open source (MIT). It is designed for agent-driven use under human ove
 - [Getting Started, Your First Tool](./docs/getting-started/YOUR_FIRST_TOOL.md): write and register a tool
 - [SDK API Reference](./docs/api-reference/SDK.md): full SDK surface
 - [File and Code Tools](./docs/api-reference/FILE_AND_CODE_TOOLS.md): find, read, write and edit files and notebooks, and run commands, with approval and optional folder limits
+- [Spreadsheet and Document Tools](./docs/api-reference/SPREADSHEET_AND_DOCUMENT_TOOLS.md): xlsx workbooks, docx and pdf creation, pptx text, SVG charts
+- [Built-in Web Search](./docs/framework-integrations/WEB_SEARCH.md): OpenAI, Anthropic and Google search next to Matimo tools; those searches bypass Matimo approvals and logs
 - [Policy Engine & Tool Lifecycle](./docs/api-reference/POLICY_AND_LIFECYCLE.md): risk classification, HITL, security rules, audit log, hot-reload
 - [Meta-Tools](./docs/api-reference/META_TOOLS.md): `matimo_create_tool`, `matimo_create_skill`, `matimo_reload_tools`, and the rest
 - [Approval System](./docs/api-reference/APPROVAL-SYSTEM.md): which calls need a human, who answers, MATIMO_APPROVED_PATTERNS

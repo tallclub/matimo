@@ -17,6 +17,9 @@
 - `notebook_edit`: replace, insert or delete a Jupyter notebook cell
 - `close()` on a Matimo instance, which stops its background commands
 - `file-and-code-tools` skill, examples, a Colab notebook and a reference page
+- New package `@matimo/spreadsheet` / `matimo-spreadsheet`: list sheets, read ranges, write cells and append rows in `.xlsx` files
+- New package `@matimo/documents` / `matimo-documents`: create `.docx` and `.pdf` from Markdown, replace text in `.docx`, read `.pptx` slides, draw SVG charts
+- Guide to the built-in web search of OpenAI, Anthropic and Google next to Matimo tools, with runnable OpenAI examples
 
 The six new tools are loaded with the core tools. If your policy or MCP server allows tools by name, nothing changes until you add them; otherwise they are available, each behind approval except `execute_output`.
 

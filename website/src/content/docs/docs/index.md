@@ -12,7 +12,7 @@ description: "Documentation for Matimo OSS: open-source, policy-governed tool ex
 
 > Open-source tool governance for AI agents: every call risk-checked, every risky one approved by a human, every result on a log you can verify
 
-Give your agents **129 production-ready tools** to start (plus a governed 449-tool Composio catalog). Then activate **15 meta-tools** that let them create, validate, and approve new capabilities at runtime, governed by your **policy engine** with **human approval workflows** for critical actions.
+Give your agents **137 production-ready tools** to start (plus a governed 449-tool Composio catalog). Then activate **15 meta-tools** that let them create, validate, and approve new capabilities at runtime, governed by your **policy engine** with **human approval workflows** for critical actions.
 
 **Self-extending agents with enterprise-grade control:**
 - **Meta-Tools**: Agents write new tool definitions in YAML, validate schemas, approve for production, and hot-reload, all mid-conversation
@@ -24,7 +24,7 @@ New here? Read [Why Matimo OSS](/docs/why-matimo/) and [what changed in 0.2.0](/
 
 Complete documentation for Matimo **0.5.0** (TypeScript `@matimo/core` and Python `matimo`, both 0.5.0).
 
-> **New in 0.5.0:** six new [file and code tools](/docs/api-reference/file-and-code-tools/) (`write`, `find_files`, `notebook_edit`, `execute_start`, `execute_output`, `execute_stop`), `search` matches the same files in both SDKs and works on Windows, and two security fixes. `search` and Python `execute` behave differently, so read the [release notes](/docs/releases/) before upgrading.
+> **New in 0.5.0:** [spreadsheet and document tools](/docs/api-reference/spreadsheet-and-document-tools/), a [web search guide](/docs/framework-integrations/web-search/), six new [file and code tools](/docs/api-reference/file-and-code-tools/) (`write`, `find_files`, `notebook_edit`, `execute_start`, `execute_output`, `execute_stop`), `search` matches the same files in both SDKs and works on Windows, and two security fixes. `search` and Python `execute` behave differently, so read the [release notes](/docs/releases/) before upgrading.
 >
 > **Since 0.2.0, secure by default.** HTTP DELETE and command tools ask a human before every call, each instance has its own approval callback (`onApproval`), MCP servers ask the client's user through elicitation, every call emits events you can keep in a tamper-evident audit log, and both SDKs enforce the same rules. Upgrading? Read the [migration guide](/docs/api-reference/policy-and-lifecycle/#upgrading-to-020).
 

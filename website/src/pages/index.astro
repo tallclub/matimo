@@ -35,13 +35,14 @@ const featureGroups = [
     ['Schema validation', 'Zod in TypeScript and Pydantic in Python for tool definitions and types.'],
     ['Dual SDKs', 'TypeScript (Node 22.19+) and Python (3.11+) share the YAML format, policy rules and meta-tools. Composio is TypeScript only.'],
   ] },
-  { title: '129 ready-made tools', items: [
+  { title: '137 ready-made tools', items: [
     ['Slack and Gmail', 'Messages, channels and threads. Send, read and draft email.'],
     ['GitHub', 'Issues, pull requests, repositories, code search and workflows.'],
     ['Notion and HubSpot', 'Pages and databases. Contacts, deals and companies.'],
     ['PostgreSQL', 'Parameterized SQL execution behind the policy engine.'],
     ['Mailchimp and Twilio', 'Campaigns and audiences. SMS and MMS.'],
     ['Microsoft and Bruno', 'Microsoft 365 tools and API-collection testing tools.'],
+    ['Spreadsheets and documents', 'Excel workbooks, Word and PDF files, slide text and SVG charts, all local.'],
   ] },
   { title: 'Policy engine and governance', items: [
     ['Risk classification', 'Every call is rated low, medium, high or critical with configurable policies.'],
@@ -128,7 +129,7 @@ const resources = [
 const ready = [
   ['Tested', 'About 4,700 tests across both SDKs. A pre-push hook runs both test suites. TypeScript coverage floors are 95% lines, 97% functions and 87% branches; Python core must stay at 95%.'],
   ['Security controls', 'Secret isolation, command-injection prevention, integrity tracking and a fail-closed policy engine. No compliance certifications are held.'],
-  ['159 native tools', '129 provider tools in 10 packages plus 30 core tools (15 of them meta-tools), and 449 more through Composio (TypeScript only).'],
+  ['167 native tools', '137 provider tools in 12 packages plus 30 core tools (15 of them meta-tools), and 449 more through Composio (TypeScript only).'],
   ['Governance built in', 'Risk tiers, quarantine, approval manifests and an audit trail you can use in a compliance review.'],
   ['One definition', 'The same YAML tool definition is used by both SDKs.'],
   ['Open source', 'MIT licensed. Releases on npm (0.4.0) and PyPI (0.2.0).'],
@@ -401,7 +402,7 @@ parameters:
 
     <section class="wrap">
       <h2>Ready-made tools, and room for your own</h2>
-      <p class="sub">129 provider tools in 10 packages, plus 449 governed Composio tools in TypeScript. Add your own in a YAML file.</p>
+      <p class="sub">137 provider tools in 12 packages, plus 449 governed Composio tools in TypeScript. Add your own in a YAML file.</p>
       <ul class="chips">
         {providers.map((p) => <li>{p}</li>)}
         <li class="accent">Your own tools</li>

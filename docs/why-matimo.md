@@ -21,7 +21,7 @@ Giving an agent a tool is easy. The questions that follow are harder: who approv
 - **Defines a tool once** in YAML and runs it in TypeScript, Python, LangChain, CrewAI, Agno and MCP, with the same rules in each. Shared fixtures in `conformance/` keep both SDKs aligned.
 - **Lets agents extend themselves safely:** a new tool starts as a draft, is validated, and must be approved by someone other than the agent that created it. See [Meta-Tools](api-reference/META_TOOLS.md).
 
-It ships 129 tools across 10 provider packages (Slack, Gmail, GitHub, Notion, HubSpot, Postgres, Twilio, Mailchimp, Microsoft Graph, Bruno), plus built-in tools and 15 meta-tools.
+It ships 137 tools across 12 provider packages (Slack, Gmail, GitHub, Notion, HubSpot, Postgres, Twilio, Mailchimp, Microsoft Graph, Bruno, spreadsheets, documents), plus built-in tools and 15 meta-tools.
 
 ## Who it is for
 

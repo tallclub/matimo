@@ -24,7 +24,7 @@ description: "What Matimo OSS has shipped and what is planned next, with links t
 - CLI: `install`, `list`, `search`, `mcp`, `mcp setup`, `doctor`, `review`, `help`, `version`
 
 **Providers**
-- 129 tools across 10 native packages: Slack, GitHub, Gmail, Notion, HubSpot, Mailchimp, Postgres, Twilio, Bruno CLI and Microsoft Graph. Together with the 30 built-in core tools, an instance with every package installed loads 159 tools
+- 137 tools across 12 native packages: Slack, GitHub, Gmail, Notion, HubSpot, Mailchimp, Postgres, Twilio, Bruno CLI, Microsoft Graph, spreadsheets and documents. Together with the 30 built-in core tools, an instance with every package installed loads 167 tools
 - `@matimo/composio`: 449 governed tools across 14 Composio toolkits (Jira, Linear, Asana, Google Workspace, Microsoft 365 and more). **TypeScript only today**
 
 **Quality**
@@ -69,7 +69,7 @@ These items are open today. Each was checked against the code when this page was
 - [ ] Python: `get_tools_by_tag`, `get_required_credentials`, `reload_policy`, `set_hitl_callback` and `get_skill_resource`, which TypeScript already has
 - [ ] One meaning for `allow_command_tools` / `allow_function_tools` on untrusted tools in both SDKs
 - [ ] A policy context passed through the LangChain and CrewAI adapters
-- [ ] Dynamic tool filtering helpers. With every provider installed, `autoDiscover` loads 159 tools, above OpenAI's limit of 128 per request, so pick a subset by provider, tag or search (see [Tool Discovery](/docs/user-guide/tool-discovery/))
+- [ ] Dynamic tool filtering helpers. With every provider installed, `autoDiscover` loads 167 tools, above OpenAI's limit of 128 per request, so pick a subset by provider, tag or search (see [Tool Discovery](/docs/user-guide/tool-discovery/))
 
 **Builder features**
 - [ ] Adapters for the OpenAI, Anthropic, Vercel AI and other agent SDKs (see [Vercel AI SDK](/docs/framework-integrations/vercel-ai/) for the current workaround)
