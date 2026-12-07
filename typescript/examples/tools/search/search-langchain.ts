@@ -159,9 +159,9 @@ async function runSearchAIAgent() {
     // Define agent tasks (natural language requests)
     const userRequests = [
       {
-        title: 'Example 1: Search for TypeScript files',
+        title: 'Example 1: Search TypeScript files',
         request:
-          'Search for all TypeScript files by looking for files matching the pattern "*.ts" in the packages directory',
+          'Search for "export class" in TypeScript files (filePattern "**/*.ts") in the packages/core/src directory',
       },
       {
         title: 'Example 2: Search for specific imports',
@@ -187,13 +187,13 @@ async function runSearchAIAgent() {
       try {
         // Add system context to help the LLM understand how to use the search tool
         const systemPrompt = `You have access to a search tool that can find files in the filesystem.
-The search tool takes a 'query' parameter which can be:
-- A file pattern (glob) like '*.ts', '*.json', 'src/**/*.test.ts'
-- Text to search within files like 'import MatimoInstance', 'export default function'
+The search tool takes:
+- 'query': text to search for within files, like 'import MatimoInstance'
+- 'filePattern': which files to look in, like '**/*.ts', '**/*.json', 'src/**/*.test.ts'
 
 When the user asks you to search, extract the search query from their request and pass it to the search tool.
 For example:
-- If user says "find TypeScript files", use query "*.ts"
+- If user says "in TypeScript files", set filePattern "**/*.ts"
 - If user says "find imports of X", use query "import X"
 - If user says "find where Y is exported", use query "export Y"
 

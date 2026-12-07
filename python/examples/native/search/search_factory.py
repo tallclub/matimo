@@ -70,7 +70,7 @@ async def main():
     Demonstrates:
     1️⃣ Searching for "import" patterns in examples
     2️⃣ Searching for function definitions in core packages
-    3️⃣ Searching for console patterns with regex
+    3️⃣ Searching for where MatimoError is thrown, with a regex
     """
     # Load environment variables
     load_dotenv()
@@ -96,7 +96,8 @@ async def main():
                 {
                     'query': 'import',
                     'directory': str(examples_dir),
-                    'filePattern': '*.ts',
+                    'filePattern': '**/*.ts',
+                    'excludePatterns': ['**/node_modules/**'],
                     'maxResults': 5,
                 }
             )
@@ -125,7 +126,8 @@ async def main():
                 {
                     'query': 'export function',
                     'directory': str(core_src_dir),
-                    'filePattern': '*.ts',
+                    'filePattern': '**/*.ts',
+                    'excludePatterns': ['**/node_modules/**'],
                     'maxResults': 10,
                 }
             )
@@ -141,15 +143,16 @@ async def main():
         print('---\n')
 
         # 3️⃣ Example 3: Search in specific directory with regex
-        print('3️⃣ Searching for "console" patterns with regex\n')
+        print('3️⃣ Searching for where MatimoError is thrown, as a regex\n')
         
         try:
             result3 = await matimo.execute(
                 'search',
                 {
-                    'query': r'console\.log',
+                    'query': r'throw new MatimoError\(',
                     'directory': str(core_src_dir),
-                    'filePattern': '*.ts',
+                    'filePattern': '**/*.ts',
+                    'excludePatterns': ['**/node_modules/**'],
                     'isRegex': True,
                     'maxResults': 5,
                 }

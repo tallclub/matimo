@@ -77,7 +77,7 @@ class FileSearcher:
         Args:
             query: Text to search for
             directory: Directory to search in
-            filePattern: Glob filter such as "*.py"
+            filePattern: Glob filter such as "**/*.py"
             maxResults: Maximum number of matches to return
         """
         ...
@@ -110,7 +110,7 @@ async def main() -> None:
     try:
         # Example 1: Search for "async def" in Python files
         print("1. Searching for 'async def' in Python files\n")
-        result1 = await searcher.search_files("async def", examples_dir, "*.py", 20)
+        result1 = await searcher.search_files("async def", examples_dir, "**/*.py", 20)
         if result1.get("success"):
             print(f"Total matches: {result1.get('totalMatches', 0)}")
             matches = result1.get("matches", [])
@@ -141,7 +141,7 @@ async def main() -> None:
         print("3. Searching for 'def main' in native/ Python files\n")
         native_dir = Path(examples_dir) / "native"
         if native_dir.exists():
-            result3 = await searcher.search_files("def main", str(native_dir), "*.py", maxResults=5)
+            result3 = await searcher.search_files("def main", str(native_dir), "**/*.py", maxResults=5)
             if result3.get("success"):
                 print(f"Total matches: {result3.get('totalMatches', 0)}")
                 matches = result3.get("matches", [])
