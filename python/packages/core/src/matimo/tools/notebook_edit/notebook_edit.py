@@ -9,7 +9,7 @@ import re
 import time
 import uuid
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from matimo.errors import ErrorCode, MatimoError
 from matimo.policy.file_roots import enforce_file_roots
@@ -44,7 +44,7 @@ def _load(resolved: Path) -> dict[str, Any]:
             "Not a Jupyter notebook",
             {"filePath": str(resolved), "reason": "notebook format 4 or later is required"},
         )
-    return notebook
+    return cast("dict[str, Any]", notebook)
 
 
 def _build_cell(previous: dict[str, Any], cell_type: str, source: str) -> dict[str, Any]:
