@@ -26,7 +26,7 @@
 - `@matimo/composio`: 449 governed tools across 14 Composio toolkits (Jira, Linear, Asana, Google Workspace, Microsoft 365 and more). **TypeScript only today**
 
 **Quality**
-- About 5,300 tests pass across the two SDKs: 3,144 in TypeScript and 2,218 in Python (3 skipped), plus shared conformance fixtures that both must satisfy
+- About 5,500 tests pass across the two SDKs: 3,209 in TypeScript and 2,284 in Python (3 skipped), plus shared conformance fixtures that both must satisfy
 - CI enforces a 95% coverage floor on TypeScript core and on `matimo-core` (Python)
 
 ---
