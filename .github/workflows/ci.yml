@@ -68,6 +68,52 @@ jobs:
           flags: typescript
           fail_ci_if_error: false
 
+  # The jobs above run on Linux only, which let Windows path and junction bugs ship.
+  test-windows:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4
+        with:
+          node-version: 22.x
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1  # v4
+        with:
+          version: 8
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39  # v3
+        with:
+          version: "0.11.33"
+
+      - name: Setup Python
+        run: uv python install 3.12
+
+      - name: Install TypeScript dependencies
+        run: pnpm install --frozen-lockfile
+        working-directory: typescript
+
+      - name: Test TypeScript
+        run: pnpm test
+        working-directory: typescript
+
+      - name: Install Python dependencies
+        run: uv sync --group dev --python 3.12
+        working-directory: python
+
+      - name: Test Python core
+        run: uv run --python 3.12 pytest packages/core/tests/ -q --tb=short
+        working-directory: python
+
+      - name: Test Python provider packages
+        run: uv run --python 3.12 pytest packages/ --ignore=packages/core -q --tb=short
+        working-directory: python
+
   test-python:
     runs-on: ubuntu-latest
     permissions:
