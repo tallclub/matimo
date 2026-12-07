@@ -6,7 +6,7 @@ description: "Release notes for Matimo OSS, TypeScript and Python: what changed,
 
 > **Release**: Six new tools for files and commands, and a `search` tool that matches files by the same rules in both SDKs and works on Windows. Read the table below before upgrading.
 
-**Released**: not yet released
+**Released**: December 7, 2026
 **Scope**: `typescript/` - every package `0.4.1` → `0.5.0`. `python/` - every package `0.4.1` → `0.5.0`; provider packages require `matimo-core>=0.5.0,<0.6.0`. There is no 0.4.2.
 **Severity**: **Minor bump with behaviour changes and security fixes** - `search` matches different files.
 
@@ -54,6 +54,7 @@ Still different: TypeScript skips files over 5 MB, caps `maxResults` at 1000 and
 - `filePattern` means the same in both SDKs, including folder patterns and braces ([#234](https://github.com/tallclub/matimo/issues/234)).
 - TypeScript `search` works in a directory whose name contains glob characters, such as `app/[id]`.
 - The Python MCP agent examples run with `mcp` 2. They use the `mcp` client directly instead of `langchain-mcp-adapters`, which requires `mcp<2` ([#235](https://github.com/tallclub/matimo/issues/235)).
+- `execute` and `execute_start` accept an unquoted full program path with spaces, such as `C:\Program Files\nodejs\node.exe`, when the arguments are given in `args`.
 - Several examples that failed or returned nothing now work, including two that failed only on Windows.
 
 ---
