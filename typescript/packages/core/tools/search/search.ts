@@ -5,7 +5,6 @@
  */
 
 import fs from 'fs';
-import path from 'path';
 import { MatimoError, ErrorCode, getGlobalMatimoLogger } from '@matimo/core';
 import { matchFiles, resolveToolPath } from '@matimo/core/runtime';
 

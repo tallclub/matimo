@@ -12,3 +12,14 @@ export { isBlockedUrl } from '../policy/ssrf.js';
 export { ssrfHttpAgent, ssrfHttpsAgent, ssrfBeforeRedirect } from '../executors/ssrf-guard.js';
 export { resolveToolPath } from '../policy/file-roots.js';
 export { matchFiles } from '../core/file-match.js';
+export { detectCommandInjection, splitCommand } from '../executors/command-line.js';
+export {
+  startProcess,
+  readProcess,
+  stopProcess,
+  DEFAULT_LIFETIME_MS,
+  MAX_LIFETIME_MS,
+  type ProcessOwner,
+} from '../executors/process-registry.js';
+export type { FunctionToolContext } from '../executors/function-executor.js';
+export { currentInstanceId } from '../executors/executing-instance.js';

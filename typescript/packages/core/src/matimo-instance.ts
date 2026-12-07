@@ -9,6 +9,8 @@ import type { SemanticSearchResult } from './core/skill-registry.js';
 import { CommandExecutor } from './executors/command-executor.js';
 import { HttpExecutor } from './executors/http-executor.js';
 import { FunctionExecutor } from './executors/function-executor.js';
+import { stopInstanceProcesses } from './executors/process-registry.js';
+import { runAsInstance } from './executors/executing-instance.js';
 import {
   ToolDefinition,
   SkillDefinition,
@@ -182,6 +184,7 @@ export class MatimoInstance {
   private commandExecutor: CommandExecutor;
   private httpExecutor: HttpExecutor;
   private functionExecutor: FunctionExecutor;
+  private readonly instanceId: string = randomUUID();
   private logger: MatimoLogger;
   private approvalHandler: ApprovalHandler;
   private defaultMaxResponseSize: number | undefined;
@@ -435,6 +438,14 @@ export class MatimoInstance {
   }
 
   /**
+   * Stop the background processes this instance started with execute_start.
+   * Call it when you are done with the instance.
+   */
+  async close(): Promise<void> {
+    await stopInstanceProcesses(this.instanceId);
+  }
+
+  /**
    * Get tool paths
    * @returns Array of tool paths
    */
@@ -653,11 +664,13 @@ export class MatimoInstance {
       // matimo_approve_tool can check the approver's role and identity).
       const rawResult =
         effectiveTool.execution.type === 'function'
-          ? await this.functionExecutor.execute(
-              effectiveTool,
-              finalParams,
-              credentials,
-              options?.context
+          ? await runAsInstance(this.instanceId, () =>
+              this.functionExecutor.execute(
+                effectiveTool,
+                finalParams,
+                credentials,
+                options?.context
+              )
             )
           : await executor.execute(effectiveTool, finalParams, credentials);
 
