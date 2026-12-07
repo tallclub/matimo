@@ -11,7 +11,7 @@ const matimo = await MatimoInstance.init({
   autoDiscover: true,     // built-in tools + every installed @matimo/* package
   toolPaths: ['./tools'], // optional: your own tools
 });
-console.log(matimo.listTools().length); // e.g. 153 with all providers installed
+console.log(matimo.listTools().length); // e.g. 159 with all providers installed
 ```
 
 ```python

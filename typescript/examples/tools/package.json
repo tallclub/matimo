@@ -27,6 +27,8 @@
     "edit:factory": "tsx edit/edit-factory.ts",
     "edit:decorator": "tsx edit/edit-decorator.ts",
     "edit:langchain": "tsx edit/edit-langchain.ts",
+    "file-tools:factory": "tsx file-tools/file-tools-factory.ts",
+    "file-tools:langchain": "tsx file-tools/file-tools-langchain.ts",
     "search:factory": "tsx search/search-factory.ts",
     "search:decorator": "tsx search/search-decorator.ts",
     "search:langchain": "tsx search/search-langchain.ts",

@@ -254,7 +254,7 @@ Process: Import and call function directly (no subprocess)
 Output: { result }
 ```
 
-Used by all 9 core tools: `execute`, `read`, `edit`, `search`, `web`, `calculator`, `web_scraper`, `convert_to_file`, `extract_from_file`
+Used by all 15 core utility tools: `execute`, `execute_start`, `execute_output`, `execute_stop`, `read`, `write`, `edit`, `search`, `find_files`, `notebook_edit`, `web`, `calculator`, `web_scraper`, `convert_to_file`, `extract_from_file`
 
 **HttpExecutor**: Makes HTTP requests with automatic validation
 

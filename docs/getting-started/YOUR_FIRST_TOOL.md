@@ -39,10 +39,10 @@ npx tsx first-tool.ts
 **Output:**
 
 ```
-Loaded 24 tools
+Loaded 30 tools
 ```
 
-(24 core tools; each provider package you install adds its own.)
+(30 core tools; each provider package you install adds its own.)
 
 ### Python
 
@@ -60,7 +60,7 @@ async def main():
 asyncio.run(main())
 ```
 
-Run it with `python first_tool.py`. You get the 24 core tools plus the tools of every `matimo-*` provider package installed in that environment (a plain `pip install matimo` prints `Loaded 24 tools`). On first run Matimo also logs a `MATIMO_APPROVAL_SECRET` warning, explained in [Quick Start](QUICK_START.md#the-matimo_approval_secret-warning).
+Run it with `python first_tool.py`. You get the 30 core tools plus the tools of every `matimo-*` provider package installed in that environment (a plain `pip install matimo` prints `Loaded 30 tools`). On first run Matimo also logs a `MATIMO_APPROVAL_SECRET` warning, explained in [Quick Start](QUICK_START.md#the-matimo_approval_secret-warning).
 
 ---
 
@@ -293,7 +293,7 @@ main().catch(console.error);
 **Output:**
 
 ```
-Loaded 24 tools
+Loaded 30 tools
 
 Available tools:
   - calculator

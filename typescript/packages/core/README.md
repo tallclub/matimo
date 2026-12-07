@@ -49,12 +49,16 @@ await matimo.execute('calculator', { operation: 'add', a: 1, b: 2 });
 
 ## 🛠 Included Core Tools
 
-`@matimo/core` includes 24 built-in tools: 9 utility tools and 15 meta-tools.
+`@matimo/core` includes 30 built-in tools: 15 utility tools and 15 meta-tools. See [File and code tools](https://matimo.dev/docs/api-reference/file-and-code-tools/).
 
 ### Utility Tools
 - **`execute`** - Run a command with output capture, timeout, and working directory control. It runs without a shell by default (`args` are appended to the command); pass `shell` to run a full shell line, which always needs a human approval that auto-approve and approved patterns cannot skip
+- **`execute_start`**, **`execute_output`**, **`execute_stop`** - Run a command in the background, read its output, stop it
 - **`read`** - Read files with line range support and encoding detection
-- **`edit`** - Edit/replace content in files with backup
+- **`write`** - Create a file; an existing one is replaced only with `overwrite`
+- **`find_files`** - List files whose path matches a glob
+- **`notebook_edit`** - Replace, insert or delete a Jupyter notebook cell
+- **`edit`** - Edit files by line or by exact text, with backup
 - **`search`** - Search files with grep patterns and context
 - **`web`** - Fetch and parse web content
 - **`web_scraper`** - Crawl and extract readable content from web pages, with SSRF/robots.txt-aware multi-page support

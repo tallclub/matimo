@@ -1,10 +1,30 @@
-## v0.5.0 (TypeScript and Python) - One Set of Search Matching Rules, Working on Windows 🔍
+## v0.5.0 (TypeScript and Python) - File and Code Tools, Search Fixed on Windows 🔍
 
-> **Release**: The `search` tool matches files by the same rules in both SDKs and works on Windows. Read the table below before upgrading.
+> **Release**: Six new tools for files and commands, and a `search` tool that matches files by the same rules in both SDKs and works on Windows. Read the table below before upgrading.
 
 **Released**: not yet released
 **Scope**: `typescript/` - every package `0.4.1` → `0.5.0`. `python/` - every package `0.4.1` → `0.5.0`; provider packages require `matimo-core>=0.5.0,<0.6.0`. There is no 0.4.2.
-**Severity**: 🔴 **Minor bump with behaviour changes** - `search` matches different files.
+**Severity**: 🔴 **Minor bump with behaviour changes and security fixes** - `search` matches different files.
+
+---
+
+### ✨ **New**
+
+- `write`: create a file, replacing an existing one only with `overwrite`
+- `edit`: `replace_text` operation, which changes exact text without line numbers
+- `find_files`: list files by glob, with the same matching rules as `search`
+- `execute_start`, `execute_output` and `execute_stop`: run a command in the background
+- `notebook_edit`: replace, insert or delete a Jupyter notebook cell
+- `close()` on a Matimo instance, which stops its background commands
+- `file-and-code-tools` skill, examples and a reference page
+
+The six new tools are loaded with the core tools. If your policy or MCP server allows tools by name, nothing changes until you add them; otherwise they are available, each behind approval except `execute_output`.
+
+### 🔒 **Security fixes**
+
+- TypeScript: a broken link inside `MATIMO_FILE_ROOTS` that pointed outside it passed the check, so a write through it could create a file outside the roots
+- Python on Windows: `execute` ran `.bat` and `.cmd` files through `cmd.exe`, so an argument such as `a&ver` ran a second command. These files are now refused unless `shell` is set
+- `edit` checks its `.backup` path against the file roots
 
 ---
 
@@ -17,6 +37,7 @@
 | Python skipped `dist`, `build`, `__pycache__` and similar | They are searched. Use `excludePatterns` to skip them |
 | Python searched dotfiles such as `.env` | Both SDKs skip them unless the pattern names them |
 | Exclude patterns followed different rules in each SDK | They are relative to `directory` and follow the `filePattern` rules |
+| Python `execute` ran `.bat` and `.cmd` files | They are refused unless `shell` is set |
 
 To keep the old Python exclusions, pass `excludePatterns: ['**/dist/**', '**/build/**', '**/__pycache__/**']`.
 

@@ -542,7 +542,7 @@ When you call `MatimoInstance.init(autoDiscover: true)` or `Matimo.init(auto_dis
 | `@matimo/mailchimp` (or `matimo-mailchimp`) | 7 | Requires `@matimo/mailchimp` package + `MAILCHIMP_API_KEY` |
 | `@matimo/microsoft` (or `matimo-microsoft`) | 9 | Requires `@matimo/microsoft` package + `MICROSOFT_GRAPH_ACCESS_TOKEN` |
 | `@matimo/bruno` (or `matimo-bruno`) | 7 | Requires `@matimo/bruno` package and the `bru` CLI on PATH |
-| **Total (all native providers installed)** | **153** | 129 provider tools + 24 core |
+| **Total (all native providers installed)** | **159** | 129 provider tools + 30 core |
 | **Total (default, core only)** | **24** | n/a |
 
 `@matimo/composio` adds another 449 tools when installed. That is too many to expose to most clients, so use `--tools` to pick a subset.
@@ -1065,7 +1065,7 @@ MCPServer
   │    │    └─ Finds installed tool provider packages via package.json or pkg_resources
   │    ├─ Filesystem scan → Recursively scans toolPaths directories
   │    │    └─ Finds YAML + JavaScript/Python tool definitions
-  │    └─ Registry → Registers all discovered tools (153 with every native provider installed)
+  │    └─ Registry → Registers all discovered tools (159 with every native provider installed)
   ├─ Filters tools (allow/deny lists)
   ├─ Registers each tool on McpServer (MCP SDK)
   │    └─ Converts YAML params → Zod schemas (TS) / Pydantic models (PY) → MCP input schemas
@@ -1112,7 +1112,7 @@ The Python MCP implementation mirrors TypeScript with full feature parity:
 | Filesystem traversal | `fs.readdirSync()` recursive scan | `os.walk()` recursive scan | ✅ Identical |
 | YAML loading | `js-yaml` + Zod validation | PyYAML + Pydantic validation | ✅ Identical |
 | Caching | In-memory Map | In-memory dict | ✅ Identical |
-| Tools loaded (core + all native providers) | 153 | 153 | ✅ Same set |
+| Tools loaded (core + all native providers) | 159 | 159 | ✅ Same set |
 | Discovery mechanism | Same | Same | ✅ Identical |
 
 **Key locations:**

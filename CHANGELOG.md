@@ -8,7 +8,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ---
 ## [0.5.0] - Unreleased
 
-The `search` tool now matches files by the same rules in TypeScript and Python, and works on Windows. Read the behaviour changes before upgrading. There is no 0.4.2.
+New tools for files and commands, and a `search` tool that matches files by the same rules in TypeScript and Python and works on Windows. Read the behaviour changes before upgrading. There is no 0.4.2.
+
+### ✨ Added
+- `write`: create a file, replacing an existing one only with `overwrite`
+- `edit`: `replace_text` operation, which changes exact text without line numbers
+- `find_files`: list files by glob, with the same matching rules as `search`
+- `execute_start`, `execute_output` and `execute_stop`: run a command in the background
+- `notebook_edit`: replace, insert or delete a Jupyter notebook cell
+- `close()` on a Matimo instance, which stops its background commands
+- `file-and-code-tools` skill, examples and a reference page
+
+The six new tools are loaded with the core tools. If your policy or MCP server allows tools by name, nothing changes until you add them; otherwise they are available, each behind approval except `execute_output`.
+
+### 🔒 Security
+- TypeScript: a broken link inside `MATIMO_FILE_ROOTS` that pointed outside it passed the check, so a write through it could create a file outside the roots
+- Python on Windows: `execute` ran `.bat` and `.cmd` files through `cmd.exe`, so an argument such as `a&ver` ran a second command. These files are now refused unless `shell` is set
+- `edit` checks its `.backup` path against the file roots
 
 ### ⚠️ Behaviour changes
 - `search`: a `filePattern` without a slash, such as `*.ts`, matches at any depth. TypeScript matched only the top folder (#234)
@@ -17,6 +33,8 @@ The `search` tool now matches files by the same rules in TypeScript and Python, 
 - `search`: both SDKs skip dotfiles and dot folders unless the pattern names them, so `.env` is not searched by default. Python searched them
 - `search`: `excludePatterns` are relative to the searched `directory` and follow the same rules as `filePattern`. `*` no longer crosses folders in Python. TypeScript patterns written relative to the working directory are still accepted
 - Python `search`: `filePattern` is matched against the path relative to `directory`, not the absolute path, and Windows junctions are not followed
+- Python `execute` refuses `.bat` and `.cmd` files unless `shell` is set
+- `edit`: `startLine` is optional in the schema, and still required for the line operations
 - Python provider packages require `matimo-core>=0.5.0,<0.6.0`
 
 Still different: TypeScript skips files over 5 MB, caps `maxResults` at 1000 and trims `lineContent`; Python does none of these.
