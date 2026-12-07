@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ---
 ## [0.5.0] - Unreleased
 
-The `search` tool now behaves the same in TypeScript and Python, and works on Windows. Read the behaviour changes before upgrading. There is no 0.4.2.
+The `search` tool now matches files by the same rules in TypeScript and Python, and works on Windows. Read the behaviour changes before upgrading. There is no 0.4.2.
 
 ### ⚠️ Behaviour changes
 - `search`: a `filePattern` without a slash, such as `*.ts`, matches at any depth. TypeScript matched only the top folder (#234)
@@ -18,6 +18,8 @@ The `search` tool now behaves the same in TypeScript and Python, and works on Wi
 - `search`: `excludePatterns` are relative to the searched `directory` and follow the same rules as `filePattern`. `*` no longer crosses folders in Python. TypeScript patterns written relative to the working directory are still accepted
 - Python `search`: `filePattern` is matched against the path relative to `directory`, not the absolute path, and Windows junctions are not followed
 - Python provider packages require `matimo-core>=0.5.0,<0.6.0`
+
+Still different: TypeScript skips files over 5 MB, caps `maxResults` at 1000 and trims `lineContent`; Python does none of these.
 
 ### 🐛 Fixes
 - Python `search` no longer hangs on Windows in a tree with pnpm `node_modules` (#232)

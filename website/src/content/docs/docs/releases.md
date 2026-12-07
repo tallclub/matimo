@@ -2,9 +2,9 @@
 title: "Release Notes"
 description: "Release notes for Matimo OSS, TypeScript and Python: what changed, breaking changes, upgrade steps and known differences between the SDKs."
 ---
-## v0.5.0 (TypeScript and Python) - One Search Behaviour, Working on Windows
+## v0.5.0 (TypeScript and Python) - One Set of Search Matching Rules, Working on Windows
 
-> **Release**: The `search` tool behaves the same in both SDKs and works on Windows. Read the table below before upgrading.
+> **Release**: The `search` tool matches files by the same rules in both SDKs and works on Windows. Read the table below before upgrading.
 
 **Released**: not yet released
 **Scope**: `typescript/` - every package `0.4.1` → `0.5.0`. `python/` - every package `0.4.1` → `0.5.0`; provider packages require `matimo-core>=0.5.0,<0.6.0`. There is no 0.4.2.
@@ -23,6 +23,8 @@ description: "Release notes for Matimo OSS, TypeScript and Python: what changed,
 | Exclude patterns followed different rules in each SDK | They are relative to `directory` and follow the `filePattern` rules |
 
 To keep the old Python exclusions, pass `excludePatterns: ['**/dist/**', '**/build/**', '**/__pycache__/**']`.
+
+Still different: TypeScript skips files over 5 MB, caps `maxResults` at 1000 and trims `lineContent`; Python does none of these.
 
 ### **Fixes**
 
