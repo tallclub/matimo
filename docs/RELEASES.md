@@ -1,3 +1,36 @@
+## v0.5.0 (TypeScript and Python) - One Search Behaviour, Working on Windows 🔍
+
+> **Release**: The `search` tool behaves the same in both SDKs and works on Windows. Read the table below before upgrading.
+
+**Released**: not yet released
+**Scope**: `typescript/` - every package `0.4.1` → `0.5.0`. `python/` - every package `0.4.1` → `0.5.0`; provider packages require `matimo-core>=0.5.0,<0.6.0`. There is no 0.4.2.
+**Severity**: 🔴 **Minor bump with behaviour changes** - `search` matches different files.
+
+---
+
+### ⚠️ **What changes when you upgrade**
+
+| Before | 0.5.0 |
+|--------|-------|
+| TypeScript `*.ts` matched only the top folder | It matches at any depth, as in Python |
+| TypeScript searched `node_modules` and `.git` | Both SDKs skip them unless `filePattern` names them |
+| Python skipped `dist`, `build`, `__pycache__` and similar | They are searched. Use `excludePatterns` to skip them |
+| Python searched dotfiles such as `.env` | Both SDKs skip them unless the pattern names them |
+| Exclude patterns followed different rules in each SDK | They are relative to `directory` and follow the `filePattern` rules |
+
+To keep the old Python exclusions, pass `excludePatterns: ['**/dist/**', '**/build/**', '**/__pycache__/**']`.
+
+### 🐛 **Fixes**
+
+- Python `search` no longer hangs on Windows in a tree with pnpm `node_modules` ([#232](https://github.com/tallclub/matimo/issues/232)).
+- TypeScript `search` returns matches on Windows instead of an empty result ([#233](https://github.com/tallclub/matimo/issues/233)).
+- `filePattern` means the same in both SDKs, including folder patterns and braces ([#234](https://github.com/tallclub/matimo/issues/234)).
+- TypeScript `search` works in a directory whose name contains glob characters, such as `app/[id]`.
+- The Python MCP agent examples run with `mcp` 2. They use the `mcp` client directly instead of `langchain-mcp-adapters`, which requires `mcp<2` ([#235](https://github.com/tallclub/matimo/issues/235)).
+- Several examples that failed or returned nothing now work, including two that failed only on Windows.
+
+---
+
 ## v0.4.1 (TypeScript and Python) - Dependency Security Patch 🔒
 
 > **Release**: Patches vulnerable dependencies in both SDKs and fixes the Bruno tools for bru 3. No API changes. The Python packages now need Python 3.11.5 or later.

@@ -6,6 +6,35 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
+## [0.5.0] - Unreleased
+
+The `search` tool now behaves the same in TypeScript and Python, and works on Windows. Read the behaviour changes before upgrading. There is no 0.4.2.
+
+### ⚠️ Behaviour changes
+- `search`: a `filePattern` without a slash, such as `*.ts`, matches at any depth. TypeScript matched only the top folder (#234)
+- `search`: both SDKs skip `node_modules` and `.git` unless `filePattern` names them. TypeScript searched them
+- `search`: Python no longer skips `dist`, `build`, `__pycache__` and similar folders. Exclude them with `excludePatterns`
+- `search`: both SDKs skip dotfiles and dot folders unless the pattern names them, so `.env` is not searched by default. Python searched them
+- `search`: `excludePatterns` are relative to the searched `directory` and follow the same rules as `filePattern`. `*` no longer crosses folders in Python. TypeScript patterns written relative to the working directory are still accepted
+- Python `search`: `filePattern` is matched against the path relative to `directory`, not the absolute path, and Windows junctions are not followed
+- Python provider packages require `matimo-core>=0.5.0,<0.6.0`
+
+### 🐛 Fixes
+- Python `search` no longer hangs on Windows in a tree with pnpm `node_modules` (#232)
+- TypeScript `search` returns matches on Windows. It returned `success: true` with no matches (#233)
+- TypeScript `search` works in a directory whose name contains glob characters, such as `app/[id]`
+- Python `search` supports folder patterns such as `src/*.ts` and braces such as `*.{ts,md}`
+- Python MCP agent examples run with `mcp` 2. They use the `mcp` client through a new `mcp_tools.py` helper instead of `langchain-mcp-adapters`, which requires `mcp<2` (#235)
+- Examples: search examples return results, the TypeScript search decorator example passes `maxResults` in the right position, the Python edit example works on Windows, and `validate-implementation.ts` starts its demos on Windows
+
+### 📚 Docs
+- Package READMEs: relative links that broke on npm and PyPI are now absolute, and dead `docs.matimo.dev` links point at matimo.dev/docs
+- The MCP example README states that HTTP mode requires a bearer token
+
+### 🔧 Maintenance
+- CI runs the TypeScript and Python tests on Windows
+
+---
 ## [0.4.1] - 2026-11-27
 
 Dependency security patch. No API changes. The Python packages now need Python 3.11.5 or later (see below); their code is unchanged.
