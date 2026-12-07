@@ -9,7 +9,7 @@ PATTERN: True AI Agent with OpenAI + LangChain via MCP
 This is a REAL AI agent that:
   1. Supports all MCP transports: stdio, HTTP, and multi-server
   2. Uses OpenAI LLM (GPT-4o-mini) to decide which tools to use
-  3. Connects via langchain-mcp-adapters for tool discovery
+  3. Discovers tools with the `mcp` client (see mcp_tools.py)
   4. Executes tools autonomously through MCP protocol
   5. Processes results and responds naturally
 
@@ -195,10 +195,11 @@ async def main() -> None:
 
     # ── Import MCP + LangChain ────────────────────────────────────────────────
     try:
-        from langchain_mcp_adapters.client import MultiServerMCPClient  # type: ignore[import]
         from langchain_openai import ChatOpenAI  # type: ignore[import]
         from langgraph.prebuilt import create_react_agent  # type: ignore[import]
         from langchain_core.messages import HumanMessage  # type: ignore[import]
+        from mcp import StdioServerParameters
+        from mcp_tools import http_client, load_mcp_tools
     except ImportError as exc:
         print(f"❌ Missing dependency: {exc}")
         print("Install with: uv sync")
@@ -214,35 +215,25 @@ async def main() -> None:
             print("   Authentication: Bearer token")
     print()
 
-    # ── Build MCP client configuration ─────────────────────────────────────────
-    mcp_servers = {}
+    # ── Build the list of MCP servers ──────────────────────────────────────────
+    servers: list[Any] = []
 
     if config["transport"] in ("stdio", "multi"):
-        # Add stdio server (direct Matimo subprocess)
-        mcp_servers["matimo-stdio"] = {
-            "command": "matimo",
-            "args": ["mcp"],
-            "transport": "stdio",
-            "env": {**os.environ},  # pass all env vars
-        }
+        # Matimo as a local subprocess
+        servers.append(
+            StdioServerParameters(command="matimo", args=["mcp"], env={**os.environ})  # pass all env vars
+        )
 
     if config["transport"] in ("http", "multi"):
-        # Add HTTP server
-        headers = {}
-        if config["bearer_token"]:
-            headers["Authorization"] = f"Bearer {config['bearer_token']}"
+        servers.append(http_client(config["http_url"], config["bearer_token"]))
 
-        mcp_servers["matimo-http"] = {
-            "transport": "http",
-            "url": config["http_url"],
-            "headers": headers or {},
-            "reconnect": {"enabled": True, "max_attempts": 5, "delay_ms": 2000},
-        }
-
-    # ── Initialize MCP client ──────────────────────────────────────────────────
+    # ── Connect ────────────────────────────────────────────────────────────────
     print("🚀 Initialising Matimo MCP...")
-    client = MultiServerMCPClient(mcp_servers)
-    tools = await client.get_tools()
+    async with load_mcp_tools(servers) as tools:
+        await run_agent(tools, config, ChatOpenAI, create_react_agent, HumanMessage)
+
+
+async def run_agent(tools, config, ChatOpenAI, create_react_agent, HumanMessage) -> None:  # noqa: ANN001, N803
     print(f"📦 Loaded {len(tools)} tools from Matimo MCP:\n")
 
     # Group and display tools

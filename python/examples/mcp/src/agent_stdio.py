@@ -9,7 +9,7 @@ PATTERN: LangChain ReAct agent that discovers and calls Matimo tools
 ─────────────────────────────────────────────────────────────────────────
 What this does:
   1. Spawns `server_stdio.py` as a subprocess (no separate server needed)
-  2. Uses langchain-mcp-adapters to load all tools from MCP
+  2. Loads all tools with the `mcp` client (see mcp_tools.py)
   3. Runs a LangChain ReAct agent (OpenAI GPT-4o-mini) that picks tools
   4. Validates all Slack tools end-to-end
 
@@ -27,7 +27,7 @@ SETUP:
 
   2. Install deps:
        uv sync  (from python/ directory)
-       # or: pip install "matimo-core[mcp]" langchain-mcp-adapters langchain-openai
+       # or: pip install "matimo-core[mcp]" langchain-openai langgraph
 
 USAGE:
 ─────────────────────────────────────────────────────────────────────────
@@ -90,13 +90,14 @@ async def main() -> None:
 
     # ── Import MCP + LangChain ────────────────────────────────────────────────
     try:
-        from langchain_mcp_adapters.client import MultiServerMCPClient  # type: ignore[import]
         from langchain_openai import ChatOpenAI  # type: ignore[import]
         from langgraph.prebuilt import create_react_agent  # type: ignore[import]
         from langchain_core.messages import HumanMessage  # type: ignore[import]
+        from mcp import StdioServerParameters
+        from mcp_tools import load_mcp_tools
     except ImportError as exc:
         print(f"❌ Missing dependency: {exc}")
-        print("Install with:  pip install langchain-mcp-adapters langchain-openai langgraph")
+        print("Install with:  pip install langchain-openai langgraph")
         sys.exit(1)
 
     # ── Start MCP client via stdio ────────────────────────────────────────────
@@ -104,17 +105,16 @@ async def main() -> None:
     print("🚀 Initialising Matimo MCP (stdio)...")
     print(f"   Server script: {server_script}\n")
 
-    client = MultiServerMCPClient(
-        {
-            "matimo": {
-                "command": "python",
-                "args": [server_script],
-                "transport": "stdio",
-                "env": {**os.environ},   # pass all env vars (incl. SLACK_BOT_TOKEN)
-            }
-        }
+    server = StdioServerParameters(
+        command=sys.executable,
+        args=[server_script],
+        env={**os.environ},  # pass all env vars (incl. SLACK_BOT_TOKEN)
     )
-    tools = await client.get_tools()
+    async with load_mcp_tools([server]) as tools:
+        await run_agent(tools, channel_id, ChatOpenAI, create_react_agent, HumanMessage)
+
+
+async def run_agent(tools, channel_id, ChatOpenAI, create_react_agent, HumanMessage) -> None:  # noqa: ANN001, N803
     print(f"📦 Loaded {len(tools)} tools from Matimo MCP:\n")
     for t in tools:
         print(f"  • {t.name}")

@@ -15,6 +15,7 @@ This directory is its own uv project (`pyproject.toml`, `uv.lock`), separate fro
 | `src/agent.py` | LangChain agent that connects over `--stdio` (spawns `matimo mcp`), `--http`, or `--multi` (both) |
 | `src/agent_stdio.py` | Smallest stdio agent: spawns `server_stdio.py` and runs Slack tasks |
 | `src/agent_http.py` | Smallest HTTP agent: connects to `server_http.py` |
+| `src/mcp_tools.py` | Shared helper: turns MCP tools into LangChain tools with the `mcp` client |
 | `src/diagnose_tools.py` | Prints where tools are found and how many load; no server, no model |
 
 Both servers load every installed `matimo-*` provider package with `auto_discover=True` (144 tools with this project's dependencies).
@@ -25,7 +26,7 @@ Both servers load every installed `matimo-*` provider package with `auto_discove
 
 ```bash
 cd python/examples/mcp
-uv sync --extra dev        # servers + the agent dependencies (langchain-mcp-adapters, langchain-openai, langgraph)
+uv sync --extra dev        # servers + the agent dependencies (langchain-core, langchain-openai, langgraph)
 ```
 
 Create `.env` here with the keys for the tools you'll call:
@@ -47,6 +48,9 @@ TEST_CHANNEL=C0123456789     # optional, used by agent_stdio.py
 # Inspect tool discovery (no keys needed)
 uv run python src/diagnose_tools.py
 
+# HTTP mode needs a token: set the same value for the server and the agent
+export MATIMO_MCP_TOKEN=choose-a-token
+
 # Servers
 uv run python src/server_stdio.py
 uv run python src/server_http.py          # http://localhost:3101/mcp, health at /health
@@ -63,6 +67,12 @@ uv run python src/agent.py --multi
 From `python/examples/` the Makefile has shortcuts: `make mcp-server-stdio`, `make mcp-server-http`, `make mcp-agent` (stdio), `make mcp-agent-http-mode`, `make mcp-agent-multi`, `make mcp-agent-stdio`, `make mcp-agent-http`.
 
 > **These agents act on your accounts.** `agent_stdio.py` creates a Slack channel and posts messages; `agent.py` sends a Slack message. Use a test workspace.
+
+---
+
+## Why not `langchain-mcp-adapters`?
+
+It requires `mcp<2`, and Matimo requires `mcp>=2.0`. `src/mcp_tools.py` does the same job with the `mcp` client. It answers no elicitation requests, so the agents cannot approve a call that needs approval.
 
 ---
 
@@ -118,7 +128,7 @@ Or, with `server_http.py` running: `{ "servers": { "matimo": { "type": "http", "
 
 ## Security Notes for `server_http.py`
 
-The example server is for local use: it sets no bearer token and listens on all interfaces. Before exposing it, pass `mcp_token` in `MCPServerOptions` (clients then send `Authorization: Bearer <token>`), bind it behind a firewall or reverse proxy, and use HTTPS. See [MCP.md](../../../docs/MCP.md) for the options.
+The server listens on `127.0.0.1` and always requires a bearer token. It uses `MATIMO_MCP_TOKEN` when set, and otherwise generates a token and prints it at startup. Clients send `Authorization: Bearer <token>`. To expose it beyond your machine, set `host` in `MCPServerOptions`, put it behind a firewall or reverse proxy, and use HTTPS. See [MCP.md](../../../docs/MCP.md) for the options.
 
 ---
 
@@ -126,9 +136,10 @@ The example server is for local use: it sets no bearer token and listens on all 
 
 | Symptom | Fix |
 |---------|-----|
-| `ModuleNotFoundError: langchain_mcp_adapters` | `uv sync --extra dev` |
+| `ModuleNotFoundError: langchain_openai` or `langgraph` | `uv sync --extra dev` |
 | `Port 3101 is already in use` | Stop the other process (`lsof -i :3101`) or set `MATIMO_SERVER_PORT` |
 | Agent `--http` can't connect | Start `server_http.py` first; check `--url` matches its port |
+| HTTP agent gets `401 Unauthorized` (`Server returned an error response`) | Set the same `MATIMO_MCP_TOKEN` for the server and the agent, or pass `--token` to `agent.py` |
 | Fewer tools than expected | Run `diagnose_tools.py`; install the missing `matimo-*` package |
 | `Authentication credentials are missing` or 401 | Set the provider variable in `.env` or the client's `env` block |
 | OpenAI rejects the request (too many tools) | Bind fewer tools; `agent.py` caps at 128 |
