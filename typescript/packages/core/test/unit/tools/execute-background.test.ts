@@ -123,7 +123,12 @@ describe('background commands', () => {
     const result = await stopTool({ processId }, ME);
 
     expect(result).toMatchObject({ stopped: true, running: false, exitCode: -1 });
-    expect(await until(() => alive(pid) || alive(child), (any) => !any)).toBe(false);
+    expect(
+      await until(
+        () => alive(pid) || alive(child),
+        (any) => !any
+      )
+    ).toBe(false);
     expect(await stopTool({ processId }, ME)).toMatchObject({ stopped: false });
   });
 
@@ -206,7 +211,12 @@ describe('background commands through a MatimoInstance', () => {
     await other.close();
     expect(alive(started.pid)).toBe(true);
     await owner.close();
-    expect(await until(() => alive(started.pid), (up) => !up)).toBe(false);
+    expect(
+      await until(
+        () => alive(started.pid),
+        (up) => !up
+      )
+    ).toBe(false);
     fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   });
 });

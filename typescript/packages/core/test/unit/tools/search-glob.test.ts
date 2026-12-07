@@ -133,7 +133,17 @@ describe('search tool matching rules', () => {
 
   beforeAll(() => {
     base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'matimo-search-rules-')));
-    for (const file of ['top.ts', 'src/a.ts', 'src/c.md', 'src/nested/b.ts', 'dist/out.ts', '.env', '.github/ci.ts', 'node_modules/dep/index.ts', '.git/hook.ts']) {
+    for (const file of [
+      'top.ts',
+      'src/a.ts',
+      'src/c.md',
+      'src/nested/b.ts',
+      'dist/out.ts',
+      '.env',
+      '.github/ci.ts',
+      'node_modules/dep/index.ts',
+      '.git/hook.ts',
+    ]) {
       fs.mkdirSync(path.dirname(path.join(base, file)), { recursive: true });
       fs.writeFileSync(path.join(base, file), 'NEEDLE\n');
     }

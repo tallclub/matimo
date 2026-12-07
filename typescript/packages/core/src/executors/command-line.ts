@@ -17,14 +17,14 @@ export function detectCommandInjection(command: string): boolean {
   // Note: $\w+ pattern is handled separately below
   const dangerousPatterns = [
     /[\r\n\0]/, // Newline / CR / NUL: command separators in sh, never legitimate in one command
-    /;/,      // Command separator
-    /\|/,     // Pipe
-    /&/,      // Background/AND
-    /`/,      // Command substitution (backticks)
-    /\$\(/,   // Command substitution ($(command))
-    /</,      // Input redirection
-    />/,      // Output redirection
-    /\$\{/,   // Variable expansion ${VAR}
+    /;/, // Command separator
+    /\|/, // Pipe
+    /&/, // Background/AND
+    /`/, // Command substitution (backticks)
+    /\$\(/, // Command substitution ($(command))
+    /</, // Input redirection
+    />/, // Output redirection
+    /\$\{/, // Variable expansion ${VAR}
   ];
 
   // Allow some safe variable expansions like $HOME, $PATH, but flag suspicious ones
@@ -69,7 +69,12 @@ export function splitCommand(command: string): string[] {
     if (quote) {
       if (ch === quote) {
         quote = null;
-      } else if (ch === '\\' && quote === '"' && backslashEscapes && '"\\'.includes(command[i + 1] ?? '')) {
+      } else if (
+        ch === '\\' &&
+        quote === '"' &&
+        backslashEscapes &&
+        '"\\'.includes(command[i + 1] ?? '')
+      ) {
         current += command[++i];
       } else {
         current += ch;

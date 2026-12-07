@@ -111,11 +111,7 @@ export default async function notebookEditTool(params: Params) {
     cells.splice(cellIndex, 1);
   } else if (operation === 'replace') {
     const current = cells[cellIndex];
-    cells[cellIndex] = buildCell(
-      current,
-      cellType ?? String(current.cell_type),
-      source as string
-    );
+    cells[cellIndex] = buildCell(current, cellType ?? String(current.cell_type), source as string);
   } else {
     // Cell ids exist from format 4.5.
     const needsId = notebook.nbformat > 4 || (notebook.nbformat_minor ?? 0) >= 5;
