@@ -34,7 +34,7 @@ dependencies = [
     "simpleeval>=1.0",
     "readability-lxml>=0.8.4.1",
     "markdownify>=1.2.3",
-    "lxml-html-clean>=0.4.5",
+    "lxml-html-clean>=0.4.7",
 ]
 
 [project.optional-dependencies]
