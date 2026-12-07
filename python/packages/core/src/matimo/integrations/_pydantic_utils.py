@@ -57,7 +57,16 @@ def _resolve_python_type(param: Parameter) -> Any:  # noqa: ANN401
     matching the overwhelming majority of array params in this codebase.
     """
     if param.type.value == "array":
-        item_type = _resolve_python_type(param.items) if param.items is not None else str
+        items = param.items
+        # A table of strings is spreadsheet-like: models send numbers, booleans and null in cells.
+        if (
+            items is not None
+            and items.type.value == "array"
+            and items.items is not None
+            and items.items.type.value == "string"
+        ):
+            return list[list[str | int | float | bool | None]]
+        item_type = _resolve_python_type(items) if items is not None else str
         return list[item_type]  # type: ignore[valid-type]
 
     type_map: dict[str, Any] = {

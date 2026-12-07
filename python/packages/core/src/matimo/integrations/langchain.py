@@ -104,6 +104,8 @@ def _make_langchain_tool(
         description=tool.description,
         args_schema=ArgsModel,
         coroutine=_invoke,
+        # Arguments of the wrong shape never reach _invoke; tell the model instead of raising.
+        handle_validation_error=lambda exc: f"Error: Invalid arguments. {exc}",
     )
 
 

@@ -25,6 +25,21 @@ def _make_tool(
     )
 
 
+class TestLangChainBadArguments:
+    async def test_the_model_is_told_instead_of_an_exception(self) -> None:
+        pytest.importorskip("langchain_core")
+        from matimo.integrations.langchain import convert_tools_to_langchain
+
+        matimo_mock = AsyncMock()
+        tools = convert_tools_to_langchain([_make_tool()], matimo_mock)
+
+        result = await tools[0].ainvoke({})
+
+        assert result.startswith("Error: Invalid arguments.")
+        assert "message" in result
+        matimo_mock.execute.assert_not_called()
+
+
 class TestLangChainConversion:
     def test_convert_returns_langchain_tools(self) -> None:
         pytest.importorskip("langchain_core")

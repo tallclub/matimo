@@ -11,6 +11,7 @@ visibly once an optional array field's schema is wrapped in `anyOf`
 from __future__ import annotations
 
 import pydantic
+import pytest
 
 from matimo.core.models import Parameter, ParameterType
 from matimo.integrations._pydantic_utils import parameter_to_pydantic_field
@@ -74,3 +75,28 @@ class TestArrayItemsSchema:
             for branch in branches:
                 if branch.get("type") == "array":
                     assert "type" in branch["items"], branch
+
+
+class TestTableOfStrings:
+    """Models put numbers, booleans and null in spreadsheet cells."""
+
+    PARAM = Parameter(
+        type=ParameterType.ARRAY,
+        required=True,
+        description="Rows of cells",
+        items=Parameter(
+            type=ParameterType.ARRAY, items=Parameter(type=ParameterType.STRING)
+        ),
+    )
+
+    def test_accepts_other_cell_values_unchanged(self) -> None:
+        rows = [["a", "5", 5, 1.5, True, None]]
+        values = _build_model("values", self.PARAM)(values=rows).values  # type: ignore[attr-defined]
+        assert values == rows
+        assert [type(v) for v in values[0]] == [type(v) for v in rows[0]]
+
+    def test_still_rejects_objects_and_a_flat_list(self) -> None:
+        model = _build_model("values", self.PARAM)
+        for bad in ([[{}]], ["a"]):
+            with pytest.raises(pydantic.ValidationError):
+                model(values=bad)

@@ -501,3 +501,22 @@ describe('humanizeToolName', () => {
     expect(humanizeToolName('foo__bar')).toBe('Foo Bar');
   });
 });
+
+describe('parameterToZod with a table of strings', () => {
+  const table: Parameter = {
+    type: 'array',
+    required: true,
+    description: 'Rows of cells',
+    items: { type: 'array', items: { type: 'string' } },
+  };
+
+  it('accepts the numbers, booleans and nulls models put in cells', () => {
+    const rows = [['a', 5, true, null]];
+    expect(parameterToZod(table).parse(rows)).toEqual(rows);
+  });
+
+  it('still rejects objects and a flat list', () => {
+    expect(() => parameterToZod(table).parse([[{}]])).toThrow();
+    expect(() => parameterToZod(table).parse(['a'])).toThrow();
+  });
+});

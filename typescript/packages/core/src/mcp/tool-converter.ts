@@ -45,7 +45,13 @@ export function parameterToZod(param: Parameter): z.ZodType<unknown> {
         // (especially once wrapped in the anyOf an optional field produces).
         // Default untyped items to string — the overwhelming majority of
         // undeclared array params in this codebase are string lists.
-        const itemSchema = param.items ? parameterToZod(param.items) : z.string();
+        // A table of strings is spreadsheet-like: models send numbers, booleans and null in cells.
+        const isTable = param.items?.type === 'array' && param.items.items?.type === 'string';
+        const itemSchema = isTable
+          ? z.array(z.union([z.string(), z.number(), z.boolean(), z.null()]))
+          : param.items
+            ? parameterToZod(param.items)
+            : z.string();
         schema = z.array(itemSchema);
         break;
       }

@@ -484,6 +484,31 @@ describe('convertToolsToLangChain', () => {
     });
   });
 
+  describe('Tables of strings', () => {
+    it('passes numbers, booleans and null in cells on to the tool', async () => {
+      const tool: ToolDefinition = {
+        name: 'table-tool',
+        version: '1.0.0',
+        description: 'Takes rows of cells',
+        parameters: {
+          values: {
+            type: 'array',
+            required: true,
+            description: 'Rows',
+            items: { type: 'array', items: { type: 'string' } },
+          },
+        },
+        execution: { type: 'command', command: 'echo', args: [] },
+      };
+      const execute = jest.fn().mockResolvedValue('ok');
+      matimo.execute = execute;
+      const langTools = await convertToolsToLangChain([tool], matimo);
+
+      await langTools[0].invoke({ values: [['a', 5, true, null]] });
+      expect(execute).toHaveBeenCalledWith('table-tool', { values: [['a', 5, true, null]] });
+    });
+  });
+
   describe('Parameter types', () => {
     it('should handle tool with string parameters', async () => {
       const tool: ToolDefinition = {
