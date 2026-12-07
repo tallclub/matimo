@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 
 import pytest
 
 from matimo.approval.handler import ApprovalHandler, requires_mandatory_human_approval
 from matimo.errors import ErrorCode, MatimoError
-from matimo.tools.execute.execute import _split_command, run
+from matimo.executors.command_line import split_command
+from matimo.tools.execute.execute import run
 
 # `command` is split like a shell, so an interpreter path with spaces must be quoted.
 PY = f'"{sys.executable}"'
@@ -68,9 +70,9 @@ async def test_empty_command_and_bad_args_rejected() -> None:
 
 
 def test_split_command_quotes_and_unterminated() -> None:
-    assert _split_command("a 'b c' \"d e\"") == ["a", "b c", "d e"]
+    assert split_command("a 'b c' \"d e\"") == ["a", "b c", "d e"]
     with pytest.raises(MatimoError):
-        _split_command("a 'b")
+        split_command("a 'b")
 
 
 SH = "cmd" if sys.platform == "win32" else "/bin/sh"
@@ -148,3 +150,16 @@ async def test_instance_asks_a_human_for_shell_despite_every_skip(
     with pytest.raises(MatimoError):
         await m.execute("execute", params, approved=True)
     assert asked == ["execute"]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="batch files are Windows only")
+@pytest.mark.asyncio
+@pytest.mark.parametrize("name", ["greet.bat", "greet.CMD"])
+async def test_batch_files_are_refused_without_a_shell(tmp_path: Path, name: str) -> None:
+    """cmd.exe would run the part of the argument after & as a second command."""
+    script = tmp_path / name
+    script.write_text("@echo off\necho got %1\n", encoding="ascii")
+    result = await run({"command": script.as_posix(), "args": ["a&echo INJECTED"]})
+    assert result["success"] is False
+    assert "batch files" in result["stderr"]
+    assert result["stdout"] == ""

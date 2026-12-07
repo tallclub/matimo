@@ -10,82 +10,16 @@ from __future__ import annotations
 
 import asyncio
 import re
-import sys
 import time
 from typing import Any
 
 from matimo.errors import ErrorCode, MatimoError
-
-SAFE_VARS = re.compile(r"^\$(HOME|PATH|USER|PWD|SHELL|LANG|TERM)$", re.IGNORECASE)
-# Newline / CR / NUL are command separators in sh, never legitimate in one command.
-DANGEROUS = re.compile(r"[\r\n\0;&|`<>]|\$\(|\$\{")
-
-
-def _detect_injection(command: str) -> bool:
-    if DANGEROUS.search(command):
-        return True
-    for var in re.findall(r"\$\w+", command):
-        if not SAFE_VARS.match(var):
-            return True
-    return False
-
-
-def _split_command(command: str) -> list[str]:
-    """
-    Split a command line into argv the way a POSIX shell would for quoting only:
-    whitespace separates arguments, single and double quotes group, and a
-    backslash escapes the next character (not on Windows, where it is a path
-    separator). No expansion, globbing, or operators are interpreted.
-    """
-    args: list[str] = []
-    current: list[str] = []
-    in_arg = False
-    quote: str | None = None
-    backslash_escapes = sys.platform != "win32"
-
-    i = 0
-    n = len(command)
-    while i < n:
-        ch = command[i]
-        if quote:
-            if ch == quote:
-                quote = None
-            elif (
-                ch == "\\"
-                and quote == '"'
-                and backslash_escapes
-                and command[i + 1 : i + 2] in ('"', "\\")
-            ):
-                i += 1
-                current.append(command[i])
-            else:
-                current.append(ch)
-        elif ch in ('"', "'"):
-            quote = ch
-            in_arg = True
-        elif ch == "\\" and backslash_escapes and i + 1 < n:
-            i += 1
-            current.append(command[i])
-            in_arg = True
-        elif ch.isspace():
-            if in_arg:
-                args.append("".join(current))
-                current = []
-                in_arg = False
-        else:
-            current.append(ch)
-            in_arg = True
-        i += 1
-
-    if quote:
-        raise MatimoError(
-            "Unterminated quote in command",
-            ErrorCode.INVALID_PARAMETER,
-            {"reason": "Command has an unmatched quote character"},
-        )
-    if in_arg:
-        args.append("".join(current))
-    return args
+from matimo.executors.command_line import (
+    BATCH_FILE_REFUSED,
+    detect_injection,
+    is_batch_file,
+    split_command,
+)
 
 
 def _shell_invocation(shell: str, command: str, args: list[str]) -> list[str]:
@@ -132,7 +66,7 @@ async def run(params: dict[str, Any]) -> dict[str, Any]:
     # A command run through an explicit shell is a shell line by definition, so the
     # injection filter does not apply: such a call always goes to a human first
     # (see requires_mandatory_human_approval).
-    if not use_shell and _detect_injection(command):
+    if not use_shell and detect_injection(command):
         raise MatimoError(
             "Command injection detected",
             ErrorCode.INVALID_PARAMETER,
@@ -156,13 +90,22 @@ async def run(params: dict[str, Any]) -> dict[str, Any]:
         shell = str(shell_param)
         parts = [shell, *_shell_invocation(shell, command, extra_args)]
     else:
-        parts = [*_split_command(command), *extra_args]
+        parts = [*split_command(command), *extra_args]
     if not parts:
         raise MatimoError(
             "Command required", ErrorCode.INVALID_PARAMETER, {"reason": "No command provided"}
         )
 
     start = time.monotonic()
+    if not use_shell and is_batch_file(parts[0]):
+        return {
+            "success": False,
+            "exitCode": 1,
+            "stdout": "",
+            "stderr": BATCH_FILE_REFUSED,
+            "command": command,
+            "duration": int((time.monotonic() - start) * 1000),
+        }
     try:
         proc = await asyncio.create_subprocess_exec(
             *parts,
