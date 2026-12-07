@@ -1,6 +1,7 @@
 """MATIMO_FILE_ROOTS confinement for the built-in file tools."""
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import pytest
@@ -73,6 +74,26 @@ async def test_symlink_out_of_root_is_blocked(sandbox: tuple[Path, Path]) -> Non
         pytest.skip("symlinks not permitted on this platform")
     with pytest.raises(MatimoError):
         await read_run({"filePath": str(link)})
+
+
+def test_link_to_missing_target_outside_is_blocked(sandbox: tuple[Path, Path]) -> None:
+    allowed, outside = sandbox
+    link = allowed / "dangling"
+    try:
+        if sys.platform == "win32":
+            import _winapi
+
+            # CreateJunction needs the target to exist, so remove it afterwards.
+            (outside / "not-yet").mkdir()
+            _winapi.CreateJunction(str(outside / "not-yet"), str(link))
+            (outside / "not-yet").rmdir()
+        else:
+            link.symlink_to(outside / "not-yet")
+    except (OSError, NotImplementedError):
+        pytest.skip("links not permitted on this platform")
+    for target in (link, link / "new.txt"):
+        with pytest.raises(MatimoError):
+            enforce_file_roots(target.resolve())
 
 
 @pytest.mark.asyncio
