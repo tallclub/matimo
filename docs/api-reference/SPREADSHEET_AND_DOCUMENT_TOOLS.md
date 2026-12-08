@@ -5,7 +5,7 @@ Two provider packages that work on local files. They need no credentials and mak
 | Package | Install (TypeScript) | Install (Python) |
 | --- | --- | --- |
 | Spreadsheets | `npm install @matimo/spreadsheet` | `pip install matimo-spreadsheet` |
-| Documents and charts | `npm install @matimo/documents` | `pip install matimo-documents` |
+| Documents, slides and charts | `npm install @matimo/documents` | `pip install matimo-documents` |
 
 ## Tools
 
@@ -15,10 +15,11 @@ Two provider packages that work on local files. They need no credentials and mak
 | `spreadsheet_read_range` | Cell values from a sheet or range | yes |
 | `spreadsheet_write_range` | Write cells from a start cell, creating the workbook or sheet when missing | yes |
 | `spreadsheet_append_rows` | Add rows after the last row that holds data | yes |
-| `document_create` | A `.docx` or `.pdf` from Markdown | yes |
+| `document_create` | A `.docx` or `.pdf` from Markdown, with images | yes |
 | `document_replace_text` | Replace exact text in a `.docx`, keeping its formatting | yes |
+| `presentation_create` | A `.pptx` from a list of slides | yes |
 | `presentation_extract` | Text and speaker notes of each slide in a `.pptx` | yes |
-| `chart_create` | A bar, line, pie or scatter chart saved as `.svg` | yes |
+| `chart_create` | A bar, line, pie or scatter chart saved as `.png` or `.svg` | yes |
 
 Reading text from `.pdf` and `.docx` files is already covered by the core tool `extract_from_file`.
 
@@ -70,30 +71,51 @@ await matimo.execute(
 slides = await matimo.execute("presentation_extract", {"filePath": "./deck.pptx"})
 ```
 
-- `document_create` takes headings, paragraphs, bold, italic, code, lists up to three levels, tables and quotes. Images are not fetched; their description appears as text and the result carries a warning.
-- **PDF output covers Latin characters only**, because it uses the standard PDF fonts. Other characters are refused, and the message names the first one. `.docx` takes any language.
+- `document_create` takes headings, paragraphs, bold, italic, code, lists up to three levels, tables and quotes. A local PNG or JPEG written as `![description](chart.png)` is placed in the page. Images in headings, lists, tables and links, and web addresses, are not placed: the description is written and the result carries a warning.
+- **PDF text covers Latin, Greek and Cyrillic**, using fonts shipped with the package. Devanagari, Chinese, Arabic, Hebrew and other scripts are refused, and the message names the first character. `.docx` takes any language.
 - Existing files are not replaced unless `overwrite` is set.
 - `document_replace_text` needs `oldText` to occur once, or `replaceAll`. When nothing matches but the document has the same words with other capitals, quotes, dashes or spaces, the message shows them. A match cannot cross a paragraph, tab or line break, and the new text takes the formatting of the first character replaced. Without `outputPath` it changes the file you name.
 - `presentation_extract` stops at 200,000 characters and sets `truncated`.
+
+## Presentations
+
+```typescript
+await matimo.execute('presentation_create', {
+  filePath: './review.pptx',
+  slides: [
+    { title: 'Q3 review', subtitle: 'Sales team' },
+    { title: 'Highlights', bullets: ['Revenue up 12%', '  Mostly India'], image: './sales.png' },
+    { title: 'Numbers', table: [['Month', 'Sales'], ['Jan', 12]], notes: 'Pause here' },
+  ],
+});
+```
+
+- Every slide has a `title`. A `subtitle` makes a title slide. `bullets` and `image` can share a slide; a `table` needs its own. `notes` are the speaker notes.
+- Two leading spaces indent a bullet, and `**bold**` is shown as bold.
+- Text size adjusts to fit. A slide with more bullets or table rows than fit is split into "(continued)" slides, and the result says so. An unknown key is refused, with the right one named.
+- The whole deck is written in one call; slides cannot be added to a file later.
+- Slides are 16:9 in one plain style, 100 at most. Your own templates are not used, and existing presentations cannot be changed.
+- The two SDKs write the same slide XML for the same input.
 
 ## Charts
 
 ```typescript
 await matimo.execute('chart_create', {
-  filePath: './sales.svg',
+  filePath: './sales.png', // .png or .svg
   chartType: 'bar', // bar | line | pie | scatter
   labels: ['Jan', 'Feb', 'Mar'],
   series: [[12, 3, 7]], // one list per series
 });
 ```
 
-- Output is SVG, and the two SDKs write the same bytes for the same input.
+- Use `.png` to place a chart in a document or slide. `.svg` takes any language; `.png` covers Latin, Greek and Cyrillic.
+- A PNG is 1600 by 960 pixels and needs no fonts on the machine.
 - Up to 8 series of 500 points. Pie charts take one series of 24 slices at most.
 - Scatter charts need numbers as labels, written as text.
 
 ## Not included
 
-Creating presentations and PNG charts are not part of these packages.
+Changing existing presentations or PDF files, your own templates, and right-to-left or complex scripts in PDF and PNG output.
 
 ## Examples
 

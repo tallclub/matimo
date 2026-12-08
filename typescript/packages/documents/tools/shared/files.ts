@@ -49,11 +49,11 @@ export function resolvePath(value: unknown, name: string, extensions: string[]):
   return resolveToolPath(value);
 }
 
-export function checkNotExisting(resolved: string, overwrite: boolean): void {
+export function checkNotExisting(resolved: string, overwrite: boolean, hint = ''): void {
   if (!overwrite && fs.existsSync(resolved)) {
     throw invalid('File already exists', {
       filePath: resolved,
-      reason: `${resolved} is there already. Set overwrite to true to replace it, or choose another path.`,
+      reason: `${resolved} is there already. Set overwrite to true to replace it, or choose another path.${hint}`,
     });
   }
 }

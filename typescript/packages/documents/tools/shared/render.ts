@@ -7,6 +7,7 @@ import {
   AlignmentType,
   Document,
   HeadingLevel,
+  ImageRun,
   LevelFormat,
   Packer,
   Paragraph,
@@ -17,8 +18,9 @@ import {
   WidthType,
 } from 'docx';
 import PDFDocument from 'pdfkit';
-import { allText, type Block, type Run } from './markdown.js';
-import { invalid } from './files.js';
+import type { Block, Run } from './markdown.js';
+import { checkCharacters, FACES, fontPath, type Face } from './fonts.js';
+import { fit, type Picture } from './images.js';
 
 const HEADINGS = [
   HeadingLevel.HEADING_1,
@@ -44,7 +46,13 @@ function textRuns(runs: Run[], extra: { bold?: boolean; italics?: boolean } = {}
   );
 }
 
-export async function renderDocx(blocks: Block[], title?: string): Promise<Buffer> {
+export type Pictures = Map<string, Picture>;
+
+export async function renderDocx(
+  blocks: Block[],
+  pictures: Pictures,
+  title?: string
+): Promise<Buffer> {
   const children: (Paragraph | Table)[] = [];
   if (title) children.push(new Paragraph({ text: title, heading: HeadingLevel.TITLE }));
   for (const block of blocks) {
@@ -76,6 +84,22 @@ export async function renderDocx(blocks: Block[], title?: string): Promise<Buffe
           new Paragraph({ children: [new TextRun({ text: line, font: 'Courier New', size: 18 })] })
         );
       }
+    } else if (block.type === 'image') {
+      const picture = pictures.get(block.source) as Picture;
+      // Pixels at 96 to the inch: the page takes a little over six inches.
+      const transformation = fit(picture, 600, 800);
+      children.push(
+        new Paragraph({
+          children: [
+            new ImageRun({
+              type: picture.type,
+              data: picture.data,
+              transformation,
+              altText: { name: block.alt, title: block.alt, description: block.alt },
+            }),
+          ],
+        })
+      );
     } else if (block.type === 'rule') {
       children.push(new Paragraph({ thematicBreak: true }));
     } else {
@@ -122,47 +146,32 @@ export async function renderDocx(blocks: Block[], title?: string): Promise<Buffe
   return Packer.toBuffer(document);
 }
 
-// The characters of Windows-1252, which the standard PDF fonts can draw.
-const PDF_EXTRA = '€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ';
+const PDF_INSTEAD = 'Use a .docx path instead.';
 
-function checkPdfText(texts: string[]): void {
-  for (const text of texts) {
-    for (const ch of text) {
-      const code = ch.codePointAt(0) as number;
-      const ok =
-        ch === '\n' ||
-        ch === '\t' ||
-        (code >= 0x20 && code <= 0x7e) ||
-        (code >= 0xa0 && code <= 0xff) ||
-        PDF_EXTRA.includes(ch);
-      if (!ok) {
-        const point = code.toString(16).toUpperCase().padStart(4, '0');
-        throw invalid('Character not supported in PDF', {
-          character: ch,
-          reason: `"${ch}" (U+${point}) cannot be shown: PDF output covers Latin characters only. Use a .docx path instead, or write it with Latin letters.`,
-        });
-      }
-    }
-  }
-}
-
-function font(run: Run, bold: boolean, italic: boolean): string {
+function face(run: Run, bold: boolean, italic: boolean): Face {
+  if (run.code) return 'mono';
   const b = bold || run.bold;
   const i = italic || run.italic;
-  const family = run.code ? 'Courier' : 'Helvetica';
-  const suffix = b && i ? '-BoldOblique' : b ? '-Bold' : i ? '-Oblique' : '';
-  return `${family}${suffix}`;
+  return b && i ? 'boldItalic' : b ? 'bold' : i ? 'italic' : 'regular';
 }
 
-export async function renderPdf(blocks: Block[], title?: string): Promise<Buffer> {
-  checkPdfText([...allText(blocks), title ?? '']);
-  const doc = new PDFDocument({ size: 'A4', margin: 56 });
+export async function renderPdf(
+  blocks: Block[],
+  pictures: Pictures,
+  title?: string
+): Promise<Buffer> {
+  const doc = new PDFDocument({ size: 'A4', margin: 56, font: fontPath('regular') });
+  for (const name of FACES) doc.registerFont(name, fontPath(name));
   const chunks: Buffer[] = [];
   doc.on('data', (chunk: Buffer) => chunks.push(chunk));
   const done = new Promise<Buffer>((resolve, reject) => {
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
   });
+  const checked = (text: string, using: Face) => {
+    checkCharacters(text, using, 'PDF', PDF_INSTEAD);
+    return text.replace(/\t/g, '    ');
+  };
 
   const write = (
     runs: Run[],
@@ -173,10 +182,12 @@ export async function renderPdf(blocks: Block[], title?: string): Promise<Buffer
     const width = doc.page.width - doc.page.margins.right - x;
     doc.fontSize(size);
     pieces.forEach((run, i) => {
-      doc.font(font(run, bold, italic));
+      const using = face(run, bold, italic);
+      const text = checked(run.text, using);
+      doc.font(using);
       const options = { continued: i < pieces.length - 1, width };
-      if (i === 0) doc.text(run.text, x, doc.y, options);
-      else doc.text(run.text, options);
+      if (i === 0) doc.text(text, x, doc.y, options);
+      else doc.text(text, options);
     });
     doc.x = doc.page.margins.left;
     doc.moveDown(0.4);
@@ -201,6 +212,22 @@ export async function renderPdf(blocks: Block[], title?: string): Promise<Buffer
       });
     } else if (block.type === 'code') {
       write([{ text: block.text, code: true }], { size: 9, indent: 12 });
+    } else if (block.type === 'image') {
+      const picture = pictures.get(block.source) as Picture;
+      const room = doc.page.width - doc.page.margins.left - doc.page.margins.right;
+      const tallest = doc.page.height - doc.page.margins.top - doc.page.margins.bottom;
+      // Pixels at 96 to the inch are three quarters of a point.
+      const { width, height } = fit(
+        { ...picture, width: picture.width * 0.75, height: picture.height * 0.75 },
+        room,
+        tallest
+      );
+      if (doc.y + height > doc.page.height - doc.page.margins.bottom) doc.addPage();
+      const y = doc.y;
+      doc.image(picture.data, doc.page.margins.left, y, { width, height });
+      doc.x = doc.page.margins.left;
+      doc.y = y + height;
+      doc.moveDown(0.6);
     } else if (block.type === 'rule') {
       const y = doc.y;
       doc
@@ -209,13 +236,17 @@ export async function renderPdf(blocks: Block[], title?: string): Promise<Buffer
         .stroke();
       doc.moveDown(0.8);
     } else {
-      const plain = (cell: Run[]) => cell.map((run) => run.text).join('');
-      doc.font('Helvetica').fontSize(10);
+      const plain = (cell: Run[], using: Face) =>
+        checked(cell.map((run) => run.text).join(''), using);
+      doc.font('regular').fontSize(10);
       doc.table({
         defaultStyle: { padding: 4 },
         data: [
-          block.header.map((cell) => ({ text: plain(cell), font: { src: 'Helvetica-Bold' } })),
-          ...block.rows.map((row) => row.map(plain)),
+          block.header.map((cell) => ({
+            text: plain(cell, 'bold'),
+            font: { src: fontPath('bold') },
+          })),
+          ...block.rows.map((row) => row.map((cell) => plain(cell, 'regular'))),
         ],
       });
       doc.x = doc.page.margins.left;

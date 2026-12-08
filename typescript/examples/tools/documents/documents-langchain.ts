@@ -1,5 +1,5 @@
 /**
- * A LangChain agent that writes a report and a chart with Matimo's document tools.
+ * A LangChain agent that writes a chart, a report and a short deck with Matimo's document tools.
  *
  *   OPENAI_API_KEY=sk-... pnpm documents:langchain
  *
@@ -21,7 +21,7 @@ import {
   type ToolDefinition,
 } from '@matimo/core';
 
-const TOOLS = ['document_create', 'document_replace_text', 'chart_create'];
+const TOOLS = ['document_create', 'document_replace_text', 'chart_create', 'presentation_create'];
 
 async function approve(request: ApprovalRequest): Promise<boolean> {
   console.info(`\nApproval required: ${request.toolName} ${JSON.stringify(request.params)}`);
@@ -43,8 +43,9 @@ async function main() {
   process.env.MATIMO_FILE_ROOTS = dir;
   const task = [
     `Work in the folder ${dir}. Units sold: Pen 12, Ink 3, Pad 7.`,
-    '1. Create report.docx with a short summary and a table of these numbers.',
-    '2. Create a bar chart of them as sales.svg.',
+    '1. Create a bar chart of them as sales.png.',
+    '2. Create report.docx with a short summary, the chart and a table of the numbers.',
+    '3. Create review.pptx with a title slide and one slide showing the chart.',
     'Report which files you made.',
   ].join('\n');
 

@@ -2,7 +2,7 @@ name: document_create
 version: '1.0.0'
 risk: medium
 description: >-
-  Create a .docx or .pdf document from Markdown: headings, paragraphs, bold, italic, code, nested bulleted and numbered lists, tables and quotes. Images are not embedded (alt text is written). To change an existing .docx use document_replace_text, and to read a .docx or .pdf use extract_from_file. PDF output covers Latin characters only; use .docx for other scripts.
+  Create a .docx or .pdf document from Markdown: headings, paragraphs, bold, italic, code, nested bulleted and numbered lists, tables and quotes. A local PNG or JPEG written as ![description](chart.png) is placed in the page; create it in an earlier call, not at the same time. Images are not fetched from the network. To change an existing .docx use document_replace_text, and to read a .docx or .pdf use extract_from_file. PDF text covers Latin, Greek and Cyrillic; use .docx for other scripts.
 requires_approval: true
 
 parameters:

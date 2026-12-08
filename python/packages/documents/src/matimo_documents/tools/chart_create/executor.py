@@ -23,6 +23,7 @@ from matimo_documents._files import (
     resolve_path,
     save_file,
 )
+from matimo_documents._png import render_png
 
 
 def _texts(value: Any, name: str) -> list[str]:
@@ -59,7 +60,7 @@ def _shown(value: Any) -> str:
 async def run(params: dict[str, Any]) -> dict[str, Any]:
     chart_type = params.get("chartType")
     series = params.get("series")
-    resolved = resolve_path(params.get("filePath"), "filePath", [".svg"])
+    resolved = resolve_path(params.get("filePath"), "filePath", [".png", ".svg"])
     if chart_type not in TYPES:
         raise invalid(
             "Unknown chartType",
@@ -146,6 +147,10 @@ async def run(params: dict[str, Any]) -> dict[str, Any]:
             y_label,
         )
     )
-    data = svg.encode("utf-8")
+    data = (
+        render_png(svg, [*labels, *names, title, x_label, y_label])
+        if resolved.suffix.lower() == ".png"
+        else svg.encode("utf-8")
+    )
     save_file(resolved, data)
     return {"success": True, "filePath": str(resolved), "bytes": len(data)}

@@ -1,8 +1,8 @@
-# Documents provider: local DOCX, PDF, PPTX and SVG files. No credentials and no network.
+# Documents provider: local DOCX, PDF, PPTX, PNG and SVG files. No credentials and no network.
 name: documents-provider
 type: provider
 version: '1.0.0'
 
 description: |
-  Create and change local documents and charts.
+  Create and change local documents, presentations and charts.
   Paths follow MATIMO_FILE_ROOTS. Nothing is fetched from the network.

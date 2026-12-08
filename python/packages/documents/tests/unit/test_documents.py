@@ -5,10 +5,14 @@ Keep in step with typescript/packages/documents/test/unit/documents.test.ts.
 
 from __future__ import annotations
 
+import hashlib
+import io
 import re
 import zipfile
+import zlib
 from pathlib import Path
 from typing import Any
+from xml.dom.minidom import parseString
 
 import pytest
 import pytest_asyncio
@@ -16,6 +20,7 @@ import yaml
 from matimo_documents import get_tools_path
 from matimo_documents._chart import fmt
 from matimo_documents._markdown import parse_markdown
+from PIL import Image
 
 from matimo import Matimo
 from matimo.errors import ErrorCode, MatimoError
@@ -42,11 +47,12 @@ code line
 
 ---
 
-![a picture](x.png)
+![a picture](https://example.com/x.png)
 """
 TOOLS = [
     "document_create",
     "document_replace_text",
+    "presentation_create",
     "presentation_extract",
     "chart_create",
 ]
@@ -159,15 +165,20 @@ async def test_creates_a_pdf(execute: Execute, folder: Path) -> None:
 
 
 @pytest.mark.asyncio
-async def test_any_language_in_word_only_latin_in_pdf(
-    execute: Execute, folder: Path
-) -> None:
+async def test_any_language_in_word_and_some_in_pdf(execute: Execute, folder: Path) -> None:
     await execute("document_create", filePath=folder / "hi.docx", markdown="नमस्ते")
     assert text_of(folder / "hi.docx") == "नमस्ते"
-    await rejects(
-        execute("document_create", filePath=folder / "hi.pdf", markdown="नमस्ते"),
-        "Character not supported in PDF",
+    await execute(
+        "document_create",
+        filePath=folder / "ok.pdf",
+        markdown="# Ω ₹\n\n> Привет\n\n**Łódź** *Ελλάδα*\n\n```\n\tx → y\n```\n\n| ₹ |\n| - |\n| 4 |",
+        title="Zürich",
     )
+    for markdown in ["नमस्ते", "שלום", "中文", "| a |\n| - |\n| मूल्य |"]:
+        await rejects(
+            execute("document_create", filePath=folder / "hi.pdf", markdown=markdown),
+            "Character not supported in PDF",
+        )
     assert not (folder / "hi.pdf").exists()
 
 
@@ -476,7 +487,7 @@ async def test_pie_and_scatter(execute: Execute, folder: Path) -> None:
         {"chartType": "pie", "series": [[0, 0]]},
         {"chartType": "pie", "series": [[1, 2], [1, 2]]},
         {"chartType": "scatter", "labels": ["1", "two"]},
-        {"filePath": "c.png"},
+        {"filePath": "c.gif"},
     ],
 )
 async def test_chart_rejects_bad_input(
@@ -550,18 +561,309 @@ async def test_explains_the_shape_of_series(execute: Execute, folder: Path) -> N
 async def test_names_the_extension_character_and_way_out(execute: Execute, folder: Path) -> None:
     old = execute("document_create", filePath=str(folder / "a.doc"), markdown="x")
     assert "filePath must end in .docx or .pdf. Save old Office files" in await _message(old)
-    rupee = execute("document_create", filePath=str(folder / "a.pdf"), markdown="\u20b94")
+    hindi = execute("document_create", filePath=str(folder / "a.pdf"), markdown="\u0915")
     assert (
-        "(U+20B9) cannot be shown: PDF output covers Latin characters only. Use a .docx path"
-        in await _message(rupee)
+        "(U+0915) cannot be shown: PDF output covers Latin, Greek and Cyrillic text"
+        in await _message(hindi)
     )
 
 
 @pytest.mark.asyncio
-async def test_warns_that_images_are_left_out(execute: Execute, folder: Path) -> None:
+async def test_warns_about_images_not_placed(execute: Execute, folder: Path) -> None:
     result = await execute(
-        "document_create", filePath=str(folder / "i.docx"), markdown="![logo](l.png)"
+        "document_create",
+        filePath=str(folder / "i.docx"),
+        markdown="![logo](https://x.example/l.png)\n\n- ![in a list](l.png)",
     )
-    assert result["warnings"] == ["Images were not embedded; their alt text was written instead."]
+    assert result["images"] == 0
+    assert (
+        "the description was written instead: https://x.example/l.png, l.png."
+        in result["warnings"][0]
+    )
     plain = await execute("document_create", filePath=str(folder / "n.docx"), markdown="x")
     assert "warnings" not in plain
+
+
+# The same slides and messages are used in the TypeScript tests.
+DECK_HASH = "f37c75829c47def1a730cab9c1a0a6ee6ffae3931b6ee2b8418de6d943a979e2"
+LONG = "x" * 1000
+SLIDES: list[dict[str, Any]] = [
+    {"title": "Q3 review", "subtitle": "Sales"},
+    {
+        "title": "Points",
+        "bullets": ["A **bold** point", "  indented", "- dashed\nsecond line"],
+        "notes": "say this\nand this",
+    },
+    {
+        "title": "Numbers",
+        "table": [["Item", "Qty"], ["Pen", 12.0], ["Ink", 2.5], ["Box", True], [None]],
+    },
+]
+BAD_SLIDES: list[tuple[str, Any]] = [
+    ("slides must be a list of 1 to 100 slides", []),
+    ("Slide 1: each slide is an object", ["Title"]),
+    ("Slide 1: title is required.", [{"bullets": ["x"]}]),
+    ('unknown key "content". Use "bullets".', [{"title": "t", "content": ["x"]}]),
+    ('unknown key "colour". The keys are', [{"title": "t", "colour": "red"}]),
+    ("Slide 2: bullets must be a list", [{"title": "t"}, {"title": "t", "bullets": "x"}]),
+    ("each bullet must be text", [{"title": "t", "bullets": [1]}]),
+    ("table must be a list of rows", [{"title": "t", "table": ["a", "b"]}]),
+    ("table must be a list of rows", [{"title": "t", "table": [[]]}]),
+    ("each table cell must be text", [{"title": "t", "table": [[{"a": 1}]]}]),
+    ("a table needs a slide of its own", [{"title": "t", "table": [["a"]], "bullets": ["x"]}]),
+    ("subtitle is for a title slide", [{"title": "t", "subtitle": "s", "bullets": ["x"]}]),
+    ("it has 201 bullets", [{"title": "t", "bullets": ["x"] * 201}]),
+    ("the limit is 200 by 10", [{"title": "t", "table": [["x"]] * 201}]),
+    ("one of its table rows is too tall", [{"title": "t", "table": [[LONG] * 10]}]),
+    ("the limit is 100", [{"title": "t", "bullets": ["x"] * 30}] * 60),
+    ("its title is too long", [{"title": "x" * 131}]),
+    ("title must be text", [{"title": "a\u0000"}]),
+    ("Image not found", [{"title": "t", "image": "none.png"}]),
+    ("Images are not fetched", [{"title": "t", "image": "https://x.example/a.png"}]),
+]
+
+
+async def png(execute: Execute, folder: Path, name: str) -> None:
+    await execute(
+        "chart_create",
+        filePath=folder / name,
+        chartType="bar",
+        labels=["a", "b"],
+        series=[[1, 2]],
+    )
+
+
+@pytest.mark.asyncio
+async def test_draws_a_png_at_twice_the_size(execute: Execute, folder: Path) -> None:
+    await png(execute, folder, "c.png")
+    data = (folder / "c.png").read_bytes()
+    assert data[1:4] == b"PNG"
+    assert [int.from_bytes(data[i : i + 4]) for i in (16, 20)] == [1600, 960]
+
+
+@pytest.mark.asyncio
+async def test_png_refuses_text_that_svg_takes(execute: Execute, folder: Path) -> None:
+    params: dict[str, Any] = {"chartType": "bar", "labels": ["\u0915"], "series": [[1]]}
+    await rejects(
+        execute("chart_create", filePath=folder / "h.png", **params),
+        "Use a path ending in .svg instead.",
+    )
+    await execute("chart_create", filePath=folder / "h.svg", **params)
+
+
+@pytest.mark.asyncio
+async def test_places_images_beside_the_document_too(execute: Execute, folder: Path) -> None:
+    await png(execute, folder, "my chart.png")
+    markdown = "Before ![the chart](<my chart.png>) after.\n\n> ![again](my%20chart.png)"
+    result = await execute("document_create", filePath=folder / "r.docx", markdown=markdown)
+    assert result["images"] == 2
+    with zipfile.ZipFile(folder / "r.docx") as archive:
+        assert any(n.startswith("word/media/") for n in archive.namelist())
+    assert 'descr="the chart"' in part_of(folder / "r.docx")
+    assert text_of(folder / "r.docx") == "Before  after."
+    result = await execute("document_create", filePath=folder / "r.pdf", markdown=markdown)
+    assert result["images"] == 2
+    assert b"/Subtype /Image" in (folder / "r.pdf").read_bytes()
+    await execute(
+        "document_create",
+        filePath=folder / "long.pdf",
+        markdown="line\n\n" * 30 + "![c](<my chart.png>)",
+    )
+
+
+@pytest.mark.asyncio
+async def test_places_a_jpeg_without_the_usual_header(execute: Execute, folder: Path) -> None:
+    buffer = io.BytesIO()
+    Image.new("RGB", (8, 8), "red").save(buffer, "JPEG")
+    data = buffer.getvalue()
+    # Drop the JFIF segment, which python-docx needs to recognise a JPEG.
+    start = data.index(b"\xff\xe0")
+    length = int.from_bytes(data[start + 2 : start + 4])
+    (folder / "plain.jpg").write_bytes(data[:start] + data[start + 2 + length :])
+    result = await execute(
+        "document_create", filePath=folder / "j.docx", markdown="![j](plain.jpg)"
+    )
+    assert result["images"] == 1
+
+
+@pytest.mark.asyncio
+async def test_unbracketed_paths_with_spaces(execute: Execute, folder: Path) -> None:
+    await png(execute, folder, "my chart.png")
+    markdown = "![a](my chart.png)\n\n![b]( ./my chart.png )\n\n`![c](my chart.png)`"
+    result = await execute("document_create", filePath=folder / "s.docx", markdown=markdown)
+    assert result["images"] == 2
+    assert text_of(folder / "s.docx") == "![c](my chart.png)"
+    full = folder / "my chart.png"
+    result = await execute("document_create", filePath=folder / "t.docx", markdown=f"![d]({full})")
+    assert result["images"] == 1
+
+
+@pytest.mark.asyncio
+async def test_says_what_is_wrong_with_an_image(execute: Execute, folder: Path) -> None:
+    await png(execute, folder, "good.png")
+    good = (folder / "good.png").read_bytes()
+    (folder / "bad.png").write_bytes(good[:60] + bytes([7]) * 140 + good[200:])
+    (folder / "cut.jpg").write_bytes(bytes([0xFF, 0xD8, 0xFF, 0xC0, 0, 17, 8, 0, 9, 0, 9]))
+    (folder / "text.png").write_text("not a picture")
+    huge = good[:16] + (10_000).to_bytes(4) * 2 + good[24:29]
+    crc = zlib.crc32(huge[12:29]).to_bytes(4)
+    (folder / "huge.png").write_bytes(huge + crc + good[33:])
+    (folder / "heavy.png").write_bytes(bytes(10 * 1024 * 1024 + 1))
+    Image.new("RGB", (8, 8)).save(folder / "woven.png", interlace=True)
+
+    def place(name: str) -> Any:
+        return execute("document_create", filePath=folder / "x.pdf", markdown=f"![x]({name})")
+
+    await rejects(place("none.png"), "Image not found")
+    for name in ["bad.png", "cut.jpg", "text.png"]:
+        await rejects(place(name), "not a readable PNG or JPEG")
+    await rejects(place("huge.png"), "Image too large")
+    await rejects(place("heavy.png"), "Image too large")
+    await rejects(
+        execute(
+            "document_create",
+            filePath=folder / "x.docx",
+            markdown="![x](good.png)\n\n" * 51,
+        ),
+        "Too many images",
+    )
+    assert not (folder / "x.pdf").exists()
+
+
+@pytest.mark.asyncio
+async def test_finds_a_relative_image_when_the_working_folder_is_not_allowed(
+    execute: Execute, folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await png(execute, folder, "near.png")
+    monkeypatch.setenv("MATIMO_FILE_ROOTS", str(folder))
+
+    def place(name: str, image: str) -> Any:
+        return execute("document_create", filePath=folder / name, markdown=f"![x]({image})")
+
+    assert (await place("a.docx", "near.png"))["images"] == 1
+    await rejects(place("b.docx", "gone.png"), "Image not found")
+    await rejects(place("c.docx", "../escape.png"), "outside the allowed file roots")
+
+
+@pytest.mark.asyncio
+async def test_images_stay_inside_file_roots(
+    execute: Execute, folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await png(execute, folder, "secret.png")
+    (folder / "allowed").mkdir()
+    monkeypatch.setenv("MATIMO_FILE_ROOTS", str(folder / "allowed"))
+    with pytest.raises(MatimoError):
+        await execute(
+            "document_create",
+            filePath=folder / "allowed" / "a.docx",
+            markdown=f"![x](<{(folder / 'secret.png').as_posix()}>)",
+        )
+    assert not (folder / "allowed" / "a.docx").exists()
+
+
+async def build(execute: Execute, folder: Path, slides: Any, name: str = "d.pptx") -> Any:
+    return await execute("presentation_create", filePath=folder / name, slides=slides, overwrite=True)
+
+
+@pytest.mark.asyncio
+async def test_writes_slides_that_extract_reads_back(execute: Execute, folder: Path) -> None:
+    assert (await build(execute, folder, SLIDES))["slideCount"] == 3
+    read = await execute("presentation_extract", filePath=folder / "d.pptx")
+    assert read["slides"] == [
+        {"number": 1, "text": ["Q3 review", "Sales"], "notes": ""},
+        {
+            "number": 2,
+            "text": ["Points", "A bold point", "indented", "dashed", "second line"],
+            "notes": "say this\nand this",
+        },
+        {
+            "number": 3,
+            "text": ["Numbers", "Item", "Qty", "Pen", "12", "Ink", "2.5", "Box", "true"],
+            "notes": "",
+        },
+    ]
+    second = part_of(folder / "d.pptx", "ppt/slides/slide2.xml")
+    assert 'b="1"/><a:t>bold</a:t>' in second
+    assert '<a:pPr lvl="1"/>' in second
+    with zipfile.ZipFile(folder / "d.pptx") as archive:
+        for name in archive.namelist():
+            parseString(archive.read(name))
+
+
+@pytest.mark.asyncio
+async def test_writes_the_same_xml_as_the_typescript_tool(execute: Execute, folder: Path) -> None:
+    await build(execute, folder, SLIDES)
+    digest = hashlib.sha256()
+    with zipfile.ZipFile(folder / "d.pptx") as archive:
+        for name in sorted(archive.namelist()):
+            digest.update(name.encode())
+            digest.update(archive.read(name))
+    assert digest.hexdigest() == DECK_HASH
+
+
+@pytest.mark.asyncio
+async def test_splits_what_does_not_fit(execute: Execute, folder: Path) -> None:
+    bullets = [f"item {i}" for i in range(1, 25)]
+    table: list[list[Any]] = [["Id"], *[[i] for i in range(1, 41)]]
+    result = await build(
+        execute,
+        folder,
+        [{"title": "List", "bullets": bullets, "notes": "once"}, {"title": "Rows", "table": table}],
+    )
+    assert [w.split(" and ")[0] for w in result["warnings"]] == [
+        "Slide 1 did not fit",
+        "Slide 2 did not fit",
+    ]
+    slides = (await execute("presentation_extract", filePath=folder / "d.pptx"))["slides"]
+    lists = [s for s in slides if s["text"][0].startswith("List")]
+    assert len(lists) > 1
+    assert [line for s in lists for line in s["text"][1:]] == bullets
+    assert [s["notes"] for s in lists] == ["once", *[""] * (len(lists) - 1)]
+    assert lists[1]["text"][0] == "List (continued)"
+    rows = [s for s in slides if s["text"][0].startswith("Rows")]
+    assert all(s["text"][1] == "Id" for s in rows)
+    assert [line for s in rows for line in s["text"][2:]] == [str(r[0]) for r in table[1:]]
+
+
+@pytest.mark.asyncio
+async def test_places_a_picture_on_a_slide(execute: Execute, folder: Path) -> None:
+    await png(execute, folder, "c.png")
+    await build(
+        execute,
+        folder,
+        [
+            {"title": "Both", "bullets": ["one"], "image": "c.png"},
+            {"title": "Alone", "image": str(folder / "c.png")},
+        ],
+    )
+    assert 'descr="c.png"' in part_of(folder / "d.pptx", "ppt/slides/slide1.xml")
+    with zipfile.ZipFile(folder / "d.pptx") as archive:
+        names = archive.namelist()
+    assert {"ppt/media/image1.png", "ppt/media/image2.png"} <= set(names)
+    assert not any(n.startswith("ppt/notesSlides/") for n in names)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("message", "slides"), BAD_SLIDES, ids=range(len(BAD_SLIDES)))
+async def test_says_what_is_wrong_with_slides(
+    execute: Execute, folder: Path, message: str, slides: Any
+) -> None:
+    await rejects(build(execute, folder, slides), message)
+    assert not (folder / "d.pptx").exists()
+
+
+@pytest.mark.asyncio
+async def test_presentation_keeps_files_and_stays_inside_roots(
+    execute: Execute, folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await build(execute, folder, SLIDES)
+    await rejects(
+        execute("presentation_create", filePath=folder / "d.pptx", slides=SLIDES),
+        "File already exists",
+    )
+    await rejects(build(execute, folder, SLIDES, "d.ppt"), "Save old Office files")
+    (folder / "allowed").mkdir()
+    monkeypatch.setenv("MATIMO_FILE_ROOTS", str(folder / "allowed"))
+    with pytest.raises(MatimoError):
+        await build(execute, folder, SLIDES, "out.pptx")
+    assert not (folder / "out.pptx").exists()

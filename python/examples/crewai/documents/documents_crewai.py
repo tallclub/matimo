@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-A CrewAI agent that writes a report and a chart with Matimo's document tools.
+A CrewAI agent that writes a chart, a report and a short deck with Matimo's document tools.
 
     OPENAI_API_KEY=sk-... uv run python crewai/documents/documents_crewai.py
 
@@ -23,6 +23,7 @@ TOOLS = {
     "document_create",
     "document_replace_text",
     "chart_create",
+    "presentation_create",
 }
 
 load_dotenv(Path(__file__).parent.parent.parent / ".env")
@@ -38,8 +39,9 @@ async def approve(request: ApprovalRequest) -> bool:
 async def demo(folder: Path) -> None:
     task = (
         f"Work in the folder {folder}. Units sold: Pen 12, Ink 3, Pad 7.\n"
-        "1. Create report.docx with a short summary and a table of these numbers.\n"
-        "2. Create a bar chart of them as sales.svg.\n"
+        "1. Create a bar chart of them as sales.png.\n"
+        "2. Create report.docx with a short summary, the chart and a table of the numbers.\n"
+        "3. Create review.pptx with a title slide and one slide showing the chart.\n"
         "Report which files you made."
     )
     matimo = await Matimo.init(auto_discover=True, on_approval=approve)

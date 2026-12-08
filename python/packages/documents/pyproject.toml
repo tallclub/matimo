@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "matimo-documents"
 version = "0.5.0"
-description = "Matimo provider: create documents and charts, and read slides"
+description = "Matimo provider: create documents, presentations and charts"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11.5"
@@ -21,6 +21,8 @@ dependencies = [
     "python-docx>=1.1",
     "reportlab>=4.0",
     "mistune>=3.0",
+    "pillow>=10.0",
+    "resvg-py>=0.5,<1",
 ]
 
 [project.entry-points."matimo.providers"]

@@ -65,14 +65,14 @@ def resolve_path(value: Any, name: str, extensions: list[str]) -> Path:
     return enforce_file_roots(Path(value).expanduser().resolve())
 
 
-def check_not_existing(resolved: Path, overwrite: bool) -> None:
+def check_not_existing(resolved: Path, overwrite: bool, hint: str = "") -> None:
     if not overwrite and resolved.exists():
         raise invalid(
             "File already exists",
             {
                 "filePath": str(resolved),
                 "reason": f"{resolved} is there already. Set overwrite to true to replace it, "
-                "or choose another path.",
+                f"or choose another path.{hint}",
             },
         )
 

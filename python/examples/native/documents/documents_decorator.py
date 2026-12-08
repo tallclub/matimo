@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Document and chart tools through the @tool decorator. Needs no API key.
+Document, presentation and chart tools through the @tool decorator. Needs no API key.
 
     uv run python native/documents/documents_decorator.py
 
@@ -30,6 +30,9 @@ class Reports:
         self, filePath: str, chartType: str, labels: list[str], series: list[list[int]]
     ) -> Any: ...
 
+    @tool("presentation_create")
+    async def deck(self, filePath: str, slides: list[dict[str, Any]]) -> Any: ...
+
 
 async def approve(request: ApprovalRequest) -> bool:
     return True
@@ -45,8 +48,11 @@ async def demo(folder: Path) -> None:
         print(f"document_create: {created['bytes']} bytes")
         replaced = await reports.replace(path, "draft", "report")
         print(f"document_replace_text: {replaced['replacements']} replacement")
-        chart = await reports.chart(str(folder / "split.svg"), "pie", ["Done", "Open"], [[7, 3]])
+        chart = await reports.chart(str(folder / "split.png"), "pie", ["Done", "Open"], [[7, 3]])
         print(f"chart_create: {chart['bytes']} bytes")
+        slides = [{"title": "Status", "bullets": ["7 done", "3 open"], "image": "split.png"}]
+        deck = await reports.deck(str(folder / "status.pptx"), slides)
+        print(f"presentation_create: {deck['slideCount']} slide")
     finally:
         await matimo.close()
 

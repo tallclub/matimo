@@ -1,0 +1,49 @@
+name: presentation_create
+version: '1.0.0'
+risk: medium
+description: >-
+  Create a .pptx presentation from a list of slides. Each slide is an object with "title" (required) and any of: "subtitle" (a title or section slide, with nothing else), "bullets" (list of strings; start one with two spaces to indent it), "table" (list of rows, the first row is the heading; on a slide without bullets or image), "image" (path of a local .png or .jpg, such as a chart from chart_create; may sit beside bullets), "notes" (speaker notes). Send the whole deck in one call: slides cannot be added to a file later. Text size adjusts to fit, and a slide with too many bullets or rows is split into continuation slides. Create images in an earlier call, not at the same time. It cannot change an existing presentation; use presentation_extract to read one.
+requires_approval: true
+
+parameters:
+  filePath:
+    type: string
+    description: Where to write the presentation, ending in .pptx
+    required: true
+    example: './review.pptx'
+
+  slides:
+    type: array
+    items:
+      type: object
+    description: >-
+      The slides in order, 100 at most, for example
+      [{"title": "Q3 review", "subtitle": "Sales team"},
+      {"title": "Highlights", "bullets": ["Revenue up 12%", "  Mostly India"], "image": "sales.png",
+      "notes": "Pause here"}, {"title": "Numbers", "table": [["Month", "Sales"], ["Jan", 12]]}]
+    required: true
+
+  overwrite:
+    type: boolean
+    description: Replace the file when it already exists
+    required: false
+    default: false
+
+execution:
+  type: function
+  code: './executor.py'
+
+output_schema:
+  type: object
+  properties:
+    success:
+      type: boolean
+    filePath:
+      type: string
+    slideCount:
+      type: number
+    bytes:
+      type: number
+  required: [success, filePath]
+
+tags: [documents, file-io]

@@ -2,6 +2,7 @@
  * Document tools. Keep in step with python/packages/documents/tests/unit/test_documents.py.
  */
 import fs from 'fs';
+import { createHash } from 'crypto';
 import os from 'os';
 import path from 'path';
 import yaml from 'js-yaml';
@@ -11,12 +12,40 @@ import create from '../../tools/document_create/index';
 import replaceText from '../../tools/document_replace_text/index';
 import extract from '../../tools/presentation_extract/index';
 import chart from '../../tools/chart_create/index';
+import deckCreate from '../../tools/presentation_create/index';
 import { fmt } from '../../tools/shared/chart';
 import { parseMarkdown } from '../../tools/shared/markdown';
 
 const INVALID = expect.objectContaining({ code: ErrorCode.INVALID_PARAMETER });
 const invalidWith = (start: string) =>
   expect.objectContaining({ message: expect.stringContaining(start) });
+
+// The same slides and messages are used in the Python tests.
+const DECK_HASH = 'f37c75829c47def1a730cab9c1a0a6ee6ffae3931b6ee2b8418de6d943a979e2';
+const long = 'x'.repeat(1000);
+const BAD_SLIDES: [string, unknown][] = [
+  ['slides must be a list of 1 to 100 slides', []],
+  ['slides must be a list of 1 to 100 slides', 'one slide'],
+  ['Slide 1: each slide is an object', ['Title']],
+  ['Slide 1: title is required.', [{ bullets: ['x'] }]],
+  ['unknown key "content". Use "bullets".', [{ title: 't', content: ['x'] }]],
+  ['unknown key "colour". The keys are', [{ title: 't', colour: 'red' }]],
+  ['Slide 2: bullets must be a list', [{ title: 't' }, { title: 't', bullets: 'x' }]],
+  ['each bullet must be text', [{ title: 't', bullets: [1] }]],
+  ['table must be a list of rows', [{ title: 't', table: ['a', 'b'] }]],
+  ['table must be a list of rows', [{ title: 't', table: [[]] }]],
+  ['each table cell must be text', [{ title: 't', table: [[{ a: 1 }]] }]],
+  ['a table needs a slide of its own', [{ title: 't', table: [['a']], bullets: ['x'] }]],
+  ['subtitle is for a title slide', [{ title: 't', subtitle: 's', bullets: ['x'] }]],
+  ['it has 201 bullets', [{ title: 't', bullets: Array(201).fill('x') }]],
+  ['the limit is 200 by 10', [{ title: 't', table: Array(201).fill(['x']) }]],
+  ['one of its table rows is too tall', [{ title: 't', table: [Array(10).fill(long)] }]],
+  ['the limit is 100', Array(60).fill({ title: 't', bullets: Array(30).fill('x') })],
+  ['its title is too long', [{ title: 'x'.repeat(131) }]],
+  ['title must be text', [{ title: 'a\u0000' }]],
+  ['Image not found', [{ title: 't', image: 'none.png' }]],
+  ['Images are not fetched', [{ title: 't', image: 'https://x.example/a.png' }]],
+];
 
 const MARKDOWN = `# Report & "plan"
 
@@ -40,7 +69,7 @@ code line
 
 ---
 
-![a picture](x.png)
+![a picture](https://example.com/x.png)
 `;
 
 describe('document tools', () => {
@@ -76,16 +105,19 @@ describe('document tools', () => {
   const run = (text: string) => `<w:r><w:t>${text}</w:t></w:r>`;
 
   describe('definitions', () => {
-    it.each(['document_create', 'document_replace_text', 'presentation_extract', 'chart_create'])(
-      '%s asks for approval and matches its directory',
-      (name) => {
-        const definition = yaml.load(
-          fs.readFileSync(path.join(__dirname, '../../tools', name, 'definition.yaml'), 'utf8')
-        ) as Record<string, unknown>;
-        expect(definition.name).toBe(name);
-        expect(definition.requires_approval).toBe(true);
-      }
-    );
+    it.each([
+      'document_create',
+      'document_replace_text',
+      'presentation_create',
+      'presentation_extract',
+      'chart_create',
+    ])('%s asks for approval and matches its directory', (name) => {
+      const definition = yaml.load(
+        fs.readFileSync(path.join(__dirname, '../../tools', name, 'definition.yaml'), 'utf8')
+      ) as Record<string, unknown>;
+      expect(definition.name).toBe(name);
+      expect(definition.requires_approval).toBe(true);
+    });
   });
 
   describe('document_create', () => {
@@ -134,12 +166,20 @@ describe('document tools', () => {
       expect(fs.readFileSync(at('report.pdf')).subarray(0, 5).toString()).toBe('%PDF-');
     });
 
-    it('takes any language in Word but only Latin text in PDF', async () => {
+    it('takes any language in Word, and Latin, Greek and Cyrillic in PDF', async () => {
       await create({ filePath: at('hi.docx'), markdown: 'नमस्ते' });
       expect(await textOf(at('hi.docx'))).toBe('नमस्ते');
-      await expect(create({ filePath: at('hi.pdf'), markdown: 'नमस्ते' })).rejects.toEqual(
-        invalidWith('Character not supported in PDF')
-      );
+      await create({
+        filePath: at('ok.pdf'),
+        markdown:
+          '# Ω ₹\n\n> Привет\n\n**Łódź** *Ελλάδα*\n\n```\n\tx → y\n```\n\n| ₹ |\n| - |\n| 4 |',
+        title: 'Zürich',
+      });
+      for (const markdown of ['नमस्ते', 'שלום', '中文', '| a |\n| - |\n| मूल्य |']) {
+        await expect(create({ filePath: at('hi.pdf'), markdown })).rejects.toEqual(
+          invalidWith('Character not supported in PDF')
+        );
+      }
       expect(fs.existsSync(at('hi.pdf'))).toBe(false);
     });
 
@@ -411,7 +451,7 @@ describe('document tools', () => {
         },
       ],
       [{ chartType: 'scatter', labels: ['1', 'two'] }],
-      [{ filePath: 'c.png' }],
+      [{ filePath: 'c.gif' }],
     ])('rejects bad input %#', async (extra) => {
       await expect(chart({ ...base, filePath: at('c.svg'), ...extra } as never)).rejects.toEqual(
         INVALID
@@ -489,19 +529,226 @@ describe('document tools', () => {
       expect(await failure(create({ filePath: target('a.doc'), markdown: 'x' }))).toContain(
         'filePath must end in .docx or .pdf. Save old Office files'
       );
-      expect(await failure(create({ filePath: target('a.pdf'), markdown: '\u20b94' }))).toContain(
-        '(U+20B9) cannot be shown: PDF output covers Latin characters only. Use a .docx path'
+      expect(await failure(create({ filePath: target('a.pdf'), markdown: '\u0915' }))).toContain(
+        '(U+0915) cannot be shown: PDF output covers Latin, Greek and Cyrillic text'
       );
     });
 
-    it('warns that images are left out', async () => {
-      const result = await create({ filePath: target('i.docx'), markdown: '![logo](l.png)' });
-      expect(result.warnings).toEqual([
-        'Images were not embedded; their alt text was written instead.',
-      ]);
+    it('warns about images that are not placed', async () => {
+      const result = await create({
+        filePath: target('i.docx'),
+        markdown: '![logo](https://x.example/l.png)\n\n- ![in a list](l.png)',
+      });
+      expect(result.images).toBe(0);
+      expect((result.warnings as string[])[0]).toContain(
+        'the description was written instead: https://x.example/l.png, l.png.'
+      );
       expect(await create({ filePath: target('n.docx'), markdown: 'x' })).not.toHaveProperty(
         'warnings'
       );
+    });
+  });
+
+  describe('PNG charts and images', () => {
+    const png = (name: string) =>
+      chart({ filePath: at(name), chartType: 'bar', labels: ['a', 'b'], series: [[1, 2]] });
+    const parts = async (file: string) =>
+      Object.keys((await JSZip.loadAsync(fs.readFileSync(file))).files);
+
+    it('draws a PNG at twice the size of the SVG', async () => {
+      await png('c.png');
+      const data = fs.readFileSync(at('c.png'));
+      expect([data.toString('latin1', 1, 4), data.readUInt32BE(16), data.readUInt32BE(20)]).toEqual(
+        ['PNG', 1600, 960]
+      );
+    });
+
+    it('refuses text a PNG cannot show, which SVG takes', async () => {
+      const params = { chartType: 'bar', labels: ['\u0915'], series: [[1]] };
+      await expect(chart({ ...params, filePath: at('h.png') })).rejects.toEqual(
+        invalidWith('Use a path ending in .svg instead.')
+      );
+      await chart({ ...params, filePath: at('h.svg') });
+    });
+
+    it('places images in Word and PDF, looking beside the document too', async () => {
+      await png('my chart.png');
+      const markdown = 'Before ![the chart](<my chart.png>) after.\n\n> ![again](my%20chart.png)';
+      expect(await create({ filePath: at('r.docx'), markdown })).toMatchObject({ images: 2 });
+      expect((await parts(at('r.docx'))).some((n) => n.startsWith('word/media/'))).toBe(true);
+      expect(await partOf(at('r.docx'))).toContain('descr="the chart"');
+      expect(await textOf(at('r.docx'))).toBe('Before  after.');
+      expect(await create({ filePath: at('r.pdf'), markdown })).toMatchObject({ images: 2 });
+      expect(fs.readFileSync(at('r.pdf')).toString('latin1')).toContain('/Subtype /Image');
+      // A full page of text first, so that the picture starts a new page.
+      await create({
+        filePath: at('long.pdf'),
+        markdown: `${'line\n\n'.repeat(30)}![c](<my chart.png>)`,
+      });
+    });
+
+    it('takes unbracketed paths with spaces, but leaves code alone', async () => {
+      await png('my chart.png');
+      const markdown = '![a](my chart.png)\n\n![b]( ./my chart.png )\n\n`![c](my chart.png)`';
+      expect(await create({ filePath: at('s.docx'), markdown })).toMatchObject({ images: 2 });
+      expect(await textOf(at('s.docx'))).toBe('![c](my chart.png)');
+      const full = at('my chart.png');
+      expect(await create({ filePath: at('t.docx'), markdown: `![d](${full})` })).toMatchObject({
+        images: 1,
+      });
+    });
+
+    it('says what is wrong with an image', async () => {
+      await png('good.png');
+      const good = fs.readFileSync(at('good.png'));
+      const bad = Buffer.from(good);
+      bad.fill(7, 60, 200);
+      fs.writeFileSync(at('bad.png'), bad);
+      fs.writeFileSync(at('cut.jpg'), Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0, 17, 8, 0, 9, 0, 9]));
+      fs.writeFileSync(at('text.png'), 'not a picture');
+      const huge = Buffer.from(good);
+      huge.writeUInt32BE(10_000, 16);
+      huge.writeUInt32BE(10_000, 20);
+      fs.writeFileSync(at('huge.png'), huge);
+      fs.writeFileSync(at('heavy.png'), Buffer.alloc(10 * 1024 * 1024 + 1));
+      const place = (name: string) => create({ filePath: at('x.pdf'), markdown: `![x](${name})` });
+      await expect(place('none.png')).rejects.toEqual(invalidWith('Image not found'));
+      for (const name of ['bad.png', 'cut.jpg', 'text.png']) {
+        await expect(place(name)).rejects.toEqual(invalidWith('not a readable PNG or JPEG'));
+      }
+      await expect(place('heavy.png')).rejects.toEqual(invalidWith('Image too large'));
+      await expect(
+        create({ filePath: at('x.docx'), markdown: '![x](good.png)\n\n'.repeat(51) })
+      ).rejects.toEqual(invalidWith('Too many images'));
+      expect(fs.existsSync(at('x.pdf'))).toBe(false);
+    });
+
+    it('finds a relative image beside the document when the working folder is not allowed', async () => {
+      await png('near.png');
+      process.env.MATIMO_FILE_ROOTS = dir;
+      expect(await create({ filePath: at('a.docx'), markdown: '![x](near.png)' })).toMatchObject({
+        images: 1,
+      });
+      await expect(create({ filePath: at('b.docx'), markdown: '![x](gone.png)' })).rejects.toEqual(
+        invalidWith('Image not found')
+      );
+      await expect(
+        create({ filePath: at('c.docx'), markdown: '![x](../escape.png)' })
+      ).rejects.toThrow('outside the allowed file roots');
+    });
+
+    it('does not read an image outside MATIMO_FILE_ROOTS', async () => {
+      await png('secret.png');
+      fs.mkdirSync(at('allowed'));
+      process.env.MATIMO_FILE_ROOTS = at('allowed');
+      await expect(
+        create({
+          filePath: at('allowed/a.docx'),
+          markdown: `![x](<${at('secret.png').replace(/\\/g, '/')}>)`,
+        })
+      ).rejects.toThrow();
+      expect(fs.existsSync(at('allowed/a.docx'))).toBe(false);
+    });
+  });
+
+  describe('presentation_create', () => {
+    const SLIDES = [
+      { title: 'Q3 review', subtitle: 'Sales' },
+      {
+        title: 'Points',
+        bullets: ['A **bold** point', '  indented', '- dashed\nsecond line'],
+        notes: 'say this\nand this',
+      },
+      {
+        title: 'Numbers',
+        table: [['Item', 'Qty'], ['Pen', 12], ['Ink', 2.5], ['Box', true], [null]],
+      },
+    ];
+    const build = (slides: unknown, name = 'd.pptx') =>
+      deckCreate({ filePath: at(name), slides, overwrite: true });
+
+    it('writes slides that presentation_extract reads back', async () => {
+      expect(await build(SLIDES)).toMatchObject({ success: true, slideCount: 3 });
+      const read = await extract({ filePath: at('d.pptx') });
+      expect(read.slides).toEqual([
+        { number: 1, text: ['Q3 review', 'Sales'], notes: '' },
+        {
+          number: 2,
+          text: ['Points', 'A bold point', 'indented', 'dashed', 'second line'],
+          notes: 'say this\nand this',
+        },
+        {
+          number: 3,
+          text: ['Numbers', 'Item', 'Qty', 'Pen', '12', 'Ink', '2.5', 'Box', 'true'],
+          notes: '',
+        },
+      ]);
+      const second = await partOf(at('d.pptx'), 'ppt/slides/slide2.xml');
+      expect(second).toContain('b="1"/><a:t>bold</a:t>');
+      expect(second).toContain('<a:pPr lvl="1"/>');
+    });
+
+    it('writes the same XML as the Python tool', async () => {
+      await build(SLIDES);
+      const zip = await JSZip.loadAsync(fs.readFileSync(at('d.pptx')));
+      const hash = createHash('sha256');
+      for (const name of Object.keys(zip.files).sort()) {
+        hash.update(name).update(await zip.file(name)!.async('nodebuffer'));
+      }
+      expect(hash.digest('hex')).toBe(DECK_HASH);
+    });
+
+    it('splits what does not fit into continuation slides', async () => {
+      const bullets = Array.from({ length: 24 }, (_, i) => `item ${i + 1}`);
+      const table = [['Id'], ...Array.from({ length: 40 }, (_, i) => [i + 1])];
+      const result = await build([
+        { title: 'List', bullets, notes: 'once' },
+        { title: 'Rows', table },
+      ]);
+      expect(result.warnings).toEqual([
+        expect.stringContaining('Slide 1 did not fit and was split into'),
+        expect.stringContaining('Slide 2 did not fit and was split into'),
+      ]);
+      const { slides } = await extract({ filePath: at('d.pptx') });
+      const lists = slides.filter((s) => s.text[0].startsWith('List'));
+      expect(lists.length).toBeGreaterThan(1);
+      expect(lists.flatMap((s) => s.text.slice(1))).toEqual(bullets);
+      expect(lists.map((s) => s.notes)).toEqual(['once', ...Array(lists.length - 1).fill('')]);
+      expect(lists[1].text[0]).toBe('List (continued)');
+      const rows = slides.filter((s) => s.text[0].startsWith('Rows'));
+      expect(rows.every((s) => s.text[1] === 'Id')).toBe(true);
+      expect(rows.flatMap((s) => s.text.slice(2))).toEqual(table.slice(1).map(String));
+    });
+
+    it('places a picture beside bullets or alone', async () => {
+      await chart({ filePath: at('c.png'), chartType: 'pie', labels: ['a'], series: [[1]] });
+      await build([
+        { title: 'Both', bullets: ['one'], image: 'c.png' },
+        { title: 'Alone', image: at('c.png') },
+      ]);
+      expect(await partOf(at('d.pptx'), 'ppt/slides/slide1.xml')).toContain('descr="c.png"');
+      const names = Object.keys((await JSZip.loadAsync(fs.readFileSync(at('d.pptx')))).files);
+      expect(names).toEqual(
+        expect.arrayContaining(['ppt/media/image1.png', 'ppt/media/image2.png'])
+      );
+      expect(names.some((n) => n.startsWith('ppt/notesSlides/'))).toBe(false);
+    });
+
+    it.each(BAD_SLIDES)('says what is wrong: %s', async (message, slides) => {
+      await expect(build(slides)).rejects.toEqual(invalidWith(message));
+      expect(fs.existsSync(at('d.pptx'))).toBe(false);
+    });
+
+    it('keeps an existing file and stays inside MATIMO_FILE_ROOTS', async () => {
+      await build(SLIDES);
+      await expect(deckCreate({ filePath: at('d.pptx'), slides: SLIDES })).rejects.toEqual(
+        invalidWith('File already exists')
+      );
+      await expect(build(SLIDES, 'd.ppt')).rejects.toEqual(invalidWith('Save old Office files'));
+      fs.mkdirSync(at('allowed'));
+      process.env.MATIMO_FILE_ROOTS = at('allowed');
+      await expect(build(SLIDES, 'out.pptx')).rejects.toThrow();
+      expect(fs.existsSync(at('out.pptx'))).toBe(false);
     });
   });
 });

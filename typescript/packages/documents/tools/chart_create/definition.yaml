@@ -2,15 +2,15 @@ name: chart_create
 version: '1.0.0'
 risk: medium
 description: >-
-  Draw a bar, line, pie or scatter chart from numbers and save it as an .svg file. A pie chart takes one series of values that are zero or more; a scatter chart needs numbers as labels. The .svg opens in a browser; document_create cannot place it in a document.
+  Draw a bar, line, pie or scatter chart from numbers and save it as a .png or .svg file. Use .png to place the chart with document_create or presentation_create. A pie chart takes one series of values that are zero or more; a scatter chart needs numbers as labels. Text in a .png covers Latin, Greek and Cyrillic; .svg takes any language.
 requires_approval: true
 
 parameters:
   filePath:
     type: string
-    description: Where to write the chart, ending in .svg
+    description: Where to write the chart, ending in .png or .svg
     required: true
-    example: './sales.svg'
+    example: './sales.png'
 
   chartType:
     type: string

@@ -12,7 +12,8 @@ import {
   saveFile,
 } from '../shared/files.js';
 import { parseMarkdown } from '../shared/markdown.js';
-import { renderDocx, renderPdf } from '../shared/render.js';
+import { renderDocx, renderPdf, type Pictures } from '../shared/render.js';
+import { loadImage, MAX_IMAGES } from '../shared/images.js';
 
 const MAX_MARKDOWN = 500_000;
 
@@ -44,17 +45,32 @@ export default async function documentCreate(params: Params) {
   checkNotExisting(resolved, overwrite === true);
 
   const format = path.extname(resolved).slice(1).toLowerCase();
-  const blocks = parseMarkdown(markdown.replace(/\r\n?/g, '\n'));
-  const data = format === 'pdf' ? await renderPdf(blocks, title) : await renderDocx(blocks, title);
+  const skipped: string[] = [];
+  const blocks = parseMarkdown(markdown.replace(/\r\n?/g, '\n'), skipped);
+  const sources = blocks.flatMap((block) => (block.type === 'image' ? [block.source] : []));
+  if (sources.length > MAX_IMAGES) {
+    throw invalid('Too many images', {
+      reason: `markdown has ${sources.length} images and the limit is ${MAX_IMAGES}.`,
+    });
+  }
+  const pictures: Pictures = new Map(
+    sources.map((source) => [source, loadImage(source, path.dirname(resolved))])
+  );
+  const render = format === 'pdf' ? renderPdf : renderDocx;
+  const data = await render(blocks, pictures, title);
   saveFile(resolved, data);
-  const images = /!\[[^\]]*\]\([^)]*\)/.test(markdown);
   return {
     success: true,
     filePath: resolved,
     format,
     bytes: data.length,
-    ...(images
-      ? { warnings: ['Images were not embedded; their alt text was written instead.'] }
+    images: sources.length,
+    ...(skipped.length
+      ? {
+          warnings: [
+            `Not embedded, the description was written instead: ${skipped.join(', ')}. Only local PNG or JPEG files in ordinary paragraphs are placed, not those in headings, lists, tables or links.`,
+          ],
+        }
       : {}),
   };
 }

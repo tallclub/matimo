@@ -5,10 +5,14 @@ Mirrors: typescript/packages/documents/tools/shared/markdown.ts
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Any
+from urllib.parse import unquote
 
 import mistune
+
+from matimo_documents._images import is_remote
 
 
 @dataclass
@@ -29,24 +33,50 @@ class Block:
     header: list[list[Run]] = field(default_factory=list)
     rows: list[list[list[Run]]] = field(default_factory=list)
     text: str = ""
+    source: str = ""
+    alt: str = ""
 
 
 Token = dict[str, Any]
 
+# Models often leave out the angle brackets that Markdown needs around a path with spaces.
+SPACED_IMAGE = re.compile(
+    r"(!\[[^\]\n]*\]\()[ \t]*([^<>()\n\"']*\s[^<>()\n\"']*\.(?:png|jpe?g))[ \t]*\)",
+    re.IGNORECASE,
+)
+DRIVE_IMAGE = re.compile(r"(!\[[^\]\n]*\]\(<?)([a-z]:\\[^)>\n]*)", re.IGNORECASE)
+CODE = re.compile(r"(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`)")
 
-def _inline(tokens: list[Token], bold: bool = False, italic: bool = False) -> list[Run]:
+
+def _tidy_images(source: str) -> str:
+    """Make image paths readable as Markdown, leaving code as it is."""
+    parts = CODE.split(source)
+    for i in range(0, len(parts), 2):
+        spaced = SPACED_IMAGE.sub(r"\1<\2>)", parts[i])
+        # A backslash escapes in Markdown, so write Windows drive paths with slashes.
+        parts[i] = DRIVE_IMAGE.sub(lambda m: m[1] + m[2].replace("\\", "/"), spaced)
+    return "".join(parts)
+
+
+def _plain(tokens: list[Token]) -> str:
+    return "".join(_plain(t["children"]) if t.get("children") else t.get("raw", "") for t in tokens)
+
+
+def _inline(
+    tokens: list[Token], skipped: list[str], bold: bool = False, italic: bool = False
+) -> list[Run]:
     runs: list[Run] = []
     for token in tokens:
         kind = token["type"]
         children = token.get("children") or []
         if kind == "strong":
-            runs += _inline(children, True, italic)
+            runs += _inline(children, skipped, True, italic)
         elif kind == "emphasis":
-            runs += _inline(children, bold, True)
+            runs += _inline(children, skipped, bold, True)
         elif kind == "codespan":
             runs.append(Run(token["raw"], bold, italic, True))
         elif kind == "link":
-            label = _inline(children, bold, italic)
+            label = _inline(children, skipped, bold, italic)
             runs += label
             url = token["attrs"]["url"]
             # A printed page cannot be clicked, so show the address too.
@@ -56,17 +86,50 @@ def _inline(tokens: list[Token], bold: bool = False, italic: bool = False) -> li
             runs.append(Run("\n", bold, italic))
         elif kind == "softbreak":
             runs.append(Run(" ", bold, italic))
+        elif kind == "image":
+            # An image that cannot be placed here is replaced by its description.
+            skipped.append(unquote(token["attrs"]["url"]))
+            runs.append(Run(_plain(children), bold, italic))
         elif children:
-            # Images are not fetched: their description stands in for them.
-            runs += _inline(children, bold, italic)
+            runs += _inline(children, skipped, bold, italic)
         else:
             runs.append(Run(token.get("raw", ""), bold, italic))
     return runs
 
 
-def parse_markdown(source: str) -> list[Block]:
+def parse_markdown(source: str, skipped: list[str] | None = None) -> list[Block]:
+    """The blocks; ``skipped`` collects images that were written as their description only."""
     blocks: list[Block] = []
     lists = 0
+    left_out: list[str] = [] if skipped is None else skipped
+
+    def paragraph(tokens: list[Token], kind: str) -> None:
+        # A paragraph is split around its local images, so each can be placed on its own.
+        pending: list[Token] = []
+        images = 0
+
+        def flush() -> None:
+            runs = _inline(pending, left_out)
+            pending.clear()
+            if not images or any(run.text.strip() for run in runs):
+                blocks.append(Block(kind, runs))
+
+        for token in tokens:
+            if token["type"] == "image" and not is_remote(token["attrs"]["url"]):
+                images += 1
+                if pending:
+                    flush()
+                blocks.append(
+                    Block(
+                        "image",
+                        source=unquote(token["attrs"]["url"]),
+                        alt=_plain(token.get("children") or []),
+                    )
+                )
+            else:
+                pending.append(token)
+        if pending or not images:
+            flush()
 
     def walk_list(token: Token, level: int, list_id: int) -> None:
         nonlocal lists
@@ -80,7 +143,7 @@ def parse_markdown(source: str) -> list[Block]:
                 elif child["type"] != "blank_line":
                     if runs:
                         runs.append(Run("\n"))
-                    runs += _inline(child.get("children") or [child])
+                    runs += _inline(child.get("children") or [child], left_out)
             blocks.append(
                 Block(
                     "item", runs, level=min(level, 2), ordered=ordered, list_id=list_id
@@ -101,16 +164,12 @@ def parse_markdown(source: str) -> list[Block]:
                 blocks.append(
                     Block(
                         "heading",
-                        _inline(token["children"]),
+                        _inline(token["children"], left_out),
                         level=token["attrs"]["level"],
                     )
                 )
             elif kind in ("paragraph", "block_text"):
-                blocks.append(
-                    Block(
-                        "quote" if quoted else "paragraph", _inline(token["children"])
-                    )
-                )
+                paragraph(token["children"], "quote" if quoted else "paragraph")
             elif kind == "list":
                 lists += 1
                 walk_list(token, 0, lists)
@@ -119,10 +178,10 @@ def parse_markdown(source: str) -> list[Block]:
                 rows: list[list[list[Run]]] = []
                 for part in token["children"]:
                     if part["type"] == "table_head":
-                        header = [_inline(c["children"]) for c in part["children"]]
+                        header = [_inline(c["children"], left_out) for c in part["children"]]
                     else:
                         rows = [
-                            [_inline(c["children"]) for c in row["children"]]
+                            [_inline(c["children"], left_out) for c in row["children"]]
                             for row in part["children"]
                         ]
                 blocks.append(Block("table", header=header, rows=rows))
@@ -136,16 +195,5 @@ def parse_markdown(source: str) -> list[Block]:
                 blocks.append(Block("paragraph", [Run(token["raw"].strip())]))
 
     parser = mistune.create_markdown(renderer=None, plugins=["table"])
-    walk(parser(source), False)  # type: ignore[arg-type]
+    walk(parser(_tidy_images(source)), False)  # type: ignore[arg-type]
     return blocks
-
-
-def all_text(blocks: list[Block]) -> list[str]:
-    """Every piece of text in the document."""
-    texts: list[str] = []
-    for block in blocks:
-        texts.append(block.text)
-        texts += [r.text for r in block.runs]
-        for cell in [*block.header, *(c for row in block.rows for c in row)]:
-            texts += [r.text for r in cell]
-    return texts

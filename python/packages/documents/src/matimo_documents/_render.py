@@ -11,13 +11,16 @@ from xml.sax.saxutils import escape
 
 from docx import Document
 from docx.oxml import OxmlElement
+from docx.image.exceptions import UnrecognizedImageError
 from docx.oxml.ns import qn
-from docx.shared import Pt
+from docx.shared import Emu, Pt
+from PIL import Image as PillowImage
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.platypus import (
     HRFlowable,
+    Image,
     Paragraph,
     SimpleDocTemplate,
     Spacer,
@@ -26,11 +29,13 @@ from reportlab.platypus import (
     XPreformatted,
 )
 
-from matimo_documents._files import invalid
-from matimo_documents._markdown import Block, Run, all_text
+from matimo_documents._fonts import NAMES, check_characters, register_fonts
+from matimo_documents._images import Picture, fit
+from matimo_documents._markdown import Block, Run
 
-# The characters of Windows-1252, which the standard PDF fonts can draw.
-PDF_EXTRA = "€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ"
+PDF_INSTEAD = "Use a .docx path instead."
+# Pixels at 96 to the inch.
+EMU_PER_PIXEL = 9525
 
 
 def _add_runs(
@@ -57,7 +62,22 @@ def _new_numbering(document: Any, style_name: str) -> int:
     return int(num.numId)
 
 
-def render_docx(blocks: list[Block], title: str | None) -> bytes:
+def _add_picture(document: Any, picture: Picture, alt: str) -> None:
+    section = document.sections[0]
+    room = (section.page_width - section.left_margin - section.right_margin) / EMU_PER_PIXEL
+    width, height = fit(picture.width, picture.height, min(600, room), 800)
+    size = {"width": Emu(int(width * EMU_PER_PIXEL)), "height": Emu(int(height * EMU_PER_PIXEL))}
+    try:
+        shape = document.add_picture(io.BytesIO(picture.data), **size)
+    except UnrecognizedImageError:
+        # python-docx reads only the common JPEG headers, so write this one again.
+        rewritten = io.BytesIO()
+        PillowImage.open(io.BytesIO(picture.data)).convert("RGB").save(rewritten, "JPEG")
+        shape = document.add_picture(rewritten, **size)
+    shape._inline.docPr.set("descr", alt)
+
+
+def render_docx(blocks: list[Block], pictures: dict[str, Picture], title: str | None) -> bytes:
     document = Document()
     if title:
         document.add_heading(title, 0)
@@ -88,6 +108,8 @@ def render_docx(blocks: list[Block], title: str | None) -> bytes:
                 added = document.add_paragraph().add_run(line)
                 added.font.name = "Courier New"
                 added.font.size = Pt(9)
+        elif block.type == "image":
+            _add_picture(document, pictures[block.source], block.alt)
         elif block.type == "rule":
             paragraph = document.add_paragraph()
             borders = OxmlElement("w:pBdr")
@@ -113,33 +135,21 @@ def render_docx(blocks: list[Block], title: str | None) -> bytes:
     return buffer.getvalue()
 
 
-def _check_pdf_text(texts: list[str]) -> None:
-    for text in texts:
-        for ch in text:
-            code = ord(ch)
-            if not (
-                ch in "\n\t"
-                or 0x20 <= code <= 0x7E
-                or 0xA0 <= code <= 0xFF
-                or ch in PDF_EXTRA
-            ):
-                raise invalid(
-                    "Character not supported in PDF",
-                    {
-                        "character": ch,
-                        "reason": f'"{ch}" (U+{code:04X}) cannot be shown: PDF output covers '
-                        "Latin characters only. Use a .docx path instead, or write it with "
-                        "Latin letters.",
-                    },
-                )
-
-
-def _markup(runs: list[Run]) -> str:
-    parts: list[str] = []
+def _checked(runs: list[Run], bold: bool = False, italic: bool = False) -> list[Run]:
+    """Refuse characters the font for each run cannot draw."""
     for run in runs:
-        text = escape(run.text).replace("\n", "<br/>")
+        b, i = bold or run.bold, italic or run.italic
+        face = "boldItalic" if b and i else "bold" if b else "italic" if i else "regular"
+        check_characters(run.text, "mono" if run.code else face, "PDF", PDF_INSTEAD)
+    return runs
+
+
+def _markup(runs: list[Run], bold: bool = False, italic: bool = False) -> str:
+    parts: list[str] = []
+    for run in _checked(runs, bold, italic):
+        text = escape(run.text.replace("\t", "    ")).replace("\n", "<br/>")
         if run.code:
-            text = f'<font face="Courier">{text}</font>'
+            text = f'<font face="{NAMES["mono"]}">{text}</font>'
         if run.bold:
             text = f"<b>{text}</b>"
         if run.italic:
@@ -148,32 +158,42 @@ def _markup(runs: list[Run]) -> str:
     return "".join(parts)
 
 
-def render_pdf(blocks: list[Block], title: str | None) -> bytes:
-    _check_pdf_text([*all_text(blocks), title or ""])
+def render_pdf(blocks: list[Block], pictures: dict[str, Picture], title: str | None) -> bytes:
+    register_fonts()
     styles = getSampleStyleSheet()
-    body = styles["BodyText"]
-    quote = ParagraphStyle(
-        "Quote", parent=body, leftIndent=24, fontName="Helvetica-Oblique"
+    body = ParagraphStyle("Body", parent=styles["BodyText"], fontName=NAMES["regular"])
+    quote = ParagraphStyle("Quote", parent=body, leftIndent=24, fontName=NAMES["italic"])
+    code = ParagraphStyle("Pre", parent=styles["Code"], leftIndent=12, fontName=NAMES["mono"])
+    headings = [
+        ParagraphStyle(f"H{n}", parent=styles[f"Heading{n}"], fontName=NAMES["bold"])
+        for n in range(1, 7)
+    ]
+    buffer = io.BytesIO()
+    document = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        leftMargin=56,
+        rightMargin=56,
+        topMargin=56,
+        bottomMargin=56,
     )
-    code = ParagraphStyle("Pre", parent=styles["Code"], leftIndent=12)
     story: list[Any] = []
     if title:
+        check_characters(title, "bold", "PDF", PDF_INSTEAD)
         story.append(
             Paragraph(
                 escape(title),
-                ParagraphStyle("Doc", parent=styles["Title"], alignment=0),
+                ParagraphStyle("Doc", parent=styles["Title"], alignment=0, fontName=NAMES["bold"]),
             )
         )
     counters: dict[tuple[int, int], int] = {}
     for block in blocks:
         if block.type == "heading":
-            story.append(
-                Paragraph(_markup(block.runs), styles[f"Heading{block.level}"])
-            )
+            story.append(Paragraph(_markup(block.runs, bold=True), headings[block.level - 1]))
         elif block.type == "paragraph":
             story.append(Paragraph(_markup(block.runs), body))
         elif block.type == "quote":
-            story.append(Paragraph(_markup(block.runs), quote))
+            story.append(Paragraph(_markup(block.runs, italic=True), quote))
         elif block.type == "item":
             key = (block.list_id, block.level)
             counters[key] = counters.get(key, 0) + 1
@@ -182,7 +202,21 @@ def render_pdf(blocks: list[Block], title: str | None) -> bytes:
             marker = f"{counters[key]}. " if block.ordered else "• "
             story.append(Paragraph(marker + _markup(block.runs), style))
         elif block.type == "code":
-            story.append(XPreformatted(escape(block.text), code))
+            check_characters(block.text, "mono", "PDF", PDF_INSTEAD)
+            story.append(XPreformatted(escape(block.text.replace("\t", "    ")), code))
+        elif block.type == "image":
+            picture = pictures[block.source]
+            # Pixels at 96 to the inch are three quarters of a point. The frame pads 6 a side.
+            width, height = fit(
+                picture.width * 0.75,
+                picture.height * 0.75,
+                document.width - 12,
+                document.height - 12,
+            )
+            story += [
+                Image(io.BytesIO(picture.data), width=width, height=height, hAlign="LEFT"),
+                Spacer(1, 6),
+            ]
         elif block.type == "rule":
             story.append(
                 HRFlowable(
@@ -190,16 +224,18 @@ def render_pdf(blocks: list[Block], title: str | None) -> bytes:
                 )
             )
         else:
-            width = len(block.header)
+            columns = len(block.header)
             data = [
-                [Paragraph(_markup(c), body) for c in [*row, *[[]] * width][:width]]
-                for row in [
-                    [
-                        [Run(r.text, True, r.italic, r.code) for r in c]
-                        for c in block.header
-                    ],
-                    *block.rows,
+                [
+                    Paragraph(_markup(c, bold=r == 0), body)
+                    for c in [*row, *[[]] * columns][:columns]
                 ]
+                for r, row in enumerate(
+                    [
+                        [[Run(x.text, True, x.italic, x.code) for x in c] for c in block.header],
+                        *block.rows,
+                    ]
+                )
             ]
             table = Table(data)
             table.setStyle(
@@ -211,13 +247,5 @@ def render_pdf(blocks: list[Block], title: str | None) -> bytes:
                 )
             )
             story += [Spacer(1, 8), table, Spacer(1, 8)]
-    buffer = io.BytesIO()
-    SimpleDocTemplate(
-        buffer,
-        pagesize=A4,
-        leftMargin=56,
-        rightMargin=56,
-        topMargin=56,
-        bottomMargin=56,
-    ).build(story)
+    document.build(story)
     return buffer.getvalue()

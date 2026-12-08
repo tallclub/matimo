@@ -1,7 +1,7 @@
 {
   "name": "@matimo/documents",
   "version": "0.5.0",
-  "description": "Create documents and charts, and read slides, with Matimo",
+  "description": "Create documents, presentations and charts with Matimo",
   "license": "MIT",
   "type": "module",
   "files": [
@@ -15,7 +15,10 @@
   },
   "dependencies": {
     "@matimo/core": "workspace:*",
+    "@resvg/resvg-js": "^2.6.2",
+    "dejavu-fonts-ttf": "^2.37.3",
     "docx": "^9.8.1",
+    "fontkit": "^2.0.4",
     "jszip": "^3.10.2",
     "marked": "^15.0.12",
     "pdfkit": "^0.19.1"

@@ -58,7 +58,7 @@ Matimo is open source (MIT). It is designed for agent-driven use under human ove
 - [Getting Started, Your First Tool](https://matimo.dev/docs/getting-started/your-first-tool/): write and register a tool
 - [SDK API Reference](https://matimo.dev/docs/api-reference/sdk/): full SDK surface
 - [File and Code Tools](https://matimo.dev/docs/api-reference/file-and-code-tools/): find, read, write and edit files and notebooks, and run commands, with approval and optional folder limits
-- [Spreadsheet and Document Tools](https://matimo.dev/docs/api-reference/spreadsheet-and-document-tools/): xlsx workbooks, docx and pdf creation, pptx text, SVG charts
+- [Spreadsheet and Document Tools](https://matimo.dev/docs/api-reference/spreadsheet-and-document-tools/): xlsx workbooks, docx, pdf and pptx creation, pptx text, PNG and SVG charts
 - [Built-in Web Search](https://matimo.dev/docs/framework-integrations/web-search/): OpenAI, Anthropic and Google search next to Matimo tools; those searches bypass Matimo approvals and logs
 - [Policy Engine & Tool Lifecycle](https://matimo.dev/docs/api-reference/policy-and-lifecycle/): risk classification, HITL, security rules, audit log, hot-reload
 - [Meta-Tools](https://matimo.dev/docs/api-reference/meta-tools/): `matimo_create_tool`, `matimo_create_skill`, `matimo_reload_tools`, and the rest

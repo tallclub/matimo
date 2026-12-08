@@ -5,7 +5,6 @@ Mirrors: typescript/packages/documents/tools/document_create/index.ts
 
 from __future__ import annotations
 
-import re
 from typing import Any
 
 from matimo_documents._files import (
@@ -15,6 +14,7 @@ from matimo_documents._files import (
     resolve_path,
     save_file,
 )
+from matimo_documents._images import MAX_IMAGES, load_image
 from matimo_documents._markdown import parse_markdown
 from matimo_documents._render import render_docx, render_pdf
 
@@ -45,16 +45,29 @@ async def run(params: dict[str, Any]) -> dict[str, Any]:
     check_not_existing(resolved, params.get("overwrite") is True)
 
     file_format = resolved.suffix[1:].lower()
-    blocks = parse_markdown(markdown.replace("\r\n", "\n").replace("\r", "\n"))
+    skipped: list[str] = []
+    blocks = parse_markdown(markdown.replace("\r\n", "\n").replace("\r", "\n"), skipped)
+    sources = [block.source for block in blocks if block.type == "image"]
+    if len(sources) > MAX_IMAGES:
+        raise invalid(
+            "Too many images",
+            {"reason": f"markdown has {len(sources)} images and the limit is {MAX_IMAGES}."},
+        )
+    pictures = {source: load_image(source, resolved.parent) for source in sources}
     render = render_pdf if file_format == "pdf" else render_docx
-    data = render(blocks, str(title) if title else None)
+    data = render(blocks, pictures, str(title) if title else None)
     save_file(resolved, data)
     response: dict[str, Any] = {
         "success": True,
         "filePath": str(resolved),
         "format": file_format,
         "bytes": len(data),
+        "images": len(sources),
     }
-    if re.search(r"!\[[^\]]*\]\([^)]*\)", markdown):
-        response["warnings"] = ["Images were not embedded; their alt text was written instead."]
+    if skipped:
+        response["warnings"] = [
+            f"Not embedded, the description was written instead: {', '.join(skipped)}. Only "
+            "local PNG or JPEG files in ordinary paragraphs are placed, not those in "
+            "headings, lists, tables or links."
+        ]
     return response

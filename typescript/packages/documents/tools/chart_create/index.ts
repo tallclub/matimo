@@ -10,7 +10,9 @@ import {
   resolvePath,
   saveFile,
 } from '../shared/files.js';
+import path from 'path';
 import { MAX_POINTS, MAX_SERIES, MAX_SLICES, TYPES, renderChart } from '../shared/chart.js';
+import { renderPng } from '../shared/png.js';
 
 interface Params {
   filePath: string;
@@ -38,7 +40,7 @@ function texts(value: unknown, name: string): string[] {
 
 export default async function chartCreate(params: Params) {
   const { chartType, series } = params;
-  const resolved = resolvePath(params.filePath, 'filePath', ['.svg']);
+  const resolved = resolvePath(params.filePath, 'filePath', ['.png', '.svg']);
   if (!TYPES.includes(chartType)) {
     throw invalid('Unknown chartType', {
       chartType,
@@ -93,6 +95,7 @@ export default async function chartCreate(params: Params) {
     'title'
   );
   checkNotExisting(resolved, params.overwrite === true);
+  const png = path.extname(resolved).toLowerCase() === '.png';
 
   const svg = renderChart({
     type: chartType,
@@ -103,7 +106,9 @@ export default async function chartCreate(params: Params) {
     xLabel,
     yLabel,
   });
-  const data = Buffer.from(svg, 'utf8');
+  const data = png
+    ? renderPng(svg, [...labels, ...names, title, xLabel, yLabel])
+    : Buffer.from(svg, 'utf8');
   saveFile(resolved, data);
   return { success: true, filePath: resolved, bytes: data.length };
 }

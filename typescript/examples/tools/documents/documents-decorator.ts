@@ -1,5 +1,5 @@
 /**
- * Document and chart tools through the @tool decorator. Needs no API key.
+ * Document, presentation and chart tools through the @tool decorator. Needs no API key.
  *
  *   pnpm documents:decorator
  *
@@ -30,6 +30,9 @@ class Reports {
     labels: string[],
     series: number[][]
   ): Promise<any> {}
+
+  @tool('presentation_create')
+  async deck(filePath: string, slides: Record<string, unknown>[]): Promise<any> {}
 }
 
 async function main() {
@@ -46,12 +49,16 @@ async function main() {
     const replaced = await reports.replace(filePath, 'draft', 'report');
     console.info(`document_replace_text: ${replaced.replacements} replacement`);
     const chart = await reports.chart(
-      path.join(dir, 'split.svg'),
+      path.join(dir, 'split.png'),
       'pie',
       ['Done', 'Open'],
       [[7, 3]]
     );
     console.info(`chart_create: ${chart.bytes} bytes`);
+    const deck = await reports.deck(path.join(dir, 'status.pptx'), [
+      { title: 'Status', bullets: ['7 done', '3 open'], image: 'split.png' },
+    ]);
+    console.info(`presentation_create: ${deck.slideCount} slide`);
   } finally {
     await matimo.close();
     fs.rmSync(dir, { recursive: true, force: true });
