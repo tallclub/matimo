@@ -33,6 +33,9 @@ class Reports {
 
   @tool('presentation_create')
   async deck(filePath: string, slides: Record<string, unknown>[]): Promise<any> {}
+
+  @tool('presentation_extract')
+  async slides(filePath: string): Promise<any> {}
 }
 
 async function main() {
@@ -59,6 +62,8 @@ async function main() {
       { title: 'Status', bullets: ['7 done', '3 open'], image: 'split.png' },
     ]);
     console.info(`presentation_create: ${deck.slideCount} slide`);
+    const read = await reports.slides(path.join(dir, 'status.pptx'));
+    console.info(`presentation_extract: ${JSON.stringify(read.slides[0].text)}`);
   } finally {
     await matimo.close();
     fs.rmSync(dir, { recursive: true, force: true });

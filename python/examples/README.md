@@ -115,13 +115,16 @@ examples/
 │   │   └── search_decorator.py
 │   ├── file_tools/
 │   │   ├── file_tools_factory.py        ← File and code tools
-│   │   └── file_tools_decorator.py
+│   │   ├── file_tools_decorator.py
+│   │   └── file_tools_with_approval.py
 │   ├── spreadsheet/
 │   │   ├── spreadsheet_factory.py       ← Spreadsheet tools
-│   │   └── spreadsheet_decorator.py
+│   │   ├── spreadsheet_decorator.py
+│   │   └── spreadsheet_with_approval.py
 │   ├── documents/
 │   │   ├── documents_factory.py         ← Document, slide and chart tools
-│   │   └── documents_decorator.py
+│   │   ├── documents_decorator.py
+│   │   └── documents_with_approval.py
 │   │
 │   ├── web/
 │   │   ├── web_factory.py               ← Web fetch tool

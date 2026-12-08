@@ -25,6 +25,7 @@ TOOLS = {
     "document_replace_text",
     "chart_create",
     "presentation_create",
+    "presentation_extract",
 }
 
 load_dotenv(Path(__file__).parent.parent.parent / ".env")
@@ -34,7 +35,10 @@ async def approve(request: ApprovalRequest) -> bool:
     print(f"\nApproval required: {request.tool_name} {request.params}")
     if not sys.stdin.isatty():
         return False
-    return input("Approve? [y/N] ").strip().lower() in ("y", "yes")
+    try:
+        return input("Approve? [y/N] ").strip().lower() in ("y", "yes")
+    except EOFError:  # Windows reports a null input device as a terminal
+        return False
 
 
 async def demo(folder: Path) -> None:
@@ -43,6 +47,7 @@ async def demo(folder: Path) -> None:
         "1. Create a bar chart of them as sales.png.\n"
         "2. Create report.docx with a short summary, the chart and a table of the numbers.\n"
         "3. Create review.pptx with a title slide and one slide showing the chart.\n"
+        "4. Read review.pptx back and check its slide titles.\n"
         "Report which files you made."
     )
     matimo = await Matimo.init(auto_discover=True, on_approval=approve)
@@ -75,7 +80,15 @@ def main() -> None:
         sys.exit("Set OPENAI_API_KEY in .env")
     with tempfile.TemporaryDirectory(prefix="matimo-documents-agent-") as folder:
         os.environ["MATIMO_FILE_ROOTS"] = folder
-        asyncio.run(demo(Path(folder)))
+        # Models often send a bare file name, so work inside the allowed folder.
+        previous = os.getcwd()
+        os.chdir(folder)
+        try:
+            asyncio.run(demo(Path(folder)))
+            files = (f for f in Path(folder).rglob("*") if f.is_file())
+            print("\nFiles in the folder:", sorted(f.name for f in files))
+        finally:
+            os.chdir(previous)  # Windows cannot remove the current folder
 
 
 if __name__ == "__main__":

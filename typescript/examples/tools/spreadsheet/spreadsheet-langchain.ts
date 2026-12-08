@@ -46,6 +46,7 @@ async function main() {
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'matimo-spreadsheet-agent-'));
   process.env.MATIMO_FILE_ROOTS = dir;
+  const previous = process.cwd();
   // Make the starting workbook, then hand every later call to a person.
   const setup = await MatimoInstance.init({ autoDiscover: true, onApproval: async () => true });
   await setup.execute('spreadsheet_write_range', {
@@ -68,6 +69,9 @@ async function main() {
 
   const matimo = await MatimoInstance.init({ autoDiscover: true, onApproval: approve });
   const tools = matimo.listTools().filter((tool: ToolDefinition) => TOOLS.includes(tool.name));
+  // Models often send a bare file name, so work inside the allowed folder. This comes after
+  // init, which looks for tool packages from the current folder.
+  process.chdir(dir);
   const agent = createAgent({
     model: new ChatOpenAI({ model: 'gpt-4o-mini' }),
     tools: (await convertToolsToLangChain(tools, matimo)) as never,
@@ -78,6 +82,12 @@ async function main() {
     console.info(`\n${String(result.messages[result.messages.length - 1]?.content)}`);
   } finally {
     await matimo.close();
+    const files = fs.readdirSync(dir, { recursive: true, withFileTypes: true });
+    console.info(
+      '\nFiles in the folder:',
+      files.filter((f) => f.isFile()).map((f) => f.name)
+    );
+    process.chdir(previous); // Windows cannot remove the current folder
     fs.rmSync(dir, { recursive: true, force: true });
   }
 }

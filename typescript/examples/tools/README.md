@@ -1,6 +1,7 @@
 # Matimo Examples - All Patterns, Providers & Features
 
 **Complete collection of production-ready examples** demonstrating Matimo SDK integration across:
+
 - **Three calling patterns** (LangChain Official, Decorator, Factory)
 - **10+ providers** (Slack, Gmail, GitHub, PostgreSQL, Notion, HubSpot, Mailchimp, Twilio, etc.)
 - **Core features** (Execute, Read, Edit, Search, Web scraping)
@@ -9,26 +10,31 @@
 ## 🎯 What These Examples Demonstrate
 
 ✅ **Bruno CLI API Testing (New):**
+
 - 7 tools for full API collection lifecycle management
 - Complete + LangChain agent examples - no API key required for complete workflow
 - Integrates with any existing Bruno collection
 
 ✅ **Framework-Independent Tool Execution:**
+
 - Matimo loads and manages tools independently
 - Tools work the same way in any framework (LangChain, CrewAI, etc.)
 - No tool redefinition needed across frameworks
 - Simple adapter layer for any framework integration
 
 ✅ **Three SDK Calling Patterns (Demonstrated Everywhere):**
+
 1. **LangChain Official API** (⭐ Recommended): Use `createAgent()` with `tool()` function
 2. **Decorator Pattern**: Use `@tool(toolName)` decorator on methods
 3. **Factory Pattern**: Direct `matimo.execute(toolName, params)` calls
 
 ✅ **10+ Provider Integrations:**
+
 - Slack, Gmail, GitHub, PostgreSQL, Notion, HubSpot, Mailchimp, Twilio (each with 3 patterns)
 - Approval workflows (PostgreSQL, GitHub)
 
 ✅ **Core Functionality Examples:**
+
 - Execute system commands
 - Read files from disk
 - Edit/modify files
@@ -36,21 +42,24 @@
 - Web scraping & HTTP requests
 
 ✅ **Advanced Features:**
+
 - Meta-tools (tool creation, policy checking, approvals)
-- Policy validation & blocking  
+- Policy validation & blocking
 - Skills system (define reusable skill components)
 - Credentials management
 - Human-in-the-loop approval workflows
 
 ✅ **Production Ready:**
+
 - Independent npm package setup
-- Environment variable management  
+- Environment variable management
 - Proper TypeScript configuration
 - Clean imports from Matimo SDK
 
 ## 🚀 Quick Start: Pick Your Path
 
 ### Setup (All Examples)
+
 ```bash
 # 1. Install dependencies
 pnpm install
@@ -63,11 +72,13 @@ echo "OPENAI_API_KEY=sk-your-key-here" >> .env  # From: https://platform.openai.
 ### Choose Your Learning Path
 
 **👉 First time? Start here:**
+
 ```bash
 pnpm agent:langchain      # ⭐ Simplest integration (recommended)
 ```
 
 **👉 Want to explore all examples?**
+
 ```bash
 # See QUICK_COMMANDS.md for complete reference (50+ examples)
 # Or run batch validation:
@@ -75,6 +86,7 @@ pnpm validate:all
 ```
 
 **👉 Want to dive into providers?**
+
 ```bash
 pnpm slack:factory        # Try any provider (factory/decorator/langchain)
 pnpm gmail:langchain
@@ -82,6 +94,7 @@ pnpm github:decorator
 ```
 
 **👉 Want to test core features?**
+
 ```bash
 pnpm execute:factory      # Execute, read, edit, search, web
 pnpm search:langchain
@@ -89,12 +102,14 @@ pnpm web:decorator
 ```
 
 **👉 Want to test API collections with Bruno?**
+
 ```bash
 pnpm bruno:complete       # 7 tools × 6 workflows (no API key needed)
 pnpm bruno:langchain      # LangChain agent driving Bruno tools (needs OPENAI_API_KEY)
 ```
 
 **👉 Want advanced features?**
+
 ```bash
 pnpm meta:flow            # Meta-tools + policy + approvals
 pnpm policy:demo
@@ -116,6 +131,7 @@ For complete reference of all 50+ examples, see [QUICK_COMMANDS.md](./QUICK_COMM
 Quick reference:
 
 ### Bruno CLI API Testing
+
 ```bash
 pnpm bruno:complete       # Complete workflow - 7 tools × 6 workflows (no API key needed)
 pnpm bruno:langchain      # LangChain agent driving Bruno tools autonomously
@@ -124,6 +140,7 @@ pnpm bruno:langchain      # LangChain agent driving Bruno tools autonomously
 Covers: `bruno_create_collection`, `bruno_add_request`, `bruno_get_collection_info`, `bruno_run_collection`, `bruno_run_request`, `bruno_list_collections`, `bruno_import_openapi`
 
 ### Meta/Demo Examples
+
 ```bash
 pnpm meta:flow            # Meta-tools integration (most comprehensive)
 pnpm policy:demo             # Policy engine validation
@@ -136,6 +153,7 @@ pnpm credentials:example     # Credentials management
 ```
 
 ### Provider Examples (Pick Pattern)
+
 ```bash
 # Slack (3 patterns):
 pnpm slack:factory | pnpm slack:decorator | pnpm slack:langchain
@@ -153,6 +171,7 @@ pnpm postgres:factory | pnpm postgres:decorator | pnpm postgres:langchain | pnpm
 ```
 
 ### Core Functionality Examples (3 patterns each)
+
 ```bash
 # Execute system commands:
 pnpm execute:factory | pnpm execute:decorator | pnpm execute:langchain
@@ -167,19 +186,20 @@ pnpm edit:factory | pnpm edit:decorator | pnpm edit:langchain
 pnpm search:factory | pnpm search:decorator | pnpm search:langchain
 
 # File and code tools (write, find_files, notebook_edit, background commands):
-pnpm file-tools:factory | pnpm file-tools:decorator | pnpm file-tools:langchain
+pnpm file-tools:factory | pnpm file-tools:decorator | pnpm file-tools:langchain | pnpm file-tools:approval
 
 # Spreadsheets (@matimo/spreadsheet):
-pnpm spreadsheet:factory | pnpm spreadsheet:decorator | pnpm spreadsheet:langchain
+pnpm spreadsheet:factory | pnpm spreadsheet:decorator | pnpm spreadsheet:langchain | pnpm spreadsheet:approval
 
 # Documents, slides and charts (@matimo/documents):
-pnpm documents:factory | pnpm documents:decorator | pnpm documents:langchain
+pnpm documents:factory | pnpm documents:decorator | pnpm documents:langchain | pnpm documents:approval
 
 # Web scraping:
 pnpm web:factory | pnpm web:decorator | pnpm web:langchain
 ```
 
 ### Agent Examples
+
 ```bash
 pnpm agent:factory        # Factory pattern agent
 pnpm agent:decorator      # Decorator pattern agent
@@ -326,18 +346,18 @@ Result returned to LangChain
 
 ## 🔀 Patterns Compared
 
-| Aspect                | LangChain Official         | Decorator                            | Factory                  |
-| --------------------- | -------------------------- | ------------------------------------ | ------------------------ |
-| **Call Style**        | `createAgent()` + `tool()` | `await agent.method()`               | `await matimo.execute()` |
-| **Complexity**        | ~100 lines                 | ~200 lines (with dynamic dispatch)   | ~150 lines               |
-| **Schema**            | Automatic from Zod         | Inferred from method signature       | Manual mapping           |
-| **Tool Binding**      | Native LangChain           | Decorator intercept + reflection     | Direct call              |
-| **Scalability**       | ✅ Great                   | ✅ Excellent (no routing code)       | ✅ Great                 |
-| **Type Safety**       | ✅ Yes                     | ✅ Yes (full TS support)             | ✅ Yes                   |
-| **Best For**          | Framework integration      | Class-based agents                   | Functional style         |
-| **Recommended**       | ⭐ **Start here**          | ⭐ **For class apps**                | For direct calls         |
-| **Production Ready**  | ✅ Yes                     | ✅ Yes                               | ✅ Yes                   |
-| **Works With**        | All providers & features   | All providers & features             | All providers & features |
+| Aspect               | LangChain Official         | Decorator                          | Factory                  |
+| -------------------- | -------------------------- | ---------------------------------- | ------------------------ |
+| **Call Style**       | `createAgent()` + `tool()` | `await agent.method()`             | `await matimo.execute()` |
+| **Complexity**       | ~100 lines                 | ~200 lines (with dynamic dispatch) | ~150 lines               |
+| **Schema**           | Automatic from Zod         | Inferred from method signature     | Manual mapping           |
+| **Tool Binding**     | Native LangChain           | Decorator intercept + reflection   | Direct call              |
+| **Scalability**      | ✅ Great                   | ✅ Excellent (no routing code)     | ✅ Great                 |
+| **Type Safety**      | ✅ Yes                     | ✅ Yes (full TS support)           | ✅ Yes                   |
+| **Best For**         | Framework integration      | Class-based agents                 | Functional style         |
+| **Recommended**      | ⭐ **Start here**          | ⭐ **For class apps**              | For direct calls         |
+| **Production Ready** | ✅ Yes                     | ✅ Yes                             | ✅ Yes                   |
+| **Works With**       | All providers & features   | All providers & features           | All providers & features |
 
 ## 📁 Project Structure
 
@@ -554,7 +574,7 @@ pnpm test test/integration/
 
 **Solution:** Make sure parent project is built:
 
-```bash
+````bash
 cd ../..
 pnpm build
 cd examples/tools
@@ -565,7 +585,7 @@ cd examples/tools
 ```bash
 cp .env.example .env
 # Edit .env and add your OpenAI API key
-```
+````
 
 ### LangChain package errors
 
@@ -590,17 +610,20 @@ npm run agent:langchain   # or agent:decorator, agent:factory
 ## 📚 Next Steps
 
 ### Beginner
+
 1. **Run all three agent patterns** - compare approaches: `npm run agent:langchain`, `agent:decorator`, `agent:factory`
 2. **Try Bruno API testing** - no API key needed: `pnpm bruno:complete`
 3. **Try a provider** - pick Slack/Gmail/GitHub: `npm run slack:factory`, `npm run github:langchain`, etc.
 4. **Test core features** - execute, read, edit: `npm run execute:factory`, `npm run read:langchain`, etc.
 
 ### Intermediate
+
 4. **Modify example prompts** - edit `agents/*.ts` or provider files to change queries
 5. **Add custom tools** - put `my-tool/definition.yaml` in a directory and pass it in `toolPaths`
 6. **Extend agents** - add memory, streaming, custom system prompts, better error handling
 
 ### Advanced
+
 7. **Use advanced features** - try `npm run meta:flow` (meta-tools), `pnpm policy:demo` (validation), `pnpm skills:demo` (reusable skills)
 8. **Implement approvals** - try PostgreSQL/GitHub approval workflows: `npm run postgres:approval`, `npm run github:approval`
 9. **Deploy** - serve the tools over MCP (`npx matimo mcp`, see [MCP.md](../../../docs/MCP.md)) or call them from your own service
@@ -623,7 +646,7 @@ These examples prove Matimo's core value proposition:
 **Use them with FIVE core features** (Execute, Read, Edit, Search, Web) ↓  
 **Use them for API testing** (Bruno CLI - create, run, import, inspect collections) ↓  
 **Use them with advanced capabilities** (Meta-tools, Policy, Skills, Approvals) ↓  
-**Use them EVERYWHERE**: LangChain, SDK, CrewAI, Agno, MCP, CLI ↓  
+**Use them EVERYWHERE**: LangChain, SDK, CrewAI, Agno, MCP, CLI ↓
 
 **Zero duplication. Pure productivity.**
 
@@ -634,6 +657,7 @@ All examples use the exact same Matimo tools with different patterns, providers,
 ### 📖 For Complete Reference
 
 See [QUICK_COMMANDS.md](./QUICK_COMMANDS.md) for:
+
 - All 50+ example commands organized by category
 - Complete provider list with all three patterns
 - Core functionality examples (execute, read, edit, search, web)

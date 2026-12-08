@@ -119,4 +119,6 @@ Changing existing presentations or PDF files, your own templates, and right-to-l
 
 ## Examples
 
-Direct, decorator and LangChain examples are in `typescript/examples/tools/` (`spreadsheet/`, `documents/`). Direct, decorator, LangChain and CrewAI examples are in `python/examples/`.
+Direct, decorator, approval and LangChain examples are in `typescript/examples/tools/` (`spreadsheet/`, `documents/`). Direct, decorator, approval, LangChain and CrewAI examples are in `python/examples/`.
+
+A [Colab notebook](https://colab.research.google.com/github/tallclub/matimo/blob/main/docs/notebooks/08_spreadsheet_and_document_tools.ipynb) walks through all nine tools in Python without an API key.

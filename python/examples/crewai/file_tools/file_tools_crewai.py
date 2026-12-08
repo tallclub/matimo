@@ -39,7 +39,10 @@ async def approve(request: ApprovalRequest) -> bool:
     print(f"\nApproval required: {request.tool_name} {request.params}")
     if not sys.stdin.isatty():
         return False
-    return input("Approve? [y/N] ").strip().lower() in ("y", "yes")
+    try:
+        return input("Approve? [y/N] ").strip().lower() in ("y", "yes")
+    except EOFError:  # Windows reports a null input device as a terminal
+        return False
 
 
 def prepare(folder: Path) -> str:
@@ -91,7 +94,15 @@ def main() -> None:
         sys.exit("Set OPENAI_API_KEY in .env")
     with tempfile.TemporaryDirectory(prefix="matimo-file-crew-") as folder:
         os.environ["MATIMO_FILE_ROOTS"] = folder
-        asyncio.run(demo(Path(folder)))
+        # Models often send a bare file name, so work inside the allowed folder.
+        previous = os.getcwd()
+        os.chdir(folder)
+        try:
+            asyncio.run(demo(Path(folder)))
+            files = (f for f in Path(folder).rglob("*") if f.is_file())
+            print("\nFiles in the folder:", sorted(f.name for f in files))
+        finally:
+            os.chdir(previous)  # Windows cannot remove the current folder
 
 
 if __name__ == "__main__":

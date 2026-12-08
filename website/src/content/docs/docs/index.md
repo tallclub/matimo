@@ -324,7 +324,7 @@ docs/
 ├── MCP.md                        # MCP server setup and Claude Desktop
 ├── COMPOSIO.md                   # Governed Composio catalog
 ├── mcp/                          # MCP setup, quick reference, maintenance
-├── notebooks/                    # Colab notebooks (00_index … 07_file_and_code_tools)
+├── notebooks/                    # Colab notebooks (00_index … 08_spreadsheet_and_document_tools)
 ├── getting-started/
 │   ├── QUICK_START.md            # 5-minute setup (TypeScript + Python)
 │   ├── installation.md           # Detailed installation

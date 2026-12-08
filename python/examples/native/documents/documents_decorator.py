@@ -33,6 +33,9 @@ class Reports:
     @tool("presentation_create")
     async def deck(self, filePath: str, slides: list[dict[str, Any]]) -> Any: ...
 
+    @tool("presentation_extract")
+    async def slides(self, filePath: str) -> Any: ...
+
 
 async def approve(request: ApprovalRequest) -> bool:
     return True
@@ -53,6 +56,8 @@ async def demo(folder: Path) -> None:
         slides = [{"title": "Status", "bullets": ["7 done", "3 open"], "image": "split.png"}]
         deck = await reports.deck(str(folder / "status.pptx"), slides)
         print(f"presentation_create: {deck['slideCount']} slide")
+        read = await reports.slides(str(folder / "status.pptx"))
+        print(f"presentation_extract: {read['slides'][0]['text']}")
     finally:
         await matimo.close()
 

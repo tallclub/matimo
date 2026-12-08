@@ -6,10 +6,10 @@
 
 Runnable examples for `@matimo/core` 0.3.0 and the provider packages. Every tool is defined once in YAML and called three ways: directly (factory), through a `@tool` method (decorator), or by an LLM (LangChain). Write tools also have a `-with-approval` example.
 
-| Directory | What's in it |
-|-----------|--------------|
+| Directory            | What's in it                                                                    |
+| -------------------- | ------------------------------------------------------------------------------- |
 | [`tools/`](./tools/) | Per-provider and per-tool examples, plus the policy, skills and meta-tool demos |
-| [`mcp/`](./mcp/) | Running Matimo as an MCP server ([README](./mcp/README.md)) |
+| [`mcp/`](./mcp/)     | Running Matimo as an MCP server ([README](./mcp/README.md))                     |
 
 Python equivalents are in [`python/examples/`](../../python/examples/).
 
@@ -87,29 +87,29 @@ Pass a short, relevant tool list: OpenAI rejects more than 128 tools. See [LangC
 
 ## Scripts (run from `examples/tools/`)
 
-| Area | Scripts | Credentials |
-|------|---------|-------------|
-| Pattern overviews | `agent:factory`, `agent:decorator`, `agent:langchain`, `agent:skills-policy` | `OPENAI_API_KEY` |
-| Core tools | `<tool>:factory`, `:decorator`, `:langchain` for `read`, `edit`, `search`, `execute`, `web`, `web-scraper`, `extract-from-file`, `convert-to-file` | none for factory/decorator; `OPENAI_API_KEY` for langchain |
-| File and code tools | `file-tools:factory`, `file-tools:decorator`, `file-tools:langchain` | none for factory/decorator; `OPENAI_API_KEY` for langchain |
-| Spreadsheets | `spreadsheet:factory`, `spreadsheet:decorator`, `spreadsheet:langchain` | none for factory/decorator; `OPENAI_API_KEY` for langchain |
-| Documents and charts | `documents:factory`, `documents:decorator`, `documents:langchain` | none for factory/decorator; `OPENAI_API_KEY` for langchain |
-| Slack | `slack:factory`, `slack:decorator`, `slack:langchain` | `SLACK_BOT_TOKEN` |
-| Gmail | `gmail:factory`, `gmail:decorator`, `gmail:langchain` | `GMAIL_ACCESS_TOKEN` |
-| GitHub | `github:factory`, `github:decorator`, `github:langchain`, `github:approval` | `GITHUB_TOKEN` |
-| HubSpot | `hubspot:factory`, `hubspot:decorator`, `hubspot:langchain` | `MATIMO_HUBSPOT_API_KEY` |
-| Notion | `notion:factory`, `notion:decorator`, `notion:langchain` | `NOTION_API_KEY` |
-| Microsoft | `microsoft:factory`, `microsoft:decorator`, `microsoft:langchain`, `microsoft:approval` | `MICROSOFT_GRAPH_ACCESS_TOKEN` |
-| Mailchimp | `mailchimp:factory`, `mailchimp:decorator`, `mailchimp:langchain` | `MAILCHIMP_API_KEY` |
-| Twilio | `twilio:factory`, `twilio:decorator`, `twilio:langchain` | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` |
-| Postgres | `postgres:factory`, `postgres:decorator`, `postgres:langchain`, `postgres:approval` | `MATIMO_POSTGRES_URL` or `MATIMO_POSTGRES_HOST`/`_PORT`/`_USER`/`_PASSWORD`/`_DB` |
-| Composio | `composio:factory`, `composio:decorator`, `composio:langchain`, `composio:approval` | `COMPOSIO_API_KEY`, connected account IDs |
-| Bruno | `bruno:complete`, `bruno:langchain` | Bruno CLI |
-| Credentials | `credentials:example` | per-call `credentials` |
-| Policy | `policy:demo`, `policy:audit`, `policy:approval-modes`, `policy:response-size` | `OPENAI_API_KEY` for `policy:demo` |
-| Skills | `skills:demo`, `skills:registry` | `OPENAI_API_KEY` for `skills:demo` |
-| Meta-tools | `meta:flow` | `OPENAI_API_KEY` |
-| Self-check | `validate:all`, `validate:policy`, `validate:skills`, `validate:meta` | none |
+| Area                 | Scripts                                                                                                                                            | Credentials                                                                       |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Pattern overviews    | `agent:factory`, `agent:decorator`, `agent:langchain`, `agent:skills-policy`                                                                       | `OPENAI_API_KEY`                                                                  |
+| Core tools           | `<tool>:factory`, `:decorator`, `:langchain` for `read`, `edit`, `search`, `execute`, `web`, `web-scraper`, `extract-from-file`, `convert-to-file` | none for factory/decorator; `OPENAI_API_KEY` for langchain                        |
+| File and code tools  | `file-tools:factory`, `file-tools:decorator`, `file-tools:langchain`, `file-tools:approval`                                                        | none for factory/decorator/approval; `OPENAI_API_KEY` for langchain               |
+| Spreadsheets         | `spreadsheet:factory`, `spreadsheet:decorator`, `spreadsheet:langchain`, `spreadsheet:approval`                                                    | none for factory/decorator/approval; `OPENAI_API_KEY` for langchain               |
+| Documents and charts | `documents:factory`, `documents:decorator`, `documents:langchain`, `documents:approval`                                                            | none for factory/decorator/approval; `OPENAI_API_KEY` for langchain               |
+| Slack                | `slack:factory`, `slack:decorator`, `slack:langchain`                                                                                              | `SLACK_BOT_TOKEN`                                                                 |
+| Gmail                | `gmail:factory`, `gmail:decorator`, `gmail:langchain`                                                                                              | `GMAIL_ACCESS_TOKEN`                                                              |
+| GitHub               | `github:factory`, `github:decorator`, `github:langchain`, `github:approval`                                                                        | `GITHUB_TOKEN`                                                                    |
+| HubSpot              | `hubspot:factory`, `hubspot:decorator`, `hubspot:langchain`                                                                                        | `MATIMO_HUBSPOT_API_KEY`                                                          |
+| Notion               | `notion:factory`, `notion:decorator`, `notion:langchain`                                                                                           | `NOTION_API_KEY`                                                                  |
+| Microsoft            | `microsoft:factory`, `microsoft:decorator`, `microsoft:langchain`, `microsoft:approval`                                                            | `MICROSOFT_GRAPH_ACCESS_TOKEN`                                                    |
+| Mailchimp            | `mailchimp:factory`, `mailchimp:decorator`, `mailchimp:langchain`                                                                                  | `MAILCHIMP_API_KEY`                                                               |
+| Twilio               | `twilio:factory`, `twilio:decorator`, `twilio:langchain`                                                                                           | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`                                         |
+| Postgres             | `postgres:factory`, `postgres:decorator`, `postgres:langchain`, `postgres:approval`                                                                | `MATIMO_POSTGRES_URL` or `MATIMO_POSTGRES_HOST`/`_PORT`/`_USER`/`_PASSWORD`/`_DB` |
+| Composio             | `composio:factory`, `composio:decorator`, `composio:langchain`, `composio:approval`                                                                | `COMPOSIO_API_KEY`, connected account IDs                                         |
+| Bruno                | `bruno:complete`, `bruno:langchain`                                                                                                                | Bruno CLI                                                                         |
+| Credentials          | `credentials:example`                                                                                                                              | per-call `credentials`                                                            |
+| Policy               | `policy:demo`, `policy:audit`, `policy:approval-modes`, `policy:response-size`                                                                     | `OPENAI_API_KEY` for `policy:demo`                                                |
+| Skills               | `skills:demo`, `skills:registry`                                                                                                                   | `OPENAI_API_KEY` for `skills:demo`                                                |
+| Meta-tools           | `meta:flow`                                                                                                                                        | `OPENAI_API_KEY`                                                                  |
+| Self-check           | `validate:all`, `validate:policy`, `validate:skills`, `validate:meta`                                                                              | none                                                                              |
 
 The exact file behind each script is in [`tools/package.json`](./tools/package.json). Each provider directory has a README with setup details.
 
@@ -119,10 +119,10 @@ The exact file behind each script is in [`tools/package.json`](./tools/package.j
 
 0.2.0 asks a human before these calls run:
 
-| Calls | Why |
-|-------|-----|
-| HTTP `DELETE` tools and `type: command` tools | Secure-mode default |
-| Tools with `requires_approval: true` in the YAML (e.g. `github-create-issue`, `edit`, `execute`) | Declared by the tool |
+| Calls                                                                                                                             | Why                          |
+| --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| HTTP `DELETE` tools and `type: command` tools                                                                                     | Secure-mode default          |
+| Tools with `requires_approval: true` in the YAML (e.g. `github-create-issue`, `edit`, `execute`)                                  | Declared by the tool         |
 | `postgres-execute-sql` when the `sql` contains a destructive keyword (`INSERT`, `UPDATE`, `DELETE`, `CREATE`, `DROP`, `ALTER`, …) | Keyword scan of `params.sql` |
 
 `SELECT` queries run without a prompt. The GitHub, Microsoft and Postgres `-with-approval` examples install an approval callback that prompts in the terminal; type `y` to approve. `composio:approval` uses policy HITL instead (`onHITL` with `enableHITL`), because Composio tools are POST calls with no `requires_approval`.
@@ -140,14 +140,14 @@ See [APPROVAL-SYSTEM.md](../../docs/api-reference/APPROVAL-SYSTEM.md) and [POLIC
 
 ## Policy, Skills and Meta-Tool Demos
 
-| Demo | Shows | Docs |
-|------|-------|------|
-| [`policy/policy-demo.ts`](./tools/policy/policy-demo.ts) | An agent creates tools; the content rules reject shell, SSRF and reserved-namespace attempts; a human approves the rest | [policy/README.md](./tools/policy/README.md) |
-| [`policy/audit-log-demo.ts`](./tools/policy/audit-log-demo.ts) | `JsonlFileSink` hash-chained audit log and `verifyAuditLog` | |
-| [`policy/approval-modes-demo.ts`](./tools/policy/approval-modes-demo.ts) | `onApproval`, pre-approved patterns, and `governanceMode` | |
-| [`skills/skills-demo.ts`](./tools/skills/skills-demo.ts) | Creating, listing, validating and loading SKILL.md files | [skills/README.md](./tools/skills/README.md) |
-| [`meta-flow/meta-tools-integration.ts`](./tools/meta-flow/meta-tools-integration.ts) | validate → create (draft) → approve → reload → execute | [META_TOOLS.md](../../docs/api-reference/META_TOOLS.md) |
-| [`agents/langchain-skills-policy-agent.ts`](./tools/agents/langchain-skills-policy-agent.ts) | A LangChain agent using skills and the policy engine together | |
+| Demo                                                                                         | Shows                                                                                                                   | Docs                                                    |
+| -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| [`policy/policy-demo.ts`](./tools/policy/policy-demo.ts)                                     | An agent creates tools; the content rules reject shell, SSRF and reserved-namespace attempts; a human approves the rest | [policy/README.md](./tools/policy/README.md)            |
+| [`policy/audit-log-demo.ts`](./tools/policy/audit-log-demo.ts)                               | `JsonlFileSink` hash-chained audit log and `verifyAuditLog`                                                             |                                                         |
+| [`policy/approval-modes-demo.ts`](./tools/policy/approval-modes-demo.ts)                     | `onApproval`, pre-approved patterns, and `governanceMode`                                                               |                                                         |
+| [`skills/skills-demo.ts`](./tools/skills/skills-demo.ts)                                     | Creating, listing, validating and loading SKILL.md files                                                                | [skills/README.md](./tools/skills/README.md)            |
+| [`meta-flow/meta-tools-integration.ts`](./tools/meta-flow/meta-tools-integration.ts)         | validate → create (draft) → approve → reload → execute                                                                  | [META_TOOLS.md](../../docs/api-reference/META_TOOLS.md) |
+| [`agents/langchain-skills-policy-agent.ts`](./tools/agents/langchain-skills-policy-agent.ts) | A LangChain agent using skills and the policy engine together                                                           |                                                         |
 
 The interactive demos read answers from the terminal. To script them, pipe answers in, e.g. `printf "y\ny\n" | pnpm skills:demo`.
 
@@ -177,12 +177,12 @@ docker run -d -e POSTGRES_USER=user -e POSTGRES_PASSWORD=pass -e POSTGRES_DB=mat
 
 ## Troubleshooting
 
-| Symptom | Fix |
-|---------|-----|
-| `Cannot find module '@matimo/core'` | Run `pnpm install && pnpm build` in `typescript/`, then `pnpm install` in `examples/tools/` |
-| `TOOL_NOT_FOUND` | The tool's package isn't loaded: init with `autoDiscover: true` and check the name with `matimo.listTools()` |
-| `Authentication credentials are missing` | Set the variable named in the message (see `.env.example`) |
-| A call waits or is rejected for approval | Answer the prompt, or pre-approve with `MATIMO_APPROVED_PATTERNS` |
+| Symptom                                  | Fix                                                                                                          |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `Cannot find module '@matimo/core'`      | Run `pnpm install && pnpm build` in `typescript/`, then `pnpm install` in `examples/tools/`                  |
+| `TOOL_NOT_FOUND`                         | The tool's package isn't loaded: init with `autoDiscover: true` and check the name with `matimo.listTools()` |
+| `Authentication credentials are missing` | Set the variable named in the message (see `.env.example`)                                                   |
+| A call waits or is rejected for approval | Answer the prompt, or pre-approve with `MATIMO_APPROVED_PATTERNS`                                            |
 
 ---
 
