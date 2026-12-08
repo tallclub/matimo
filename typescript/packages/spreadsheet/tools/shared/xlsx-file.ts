@@ -42,6 +42,47 @@ export interface Box {
 }
 
 const RELATIONSHIPS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+// The order of the parts of a worksheet, which Excel insists on.
+const SHEET_ORDER = [
+  'sheetPr',
+  'dimension',
+  'sheetViews',
+  'sheetFormatPr',
+  'cols',
+  'sheetData',
+  'sheetCalcPr',
+  'sheetProtection',
+  'protectedRanges',
+  'scenarios',
+  'autoFilter',
+  'sortState',
+  'dataConsolidate',
+  'customSheetViews',
+  'mergeCells',
+  'phoneticPr',
+  'conditionalFormatting',
+  'dataValidations',
+  'hyperlinks',
+  'printOptions',
+  'pageMargins',
+  'pageSetup',
+  'headerFooter',
+  'rowBreaks',
+  'colBreaks',
+  'customProperties',
+  'cellWatches',
+  'ignoredErrors',
+  'smartTags',
+  'drawing',
+  'legacyDrawing',
+  'legacyDrawingHF',
+  'picture',
+  'oleObjects',
+  'controls',
+  'webPublishItems',
+  'tableParts',
+  'extLst',
+];
 // Date formats that Excel has built in, which a file names only by number.
 const BUILT_IN_DATES = new Set([
   14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 45, 46, 47, 50, 51,
@@ -287,6 +328,30 @@ export class XlsxFile {
     return known;
   }
 
+  /** The style sheet, about to be changed. */
+  styles(): XmlElement {
+    return this.edit(this.stylesPart());
+  }
+
+  /** The workbook part, about to be changed. */
+  workbook(): XmlElement {
+    return this.edit(this.book);
+  }
+
+  /** Where a sheet stands among all sheets, chart sheets included. */
+  sheetPosition(name: string): number {
+    return childrenOf(this.bookChild('sheets')!, 'sheet').findIndex(
+      (s) => attribute(s, 'name')?.toLowerCase() === name.toLowerCase()
+    );
+  }
+
+  /** The number format of a style when the file spells it out. */
+  formatCode(style: number): string | undefined {
+    const format = this.cellFormats()[style];
+    const id = format ? Number(attribute(format, 'numFmtId') ?? 0) : 0;
+    return this.formatCodes().get(id) ?? (id ? '[built-in]' : undefined);
+  }
+
   /** The style that is `base` with another number format, adding it if the file lacks it. */
   numberStyle(base: number, code: string): number {
     const styles = this.edit(this.stylesPart());
@@ -401,7 +466,7 @@ export class XlsxFile {
     for (const part of this.changed) {
       const tree = this.trees.get(part);
       if (tree) this.parts.set(part, writeXml(tree));
-      this.zip.file(part, this.parts.get(part)!);
+      this.zip.file(part, this.parts.get(part)!, { createFolders: false });
     }
     return this.zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
   }
@@ -656,6 +721,83 @@ export class SheetXml {
     }
     this.lastRow = Math.max(this.lastRow, row);
     this.lastColumn = Math.max(this.lastColumn, column);
+  }
+
+  /** The worksheet element, about to be changed. */
+  editRoot(): XmlElement {
+    this.file.edit(this.part);
+    return this.root;
+  }
+
+  /** A direct child of the worksheet, created where Excel expects it when missing. */
+  child(local: string): XmlElement {
+    const root = this.editRoot();
+    return childOf(root, local) ?? this.insert(local);
+  }
+
+  /** Add a new child of the worksheet in the order the file format requires. */
+  insert(local: string): XmlElement {
+    const root = this.editRoot();
+    const added = element(`${this.prefix}${local}`);
+    const rank = SHEET_ORDER.indexOf(local);
+    const after = root.children.findIndex(
+      (c) => isElement(c) && SHEET_ORDER.indexOf(localName(c)) > rank
+    );
+    root.children.splice(after < 0 ? root.children.length : after, 0, added);
+    return added;
+  }
+
+  /** An element with this sheet's namespace prefix. */
+  make(
+    local: string,
+    attributes: Record<string, string | number> = {},
+    children: (XmlElement | string)[] = []
+  ): XmlElement {
+    return element(`${this.prefix}${local}`, attributes, children);
+  }
+
+  setStyle(row: number, column: number, style: number): void {
+    this.file.edit(this.part);
+    setAttribute(this.cell(row, column), 's', style);
+  }
+
+  setRowHeight(row: number, height: number): void {
+    this.file.edit(this.part);
+    const line = this.row(row).element;
+    setAttribute(line, 'ht', height);
+    setAttribute(line, 'customHeight', 1);
+  }
+
+  /** Set the width of one column, splitting a definition that covered several. */
+  setColumnWidth(column: number, width: number): void {
+    const columns = this.child('cols');
+    const defined = childrenOf(columns, 'col');
+    const found = defined.find(
+      (c) => Number(attribute(c, 'min')) <= column && column <= Number(attribute(c, 'max'))
+    );
+    const piece = (from: number, to: number) => {
+      const copy = this.make('col');
+      copy.attributes = found ? found.attributes.map(([k, v]) => [k, v]) : [];
+      setAttribute(copy, 'min', from);
+      setAttribute(copy, 'max', to);
+      return copy;
+    };
+    const target = piece(column, column);
+    setAttribute(target, 'width', width);
+    setAttribute(target, 'customWidth', 1);
+    setAttribute(target, 'bestFit', undefined);
+    if (!found) {
+      const next = defined.find((c) => Number(attribute(c, 'min')) > column);
+      const at = next ? columns.children.indexOf(next) : columns.children.length;
+      columns.children.splice(at, 0, target);
+      return;
+    }
+    const from = Number(attribute(found, 'min'));
+    const to = Number(attribute(found, 'max'));
+    const pieces = [target];
+    if (from < column) pieces.unshift(piece(from, column - 1));
+    if (to > column) pieces.push(piece(column + 1, to));
+    columns.children.splice(columns.children.indexOf(found), 1, ...pieces);
   }
 
   /** Give a column a width, unless the sheet already says how wide it is. */

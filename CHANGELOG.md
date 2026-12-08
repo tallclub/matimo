@@ -24,6 +24,8 @@ New tools for files and commands, and a `search` tool that matches files by the 
 - Spreadsheet formulas are calculated (about 150 Excel functions): reading returns each value, and writing reports values, errors and anything it could not evaluate
 - Writing a spreadsheet changes only the cells written, so charts, images, formatting and tables are kept; ISO dates are stored as real dates
 - Fix: parallel spreadsheet calls on one file no longer lose rows; writes report what they replaced and refuse circular formulas
+- `spreadsheet_format`: number formats, fonts, colours, borders, column widths, frozen rows, filters, merged cells, highlighting rules and drop-down lists, in one call
+- Ranges such as `B2:B` mean from row 2 down; a formula using one, which Excel shows as `#NAME?`, is refused
 - LangChain (TypeScript and Python) and the TypeScript MCP server accept numbers, booleans and `null` in table cells; Python LangChain returns bad arguments to the model as text
 - Guide to the built-in web search of OpenAI, Anthropic and Google next to Matimo tools, with runnable OpenAI examples
 

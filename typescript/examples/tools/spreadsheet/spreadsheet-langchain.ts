@@ -26,6 +26,7 @@ const TOOLS = [
   'spreadsheet_read_range',
   'spreadsheet_write_range',
   'spreadsheet_append_rows',
+  'spreadsheet_format',
 ];
 
 async function approve(request: ApprovalRequest): Promise<boolean> {
@@ -65,6 +66,7 @@ async function main() {
     '1. Find which item sold the most units.',
     "2. Add one row for a new item, 'Clip', with 5 units.",
     "3. In the row below the data, write 'Total' and a formula that adds up the units.",
+    '4. Give the heading row a colour, keep it in view and fit the column widths.',
     'Report what you found and changed, with the total the tool calculated.',
   ].join('\n');
 

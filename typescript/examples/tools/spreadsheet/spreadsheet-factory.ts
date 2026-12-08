@@ -60,6 +60,21 @@ async function main() {
     });
     console.info(`formulaErrors: ${JSON.stringify(broken.formulaErrors)}`);
 
+    // Make it presentable. Everything goes in one call, and values are never changed.
+    const formatted = await run('spreadsheet_format', {
+      filePath,
+      sheet: 'Sales',
+      styles: [
+        { range: '1:1', bold: true, fontColor: '#FFFFFF', fillColor: '#1F4E78' },
+        { range: 'C2:D', numberFormat: 'number' },
+        { range: '5:5', bold: true, border: 'top' },
+      ],
+      columnWidths: { 'A:D': 'auto' },
+      freeze: 'A2',
+      highlights: [{ range: 'B2:B4', when: 'lessThan', value: 5 }],
+    });
+    console.info(`column widths: ${JSON.stringify(formatted.columnWidths)}`);
+
     const sheets = await run('spreadsheet_list_sheets', { filePath });
     console.info(`spreadsheet_list_sheets: ${JSON.stringify(sheets.sheets)}`);
 

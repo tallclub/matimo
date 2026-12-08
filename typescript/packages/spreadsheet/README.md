@@ -4,12 +4,13 @@ Read and write local `.xlsx` workbooks with Matimo. No credentials and no networ
 
 ## Tools
 
-| Tool                      | What it does                                                               | Risk   |
-| ------------------------- | -------------------------------------------------------------------------- | ------ |
-| `spreadsheet_list_sheets` | Sheet names and how many rows and columns each uses                        | low    |
-| `spreadsheet_read_range`  | Cell values from a sheet or range, 200 rows by default and 5000 at most    | low    |
-| `spreadsheet_write_range` | Write cells from a start cell, creating the workbook or sheet when missing | medium |
-| `spreadsheet_append_rows` | Add rows after the last row that holds data                                | medium |
+| Tool                      | What it does                                                                                         | Risk   |
+| ------------------------- | ---------------------------------------------------------------------------------------------------- | ------ |
+| `spreadsheet_list_sheets` | Sheet names and how many rows and columns each uses                                                  | low    |
+| `spreadsheet_read_range`  | Cell values from a sheet or range, 200 rows by default and 5000 at most                              | low    |
+| `spreadsheet_write_range` | Write cells from a start cell, creating the workbook or sheet when missing                           | medium |
+| `spreadsheet_append_rows` | Add rows after the last row that holds data                                                          | medium |
+| `spreadsheet_format`      | Number formats, fonts, colours, widths, frozen rows, filters, merges, highlighting rules, drop-downs | medium |
 
 ## Install
 
@@ -50,6 +51,7 @@ This package uses `exceljs`, whose own dependencies `npm audit` reports with mod
 - A formula Excel could not open, a rename of a table heading, and a write into part of an array formula are refused before anything changes.
 - Calls on the same file run one after another, so parallel calls from an agent cannot lose each other's rows. A file changed by another program in the meantime is not saved over.
 - A write reports what it replaced (`overwritten`), and a formula that would read itself is refused.
+- `spreadsheet_format` checks the whole request before changing anything, and never changes values.
 
 ## License
 

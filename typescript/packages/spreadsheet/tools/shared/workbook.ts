@@ -179,7 +179,7 @@ function checkUnchanged(resolved: string, before: Buffer | undefined): void {
 }
 
 /** Write beside the target and rename, so a failed save does not leave a broken file. */
-function saveBytes(data: Buffer, resolved: string, before: Buffer | undefined): void {
+export function saveBytes(data: Buffer, resolved: string, before: Buffer | undefined): void {
   checkUnchanged(resolved, before);
   const temporary = `${resolved}.${randomUUID()}.tmp`;
   try {
@@ -252,7 +252,7 @@ export function parseCell(text: string): Cell {
 }
 
 const RANGE_HELP =
-  'Write a range as A1:C20, one cell as B2, whole columns as A:C or whole rows as 2:5.';
+  'Write a range as A1:C20, one cell as B2, whole columns as A:C, whole rows as 2:5 or a column from a row down as B2:B.';
 
 export interface Range {
   sheet?: string;
@@ -294,6 +294,12 @@ export function parseRange(text: string): Range {
     return { sheet, startRow, endRow, startColumn: 1 };
   }
   const cell = /^[A-Za-z]{1,3}[1-9]\d{0,6}$/;
+  // B2:B reads from B2 down, as far as the data goes.
+  if (parts.length === 2 && cell.test(first) && /^[A-Za-z]{1,3}$/.test(second)) {
+    const from = parseCell(first);
+    const [startColumn, endColumn] = order(from.column, parseCell(`${second}1`).column);
+    return { sheet, startRow: from.row, startColumn, endColumn };
+  }
   if (!cell.test(first) || !cell.test(second)) throw bad();
   const a = parseCell(first);
   const b = parseCell(second);
@@ -435,7 +441,7 @@ const TIME = /^([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$/;
 const FIRST_DATE = Date.UTC(1900, 2, 1);
 
 /** ISO dates and times become real ones, so that Excel can sort and calculate with them. */
-function dateValue(text: string): { date: number; format: string } | undefined {
+export function dateValue(text: string): { date: number; format: string } | undefined {
   const time = TIME.exec(text);
   if (time) {
     const seconds = Number(time[1]) * 3600 + Number(time[2]) * 60 + Number(time[3]);
@@ -479,7 +485,17 @@ function wrongArguments(node: Node): string | undefined {
   return node.kind === 'unary' ? wrongArguments(node.value) : undefined;
 }
 
-function formulaProblem(formula: string): string | undefined {
+const HALF_OPEN = [
+  /(?<![A-Za-z0-9_.])\$?[A-Z]{1,3}\$?[0-9]+:\$?[A-Z]{1,3}(?![A-Za-z0-9_.$(!\[])/i,
+  /(?<![A-Za-z0-9_.$!:])\$?[A-Z]{1,3}:\$?[A-Z]{1,3}\$?[0-9]+(?![A-Za-z0-9_])/i,
+];
+
+export function formulaProblem(formula: string): string | undefined {
+  // Excel reads the lone column as a name and shows #NAME?.
+  const bare = formula.replace(/"(?:[^"]|"")*"|'(?:[^']|'')*'/g, 's');
+  if (HALF_OPEN.some((pattern) => pattern.test(bare))) {
+    return 'Excel has no range with only one row number, such as B2:B. Name the last row, as in B2:B100, or take the whole column, B:B';
+  }
   try {
     return wrongArguments(parseFormula(formula));
   } catch (error) {

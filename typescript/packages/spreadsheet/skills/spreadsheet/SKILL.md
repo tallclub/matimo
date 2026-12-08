@@ -1,6 +1,6 @@
 ---
 name: spreadsheet
-description: How to read and change local .xlsx workbooks with Matimo's spreadsheet tools without losing data.
+description: How to read and change local .xlsx workbooks with Matimo's spreadsheet tools without losing data, and how to make them presentable.
 ---
 
 # Spreadsheets
@@ -44,6 +44,34 @@ Numbers and `true` or `false` in any case are stored as numbers and booleans. IS
 - A formula that would read itself is refused and nothing is written. Count the rows: the total goes one row under the last row it adds.
 - If a formula is refused or shows an error, fix the formula. Do not replace it with a number you added up yourself.
 
+## Making It Presentable
+
+Write the data and formulas first, then make one `spreadsheet_format` call with everything:
+
+```json
+{
+  "filePath": "sales.xlsx",
+  "styles": [
+    { "range": "1:1", "bold": true, "fontColor": "#FFFFFF", "fillColor": "#1F4E78" },
+    { "range": "D2:E", "numberFormat": "number" },
+    { "range": "6:6", "bold": true, "border": "top" }
+  ],
+  "columnWidths": { "A:E": "auto" },
+  "freeze": "A2",
+  "filter": "A1:E5",
+  "highlights": [{ "range": "C2:C5", "when": "lessThan", "value": 5 }],
+  "validations": [{ "range": "F2:F", "type": "list", "values": ["Open", "Done"] }]
+}
+```
+
+- `freeze: "A2"` keeps the first row in view.
+- End `filter` at the last data row. Excel stretches it over rows that touch the data, so leave an empty row before a total if people will sort.
+- A new column needs its heading written with `spreadsheet_write_range` first: formatting never adds values.
+- `B2:B` means from B2 down. In a formula Excel has no such range: write `B2:B100` or `B:B`.
+- Prefer `highlights` to colouring cells by hand: they stay right when values change.
+- If one setting is wrong, nothing is changed. Fix what the message names and send the whole call again.
+- Read `warnings` in the result.
+
 ## Reading Other Files
 
 For `.csv` and other text use `read`. For `.docx` and `.pdf` use `extract_from_file`.
@@ -61,6 +89,7 @@ Each message says why and what to do next. The common ones:
 | Cell is a table heading              | Leave the heading as it is                      |
 | Cell is part of an array formula     | Write outside the block named in the message    |
 | Circular reference                   | Move the formula, or narrow the range it reads  |
+| Invalid formatting                   | Fix the setting the message names               |
 | The workbook changed while edited    | Read it again, then retry                       |
 | Cell is part of a merged range       | Write to the first cell named in the message    |
 | Could not save the workbook          | Ask the user to close the file in Excel         |

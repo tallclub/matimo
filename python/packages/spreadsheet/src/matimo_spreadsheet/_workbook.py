@@ -173,7 +173,7 @@ def _check_unchanged(resolved: Path, before: bytes | None) -> None:
         )
 
 
-def _save_bytes(data: bytes, resolved: Path, before: bytes | None) -> None:
+def save_bytes(data: bytes, resolved: Path, before: bytes | None) -> None:
     """Write beside the target and rename, so a failed save does not leave a broken file."""
     _check_unchanged(resolved, before)
     temporary = resolved.with_name(f"{resolved.name}.{uuid.uuid4()}.tmp")
@@ -266,7 +266,7 @@ def parse_cell(text: str) -> tuple[int, int]:
     return row, column
 
 
-RANGE_HELP = "Write a range as A1:C20, one cell as B2, whole columns as A:C or whole rows as 2:5."
+RANGE_HELP = "Write a range as A1:C20, one cell as B2, whole columns as A:C, whole rows as 2:5 or a column from a row down as B2:B."
 
 
 class Range:
@@ -309,6 +309,15 @@ def parse_range(text: str) -> Range:
     if len(parts) == 2 and both(r"[1-9][0-9]{0,6}"):
         start, end = sorted((parse_cell(f"A{first}")[0], parse_cell(f"A{second}")[0]))
         return Range(sheet, start, end, 1, None)
+    # B2:B reads from B2 down, as far as the data goes.
+    if (
+        len(parts) == 2
+        and re.fullmatch(r"[A-Za-z]{1,3}[1-9][0-9]{0,6}", first)
+        and re.fullmatch(r"[A-Za-z]{1,3}", second)
+    ):
+        from_row, from_column = parse_cell(first)
+        start, end = sorted((from_column, parse_cell(f"{second}1")[1]))
+        return Range(sheet, from_row, None, start, end)
     if not both(r"[A-Za-z]{1,3}[1-9][0-9]{0,6}"):
         raise bad()
     a, b = parse_cell(first), parse_cell(second)
@@ -438,7 +447,7 @@ TIME = re.compile(r"([01][0-9]|2[0-3]):([0-5][0-9]):([0-5][0-9])")
 FIRST_DATE = datetime.datetime(1900, 3, 1)
 
 
-def _date_value(text: str) -> DateValue | None:
+def date_value(text: str) -> DateValue | None:
     """ISO dates and times become real ones, so that Excel can sort and calculate with them."""
     time = TIME.fullmatch(text)
     if time:
@@ -484,7 +493,20 @@ def _wrong_arguments(node: Node) -> str | None:
     return _wrong_arguments(node[2]) if what == "unary" else None
 
 
-def _formula_problem(formula: str) -> str | None:
+_HALF_OPEN = (
+    re.compile(r"(?<![A-Za-z0-9_.])\$?[A-Z]{1,3}\$?[0-9]+:\$?[A-Z]{1,3}(?![A-Za-z0-9_.$(!\[])", re.IGNORECASE),
+    re.compile(r"(?<![A-Za-z0-9_.$!:])\$?[A-Z]{1,3}:\$?[A-Z]{1,3}\$?[0-9]+(?![A-Za-z0-9_])", re.IGNORECASE),
+)
+
+
+def formula_problem(formula: str) -> str | None:
+    # Excel reads the lone column as a name and shows #NAME?.
+    bare = re.sub(r""""(?:[^"]|"")*"|'(?:[^']|'')*'""", "s", formula)
+    if any(pattern.search(bare) for pattern in _HALF_OPEN):
+        return (
+            "Excel has no range with only one row number, such as B2:B. Name the last row, "
+            "as in B2:B100, or take the whole column, B:B"
+        )
     try:
         return _wrong_arguments(parse_formula(formula))
     except Unsupported:
@@ -545,7 +567,7 @@ def prepare_rows(
                     },
                 )
             formula = value[1:]
-            problem = _formula_problem(formula)
+            problem = formula_problem(formula)
             if problem:
                 raise invalid(
                     "Invalid formula",
@@ -561,7 +583,7 @@ def prepare_rows(
             # Leading zeros and long digit strings are identifiers, so they stay text.
             if NUMBER.fullmatch(value) and len(re.sub(r"[^0-9]", "", value)) <= 15:
                 return float(value) if "." in value else int(value)
-            return _date_value(value) or value
+            return date_value(value) or value
         return value
 
     return [
@@ -758,7 +780,7 @@ def commit_rows(
         calculated = recalculate(file)
         _refuse_circles(file, calculated, sheet.name, formulas)
         outcome = report(file, calculated, sheet.name, formulas)
-    _save_bytes(file.to_bytes(), resolved, None if is_new else data)
+    save_bytes(file.to_bytes(), resolved, None if is_new else data)
     if overwritten_count:
         outcome = {
             "overwritten": overwritten,

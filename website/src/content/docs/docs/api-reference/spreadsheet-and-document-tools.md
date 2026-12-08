@@ -18,6 +18,7 @@ Two provider packages that work on local files. They need no credentials and mak
 | `spreadsheet_read_range` | Cell values from a sheet or range | yes |
 | `spreadsheet_write_range` | Write cells from a start cell, creating the workbook or sheet when missing | yes |
 | `spreadsheet_append_rows` | Add rows after the last row that holds data | yes |
+| `spreadsheet_format` | Make a sheet presentable: formats, widths, frozen rows, filters, highlighting, drop-downs | yes |
 | `document_create` | A `.docx` or `.pdf` from Markdown, with images | yes |
 | `document_replace_text` | Replace exact text in a `.docx`, keeping its formatting | yes |
 | `presentation_create` | A `.pptx` from a list of slides | yes |
@@ -78,6 +79,38 @@ const result = await matimo.execute('spreadsheet_write_range', {
 - A formula that cannot be evaluated (for example `INDIRECT`, `OFFSET`, `Table1[Qty]`, links to other files, or a result that spills) is listed in `notCalculated` with the reason. It is stored as written and Excel calculates it. Nothing is guessed.
 - When a formula holds two different errors at once, the error code shown can differ from Excel's.
 - Macros are never run.
+
+### Formatting
+
+`spreadsheet_format` does everything in one call, so an agent can finish a sheet without a person opening it.
+
+```typescript
+await matimo.execute('spreadsheet_format', {
+  filePath: './sales.xlsx',
+  styles: [
+    { range: '1:1', bold: true, fontColor: '#FFFFFF', fillColor: '#1F4E78' },
+    { range: 'D2:E', numberFormat: 'number' },
+  ],
+  columnWidths: { 'A:E': 'auto' },
+  freeze: 'A2',
+  filter: 'A1:E5',
+  highlights: [{ range: 'C2:C5', when: 'lessThan', value: 5 }],
+  validations: [{ range: 'F2:F', type: 'list', values: ['Open', 'Done'] }],
+});
+```
+
+| Setting | What it takes |
+|---|---|
+| `styles` | Ranges with number format, font, colours, borders, alignment, wrapping |
+| `columnWidths`, `rowHeights` | By column or span; `"auto"` fits the content |
+| `freeze`, `filter` | A cell, a range, or `"none"` |
+| `merge`, `unmerge` | Lists of ranges |
+| `highlights`, `clearHighlights` | Comparisons, text, duplicates, top and bottom, formulas, colour scales, data bars |
+| `validations` | Drop-down lists, number, date and length limits |
+
+- The whole request is checked first. One wrong setting changes nothing, and the message names it.
+- Values are never changed. Merging cells that would lose content is refused.
+- TypeScript and Python write the same file content.
 
 ### What is kept
 

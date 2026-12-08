@@ -4,5 +4,5 @@ type: provider
 version: '1.0.0'
 
 description: |
-  Read and write local .xlsx workbooks.
-  Paths follow MATIMO_FILE_ROOTS. Formulas are not calculated and macros are never run.
+  Read, write, calculate and format local .xlsx workbooks.
+  Paths follow MATIMO_FILE_ROOTS. Formulas are calculated and macros are never run.

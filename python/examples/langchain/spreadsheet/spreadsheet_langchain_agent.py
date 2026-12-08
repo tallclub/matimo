@@ -25,6 +25,7 @@ TOOLS = {
     "spreadsheet_read_range",
     "spreadsheet_write_range",
     "spreadsheet_append_rows",
+    "spreadsheet_format",
 }
 
 load_dotenv(Path(__file__).parent.parent.parent / ".env")
@@ -65,6 +66,7 @@ async def demo(folder: Path) -> None:
         "1. Find which item sold the most units.\n"
         "2. Add one row for a new item, 'Clip', with 5 units.\n"
         "3. In the row below the data, write 'Total' and a formula that adds up the units.\n"
+        "4. Give the heading row a colour, keep it in view and fit the column widths.\n"
         "Report what you found and changed, with the total the tool calculated."
     )
     matimo = await Matimo.init(auto_discover=True, on_approval=approve)

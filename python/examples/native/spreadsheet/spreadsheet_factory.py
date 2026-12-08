@@ -69,6 +69,24 @@ async def demo(folder: Path) -> None:
         )
         print(f"formulaErrors: {broken['formulaErrors']}")
 
+        # Make it presentable. Everything goes in one call, and values are never changed.
+        formatted = await matimo.execute(
+            "spreadsheet_format",
+            {
+                "filePath": path,
+                "sheet": "Sales",
+                "styles": [
+                    {"range": "1:1", "bold": True, "fontColor": "#FFFFFF", "fillColor": "#1F4E78"},
+                    {"range": "C2:D", "numberFormat": "number"},
+                    {"range": "5:5", "bold": True, "border": "top"},
+                ],
+                "columnWidths": {"A:D": "auto"},
+                "freeze": "A2",
+                "highlights": [{"range": "B2:B4", "when": "lessThan", "value": 5}],
+            },
+        )
+        print(f"column widths: {formatted['columnWidths']}")
+
         sheets = await matimo.execute("spreadsheet_list_sheets", {"filePath": path})
         print(f"spreadsheet_list_sheets: {sheets['sheets']}")
 

@@ -10,6 +10,7 @@ import io
 import re
 import zipfile
 from dataclasses import dataclass
+from typing import Any
 
 from ._formula_parse import shift_formula
 from ._formula_values import ExcelError, Scalar
@@ -362,6 +363,30 @@ class XlsxFile:
         set_attribute(holder, "count", len(formats) + 1)
         return len(formats)
 
+    def format_code(self, style: int) -> str | None:
+        """The number format of a style when the file spells it out."""
+        formats = self._cell_formats()
+        number = int(attribute(formats[style], "numFmtId") or 0) if style < len(formats) else 0
+        code = self._format_codes().get(number)
+        if code is not None:
+            return code
+        return "[built-in]" if number else None
+
+    def styles(self) -> Element:
+        """The style sheet, about to be changed."""
+        return self.edit(self._styles_part())
+
+    def workbook(self) -> Element:
+        """The workbook part, about to be changed."""
+        return self.edit(self._book)
+
+    def sheet_position(self, name: str) -> int:
+        """Where a sheet stands among all sheets, chart sheets included."""
+        holder = self._book_child("sheets")
+        assert holder is not None
+        names = [(attribute(s, "name") or "").lower() for s in children_of(holder, "sheet")]
+        return names.index(name.lower())
+
     def recalculate_on_open(self) -> None:
         """Ask Excel to calculate everything again when it opens the file."""
         root = self.edit(self._book)
@@ -480,6 +505,16 @@ class XlsxFile:
 class _Row:
     element: Element
     cells: dict[int, Element]
+
+
+_SHEET_ORDER = (
+    "sheetPr dimension sheetViews sheetFormatPr cols sheetData sheetCalcPr sheetProtection "
+    "protectedRanges scenarios autoFilter sortState dataConsolidate customSheetViews mergeCells "
+    "phoneticPr conditionalFormatting dataValidations hyperlinks printOptions pageMargins "
+    "pageSetup headerFooter rowBreaks colBreaks customProperties cellWatches ignoredErrors "
+    "smartTags drawing legacyDrawing legacyDrawingHF picture oleObjects controls webPublishItems "
+    "tableParts extLst"
+).split()
 
 
 class SheetXml:
@@ -732,6 +767,92 @@ class SheetXml:
             self._widen(column, len(content.format) + 2)
         self._last_row = max(self._last_row, row)
         self._last_column = max(self._last_column, column)
+
+    def edit_root(self) -> Element:
+        """The worksheet element, about to be changed."""
+        self.file.edit(self.part)
+        return self._root
+
+    def child(self, local: str) -> Element:
+        """A direct child of the worksheet, created where Excel expects it when missing."""
+        found = child_of(self.edit_root(), local)
+        return found if found is not None else self.insert(local)
+
+    def insert(self, local: str) -> Element:
+        """Add a new child of the worksheet in the order the file format requires."""
+        root = self.edit_root()
+        added = element(f"{self._prefix}{local}")
+        rank = _SHEET_ORDER.index(local)
+        at = next(
+            (
+                i
+                for i, c in enumerate(root.children)
+                if isinstance(c, Element)
+                and c.local in _SHEET_ORDER
+                and _SHEET_ORDER.index(c.local) > rank
+            ),
+            len(root.children),
+        )
+        root.children.insert(at, added)
+        return added
+
+    def make(
+        self,
+        local: str,
+        attributes: dict[str, Any] | None = None,
+        children: list[Any] | None = None,
+    ) -> Element:
+        """An element with this sheet's namespace prefix."""
+        return element(f"{self._prefix}{local}", attributes or {}, children or [])
+
+    def set_style(self, row: int, column: int, style: int) -> None:
+        self.file.edit(self.part)
+        set_attribute(self._cell(row, column), "s", style)
+
+    def set_row_height(self, row: int, height: float) -> None:
+        self.file.edit(self.part)
+        line = self._row(row).element
+        set_attribute(line, "ht", height)
+        set_attribute(line, "customHeight", 1)
+
+    def set_column_width(self, column: int, width: float) -> None:
+        """Set the width of one column, splitting a definition that covered several."""
+        columns = self.child("cols")
+        defined = children_of(columns, "col")
+        found = next(
+            (
+                c
+                for c in defined
+                if int(attribute(c, "min") or 0) <= column <= int(attribute(c, "max") or 0)
+            ),
+            None,
+        )
+
+        def piece(first: int, last: int) -> Element:
+            copy = self.make("col")
+            if found is not None:
+                copy.attributes = [list(pair) for pair in found.attributes]
+            set_attribute(copy, "min", first)
+            set_attribute(copy, "max", last)
+            return copy
+
+        target = piece(column, column)
+        set_attribute(target, "width", width)
+        set_attribute(target, "customWidth", 1)
+        set_attribute(target, "bestFit", None)
+        if found is None:
+            after = next((c for c in defined if int(attribute(c, "min") or 0) > column), None)
+            at = len(columns.children) if after is None else columns.children.index(after)
+            columns.children.insert(at, target)
+            return
+        first, last = int(attribute(found, "min") or 0), int(attribute(found, "max") or 0)
+        pieces = [target]
+        if first < column:
+            pieces.insert(0, piece(first, column - 1))
+        if last > column:
+            pieces.append(piece(column + 1, last))
+        at = columns.children.index(found)
+        columns.children[at : at + 1] = pieces
 
     def _widen(self, column: int, width: int) -> None:
         """Give a column a width, unless the sheet already says how wide it is."""

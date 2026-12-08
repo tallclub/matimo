@@ -1,0 +1,157 @@
+name: spreadsheet_format
+version: '1.0.0'
+risk: medium
+description: >-
+  Make a sheet of an existing .xlsx workbook look right: number formats, fonts, colours, borders and
+  alignment, column widths, frozen headings, filter buttons, merged cells, highlighting rules and
+  drop-down lists. Send everything in one call. It never changes or adds values: to add a column such as Status, write its heading first with spreadsheet_write_range, then format it. A typical finish for a
+  table with headings in row 1: styles [{"range": "1:1", "bold": true, "fontColor": "#FFFFFF",
+  "fillColor": "#1F4E78"}], columnWidths {"A:E": "auto"}, freeze "A2", filter "A1:E20". If any
+  setting is wrong, nothing is changed.
+requires_approval: true
+
+parameters:
+  filePath:
+    type: string
+    description: Path of the .xlsx workbook (10 MB at most)
+    required: true
+    example: './sales.xlsx'
+
+  sheet:
+    type: string
+    description: Sheet name. Default is the first sheet.
+    required: false
+    example: 'Sheet1'
+
+  styles:
+    type: array
+    items:
+      type: object
+    description: >-
+      Looks for ranges, applied in order. Each object has "range" (B2:D9, B:B, 1:1 or B2:B for B2 downwards) and any of
+      "numberFormat" (integer, number, percent, date, datetime, time, text, general, or an Excel
+      format such as "₹#,##0.00"), "bold", "italic", "underline", "strikethrough", "fontName",
+      "fontSize", "fontColor", "fillColor" (hex such as #1F4E78; "none" removes a fill), "border"
+      (all, outline, top, bottom, none), "borderColor", "align" (left, center, right),
+      "verticalAlign" (top, middle, bottom), "wrap".
+    required: false
+    example: [{ 'range': 'D2:D20', 'numberFormat': 'number' }]
+
+  columnWidths:
+    type: object
+    description: >-
+      Widths in characters by column or span, such as {"A": 24, "B:D": 12}. "auto" fits the content:
+      {"A:D": "auto"}.
+    required: false
+
+  rowHeights:
+    type: object
+    description: >-
+      Heights in points by row or span, such as {"1": 28}
+    required: false
+
+  freeze:
+    type: string
+    description: >-
+      Keep rows above and columns left of this cell in view while scrolling. "A2" keeps the first
+      row, "B1" the first column, "none" removes it.
+    required: false
+    example: 'A2'
+
+  filter:
+    type: string
+    description: >-
+      Range, with its heading row, that gets filter buttons, such as A1:E20. "none" removes them.
+    required: false
+    example: 'A1:E20'
+
+  merge:
+    type: array
+    items:
+      type: string
+    description: >-
+      Ranges to merge into one cell, such as ["A1:E1"]. Only the first cell of each may hold anything.
+    required: false
+
+  unmerge:
+    type: array
+    items:
+      type: string
+    description: Merged ranges to split again
+    required: false
+
+  highlights:
+    type: array
+    items:
+      type: object
+    description: >-
+      Rules that colour cells by their value and keep working when values change. Each has "range"
+      (B2:B100, B2:B or B:B), "when" (greaterThan, greaterOrEqual, lessThan, lessOrEqual, equal,
+      notEqual, between, contains, duplicate, unique, top, bottom, formula, colorScale, dataBar),
+      "value" (and "value2" for between; a formula such as =$C2>$D2 for formula; how many for top
+      and bottom), and "fillColor", "fontColor", "bold" or "italic". Without a look, matches are
+      filled light red.
+    required: false
+    example: [{ 'range': 'B2:B100', 'when': 'lessThan', 'value': 10, 'fillColor': '#FFC7CE' }]
+
+  clearHighlights:
+    type: array
+    items:
+      type: string
+    description: Ranges whose highlighting rules are removed first
+    required: false
+
+  validations:
+    type: array
+    items:
+      type: object
+    description: >-
+      Limits on what a person may type. Each has "range" and "type": list (a drop-down; give
+      "values" such as ["Open", "Done"] or "source" such as Lists!$A$1:$A$5), wholeNumber, decimal,
+      date or textLength (give "min", "max" or both), or none to remove. "message" is shown when an
+      entry is refused.
+    required: false
+    example: [{ 'range': 'E2:E100', 'type': 'list', 'values': ['Open', 'Done'] }]
+
+execution:
+  type: function
+  code: './index.js'
+
+output_schema:
+  type: object
+  properties:
+    success:
+      type: boolean
+    filePath:
+      type: string
+    sheet:
+      type: string
+    styledCells:
+      type: number
+    columnWidths:
+      type: object
+      description: The widths set, by column
+    rowHeights:
+      type: number
+    frozen:
+      type: string
+    filter:
+      type: string
+    merged:
+      type: number
+    unmerged:
+      type: number
+    highlights:
+      type: number
+    clearedHighlights:
+      type: number
+    validations:
+      type: number
+    warnings:
+      type: array
+      items:
+        type: string
+      description: Things that look unfinished, such as a drop-down column without a heading
+  required: [success, filePath, sheet]
+
+tags: [spreadsheet, xlsx, excel, file-io]
