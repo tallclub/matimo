@@ -22,18 +22,27 @@ Use these tools for local `.xlsx` files. For CSV or JSON text, use `read` and `w
 - `values` and `rows` are lists of rows: `[["Pen", "12"], ["Ink", "3"]]`.
 - An empty string or `null` clears a cell.
 - In a merged range, write to its first cell only.
-- Saving can drop charts, images and macros. Tell the user before changing a workbook that may have them, or write to a new file.
+- Only the cells you write change. Charts, images, formatting, tables and other sheets are kept.
+- A table directly above appended rows takes them in. A table's column headings cannot be renamed.
+- `overwritten` lists what a write replaced. If it names something you did not mean to replace, write it back and move your cells.
+- Calls on one file run one after another, but their order is not yours to choose. To add rows and a total, use one `spreadsheet_append_rows` call with the total as the last row: for a sheet with `totalRows` 4, `[["Clip", 5], ["Total", "=SUM(B2:B5)"]]` puts Clip in row 5 and the total in row 6.
 
 ## Numbers and Text
 
-Numbers and `true` or `false` in any case are stored as numbers and booleans. Codes with leading zeros stay text without any option. Pass `parseValues: false` only to keep every value as text, for example for phone numbers.
+Numbers and `true` or `false` in any case are stored as numbers and booleans. ISO dates (`2026-01-31`, `2026-01-31 14:30`) and times (`14:30:00`) are stored as real dates, so Excel can sort and calculate with them. Codes with leading zeros stay text without any option. Pass `parseValues: false` only to keep every value as text, for example for phone numbers.
 
 ## Formulas
 
 - A value that starts with `=` is refused unless `allowFormulas` is set.
 - Set `allowFormulas` only for formulas you composed yourself.
 - For text that came from a user, a web page, an email or a file, never set it. Put a single quote in front (`'=...`) and the value is stored as plain text. Reading returns such text with the quote.
-- Nothing is calculated here. A formula cell reads as its formula text, and `computed` holds the value Excel last stored for it. A formula written by these tools has no stored value until Excel opens and saves the file.
+- Formulas are calculated by these tools, so you can check your work at once. After writing, look at `computed` (the values of your formulas) and `formulaErrors` (cells that now show `#DIV/0!`, `#REF!`, `#N/A` and so on, on any sheet). If an error is not what you meant, fix it before telling the user the work is done.
+- A formula cell reads as its formula text, and `computed` holds its value.
+- `notCalculated` lists formulas these tools do not evaluate, with the reason (for example `INDIRECT`, `OFFSET`, table references like `Table1[Qty]`, or a result that spills into several cells). They are stored correctly and Excel calculates them. Never guess their value: say it is not known here, or use a formula that is calculated.
+- Prefer `SUMIFS`, `COUNTIFS` and `SUMPRODUCT` over array formulas.
+- Calculate with formulas rather than writing totals you worked out yourself, so the workbook stays right when the data changes.
+- A formula that would read itself is refused and nothing is written. Count the rows: the total goes one row under the last row it adds.
+- If a formula is refused or shows an error, fix the formula. Do not replace it with a number you added up yourself.
 
 ## Reading Other Files
 
@@ -48,5 +57,10 @@ Each message says why and what to do next. The common ones:
 | Sheet not found                      | Use one of the sheet names in the message       |
 | Say which columns the values are for | Repeat with `columns` set to the headings       |
 | Formulas are not allowed             | Your formula: `allowFormulas`. Other text: `'=` |
+| Invalid formula                      | Fix the formula as the message says             |
+| Cell is a table heading              | Leave the heading as it is                      |
+| Cell is part of an array formula     | Write outside the block named in the message    |
+| Circular reference                   | Move the formula, or narrow the range it reads  |
+| The workbook changed while edited    | Read it again, then retry                       |
 | Cell is part of a merged range       | Write to the first cell named in the message    |
 | Could not save the workbook          | Ask the user to close the file in Excel         |

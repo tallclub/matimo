@@ -265,7 +265,7 @@ describe('spreadsheet tools', () => {
     expect(rest).not.toHaveProperty('computed');
   });
 
-  it('gives the stored result of a formula beside its text', async () => {
+  it('gives the value of a formula beside its text, with or without a stored one', async () => {
     const workbook = new ExcelJS.Workbook();
     const sheet = workbook.addWorksheet('S');
     sheet.addRow([2, { formula: 'A1*2', result: 4 }, { formula: 'A1*0', result: 0 }]);
@@ -276,7 +276,7 @@ describe('spreadsheet tools', () => {
       [2, '=A1*2', '=A1*0'],
       [null, '=A1*3', null],
     ]);
-    expect(result.computed).toEqual({ B1: 4, C1: 0 });
+    expect(result.computed).toEqual({ B1: 4, C1: 0, B2: 6 });
   });
 
   it('stores TRUE and False as booleans, and says when it adds a sheet', async () => {

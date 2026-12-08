@@ -5,15 +5,16 @@
 
 import {
   columnOrder,
+  commitRows,
   findSheet,
   headerRow,
   loadWorkbook,
+  oneAtATime,
   placeUnder,
   prepareRows,
+  readWorkbook,
   resolveWorkbookPath,
-  saveWorkbook,
   usedExtent,
-  writeRows,
 } from '../shared/workbook.js';
 
 interface Params {
@@ -27,25 +28,33 @@ interface Params {
 
 export default async function appendRows(params: Params) {
   const resolved = resolveWorkbookPath(params.filePath);
+  return oneAtATime(resolved, () => apply(params, resolved));
+}
+
+async function apply(params: Params, resolved: string) {
   const rows = prepareRows(params.rows, 'rows', {
     allowFormulas: params.allowFormulas === true,
     parseValues: params.parseValues !== false,
   });
-  const workbook = await loadWorkbook(resolved);
+  const data = readWorkbook(resolved);
+  const workbook = await loadWorkbook(resolved, data);
   const sheet = findSheet(workbook, params.sheet);
   const header = headerRow(sheet);
   const order = columnOrder(header, params.columns);
-  const { range } = writeRows(
-    sheet,
-    { row: usedExtent(sheet).row + 1, column: 1 },
-    order ? placeUnder(rows, order) : rows
-  );
-  await saveWorkbook(workbook, resolved);
+  const { cellsWritten: _, ...written } = await commitRows({
+    resolved,
+    data,
+    workbook,
+    sheet: sheet.name,
+    start: { row: usedExtent(sheet).row + 1, column: 1 },
+    rows: order ? placeUnder(rows, order) : rows,
+    growTables: true,
+  });
   return {
     success: true,
     filePath: resolved,
     sheet: sheet.name,
-    range,
+    ...written,
     rowsAppended: rows.length,
     header,
   };

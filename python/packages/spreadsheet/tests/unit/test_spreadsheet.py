@@ -305,7 +305,7 @@ def _store_results(book: str, results: dict[str, str]) -> None:
 
 
 @pytest.mark.asyncio
-async def test_gives_the_stored_result_of_a_formula(matimo: Matimo, book: str) -> None:
+async def test_gives_the_value_of_a_formula(matimo: Matimo, book: str) -> None:
     workbook = Workbook()
     sheet = workbook.active
     sheet.append([2, "=A1*2", "=A1*0"])
@@ -314,7 +314,7 @@ async def test_gives_the_stored_result_of_a_formula(matimo: Matimo, book: str) -
     _store_results(book, {"A1*2": "4", "A1*0": "0"})
     result = await _read(matimo, book)
     assert result["rows"] == [[2, "=A1*2", "=A1*0"], [None, "=A1*3", None]]
-    assert result["computed"] == {"B1": 4, "C1": 0}
+    assert result["computed"] == {"B1": 4, "C1": 0, "B2": 6}
 
 
 @pytest.mark.asyncio

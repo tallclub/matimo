@@ -64,7 +64,8 @@ async function main() {
     `The workbook is ${path.join(dir, 'sales.xlsx')}.`,
     '1. Find which item sold the most units.',
     "2. Add one row for a new item, 'Clip', with 5 units.",
-    'Report what you found and changed.',
+    "3. In the row below the data, write 'Total' and a formula that adds up the units.",
+    'Report what you found and changed, with the total the tool calculated.',
   ].join('\n');
 
   const matimo = await MatimoInstance.init({ autoDiscover: true, onApproval: approve });

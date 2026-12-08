@@ -10,13 +10,16 @@ import {
   findSheet,
   invalid,
   loadWorkbook,
+  openParts,
   parseRange,
+  readWorkbook,
   resolveWorkbookPath,
-  storedResult,
   usedExtent,
   type CellValue,
   type Range,
 } from '../shared/workbook.js';
+import { calculatorOf, shown } from '../shared/calculate.js';
+import { fromFileFormula } from '../shared/formula-parse.js';
 
 const MAX_ROWS = 5000;
 
@@ -47,7 +50,8 @@ export default async function readRange(params: Params) {
       reason: `The range names the sheet "${asked.sheet}" and sheet names "${params.sheet}". Give one of them.`,
     });
   }
-  const workbook = await loadWorkbook(resolved);
+  const data = readWorkbook(resolved);
+  const workbook = await loadWorkbook(resolved, data);
   const sheet = findSheet(workbook, params.sheet || asked?.sheet);
 
   const extent = usedExtent(sheet);
@@ -65,17 +69,39 @@ export default async function readRange(params: Params) {
   }
   const count = width === 0 ? 0 : Math.min(wanted, maxRows, Math.floor(MAX_CELLS / width));
   const rows: CellValue[][] = [];
-  const computed: Record<string, CellValue> = {};
+  const formulas: { row: number; column: number }[] = [];
   for (let r = start.row; r < start.row + count; r++) {
     const row: CellValue[] = [];
     // findCell does not create cells that are not there, unlike getCell.
     for (let c = start.column; c <= end.column; c++) {
       const cell = sheet.findCell(r, c);
       row.push(cell ? cellValue(cell) : null);
-      const result = cell ? storedResult(cell) : null;
-      if (result !== null) computed[address({ row: r, column: c })] = result;
+      if (cell?.formula) formulas.push({ row: r, column: c });
     }
     rows.push(row);
+  }
+
+  // A formula comes back as text above; its value is calculated here and given beside it.
+  const computed: Record<string, CellValue> = {};
+  const notCalculated: Record<string, string> = {};
+  if (formulas.length) {
+    const file = await openParts(resolved, data);
+    const calculator = calculatorOf(file);
+    const parts = file.sheet(sheet.name);
+    for (const { row, column } of formulas) {
+      const formula = parts.formula(row, column);
+      if (!formula) continue;
+      rows[row - start.row][column - start.column] = `=${fromFileFormula(formula.text)}`;
+      const result = calculator.evaluate(sheet.name, row, column);
+      const where = address({ row, column });
+      if ('unsupported' in result) {
+        notCalculated[where] = result.unsupported;
+        const stored = parts.value(row, column);
+        if (stored !== null) computed[where] = shown(file, sheet.name, row, column, stored);
+      } else {
+        computed[where] = shown(file, sheet.name, row, column, result.value);
+      }
+    }
   }
 
   const truncated = count < wanted;
@@ -96,5 +122,6 @@ export default async function readRange(params: Params) {
         }
       : {}),
     ...(Object.keys(computed).length ? { computed } : {}),
+    ...(Object.keys(notCalculated).length ? { notCalculated } : {}),
   };
 }

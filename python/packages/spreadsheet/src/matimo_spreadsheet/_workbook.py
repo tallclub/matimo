@@ -5,14 +5,17 @@ Mirrors: typescript/packages/spreadsheet/tools/shared/workbook.ts
 
 from __future__ import annotations
 
-import datetime
 import contextlib
+import datetime
 import io
 import math
 import os
 import re
+import sys
+import threading
 import uuid
 import zipfile
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +25,18 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 from matimo.errors import ErrorCode, MatimoError
 from matimo.policy.file_roots import enforce_file_roots
+
+from ._calculate import Calculated, recalculate, report, shown
+from ._formula_functions import FUNCTIONS
+from ._formula_parse import (
+    Node,
+    Unsupported,
+    from_file_formula,
+    malformed,
+    parse_formula,
+    to_file_formula,
+)
+from ._xlsx_file import Content, DateValue, Formula, SheetXml, XlsxFile, from_file_text
 
 MAX_FILE_BYTES = 10 * 1024 * 1024
 MAX_UNZIPPED_BYTES = 100 * 1024 * 1024
@@ -84,7 +99,8 @@ def _too_large(size: int, limit: int, details: dict[str, Any]) -> MatimoError:
     )
 
 
-def load(resolved: Path) -> Workbook:
+def read_bytes(resolved: Path) -> bytes:
+    """The bytes of a workbook, after checking that it is there and not too large to open."""
     if not resolved.is_file():
         raise fail(
             "File not found",
@@ -106,6 +122,11 @@ def load(resolved: Path) -> Workbook:
         raise _not_a_workbook(resolved) from None
     if unzipped > MAX_UNZIPPED_BYTES:
         raise _too_large(unzipped, MAX_UNZIPPED_BYTES, {"unzippedBytes": unzipped})
+    return data
+
+
+def load(resolved: Path, data: bytes | None = None) -> Workbook:
+    data = read_bytes(resolved) if data is None else data
     try:
         workbook = load_workbook(io.BytesIO(data))
     except Exception:
@@ -115,19 +136,50 @@ def load(resolved: Path) -> Workbook:
     return workbook
 
 
-def stored_results(resolved: Path) -> Workbook:
-    """The same workbook with the value Excel last stored for each formula."""
-    return load_workbook(io.BytesIO(resolved.read_bytes()), data_only=True)
+def open_parts(resolved: Path, data: bytes) -> XlsxFile:
+    try:
+        return XlsxFile(data)
+    except Exception:
+        raise _not_a_workbook(resolved) from None
 
 
-def save(workbook: Workbook, resolved: Path) -> None:
+_locks: dict[str, threading.Lock] = {}
+_locks_guard = threading.Lock()
+
+
+@contextlib.contextmanager
+def one_at_a_time(resolved: Path) -> Iterator[None]:
+    """Run changes to one file one after another. Agents often send several calls at once, and
+    two that read the file together would each save over the other. Nothing inside may await."""
+    key = str(resolved) if sys.platform == "linux" else str(resolved).lower()
+    with _locks_guard:
+        lock = _locks.setdefault(key, threading.Lock())
+    with lock:
+        yield
+
+
+def _check_unchanged(resolved: Path, before: bytes | None) -> None:
+    """Stop if another program changed the file after it was read."""
+    now = resolved.read_bytes() if resolved.is_file() else None
+    if now != before:
+        raise fail(
+            "The workbook changed while it was being edited",
+            ErrorCode.EXECUTION_FAILED,
+            {
+                "filePath": str(resolved),
+                "reason": "Another program changed it, so nothing was written. "
+                "Read it again, then retry.",
+            },
+        )
+
+
+def _save_bytes(data: bytes, resolved: Path, before: bytes | None) -> None:
     """Write beside the target and rename, so a failed save does not leave a broken file."""
-    buffer = io.BytesIO()
-    workbook.save(buffer)
+    _check_unchanged(resolved, before)
     temporary = resolved.with_name(f"{resolved.name}.{uuid.uuid4()}.tmp")
     try:
         with open(temporary, "xb") as handle:
-            handle.write(buffer.getvalue())
+            handle.write(data)
         os.replace(temporary, resolved)
     except OSError as exc:
         # On Linux this fails when a parent is a file. Report the save error, not this one.
@@ -277,13 +329,16 @@ def used_extent(sheet: Worksheet) -> tuple[int, int]:
 
 
 def cell_value(sheet: Worksheet, row: int, column: int) -> Any:
-    """A cell as plain JSON. Formulas come back as text and are never calculated. Text that merely
+    """A cell as plain JSON. Formulas come back as text. Text that merely
     starts with = comes back with a leading ', so that writing it again does not make a formula."""
     # Look up without creating the cell.
     cell = sheet._cells.get((row, column))
     if cell is None or isinstance(cell, MergedCell):
         return None
     value = _plain_value(cell.value)
+    # openpyxl does not decode the _x000B_ form in which a file holds some characters.
+    if cell.data_type != "f" and isinstance(value, str):
+        value = from_file_text(value)
     if cell.data_type != "f" and isinstance(value, str) and value.startswith("="):
         return f"'{value}"
     return value
@@ -375,25 +430,75 @@ def place_under(rows: list[list[Any]], order: list[int]) -> list[list[Any]]:
     return placed_rows
 
 
-class Formula(str):
-    """A value the caller asked to store as a formula."""
+DATE = re.compile(
+    r"([0-9]{4})-([0-9]{2})-([0-9]{2})(?:[T ]([0-9]{2}):([0-9]{2})(?::([0-9]{2}))?)?"
+)
+TIME = re.compile(r"([01][0-9]|2[0-3]):([0-5][0-9]):([0-5][0-9])")
+# 1 March 1900: Excel counts the days before it wrongly.
+FIRST_DATE = datetime.datetime(1900, 3, 1)
 
 
-class Text(str):
-    """Text that starts with = and must not become a formula."""
+def _date_value(text: str) -> DateValue | None:
+    """ISO dates and times become real ones, so that Excel can sort and calculate with them."""
+    time = TIME.fullmatch(text)
+    if time:
+        seconds = int(time[1]) * 3600 + int(time[2]) * 60 + int(time[3])
+        return DateValue(seconds / 86_400, "hh:mm:ss")
+    match = DATE.fullmatch(text)
+    if not match:
+        return None
+    try:
+        moment = datetime.datetime(*(int(v or 0) for v in match.groups()))
+    except ValueError:
+        return None
+    if moment < FIRST_DATE:
+        return None
+    days = (moment - datetime.datetime(1899, 12, 30)).total_seconds() / 86_400
+    return DateValue(days, "yyyy-mm-dd" if match[4] is None else "yyyy-mm-dd hh:mm:ss")
+
+
+# IF and its relatives choose what to calculate, so they are not in the table of functions.
+CHOOSERS = {
+    "IF": (2, 3),
+    "IFERROR": (2, 2),
+    "IFNA": (2, 2),
+    "IFS": (2, 254),
+    "SWITCH": (3, 254),
+    "CHOOSE": (2, 255),
+}
+
+
+def _wrong_arguments(node: Node) -> str | None:
+    """A function given more or fewer arguments than it takes, which Excel refuses to open."""
+    what = node[0]
+    if what == "call":
+        name, args = node[1], node[2]
+        arity = CHOOSERS.get(name)
+        if arity is None and name in FUNCTIONS:
+            arity = (FUNCTIONS[name].least, FUNCTIONS[name].most)
+        if arity and not arity[0] <= len(args) <= arity[1]:
+            return f"{name} has the wrong number of arguments"
+        return next(filter(None, map(_wrong_arguments, args)), None)
+    if what == "binary":
+        return _wrong_arguments(node[2]) or _wrong_arguments(node[3])
+    return _wrong_arguments(node[2]) if what == "unary" else None
+
+
+def _formula_problem(formula: str) -> str | None:
+    try:
+        return _wrong_arguments(parse_formula(formula))
+    except Unsupported:
+        # Not calculated here is fine; not a formula at all is not.
+        return malformed(formula)
 
 
 def prepare_rows(
     rows: Any, name: str, allow_formulas: bool, parse_values: bool
-) -> list[list[Any]]:
+) -> list[list[Content]]:
     """Validate a table before anything is changed, and return the value to store in each cell."""
     label = f"Invalid {name}"
     example = '[["Item","Qty"],["Pen","12"]]'
-    if (
-        not isinstance(rows, list)
-        or not rows
-        or not all(isinstance(r, list) for r in rows)
-    ):
+    if not isinstance(rows, list) or not rows or not all(isinstance(r, list) for r in rows):
         raise invalid(
             label,
             {"reason": f"{name} must be a list of rows, each a list, such as {example}."},
@@ -410,12 +515,10 @@ def prepare_rows(
             },
         )
 
-    def convert(value: Any, where: str) -> Any:
+    def convert(value: Any, where: str) -> Content:
         if value is None or value == "":
             return None
-        if isinstance(value, bool | int) or (
-            isinstance(value, float) and math.isfinite(value)
-        ):
+        if isinstance(value, bool | int) or (isinstance(value, float) and math.isfinite(value)):
             return value
         if not isinstance(value, str):
             raise invalid(
@@ -427,7 +530,7 @@ def prepare_rows(
             )
         # A leading ' means "this is text", as it does when typed into Excel.
         if value.startswith("'="):
-            return Text(value[1:])
+            return value[1:]
         if value.startswith("="):
             if not allow_formulas:
                 raise invalid(
@@ -441,13 +544,24 @@ def prepare_rows(
                         "front ('=...) and it is stored as plain text.",
                     },
                 )
-            return Formula(value)
+            formula = value[1:]
+            problem = _formula_problem(formula)
+            if problem:
+                raise invalid(
+                    "Invalid formula",
+                    {
+                        "reason": f"{where}: {value} is not a valid formula ({problem}), "
+                        "so nothing was written."
+                    },
+                )
+            return Formula(to_file_formula(formula))
         if parse_values:
             if value.lower() in ("true", "false"):
                 return value.lower() == "true"
             # Leading zeros and long digit strings are identifiers, so they stay text.
             if NUMBER.fullmatch(value) and len(re.sub(r"[^0-9]", "", value)) <= 15:
                 return float(value) if "." in value else int(value)
+            return _date_value(value) or value
         return value
 
     return [
@@ -456,10 +570,139 @@ def prepare_rows(
     ]
 
 
-def write_rows(
-    sheet: Worksheet, row: int, column: int, rows: list[list[Any]]
-) -> tuple[str, int]:
-    """Put rows on the sheet with their first cell at (row, column); return range and cell count."""
+def _check_target(
+    sheet: Worksheet | None,
+    parts: SheetXml,
+    row: int,
+    column: int,
+    rows: list[list[Content]],
+) -> set[str]:
+    """Refuse writes that Excel itself would not allow, before anything is changed. Returns the
+    cells to leave alone."""
+    covered: set[str] = set()
+    tables = parts.tables()
+    for r, values in enumerate(rows):
+        for c, value in enumerate(values):
+            at_row, at_column = row + r, column + c
+            here = address(at_row, at_column)
+            cell = sheet._cells.get((at_row, at_column)) if sheet is not None else None
+            if isinstance(cell, MergedCell):
+                # Nothing to write over a covered cell is harmless.
+                if value is None:
+                    covered.add(here)
+                    continue
+                assert sheet is not None
+                master = next((m for m in sheet.merged_cells.ranges if here in m), None)
+                first = address(master.min_row, master.min_col) if master else here
+                raise invalid(
+                    "Cell is part of a merged range",
+                    {
+                        "cell": here,
+                        "reason": f"{here} is merged into {first}. Write to {first} instead.",
+                    },
+                )
+            array = parts.array_at(at_row, at_column)
+            if array and (array.row1, array.column1) != (array.row2, array.column2):
+                block = (
+                    f"{address(array.row1, array.column1)}:{address(array.row2, array.column2)}"
+                )
+                raise invalid(
+                    "Cell is part of an array formula",
+                    {
+                        "cell": here,
+                        "reason": f"{here} is part of one array formula that fills {block}, "
+                        "which cannot be changed in parts. Write outside that block.",
+                    },
+                )
+            table = next(
+                (
+                    t
+                    for t in tables
+                    if t.header
+                    and t.ref.row1 == at_row
+                    and t.ref.column1 <= at_column <= t.ref.column2
+                ),
+                None,
+            )
+            if table and ("" if value is None else str(value)) != str(
+                parts.value(at_row, at_column) or ""
+            ):
+                raise invalid(
+                    "Cell is a table heading",
+                    {
+                        "cell": here,
+                        "reason": f'{here} is a column heading of the table "{table.name}". '
+                        "Renaming it would damage the table, so nothing was written.",
+                    },
+                )
+    return covered
+
+
+_MAX_OVERWRITTEN = 20
+_KEPT = object()
+
+
+def _replaced(file: XlsxFile, sheet: SheetXml, row: int, column: int, content: Content) -> Any:
+    """What a cell holds that writing `content` would replace, or _KEPT if nothing is lost."""
+    formula = sheet.formula(row, column)
+    if formula is not None:
+        if isinstance(content, Formula) and content.formula == formula.text:
+            return _KEPT
+        return f"={from_file_formula(formula.text)}"
+    value = sheet.value(row, column)
+    if value is None or value == "":
+        return _KEPT
+    if isinstance(content, DateValue):
+        same = not isinstance(value, bool) and content.date == value
+    else:
+        # True and 1 are different cells, though Python calls them equal.
+        same = isinstance(content, bool) == isinstance(value, bool) and content == value
+    return _KEPT if same else shown(file, sheet.name, row, column, value)
+
+
+def _refuse_circles(
+    file: XlsxFile, calculated: list[Calculated], sheet: str, written: set[str]
+) -> None:
+    """A formula that reads itself shows no result in Excel, only a warning, so refuse it."""
+    if file.iterates:
+        return
+    cells = [
+        address(c.row, c.column)
+        for c in calculated
+        if c.sheet == sheet
+        and address(c.row, c.column) in written
+        and c.result.unsupported == "circular reference"
+    ]
+    if not cells:
+        return
+    column = cells[0].rstrip("0123456789")
+    row = int(cells[0][len(column) :])
+    above = f" If it totals the cells above, end its range at {column}{row - 1}." if row > 1 else ""
+    raise invalid(
+        "Circular reference",
+        {
+            "cells": cells,
+            "reason": f"The formula in {cells[0]} would read {cells[0]} itself, directly or "
+            "through other cells, so nothing was written. Let it read only cells that do not "
+            f"depend on it.{above}",
+        },
+    )
+
+
+def commit_rows(
+    resolved: Path,
+    data: bytes,
+    workbook: Workbook | None,
+    sheet_name: str,
+    row: int,
+    column: int,
+    rows: list[list[Content]],
+    grow_tables: bool = False,
+    is_new: bool = False,
+) -> dict[str, Any]:
+    """Put rows on a sheet with their first cell at (row, column), calculate the formulas and
+    save. Only the cells written and the formula results change; everything else in the file
+    stays as it was."""
     width = max(max(len(r) for r in rows), 1)
     end_row, end_column = row + len(rows) - 1, column + width - 1
     if end_row > MAX_ROW or end_column > MAX_COLUMN:
@@ -471,28 +714,68 @@ def write_rows(
                 "reason": f"Writing from {start} would pass the last row or column of a sheet.",
             },
         )
+    file = open_parts(resolved, data)
+    exists = any(name.lower() == sheet_name.lower() for name, _ in file.sheets())
+    sheet = file.sheet(sheet_name) if exists else file.add_sheet(sheet_name)
+    covered = _check_target(
+        sheet_by_name(workbook, sheet.name) if workbook is not None else None,
+        sheet,
+        row,
+        column,
+        rows,
+    )
+
+    formulas: set[str] = set()
+    overwritten: dict[str, Any] = {}
+    overwritten_count = 0
     written = 0
     for r, values in enumerate(rows):
         for c, value in enumerate(values):
-            cell = sheet.cell(row=row + r, column=column + c)
-            if isinstance(cell, MergedCell):
-                # Nothing to write over a covered cell is harmless.
-                if value is None:
-                    continue
-                here = address(row + r, column + c)
-                master = next(
-                    (m for m in sheet.merged_cells.ranges if here in m), None
-                )
-                first = address(master.min_row, master.min_col) if master else here
-                raise invalid(
-                    "Cell is part of a merged range",
-                    {
-                        "cell": here,
-                        "reason": f"{here} is merged into {first}. Write to {first} instead.",
-                    },
-                )
-            cell.value = str(value) if isinstance(value, Formula | Text) else value
-            if isinstance(value, Text):
-                cell.data_type = "s"  # openpyxl would take the = for a formula
+            here = address(row + r, column + c)
+            if here in covered:
+                continue
+            if isinstance(value, DateValue) and file.date1904 and value.date >= 1:
+                value = DateValue(value.date - 1462, value.format)
+            lost = _replaced(file, sheet, row + r, column + c, value)
+            if lost is not _KEPT:
+                if overwritten_count < _MAX_OVERWRITTEN:
+                    overwritten[here] = lost
+                overwritten_count += 1
+            sheet.set(row + r, column + c, value)
+            if isinstance(value, Formula):
+                formulas.add(here)
             written += 1
-    return f"{address(row, column)}:{address(end_row, end_column)}", written
+    if grow_tables:
+        for table in sheet.tables():
+            under = table.ref.row2 == row - 1 and not table.totals
+            if under and column <= table.ref.column2 and end_column >= table.ref.column1:
+                sheet.grow_table(table.part, end_row)
+    sheet.update_dimension()
+
+    outcome: dict[str, Any] = {}
+    if any(file.sheet(name).formula_cells() for name, _ in file.sheets()):
+        file.recalculate_on_open()
+        calculated = recalculate(file)
+        _refuse_circles(file, calculated, sheet.name, formulas)
+        outcome = report(file, calculated, sheet.name, formulas)
+    _save_bytes(file.to_bytes(), resolved, None if is_new else data)
+    if overwritten_count:
+        outcome = {
+            "overwritten": overwritten,
+            "overwrittenCount": overwritten_count,
+            **outcome,
+        }
+    return {
+        "range": f"{address(row, column)}:{address(end_row, end_column)}",
+        "cellsWritten": written,
+        **outcome,
+    }
+
+
+def blank_workbook(sheet: str) -> bytes:
+    """An empty workbook with one sheet, ready to be written into."""
+    workbook = Workbook()
+    workbook.worksheets[0].title = sheet
+    buffer = io.BytesIO()
+    workbook.save(buffer)
+    return buffer.getvalue()

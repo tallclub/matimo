@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from matimo_spreadsheet._calculate import calculator_of, shown
+from matimo_spreadsheet._formula_parse import from_file_formula
 from matimo_spreadsheet._workbook import (
     MAX_CELLS,
     address,
@@ -14,9 +16,10 @@ from matimo_spreadsheet._workbook import (
     find_sheet,
     invalid,
     load,
+    open_parts,
     parse_range,
+    read_bytes,
     resolve_workbook_path,
-    stored_results,
     used_extent,
 )
 
@@ -54,7 +57,8 @@ async def run(params: dict[str, Any]) -> dict[str, Any]:
                 f'"{name}". Give one of them.',
             },
         )
-    workbook = load(resolved)
+    data = read_bytes(resolved)
+    workbook = load(resolved, data)
     sheet = find_sheet(workbook, name or (asked.sheet if asked else None))
 
     last_row, last_column = used_extent(sheet)
@@ -81,20 +85,36 @@ async def run(params: dict[str, Any]) -> dict[str, Any]:
         [cell_value(sheet, r, c) for c in range(start_column, end_column + 1)]
         for r in range(start_row, start_row + count)
     ]
-    # A formula comes back as text above; give the stored result beside it.
-    formulas = [
-        (start_row + r, start_column + c)
-        for r, row in enumerate(rows)
-        for c, value in enumerate(row)
-        if isinstance(value, str) and value.startswith("=")
-    ]
+    # A formula comes back as text above; its value is calculated here and given beside it.
+    formulas = []
+    for r in range(start_row, start_row + count):
+        for c in range(start_column, end_column + 1):
+            cell = sheet._cells.get((r, c))
+            # An array formula is an object; every other formula has the type "f".
+            if cell is not None and (
+                cell.data_type == "f" or type(cell.value).__name__ == "ArrayFormula"
+            ):
+                formulas.append((r, c))
     computed: dict[str, Any] = {}
+    not_calculated: dict[str, str] = {}
     if formulas:
-        stored = stored_results(resolved)[sheet.title]
+        file = open_parts(resolved, data)
+        calculator = calculator_of(file)
+        parts = file.sheet(sheet.title)
         for r, c in formulas:
-            result = cell_value(stored, r, c)
-            if result is not None and result != "":
-                computed[address(r, c)] = result
+            formula = parts.formula(r, c)
+            if formula is None:
+                continue
+            rows[r - start_row][c - start_column] = f"={from_file_formula(formula.text)}"
+            result = calculator.evaluate(sheet.title, r, c)
+            where = address(r, c)
+            if result.unsupported is not None:
+                not_calculated[where] = result.unsupported
+                stored = parts.value(r, c)
+                if stored is not None:
+                    computed[where] = shown(file, sheet.title, r, c, stored)
+            else:
+                computed[where] = shown(file, sheet.title, r, c, result.value)
     used = (
         f"{address(start_row, start_column)}:{address(start_row + count - 1, end_column)}"
         if count
@@ -117,4 +137,6 @@ async def run(params: dict[str, Any]) -> dict[str, Any]:
         )
     if computed:
         response["computed"] = computed
+    if not_calculated:
+        response["notCalculated"] = not_calculated
     return response

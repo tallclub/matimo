@@ -43,6 +43,32 @@ async def demo(folder: Path) -> None:
         )
         print(f"spreadsheet_append_rows: wrote {added['range']}")
 
+        # Formulas are calculated at once, so the result can be checked without Excel.
+        totals = await matimo.execute(
+            "spreadsheet_write_range",
+            {
+                "filePath": path,
+                "sheet": "Sales",
+                "startCell": "D1",
+                "values": [["Total"], ["=B2*C2"], ["=B3*C3"], ["=B4*C4"], ["=SUM(D2:D4)"]],
+                "allowFormulas": True,
+            },
+        )
+        print(f"formulas calculated: {totals['computed']}")
+
+        # A change that breaks a formula is reported.
+        broken = await matimo.execute(
+            "spreadsheet_write_range",
+            {
+                "filePath": path,
+                "sheet": "Sales",
+                "startCell": "E1",
+                "values": [["Share of first"], ["=D5/(B4-B4)"]],
+                "allowFormulas": True,
+            },
+        )
+        print(f"formulaErrors: {broken['formulaErrors']}")
+
         sheets = await matimo.execute("spreadsheet_list_sheets", {"filePath": path})
         print(f"spreadsheet_list_sheets: {sheets['sheets']}")
 

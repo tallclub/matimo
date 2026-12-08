@@ -63,7 +63,8 @@ async def demo(folder: Path) -> None:
         f"The workbook is {folder / 'sales.xlsx'}.\n"
         "1. Find which item sold the most units.\n"
         "2. Add one row for a new item, 'Clip', with 5 units.\n"
-        "Report what you found and changed."
+        "3. In the row below the data, write 'Total' and a formula that adds up the units.\n"
+        "Report what you found and changed, with the total the tool calculated."
     )
     matimo = await Matimo.init(auto_discover=True, on_approval=approve)
     try:

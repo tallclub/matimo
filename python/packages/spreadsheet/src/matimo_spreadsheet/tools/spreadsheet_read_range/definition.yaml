@@ -2,7 +2,7 @@ name: spreadsheet_read_range
 version: '1.0.0'
 risk: low
 description: >-
-  Read cell values from an .xlsx sheet. A formula cell appears in rows as its formula text, and computed holds the value Excel last stored for it, if any; nothing is calculated here. Plain text that starts with = is shown with a leading single quote. Dates come as ISO text. When truncated is true, call again with range set to nextRange. Not for .csv: use read.
+  Read cell values from an .xlsx sheet. A formula cell appears in rows as its formula text, and computed holds its value, calculated from the cells as they are now. A cell listed in notCalculated could not be calculated here: its entry in computed, if any, is what the file last stored and may be out of date. Plain text that starts with = is shown with a leading single quote. Dates come as ISO text. When truncated is true, call again with range set to nextRange. Not for .csv: use read.
 requires_approval: true
 
 parameters:
@@ -62,7 +62,10 @@ output_schema:
       description: The rows left out, to pass as range. Only when truncated.
     computed:
       type: object
-      description: Stored results of formula cells, by address such as B5
+      description: Values of formula cells, by address such as B5
+    notCalculated:
+      type: object
+      description: Formula cells that could not be calculated here, each with the reason
   required: [success, rows]
 
 tags: [spreadsheet, xlsx, excel, file-io]

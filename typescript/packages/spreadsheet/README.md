@@ -39,13 +39,17 @@ This package uses `exceljs`, whose own dependencies `npm audit` reports with mod
 
 - Only local `.xlsx` files, 10 MB at most (100 MB unpacked). Paths follow `MATIMO_FILE_ROOTS`.
 - Every tool asks for approval, reading included.
-- Formulas are read and written as text. Nothing is calculated, and macros are never run. `computed` holds the value Excel last stored for each formula cell, if there is one.
+- Formulas are calculated: about 150 Excel functions, checked against real Excel. Reading gives each formula's value in `computed`; writing also reports `formulaErrors`. A formula that cannot be evaluated is listed in `notCalculated` with the reason, never guessed. Macros are never run. When a formula holds two different errors at once, the error code shown can differ from Excel's.
 - A value that starts with `=` is refused unless `allowFormulas` is set. A leading single quote (`'=...`) stores it as plain text, which is the right choice for anything that came from outside.
 - Cells given as text become numbers or booleans when they are plain (`"12"`, `"-2.5"`, `"TRUE"`). Text with leading zeros (`"00123"`) or more than 15 digits stays text. Set `parseValues: false` to keep everything as text.
 - When a sheet has a heading row, `spreadsheet_append_rows` needs `columns`, the heading of each value, and places the values under their headings. `columns: []` appends by position.
 - Error messages say why and what to do next, such as the sheet names that do exist.
 - Dates are returned as ISO text, such as `2026-01-02T00:00:00`.
-- **Saving rewrites the whole file.** Charts, images, macros and some formatting in an existing workbook may be lost. Work on a copy of any workbook that matters.
+- Only the cells written are changed inside the file. Charts, images, formatting, validation, comments and tables are kept, and a table takes in rows appended right under it. Results are stored with the formulas, so other programs read current values, and Excel recalculates when it opens the file.
+- ISO dates and times given as text are stored as real dates (`parseValues`).
+- A formula Excel could not open, a rename of a table heading, and a write into part of an array formula are refused before anything changes.
+- Calls on the same file run one after another, so parallel calls from an agent cannot lose each other's rows. A file changed by another program in the meantime is not saved over.
+- A write reports what it replaced (`overwritten`), and a formula that would read itself is refused.
 
 ## License
 

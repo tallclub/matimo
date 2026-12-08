@@ -2,7 +2,7 @@ name: spreadsheet_append_rows
 version: '1.0.0'
 risk: medium
 description: >-
-  Add rows after the last row that holds data in a sheet of an existing .xlsx workbook. When the sheet has a heading row, set columns to the heading of each value: values are placed under their headings. Saving rewrites the file: charts, images and macros it holds may be lost.
+  Add rows after the last row that holds data in a sheet of an existing .xlsx workbook. When the sheet has a heading row, set columns to the heading of each value: values are placed under their headings. A table directly above takes the new rows in. For a total or summary row under new rows, include it as the last of rows in this same call, with allowFormulas: the first new row is totalRows + 1 of the sheet. Formulas are calculated: computed gives their values and formulaErrors every cell that now shows an error. Everything else in the file is kept.
 requires_approval: true
 
 parameters:
@@ -52,9 +52,9 @@ parameters:
   parseValues:
     type: boolean
     description: >-
-      Leave true. Numbers and TRUE/FALSE given as text are stored as numbers and booleans, while
-      codes with leading zeros (00412) and long digit strings already stay text. Set false only to
-      keep every value as text.
+      Leave true. Numbers and TRUE/FALSE given as text are stored as numbers and booleans, and
+      ISO dates (2026-01-31) and times (14:30:00) as real dates, while codes with leading zeros
+      (00412) and long digit strings stay text. Set false only to keep every value as text.
     required: false
     default: true
 
@@ -78,6 +78,15 @@ output_schema:
     header:
       type: array
       description: The first row of the sheet, to check the column order against
+    computed:
+      type: object
+      description: Values of the formulas just written, by address such as B5
+    formulaErrors:
+      type: object
+      description: Cells that now show an error such as #DIV/0!, here or on another sheet
+    notCalculated:
+      type: object
+      description: Formula cells that could not be calculated here, each with the reason. Excel calculates them when it opens the file.
   required: [success, filePath, range]
 
 tags: [spreadsheet, xlsx, excel, file-io]

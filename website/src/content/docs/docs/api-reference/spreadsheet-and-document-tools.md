@@ -57,10 +57,36 @@ const { rows } = await matimo.execute('spreadsheet_read_range', { filePath: './s
 - Plain numbers and `true`/`false` given as text are stored as numbers and booleans. Text with leading zeros (`00123`) or more than 15 digits stays text. Set `parseValues: false` to keep everything as text.
 - When a sheet has a heading row, `spreadsheet_append_rows` needs `columns`, the heading of each value, and places the values under their headings. `columns: []` appends by position.
 - A value that starts with `=` is refused unless `allowFormulas` is set. A leading single quote (`'=...`) stores it as plain text, which is the right choice for anything that came from outside. Reading returns such text with the quote.
-- Formulas are read and written as text. Nothing is calculated and macros never run. `computed` holds the value Excel last stored for each formula cell, if there is one.
+- Plain numbers aside, ISO dates (`2026-01-31`) and times (`14:30:00`) given as text are stored as real dates.
+
+### Formulas
+
+The tools calculate formulas themselves, so an agent can check its own work without Excel.
+
+```typescript
+const result = await matimo.execute('spreadsheet_write_range', {
+  filePath: './sales.xlsx',
+  startCell: 'C1',
+  values: [['Total'], ['=B2*1.5'], ['=B2/0']],
+  allowFormulas: true,
+});
+// result.computed      { C2: 18, C3: '#DIV/0!' }
+// result.formulaErrors { C3: '#DIV/0!' }
+```
+
+- About 150 functions: maths and statistics, conditions (`SUMIFS`, `COUNTIFS`), lookups (`VLOOKUP`, `INDEX`, `MATCH`, `XLOOKUP`), logic, text, dates and basic finance. Results were checked against real Excel.
+- A formula that cannot be evaluated (for example `INDIRECT`, `OFFSET`, `Table1[Qty]`, links to other files, or a result that spills) is listed in `notCalculated` with the reason. It is stored as written and Excel calculates it. Nothing is guessed.
+- When a formula holds two different errors at once, the error code shown can differ from Excel's.
+- Macros are never run.
+
+### What is kept
+
 - `range` takes `A1:C20`, `B2`, `A:C`, `2:5` or `Sales!A1:B2`.
 - `spreadsheet_read_range` returns 200 rows by default and 5000 at most (`maxRows`).
-- **Saving rewrites the whole file.** Charts, images, macros and some formatting in an existing workbook may be lost. Work on a copy of any workbook that matters.
+- Only the cells written are changed inside the file. Charts, images, formatting, validation, comments and tables are kept, and a table takes in rows appended right under it.
+- A formula Excel could not open, a rename of a table heading, and a write into part of an array formula are refused before anything changes.
+- Calls on the same file run one after another, so parallel calls from an agent cannot lose each other's rows. A file changed by another program in the meantime is not saved over.
+- A write reports what it replaced (`overwritten`), and a formula that would read itself is refused.
 - The TypeScript package depends on `exceljs`, whose own dependencies `npm audit` reports with moderate warnings.
 
 ## Documents

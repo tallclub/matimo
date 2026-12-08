@@ -8,6 +8,24 @@ import path from 'path';
 import { randomUUID } from 'crypto';
 import ExcelJS from 'exceljs';
 import { MatimoError, ErrorCode, resolveToolPath } from '@matimo/core/runtime';
+import {
+  recalculate,
+  report,
+  shown,
+  type Calculated,
+  type Plain,
+  type Report,
+} from './calculate.js';
+import { FUNCTIONS } from './formula-functions.js';
+import {
+  Unsupported,
+  malformed,
+  parseFormula,
+  toFileFormula,
+  type Node,
+  fromFileFormula,
+} from './formula-parse.js';
+import { XlsxFile, fromFileText, type Content, type SheetXml } from './xlsx-file.js';
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 export const MAX_UNZIPPED_BYTES = 100 * 1024 * 1024;
@@ -88,7 +106,8 @@ function tooLarge(bytes: number, maxBytes: number, details: Record<string, unkno
   });
 }
 
-export async function loadWorkbook(resolved: string): Promise<ExcelJS.Workbook> {
+/** The bytes of a workbook, after checking that it is there and not too large to open. */
+export function readWorkbook(resolved: string): Buffer {
   const stats = fs.statSync(resolved, { throwIfNoEntry: false });
   if (!stats?.isFile()) {
     throw fail('File not found', ErrorCode.FILE_NOT_FOUND, {
@@ -105,6 +124,13 @@ export async function loadWorkbook(resolved: string): Promise<ExcelJS.Workbook> 
   if (size > MAX_UNZIPPED_BYTES) {
     throw tooLarge(size, MAX_UNZIPPED_BYTES, { unzippedBytes: size });
   }
+  return data;
+}
+
+export async function loadWorkbook(
+  resolved: string,
+  data: Buffer = readWorkbook(resolved)
+): Promise<ExcelJS.Workbook> {
   const workbook = new ExcelJS.Workbook();
   try {
     await workbook.xlsx.load(data as unknown as ArrayBuffer);
@@ -115,9 +141,46 @@ export async function loadWorkbook(resolved: string): Promise<ExcelJS.Workbook> 
   return workbook;
 }
 
+export async function openParts(resolved: string, data: Buffer): Promise<XlsxFile> {
+  try {
+    return await XlsxFile.open(data);
+  } catch {
+    throw notAWorkbook(resolved);
+  }
+}
+
+const queues = new Map<string, Promise<void>>();
+
+/**
+ * Run changes to one file one after another. Agents often send several calls at once, and two
+ * that read the file together would each save over the other.
+ */
+export function oneAtATime<T>(resolved: string, change: () => Promise<T>): Promise<T> {
+  const key = process.platform === 'linux' ? resolved : resolved.toLowerCase();
+  const result = (queues.get(key) ?? Promise.resolve()).then(change);
+  const done: Promise<void> = result.then(release, release);
+  function release(): void {
+    if (queues.get(key) === done) queues.delete(key);
+  }
+  queues.set(key, done);
+  return result;
+}
+
+/** Stop if another program changed the file after it was read. */
+function checkUnchanged(resolved: string, before: Buffer | undefined): void {
+  const now = fs.existsSync(resolved) ? fs.readFileSync(resolved) : undefined;
+  const same = before === undefined ? now === undefined : now !== undefined && before.equals(now);
+  if (!same) {
+    throw fail('The workbook changed while it was being edited', ErrorCode.EXECUTION_FAILED, {
+      filePath: resolved,
+      reason: 'Another program changed it, so nothing was written. Read it again, then retry.',
+    });
+  }
+}
+
 /** Write beside the target and rename, so a failed save does not leave a broken file. */
-export async function saveWorkbook(workbook: ExcelJS.Workbook, resolved: string): Promise<void> {
-  const data = Buffer.from(await workbook.xlsx.writeBuffer());
+function saveBytes(data: Buffer, resolved: string, before: Buffer | undefined): void {
+  checkUnchanged(resolved, before);
   const temporary = `${resolved}.${randomUUID()}.tmp`;
   try {
     fs.writeFileSync(temporary, data, { flag: 'wx' });
@@ -263,13 +326,15 @@ function isoDate(date: Date): string {
 }
 
 /**
- * A cell as plain JSON. Formulas come back as text and are never calculated. Text that merely
- * starts with = comes back with a leading ', so that writing it again does not make a formula.
+ * A cell as plain JSON. Formulas come back as text. Text that merely starts with = comes back with
+ * a leading ', so that writing it again does not make a formula.
  */
 export function cellValue(cell: ExcelJS.Cell): CellValue {
   if (isEmpty(cell)) return null;
   if (cell.formula) return `=${cell.formula}`;
-  const value = plainValue(cell);
+  const plain = plainValue(cell);
+  // Neither library decodes the _x000B_ form in which a file holds some characters.
+  const value = typeof plain === 'string' ? fromFileText(plain) : plain;
   return typeof value === 'string' && value.startsWith('=') ? `'${value}` : value;
 }
 
@@ -289,16 +354,6 @@ function plainValue(cell: ExcelJS.Cell): CellValue {
     return typeof text === 'string' ? text : text.richText.map((part) => part.text).join('');
   }
   return null;
-}
-
-/** The value Excel last stored for a formula cell, if there is one. */
-export function storedResult(cell: ExcelJS.Cell): CellValue {
-  if (!cell.formula) return null;
-  const result = cell.result as unknown;
-  if (result === undefined || result === null || result === '') return null;
-  if (result instanceof Date) return isoDate(result);
-  if (typeof result === 'object') return (result as { error?: string }).error ?? null;
-  return result as CellValue;
 }
 
 const MAX_HEADER = 50;
@@ -374,12 +429,72 @@ export interface WriteOptions {
   parseValues: boolean;
 }
 
+const DATE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?$/;
+const TIME = /^([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$/;
+// 1 March 1900: Excel counts the days before it wrongly.
+const FIRST_DATE = Date.UTC(1900, 2, 1);
+
+/** ISO dates and times become real ones, so that Excel can sort and calculate with them. */
+function dateValue(text: string): { date: number; format: string } | undefined {
+  const time = TIME.exec(text);
+  if (time) {
+    const seconds = Number(time[1]) * 3600 + Number(time[2]) * 60 + Number(time[3]);
+    return { date: seconds / 86_400, format: 'hh:mm:ss' };
+  }
+  const match = DATE.exec(text);
+  if (!match) return undefined;
+  const [year, month, day, hour, minute, second] = match.slice(1).map((v) => Number(v ?? 0));
+  const at = Date.UTC(year, month - 1, day, hour, minute, second);
+  const real = new Date(at);
+  if (at < FIRST_DATE || real.getUTCMonth() !== month - 1 || real.getUTCDate() !== day) {
+    return undefined;
+  }
+  if (hour > 23 || minute > 59 || second > 59) return undefined;
+  return {
+    date: (at - Date.UTC(1899, 11, 30)) / 86_400_000,
+    format: match[4] === undefined ? 'yyyy-mm-dd' : 'yyyy-mm-dd hh:mm:ss',
+  };
+}
+
+// IF and its relatives choose what to calculate, so they are not in the table of functions.
+const CHOOSERS: Record<string, [number, number]> = {
+  IF: [2, 3],
+  IFERROR: [2, 2],
+  IFNA: [2, 2],
+  IFS: [2, 254],
+  SWITCH: [3, 254],
+  CHOOSE: [2, 255],
+};
+
+/** A function given more or fewer arguments than it takes, which Excel refuses to open. */
+function wrongArguments(node: Node): string | undefined {
+  if (node.kind === 'call') {
+    const arity = CHOOSERS[node.name] ?? FUNCTIONS.get(node.name)?.arity;
+    if (arity && (node.args.length < arity[0] || node.args.length > arity[1])) {
+      return `${node.name} has the wrong number of arguments`;
+    }
+    return node.args.map(wrongArguments).find(Boolean);
+  }
+  if (node.kind === 'binary') return wrongArguments(node.left) ?? wrongArguments(node.right);
+  return node.kind === 'unary' ? wrongArguments(node.value) : undefined;
+}
+
+function formulaProblem(formula: string): string | undefined {
+  try {
+    return wrongArguments(parseFormula(formula));
+  } catch (error) {
+    // Not calculated here is fine; not a formula at all is not.
+    if (error instanceof Unsupported) return malformed(formula);
+    throw error;
+  }
+}
+
 /** Validate a table before anything is changed, and return the value to store in each cell. */
 export function prepareRows(
   rows: unknown,
   name: string,
   { allowFormulas, parseValues }: WriteOptions
-): ExcelJS.CellValue[][] {
+): Content[][] {
   const label = `Invalid ${name}`;
   const example = '[["Item","Qty"],["Pen","12"]]';
   if (!Array.isArray(rows) || rows.length === 0 || !rows.every(Array.isArray)) {
@@ -396,7 +511,7 @@ export function prepareRows(
     });
   }
   return (rows as unknown[][]).map((row, r) =>
-    row.map((value, c) => {
+    row.map((value, c): Content => {
       const where = `Row ${r + 1}, column ${c + 1} of ${name}`;
       if (value === null || value === '') return null;
       if (typeof value === 'boolean') return value;
@@ -422,25 +537,151 @@ export function prepareRows(
               'and it is stored as plain text.',
           });
         }
-        return { formula: value.slice(1) } as ExcelJS.CellValue;
+        const formula = value.slice(1);
+        const problem = formulaProblem(formula);
+        if (problem) {
+          throw invalid('Invalid formula', {
+            reason: `${where}: ${value} is not a valid formula (${problem}), so nothing was written.`,
+          });
+        }
+        return { formula: toFileFormula(formula) };
       }
       if (parseValues) {
         const lower = value.toLowerCase();
         if (lower === 'true' || lower === 'false') return lower === 'true';
         // Leading zeros and long digit strings are identifiers, so they stay text.
         if (NUMBER.test(value) && value.replace(/\D/g, '').length <= 15) return Number(value);
+        return dateValue(value) ?? value;
       }
       return value;
     })
   );
 }
 
-/** Put rows on the sheet with their first cell at `start`, and return the range covered. */
-export function writeRows(
-  sheet: ExcelJS.Worksheet,
+export interface Written extends Report {
+  range: string;
+  cellsWritten: number;
+  /** What cells held before they were replaced, up to a limit. */
+  overwritten?: Record<string, Plain>;
+  overwrittenCount?: number;
+}
+
+const MAX_OVERWRITTEN = 20;
+
+/** What a cell holds that writing `content` would replace, or undefined if nothing is lost. */
+function replaced(
+  file: XlsxFile,
+  sheet: SheetXml,
+  at: Cell,
+  content: Content
+): { was: Plain } | undefined {
+  const formula = sheet.formula(at.row, at.column);
+  const now = typeof content === 'object' && content !== null ? content : undefined;
+  if (formula) {
+    if (now && 'formula' in now && now.formula === formula.text) return undefined;
+    return { was: `=${fromFileFormula(formula.text)}` };
+  }
+  const value = sheet.value(at.row, at.column);
+  if (value === null || value === '') return undefined;
+  const same = now ? 'date' in now && now.date === value : content === value;
+  return same ? undefined : { was: shown(file, sheet.name, at.row, at.column, value) };
+}
+
+/**
+ * Refuse writes that Excel itself would not allow, before anything is changed. Returns the cells
+ * to leave alone.
+ */
+function checkTarget(
+  sheet: ExcelJS.Worksheet | undefined,
+  parts: SheetXml,
   start: Cell,
-  rows: ExcelJS.CellValue[][]
-): { range: string; cellsWritten: number } {
+  rows: Content[][]
+): Set<string> {
+  const covered = new Set<string>();
+  const tables = parts.tables();
+  rows.forEach((row, r) => {
+    row.forEach((value, c) => {
+      const at = { row: start.row + r, column: start.column + c };
+      const merged = sheet?.findCell(at.row, at.column);
+      // Writing here would silently change the first cell of the merged range.
+      if (merged?.isMerged && merged.master.address !== merged.address) {
+        // Nothing to write over a covered cell is harmless.
+        if (value === null) {
+          covered.add(merged.address);
+          return;
+        }
+        throw invalid('Cell is part of a merged range', {
+          cell: merged.address,
+          reason: `${merged.address} is merged into ${merged.master.address}. Write to ${merged.master.address} instead.`,
+        });
+      }
+      const array = parts.arrayAt(at.row, at.column);
+      if (array && (array.row1 !== array.row2 || array.column1 !== array.column2)) {
+        const block = `${address({ row: array.row1, column: array.column1 })}:${address({ row: array.row2, column: array.column2 })}`;
+        throw invalid('Cell is part of an array formula', {
+          cell: address(at),
+          reason: `${address(at)} is part of one array formula that fills ${block}, which cannot be changed in parts. Write outside that block.`,
+        });
+      }
+      const table = tables.find(
+        (t) =>
+          t.header &&
+          t.ref.row1 === at.row &&
+          at.column >= t.ref.column1 &&
+          at.column <= t.ref.column2
+      );
+      if (table && String(value ?? '') !== String(parts.value(at.row, at.column) ?? '')) {
+        throw invalid('Cell is a table heading', {
+          cell: address(at),
+          reason: `${address(at)} is a column heading of the table "${table.name}". Renaming it would damage the table, so nothing was written.`,
+        });
+      }
+    });
+  });
+  return covered;
+}
+
+/** A formula that reads itself shows no result in Excel, only a warning, so refuse it. */
+function refuseCircles(
+  file: XlsxFile,
+  calculated: Calculated[],
+  sheet: string,
+  written: Set<string>
+): void {
+  if (file.iterates) return;
+  const cells = calculated
+    .filter((c) => c.sheet === sheet && written.has(address(c)))
+    .filter((c) => 'unsupported' in c.result && c.result.unsupported === 'circular reference')
+    .map((c) => address(c));
+  if (cells.length === 0) return;
+  const [, column, row] = /^([A-Z]+)(\d+)$/.exec(cells[0])!;
+  const above =
+    Number(row) > 1
+      ? ` If it totals the cells above, end its range at ${column}${Number(row) - 1}.`
+      : '';
+  throw invalid('Circular reference', {
+    cells,
+    reason: `The formula in ${cells[0]} would read ${cells[0]} itself, directly or through other cells, so nothing was written. Let it read only cells that do not depend on it.${above}`,
+  });
+}
+
+/**
+ * Put rows on a sheet with their first cell at `start`, calculate the formulas and save. Only the
+ * cells written and the formula results change; everything else in the file stays as it was.
+ */
+export async function commitRows(options: {
+  resolved: string;
+  data: Buffer;
+  workbook?: ExcelJS.Workbook;
+  sheet: string;
+  start: Cell;
+  rows: Content[][];
+  /** Take rows added right under a table into the table. */
+  growTables?: boolean;
+  /** The file does not exist yet: `data` is a blank workbook. */
+  isNew?: boolean;
+}): Promise<Written> {
+  const { resolved, data, workbook, start, rows } = options;
   const width = Math.max(...rows.map((row) => row.length), 1);
   const end = { row: start.row + rows.length - 1, column: start.column + width - 1 };
   if (end.row > MAX_ROW || end.column > MAX_COLUMN) {
@@ -449,22 +690,69 @@ export function writeRows(
       reason: `Writing from ${address(start)} would pass the last row or column of a sheet.`,
     });
   }
+  const file = await openParts(resolved, data);
+  const exists = file.sheets().some((s) => s.name.toLowerCase() === options.sheet.toLowerCase());
+  const sheet = exists ? file.sheet(options.sheet) : file.addSheet(options.sheet);
+  const covered = checkTarget(
+    workbook?.worksheets.find((s) => s.name === sheet.name),
+    sheet,
+    start,
+    rows
+  );
+
+  const formulas = new Set<string>();
+  const overwritten: Record<string, Plain> = {};
+  let overwrittenCount = 0;
   let cellsWritten = 0;
   rows.forEach((row, r) => {
     row.forEach((value, c) => {
-      const cell = sheet.getCell(start.row + r, start.column + c);
-      // Writing here would silently change the first cell of the merged range.
-      if (cell.isMerged && cell.master.address !== cell.address) {
-        // Nothing to write over a covered cell is harmless.
-        if (value === null) return;
-        throw invalid('Cell is part of a merged range', {
-          cell: cell.address,
-          reason: `${cell.address} is merged into ${cell.master.address}. Write to ${cell.master.address} instead.`,
-        });
+      const at = { row: start.row + r, column: start.column + c };
+      if (covered.has(address(at))) return;
+      let content = value;
+      if (value !== null && typeof value === 'object' && 'date' in value && file.date1904) {
+        content = { ...value, date: value.date >= 1 ? value.date - 1462 : value.date };
       }
-      cell.value = value;
+      const lost = replaced(file, sheet, at, content);
+      if (lost) {
+        if (overwrittenCount < MAX_OVERWRITTEN) overwritten[address(at)] = lost.was;
+        overwrittenCount++;
+      }
+      sheet.set(at.row, at.column, content);
+      if (value !== null && typeof value === 'object' && 'formula' in value) {
+        formulas.add(address(at));
+      }
       cellsWritten++;
     });
   });
-  return { range: `${address(start)}:${address(end)}`, cellsWritten };
+  if (options.growTables) {
+    for (const table of sheet.tables()) {
+      const under = table.ref.row2 === start.row - 1 && !table.totals;
+      if (under && start.column <= table.ref.column2 && end.column >= table.ref.column1) {
+        sheet.growTable(table.part, end.row);
+      }
+    }
+  }
+  sheet.updateDimension();
+
+  let outcome: Report = {};
+  if (file.sheets().some((s) => file.sheet(s.name).formulaCells().length > 0)) {
+    file.recalculateOnOpen();
+    const calculated = recalculate(file);
+    refuseCircles(file, calculated, sheet.name, formulas);
+    outcome = report(file, calculated, sheet.name, formulas);
+  }
+  saveBytes(await file.bytes(), resolved, options.isNew ? undefined : data);
+  return {
+    range: `${address(start)}:${address(end)}`,
+    cellsWritten,
+    ...(overwrittenCount ? { overwritten, overwrittenCount } : {}),
+    ...outcome,
+  };
+}
+
+/** An empty workbook with one sheet, ready to be written into. */
+export async function blankWorkbook(sheet: string): Promise<Buffer> {
+  const workbook = new ExcelJS.Workbook();
+  workbook.addWorksheet(sheet);
+  return Buffer.from(await workbook.xlsx.writeBuffer());
 }

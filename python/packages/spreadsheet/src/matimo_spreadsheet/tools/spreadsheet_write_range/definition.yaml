@@ -2,7 +2,7 @@ name: spreadsheet_write_range
 version: '1.0.0'
 risk: medium
 description: >-
-  Write cells to an .xlsx sheet, starting at one cell. Write only data you were given or have read; to copy a file such as a .csv, read it first. Creates the workbook or the sheet when missing, and overwrites the cells it covers. Saving rewrites the file: charts, images and macros it holds may be lost.
+  Write cells to an .xlsx sheet, starting at one cell. Write only data you were given or have read; to copy a file such as a .csv, read it first. Creates the workbook or the sheet when missing, and overwrites the cells it covers: check overwritten for anything you did not mean to replace. Do not use it to add anything under the existing data, such as a total: use spreadsheet_append_rows, and never both in one turn. Formulas are calculated: computed gives their values and formulaErrors every cell that now shows an error, so check both. Everything else in the file, such as charts, images and formatting, is kept.
 requires_approval: true
 
 parameters:
@@ -49,9 +49,9 @@ parameters:
   parseValues:
     type: boolean
     description: >-
-      Leave true. Numbers and TRUE/FALSE given as text are stored as numbers and booleans, while
-      codes with leading zeros (00412) and long digit strings already stay text. Set false only to
-      keep every value as text.
+      Leave true. Numbers and TRUE/FALSE given as text are stored as numbers and booleans, and
+      ISO dates (2026-01-31) and times (14:30:00) as real dates, while codes with leading zeros
+      (00412) and long digit strings stay text. Set false only to keep every value as text.
     required: false
     default: true
 
@@ -78,6 +78,21 @@ output_schema:
     sheetCreated:
       type: boolean
       description: True when the sheet did not exist and was added
+    computed:
+      type: object
+      description: Values of the formulas just written, by address such as B5
+    formulaErrors:
+      type: object
+      description: Cells that now show an error such as #DIV/0!, here or on another sheet
+    notCalculated:
+      type: object
+      description: Formula cells that could not be calculated here, each with the reason. Excel calculates them when it opens the file.
+    overwritten:
+      type: object
+      description: What cells held before this write replaced them, by address, up to 20
+    overwrittenCount:
+      type: number
+      description: How many cells that held something were replaced
   required: [success, filePath, range]
 
 tags: [spreadsheet, xlsx, excel, file-io]
