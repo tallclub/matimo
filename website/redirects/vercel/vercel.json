@@ -1,0 +1,649 @@
+{
+  "redirects": [
+    {
+      "source": "/api-reference/APPROVAL-SYSTEM.html",
+      "destination": "https://matimo.dev/docs/api-reference/approval-system/",
+      "statusCode": 301
+    },
+    {
+      "source": "/api-reference/APPROVAL-SYSTEM",
+      "destination": "https://matimo.dev/docs/api-reference/approval-system/",
+      "statusCode": 301
+    },
+    {
+      "source": "/api-reference/APPROVAL-SYSTEM/",
+      "destination": "https://matimo.dev/docs/api-reference/approval-system/",
+      "statusCode": 301
+    },
+    {
+      "source": "/api-reference/ERRORS.html",
+      "destination": "https://matimo.dev/docs/api-reference/errors/",
+      "statusCode": 301
+    },
+    {
+      "source": "/api-reference/ERRORS",
+      "destination": "https://matimo.dev/docs/api-reference/errors/",
+      "statusCode": 301
+    },
+    {
+      "source": "/api-reference/ERRORS/",
+      "destination": "https://matimo.dev/docs/api-reference/errors/",
+      "statusCode": 301
+    },
+    {
+      "source": "/api-reference/LOGGING.html",
+      "destination": "https://matimo.dev/docs/api-reference/logging/",
+      "statusCode": 301
+    },
+    {
+      "source": "/api-reference/LOGGING",
+      "destination": "https://matimo.dev/docs/api-reference/logging/",
+      "statusCode": 301
+    },
+    {
+      "source": "/api-reference/LOGGING/",
+      "destination": "https://matimo.dev/docs/api-reference/logging/",
+      "statusCode": 301
+    },
+    {
+      "source": "/api-reference/META_TOOLS.html",
+      "destination": "https://matimo.dev/docs/api-reference/meta-tools/",
+      "statusCode": 301
+    },
+    {
+      "source": "/api-reference/META_TOOLS",
+      "destination": "https://matimo.dev/docs/api-reference/meta-tools/",
+      "statusCode": 301
+    },
+    {
+      "source": "/api-reference/META_TOOLS/",
+      "destination": "https://matimo.dev/docs/api-reference/meta-tools/",
+      "statusCode": 301
+    },
+    {
+      "source": "/api-reference/POLICY_AND_LIFECYCLE.html",
+      "destination": "https://matimo.dev/docs/api-reference/policy-and-lifecycle/",
+      "statusCode": 301
+    },
+    {
+      "source": "/api-reference/POLICY_AND_LIFECYCLE",
+      "destination": "https://matimo.dev/docs/api-reference/policy-and-lifecycle/",
+      "statusCode": 301
+    },
+    {
+      "source": "/api-reference/POLICY_AND_LIFECYCLE/",
+      "destination": "https://matimo.dev/docs/api-reference/policy-and-lifecycle/",
+      "statusCode": 301
+    },
+    {
+      "source": "/api-reference/SDK.html",
+      "destination": "https://matimo.dev/docs/api-reference/sdk/",
+      "statusCode": 301
+    },
+    {
+      "source": "/api-reference/SDK",
+      "destination": "https://matimo.dev/docs/api-reference/sdk/",
+      "statusCode": 301
+    },
+    {
+      "source": "/api-reference/SDK/",
+      "destination": "https://matimo.dev/docs/api-reference/sdk/",
+      "statusCode": 301
+    },
+    {
+      "source": "/api-reference/TYPES.html",
+      "destination": "https://matimo.dev/docs/api-reference/types/",
+      "statusCode": 301
+    },
+    {
+      "source": "/api-reference/TYPES",
+      "destination": "https://matimo.dev/docs/api-reference/types/",
+      "statusCode": 301
+    },
+    {
+      "source": "/api-reference/TYPES/",
+      "destination": "https://matimo.dev/docs/api-reference/types/",
+      "statusCode": 301
+    },
+    {
+      "source": "/architecture/OAUTH.html",
+      "destination": "https://matimo.dev/docs/architecture/oauth/",
+      "statusCode": 301
+    },
+    {
+      "source": "/architecture/OAUTH",
+      "destination": "https://matimo.dev/docs/architecture/oauth/",
+      "statusCode": 301
+    },
+    {
+      "source": "/architecture/OAUTH/",
+      "destination": "https://matimo.dev/docs/architecture/oauth/",
+      "statusCode": 301
+    },
+    {
+      "source": "/architecture/OVERVIEW.html",
+      "destination": "https://matimo.dev/docs/architecture/overview/",
+      "statusCode": 301
+    },
+    {
+      "source": "/architecture/OVERVIEW",
+      "destination": "https://matimo.dev/docs/architecture/overview/",
+      "statusCode": 301
+    },
+    {
+      "source": "/architecture/OVERVIEW/",
+      "destination": "https://matimo.dev/docs/architecture/overview/",
+      "statusCode": 301
+    },
+    {
+      "source": "/blog/2026-10-01-matimo-0-2-0-tool-governance.html",
+      "destination": "https://matimo.dev/docs/blog/2026-10-01-matimo-0-2-0-tool-governance/",
+      "statusCode": 301
+    },
+    {
+      "source": "/blog/2026-10-01-matimo-0-2-0-tool-governance",
+      "destination": "https://matimo.dev/docs/blog/2026-10-01-matimo-0-2-0-tool-governance/",
+      "statusCode": 301
+    },
+    {
+      "source": "/blog/2026-10-01-matimo-0-2-0-tool-governance/",
+      "destination": "https://matimo.dev/docs/blog/2026-10-01-matimo-0-2-0-tool-governance/",
+      "statusCode": 301
+    },
+    {
+      "source": "/community/COMMIT_GUIDELINES.html",
+      "destination": "https://matimo.dev/docs/community/commit-guidelines/",
+      "statusCode": 301
+    },
+    {
+      "source": "/community/COMMIT_GUIDELINES",
+      "destination": "https://matimo.dev/docs/community/commit-guidelines/",
+      "statusCode": 301
+    },
+    {
+      "source": "/community/COMMIT_GUIDELINES/",
+      "destination": "https://matimo.dev/docs/community/commit-guidelines/",
+      "statusCode": 301
+    },
+    {
+      "source": "/COMPOSIO.html",
+      "destination": "https://matimo.dev/docs/composio/",
+      "statusCode": 301
+    },
+    {
+      "source": "/COMPOSIO",
+      "destination": "https://matimo.dev/docs/composio/",
+      "statusCode": 301
+    },
+    {
+      "source": "/COMPOSIO/",
+      "destination": "https://matimo.dev/docs/composio/",
+      "statusCode": 301
+    },
+    {
+      "source": "/framework-integrations/AGNO.html",
+      "destination": "https://matimo.dev/docs/framework-integrations/agno/",
+      "statusCode": 301
+    },
+    {
+      "source": "/framework-integrations/AGNO",
+      "destination": "https://matimo.dev/docs/framework-integrations/agno/",
+      "statusCode": 301
+    },
+    {
+      "source": "/framework-integrations/AGNO/",
+      "destination": "https://matimo.dev/docs/framework-integrations/agno/",
+      "statusCode": 301
+    },
+    {
+      "source": "/framework-integrations/BRUNO.html",
+      "destination": "https://matimo.dev/docs/framework-integrations/bruno/",
+      "statusCode": 301
+    },
+    {
+      "source": "/framework-integrations/BRUNO",
+      "destination": "https://matimo.dev/docs/framework-integrations/bruno/",
+      "statusCode": 301
+    },
+    {
+      "source": "/framework-integrations/BRUNO/",
+      "destination": "https://matimo.dev/docs/framework-integrations/bruno/",
+      "statusCode": 301
+    },
+    {
+      "source": "/framework-integrations/CREWAI.html",
+      "destination": "https://matimo.dev/docs/framework-integrations/crewai/",
+      "statusCode": 301
+    },
+    {
+      "source": "/framework-integrations/CREWAI",
+      "destination": "https://matimo.dev/docs/framework-integrations/crewai/",
+      "statusCode": 301
+    },
+    {
+      "source": "/framework-integrations/CREWAI/",
+      "destination": "https://matimo.dev/docs/framework-integrations/crewai/",
+      "statusCode": 301
+    },
+    {
+      "source": "/framework-integrations/LANGCHAIN.html",
+      "destination": "https://matimo.dev/docs/framework-integrations/langchain/",
+      "statusCode": 301
+    },
+    {
+      "source": "/framework-integrations/LANGCHAIN",
+      "destination": "https://matimo.dev/docs/framework-integrations/langchain/",
+      "statusCode": 301
+    },
+    {
+      "source": "/framework-integrations/LANGCHAIN/",
+      "destination": "https://matimo.dev/docs/framework-integrations/langchain/",
+      "statusCode": 301
+    },
+    {
+      "source": "/framework-integrations/VERCEL_AI.html",
+      "destination": "https://matimo.dev/docs/framework-integrations/vercel-ai/",
+      "statusCode": 301
+    },
+    {
+      "source": "/framework-integrations/VERCEL_AI",
+      "destination": "https://matimo.dev/docs/framework-integrations/vercel-ai/",
+      "statusCode": 301
+    },
+    {
+      "source": "/framework-integrations/VERCEL_AI/",
+      "destination": "https://matimo.dev/docs/framework-integrations/vercel-ai/",
+      "statusCode": 301
+    },
+    {
+      "source": "/getting-started/installation.html",
+      "destination": "https://matimo.dev/docs/getting-started/installation/",
+      "statusCode": 301
+    },
+    {
+      "source": "/getting-started/installation",
+      "destination": "https://matimo.dev/docs/getting-started/installation/",
+      "statusCode": 301
+    },
+    {
+      "source": "/getting-started/installation/",
+      "destination": "https://matimo.dev/docs/getting-started/installation/",
+      "statusCode": 301
+    },
+    {
+      "source": "/getting-started/QUICK_START.html",
+      "destination": "https://matimo.dev/docs/getting-started/quick-start/",
+      "statusCode": 301
+    },
+    {
+      "source": "/getting-started/QUICK_START",
+      "destination": "https://matimo.dev/docs/getting-started/quick-start/",
+      "statusCode": 301
+    },
+    {
+      "source": "/getting-started/QUICK_START/",
+      "destination": "https://matimo.dev/docs/getting-started/quick-start/",
+      "statusCode": 301
+    },
+    {
+      "source": "/getting-started/YOUR_FIRST_TOOL.html",
+      "destination": "https://matimo.dev/docs/getting-started/your-first-tool/",
+      "statusCode": 301
+    },
+    {
+      "source": "/getting-started/YOUR_FIRST_TOOL",
+      "destination": "https://matimo.dev/docs/getting-started/your-first-tool/",
+      "statusCode": 301
+    },
+    {
+      "source": "/getting-started/YOUR_FIRST_TOOL/",
+      "destination": "https://matimo.dev/docs/getting-started/your-first-tool/",
+      "statusCode": 301
+    },
+    {
+      "source": "/",
+      "destination": "https://matimo.dev/docs/",
+      "statusCode": 301
+    },
+    {
+      "source": "/index.html",
+      "destination": "https://matimo.dev/docs/",
+      "statusCode": 301
+    },
+    {
+      "source": "/mcp/INDEX.html",
+      "destination": "https://matimo.dev/docs/mcp/",
+      "statusCode": 301
+    },
+    {
+      "source": "/mcp/INDEX",
+      "destination": "https://matimo.dev/docs/mcp/",
+      "statusCode": 301
+    },
+    {
+      "source": "/mcp/INDEX/",
+      "destination": "https://matimo.dev/docs/mcp/",
+      "statusCode": 301
+    },
+    {
+      "source": "/mcp/QUICK_REFERENCE.html",
+      "destination": "https://matimo.dev/docs/mcp/quick-reference/",
+      "statusCode": 301
+    },
+    {
+      "source": "/mcp/QUICK_REFERENCE",
+      "destination": "https://matimo.dev/docs/mcp/quick-reference/",
+      "statusCode": 301
+    },
+    {
+      "source": "/mcp/QUICK_REFERENCE/",
+      "destination": "https://matimo.dev/docs/mcp/quick-reference/",
+      "statusCode": 301
+    },
+    {
+      "source": "/mcp/SETUP_GUIDE.html",
+      "destination": "https://matimo.dev/docs/mcp/setup-guide/",
+      "statusCode": 301
+    },
+    {
+      "source": "/mcp/SETUP_GUIDE",
+      "destination": "https://matimo.dev/docs/mcp/setup-guide/",
+      "statusCode": 301
+    },
+    {
+      "source": "/mcp/SETUP_GUIDE/",
+      "destination": "https://matimo.dev/docs/mcp/setup-guide/",
+      "statusCode": 301
+    },
+    {
+      "source": "/MCP.html",
+      "destination": "https://matimo.dev/docs/mcp-server/",
+      "statusCode": 301
+    },
+    {
+      "source": "/MCP",
+      "destination": "https://matimo.dev/docs/mcp-server/",
+      "statusCode": 301
+    },
+    {
+      "source": "/MCP/",
+      "destination": "https://matimo.dev/docs/mcp-server/",
+      "statusCode": 301
+    },
+    {
+      "source": "/RELEASES.html",
+      "destination": "https://matimo.dev/docs/releases/",
+      "statusCode": 301
+    },
+    {
+      "source": "/RELEASES",
+      "destination": "https://matimo.dev/docs/releases/",
+      "statusCode": 301
+    },
+    {
+      "source": "/RELEASES/",
+      "destination": "https://matimo.dev/docs/releases/",
+      "statusCode": 301
+    },
+    {
+      "source": "/ROADMAP.html",
+      "destination": "https://matimo.dev/docs/roadmap/",
+      "statusCode": 301
+    },
+    {
+      "source": "/ROADMAP",
+      "destination": "https://matimo.dev/docs/roadmap/",
+      "statusCode": 301
+    },
+    {
+      "source": "/ROADMAP/",
+      "destination": "https://matimo.dev/docs/roadmap/",
+      "statusCode": 301
+    },
+    {
+      "source": "/skills/SKILLS.html",
+      "destination": "https://matimo.dev/docs/skills/skills/",
+      "statusCode": 301
+    },
+    {
+      "source": "/skills/SKILLS",
+      "destination": "https://matimo.dev/docs/skills/skills/",
+      "statusCode": 301
+    },
+    {
+      "source": "/skills/SKILLS/",
+      "destination": "https://matimo.dev/docs/skills/skills/",
+      "statusCode": 301
+    },
+    {
+      "source": "/skills/TFIDF_SEMANTIC_SEARCH.html",
+      "destination": "https://matimo.dev/docs/skills/tfidf-semantic-search/",
+      "statusCode": 301
+    },
+    {
+      "source": "/skills/TFIDF_SEMANTIC_SEARCH",
+      "destination": "https://matimo.dev/docs/skills/tfidf-semantic-search/",
+      "statusCode": 301
+    },
+    {
+      "source": "/skills/TFIDF_SEMANTIC_SEARCH/",
+      "destination": "https://matimo.dev/docs/skills/tfidf-semantic-search/",
+      "statusCode": 301
+    },
+    {
+      "source": "/tool-development/ADDING_TOOLS.html",
+      "destination": "https://matimo.dev/docs/tool-development/adding-tools/",
+      "statusCode": 301
+    },
+    {
+      "source": "/tool-development/ADDING_TOOLS",
+      "destination": "https://matimo.dev/docs/tool-development/adding-tools/",
+      "statusCode": 301
+    },
+    {
+      "source": "/tool-development/ADDING_TOOLS/",
+      "destination": "https://matimo.dev/docs/tool-development/adding-tools/",
+      "statusCode": 301
+    },
+    {
+      "source": "/tool-development/DECORATOR_GUIDE.html",
+      "destination": "https://matimo.dev/docs/tool-development/decorator-guide/",
+      "statusCode": 301
+    },
+    {
+      "source": "/tool-development/DECORATOR_GUIDE",
+      "destination": "https://matimo.dev/docs/tool-development/decorator-guide/",
+      "statusCode": 301
+    },
+    {
+      "source": "/tool-development/DECORATOR_GUIDE/",
+      "destination": "https://matimo.dev/docs/tool-development/decorator-guide/",
+      "statusCode": 301
+    },
+    {
+      "source": "/tool-development/HTTP_PARAMETER_EMBEDDING.html",
+      "destination": "https://matimo.dev/docs/tool-development/http-parameter-embedding/",
+      "statusCode": 301
+    },
+    {
+      "source": "/tool-development/HTTP_PARAMETER_EMBEDDING",
+      "destination": "https://matimo.dev/docs/tool-development/http-parameter-embedding/",
+      "statusCode": 301
+    },
+    {
+      "source": "/tool-development/HTTP_PARAMETER_EMBEDDING/",
+      "destination": "https://matimo.dev/docs/tool-development/http-parameter-embedding/",
+      "statusCode": 301
+    },
+    {
+      "source": "/tool-development/PROVIDER_CONFIGURATION.html",
+      "destination": "https://matimo.dev/docs/tool-development/provider-configuration/",
+      "statusCode": 301
+    },
+    {
+      "source": "/tool-development/PROVIDER_CONFIGURATION",
+      "destination": "https://matimo.dev/docs/tool-development/provider-configuration/",
+      "statusCode": 301
+    },
+    {
+      "source": "/tool-development/PROVIDER_CONFIGURATION/",
+      "destination": "https://matimo.dev/docs/tool-development/provider-configuration/",
+      "statusCode": 301
+    },
+    {
+      "source": "/tool-development/TESTING.html",
+      "destination": "https://matimo.dev/docs/tool-development/testing/",
+      "statusCode": 301
+    },
+    {
+      "source": "/tool-development/TESTING",
+      "destination": "https://matimo.dev/docs/tool-development/testing/",
+      "statusCode": 301
+    },
+    {
+      "source": "/tool-development/TESTING/",
+      "destination": "https://matimo.dev/docs/tool-development/testing/",
+      "statusCode": 301
+    },
+    {
+      "source": "/tool-development/TOOL_SPECIFICATION.html",
+      "destination": "https://matimo.dev/docs/tool-development/tool-specification/",
+      "statusCode": 301
+    },
+    {
+      "source": "/tool-development/TOOL_SPECIFICATION",
+      "destination": "https://matimo.dev/docs/tool-development/tool-specification/",
+      "statusCode": 301
+    },
+    {
+      "source": "/tool-development/TOOL_SPECIFICATION/",
+      "destination": "https://matimo.dev/docs/tool-development/tool-specification/",
+      "statusCode": 301
+    },
+    {
+      "source": "/tool-development/TOOL_WORKFLOW.html",
+      "destination": "https://matimo.dev/docs/tool-development/tool-workflow/",
+      "statusCode": 301
+    },
+    {
+      "source": "/tool-development/TOOL_WORKFLOW",
+      "destination": "https://matimo.dev/docs/tool-development/tool-workflow/",
+      "statusCode": 301
+    },
+    {
+      "source": "/tool-development/TOOL_WORKFLOW/",
+      "destination": "https://matimo.dev/docs/tool-development/tool-workflow/",
+      "statusCode": 301
+    },
+    {
+      "source": "/tool-development/YAML_TOOLS.html",
+      "destination": "https://matimo.dev/docs/tool-development/yaml-tools/",
+      "statusCode": 301
+    },
+    {
+      "source": "/tool-development/YAML_TOOLS",
+      "destination": "https://matimo.dev/docs/tool-development/yaml-tools/",
+      "statusCode": 301
+    },
+    {
+      "source": "/tool-development/YAML_TOOLS/",
+      "destination": "https://matimo.dev/docs/tool-development/yaml-tools/",
+      "statusCode": 301
+    },
+    {
+      "source": "/troubleshooting/FAQ.html",
+      "destination": "https://matimo.dev/docs/troubleshooting/faq/",
+      "statusCode": 301
+    },
+    {
+      "source": "/troubleshooting/FAQ",
+      "destination": "https://matimo.dev/docs/troubleshooting/faq/",
+      "statusCode": 301
+    },
+    {
+      "source": "/troubleshooting/FAQ/",
+      "destination": "https://matimo.dev/docs/troubleshooting/faq/",
+      "statusCode": 301
+    },
+    {
+      "source": "/user-guide/AUTHENTICATION.html",
+      "destination": "https://matimo.dev/docs/user-guide/authentication/",
+      "statusCode": 301
+    },
+    {
+      "source": "/user-guide/AUTHENTICATION",
+      "destination": "https://matimo.dev/docs/user-guide/authentication/",
+      "statusCode": 301
+    },
+    {
+      "source": "/user-guide/AUTHENTICATION/",
+      "destination": "https://matimo.dev/docs/user-guide/authentication/",
+      "statusCode": 301
+    },
+    {
+      "source": "/user-guide/DEVELOPMENT_STANDARDS.html",
+      "destination": "https://matimo.dev/docs/user-guide/development-standards/",
+      "statusCode": 301
+    },
+    {
+      "source": "/user-guide/DEVELOPMENT_STANDARDS",
+      "destination": "https://matimo.dev/docs/user-guide/development-standards/",
+      "statusCode": 301
+    },
+    {
+      "source": "/user-guide/DEVELOPMENT_STANDARDS/",
+      "destination": "https://matimo.dev/docs/user-guide/development-standards/",
+      "statusCode": 301
+    },
+    {
+      "source": "/user-guide/SDK_PATTERNS.html",
+      "destination": "https://matimo.dev/docs/user-guide/sdk-patterns/",
+      "statusCode": 301
+    },
+    {
+      "source": "/user-guide/SDK_PATTERNS",
+      "destination": "https://matimo.dev/docs/user-guide/sdk-patterns/",
+      "statusCode": 301
+    },
+    {
+      "source": "/user-guide/SDK_PATTERNS/",
+      "destination": "https://matimo.dev/docs/user-guide/sdk-patterns/",
+      "statusCode": 301
+    },
+    {
+      "source": "/user-guide/TOOL_DISCOVERY.html",
+      "destination": "https://matimo.dev/docs/user-guide/tool-discovery/",
+      "statusCode": 301
+    },
+    {
+      "source": "/user-guide/TOOL_DISCOVERY",
+      "destination": "https://matimo.dev/docs/user-guide/tool-discovery/",
+      "statusCode": 301
+    },
+    {
+      "source": "/user-guide/TOOL_DISCOVERY/",
+      "destination": "https://matimo.dev/docs/user-guide/tool-discovery/",
+      "statusCode": 301
+    },
+    {
+      "source": "/why-matimo.html",
+      "destination": "https://matimo.dev/docs/why-matimo/",
+      "statusCode": 301
+    },
+    {
+      "source": "/why-matimo",
+      "destination": "https://matimo.dev/docs/why-matimo/",
+      "statusCode": 301
+    },
+    {
+      "source": "/why-matimo/",
+      "destination": "https://matimo.dev/docs/why-matimo/",
+      "statusCode": 301
+    },
+    {
+      "source": "/(.*)",
+      "destination": "https://matimo.dev/docs/",
+      "statusCode": 301
+    }
+  ]
+}
