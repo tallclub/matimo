@@ -13,7 +13,7 @@ and API coverage for Asana, Jira, Linear, Google Workspace, Microsoft 365,
 and dozens of other toolkits. Matimo's own tool-authoring bar is intentionally
 high - every native provider tool requires 100% unit coverage, four
 TypeScript examples, and three Python examples (see the root
-[CLAUDE.md](../../../CLAUDE.md#adding-a-new-tool--mandatory-workflow)).
+[CLAUDE.md](https://github.com/tallclub/matimo/blob/main/CLAUDE.md#adding-a-new-tool--mandatory-workflow)).
 Hand-building and maintaining that for 449 actions across 14 toolkits, each
 with its own auth flow and API quirks, isn't a good use of engineering time
 when Composio has already solved it well.
@@ -59,7 +59,7 @@ pnpm add @matimo/composio
 ## 🧬 Tools Are Generated, Not Hand-Written
 
 Unlike other Matimo provider packages, the `tools/composio_*/` directory is
-**generated** by [`scripts/generate-tools.ts`](./scripts/generate-tools.ts)
+**generated** by [`scripts/generate-tools.ts`](https://github.com/tallclub/matimo/blob/main/typescript/packages/composio/scripts/generate-tools.ts)
 from Composio's live catalog API. **Do not hand-edit
 `tools/composio_<toolkit>_<action>/definition.yaml` files** - changes will be
 overwritten the next time the generator runs.
@@ -167,7 +167,7 @@ mechanism that provides `SLACK_BOT_TOKEN` for `@matimo/slack`):
 
 How `composio_user_id` / `composio_connected_account_id` are obtained, stored,
 or surfaced via a "Connect via Composio" UI is **out of scope** for this
-package - see [`definition.yaml`](./definition.yaml) for details.
+package - see [`definition.yaml`](https://github.com/tallclub/matimo/blob/main/typescript/packages/composio/definition.yaml) for details.
 
 ## 🚦 Risk Classification
 
@@ -187,7 +187,7 @@ destructive (e.g. `ARCHIVE_AND_GET_ISSUE`) is still flagged `high`.
 ### Overriding the Heuristic
 
 If the generator misclassifies a specific action, add an entry to
-[`scripts/risk-overrides.json`](./scripts/risk-overrides.json) keyed by the
+[`scripts/risk-overrides.json`](https://github.com/tallclub/matimo/blob/main/typescript/packages/composio/scripts/risk-overrides.json) keyed by the
 Composio tool slug:
 
 ```json
@@ -224,11 +224,11 @@ This also pauses every other high or critical tool in the instance. To
 pause `risk: medium` writes too while `risk: low` reads run immediately,
 use a small custom `PolicyEngine` that quarantines `composio_*` tools by
 their declared `risk:` — see
-[`examples/tools/composio/composio-with-approval.ts`](../../examples/tools/composio/composio-with-approval.ts)
-and [docs/COMPOSIO.md](../../../docs/COMPOSIO.md#governance--adding-hitl-approval).
+[`examples/tools/composio/composio-with-approval.ts`](https://github.com/tallclub/matimo/blob/main/typescript/examples/tools/composio/composio-with-approval.ts)
+and [docs/COMPOSIO.md](https://github.com/tallclub/matimo/blob/main/docs/COMPOSIO.md#governance--adding-hitl-approval).
 
 With no `onHITL`, a quarantined call is rejected with `POLICY_DENIED`.
-See [`skills/composio/SKILL.md`](./skills/composio/SKILL.md) for what agents
+See [`skills/composio/SKILL.md`](https://github.com/tallclub/matimo/blob/main/typescript/packages/composio/skills/composio/SKILL.md) for what agents
 are told about quarantined calls.
 
 ## 🚀 Quick Start
@@ -286,7 +286,7 @@ Instead:
 
 ## 🤝 Contributing
 
-See [CONTRIBUTING.md](../../../CONTRIBUTING.md) for guidelines on contributing to
+See [CONTRIBUTING.md](https://github.com/tallclub/matimo/blob/main/CONTRIBUTING.md) for guidelines on contributing to
 Matimo.
 
 ---

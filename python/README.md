@@ -1,13 +1,13 @@
 # Matimo Python SDK
 
-> **Write YAML once. Run your tools everywhere.**
+> **A policy gate for agent tools. Meta-tools run under approval, not as an IQ boost.**
 
 [![PyPI](https://img.shields.io/pypi/v/matimo)](https://pypi.org/project/matimo/)
 [![Python 3.11.5+](https://img.shields.io/badge/python-3.11.5+-blue.svg)](https://www.python.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](../LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/tallclub/matimo/blob/main/LICENSE)
 [![Tests](https://github.com/tallclub/matimo/actions/workflows/test-python.yml/badge.svg)](https://github.com/tallclub/matimo/actions)
 
-Matimo is a configuration-driven AI tools SDK. Define tools once in YAML and execute them from any framework - LangChain, CrewAI, MCP, or plain Python.
+Matimo is a governance layer for the tools AI agents call. Define a tool once in YAML and run it from LangChain, CrewAI, MCP or plain Python. A policy engine classifies each call by risk and asks a human when the risk calls for it.
 
 ```python
 from matimo import Matimo
@@ -432,7 +432,7 @@ pyproject.toml             # Workspace config + shared dev deps
 
 ## Contributing
 
-See [CONTRIBUTING.md](../CONTRIBUTING.md). All PRs require tests and linting.
+See [CONTRIBUTING.md](https://github.com/tallclub/matimo/blob/main/CONTRIBUTING.md). All PRs require tests and linting.
 
 ### Before Committing
 
@@ -459,10 +459,10 @@ Pre-commit will run linting on Python changes automatically.
 
 ## Resources
 
-- **Documentation**: See [docs/](../docs/)
-- **Examples**: See [examples/](./examples/)
-- **Contributing**: See [CONTRIBUTING.md](../CONTRIBUTING.md)
-- **Architecture**: See [../docs/architecture/](../docs/architecture/)
+- **Documentation**: See [docs/](https://github.com/tallclub/matimo/tree/main/docs)
+- **Examples**: See [examples/](https://github.com/tallclub/matimo/tree/main/python/examples)
+- **Contributing**: See [CONTRIBUTING.md](https://github.com/tallclub/matimo/blob/main/CONTRIBUTING.md)
+- **Architecture**: See [../docs/architecture/](https://github.com/tallclub/matimo/tree/main/docs/architecture)
 
 ---
 

@@ -47,7 +47,7 @@ def validate_file(path: Path) -> bool:
     """Validate a single definition.yaml and print the result."""
     global valid, invalid
     try:
-        raw = yaml.safe_load(path.read_text())
+        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
         if not isinstance(raw, dict):
             raise ValueError("YAML root must be a mapping")
 
@@ -84,6 +84,9 @@ def walk(directory: Path) -> None:
 
 
 def main() -> None:
+    # The report uses box-drawing characters and emoji, which a Windows console or pipe
+    # using cp1252 cannot encode.
+    sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     print("\nValidating Matimo Python tool definitions…\n")
 
     if not PACKAGES_DIR.exists():

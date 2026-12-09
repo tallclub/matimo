@@ -1,0 +1,69 @@
+name: find_files
+version: '1.0.0'
+risk: low
+description: >-
+  List the files under a directory whose path matches a glob pattern. Returns names only; use
+  search to look inside files and read to open one.
+requires_approval: true
+
+parameters:
+  pattern:
+    type: string
+    description: >-
+      File glob pattern, relative to directory, such as '*.ts', 'src/*.ts' or '*.{ts,md}'. A pattern
+      without a slash matches at any depth. node_modules, .git and dotfiles are skipped unless
+      the pattern names them.
+    required: true
+    example: '*.test.ts'
+
+  directory:
+    type: string
+    description: Directory to look in (default current directory)
+    required: false
+    example: './src'
+
+  excludePatterns:
+    type: array
+    items:
+      type: string
+    description: Glob patterns to exclude, relative to directory, in addition to the default skips
+    required: false
+    example: ['dist/**']
+
+  maxResults:
+    type: number
+    description: Maximum file names to return (default 100, at most 1000)
+    required: false
+    default: 100
+
+execution:
+  type: function
+  code: './find_files.py'
+
+output_schema:
+  type: object
+  properties:
+    success:
+      type: boolean
+      description: Whether the listing completed
+    directory:
+      type: string
+      description: Directory that was searched
+    pattern:
+      type: string
+      description: Pattern that was used
+    files:
+      type: array
+      items:
+        type: string
+      description: Matching paths relative to directory, with forward slashes, sorted
+    totalMatches:
+      type: number
+      description: Number of matching files before maxResults was applied
+    truncated:
+      type: boolean
+      description: True when files holds fewer than totalMatches
+    duration:
+      type: number
+      description: Execution duration in milliseconds
+  required: [success, directory, files, totalMatches, truncated]

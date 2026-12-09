@@ -2,6 +2,64 @@
 title: "Release Notes"
 description: "Release notes for Matimo OSS, TypeScript and Python: what changed, breaking changes, upgrade steps and known differences between the SDKs."
 ---
+## v0.5.0 (TypeScript and Python) - File and Code Tools, Search Fixed on Windows
+
+> **Release**: Six new tools for files and commands, and a `search` tool that matches files by the same rules in both SDKs and works on Windows. Read the table below before upgrading.
+
+**Released**: December 7, 2026
+**Scope**: `typescript/` - every package `0.4.1` → `0.5.0`. `python/` - every package `0.4.1` → `0.5.0`; provider packages require `matimo-core>=0.5.0,<0.6.0`. There is no 0.4.2.
+**Severity**: **Minor bump with behaviour changes and security fixes** - `search` matches different files.
+
+---
+
+### **New**
+
+- `write`: create a file, replacing an existing one only with `overwrite`
+- `edit`: `replace_text` operation, which changes exact text without line numbers
+- `find_files`: list files by glob, with the same matching rules as `search`
+- `execute_start`, `execute_output` and `execute_stop`: run a command in the background
+- `notebook_edit`: replace, insert or delete a Jupyter notebook cell
+- `close()` on a Matimo instance, which stops its background commands
+- `file-and-code-tools` skill, examples, a Colab notebook and a reference page
+
+The six new tools are loaded with the core tools. If your policy or MCP server allows tools by name, nothing changes until you add them; otherwise they are available, each behind approval except `execute_output`.
+
+### **Security fixes**
+
+- TypeScript: a broken link inside `MATIMO_FILE_ROOTS` that pointed outside it passed the check, so a write through it could create a file outside the roots
+- Python on Windows: `execute` ran `.bat` and `.cmd` files through `cmd.exe`, so an argument such as `a&ver` ran a second command. These files are now refused unless `shell` is set
+- `edit` checks its `.backup` path against the file roots
+
+---
+
+### **What changes when you upgrade**
+
+| Before | 0.5.0 |
+|--------|-------|
+| TypeScript `*.ts` matched only the top folder | It matches at any depth, as in Python |
+| TypeScript searched `node_modules` and `.git` | Both SDKs skip them unless `filePattern` names them |
+| Python skipped `dist`, `build`, `__pycache__` and similar | They are searched. Use `excludePatterns` to skip them |
+| Python searched dotfiles such as `.env` | Both SDKs skip them unless the pattern names them |
+| Exclude patterns followed different rules in each SDK | They are relative to `directory` and follow the `filePattern` rules |
+| Python `execute` ran `.bat` and `.cmd` files | They are refused unless `shell` is set |
+
+To keep the old Python exclusions, pass `excludePatterns: ['**/dist/**', '**/build/**', '**/__pycache__/**']`.
+
+Still different: TypeScript skips files over 5 MB, caps `maxResults` at 1000 and trims `lineContent`; Python does none of these.
+
+### **Fixes**
+
+- Python `search` no longer hangs on Windows in a tree with pnpm `node_modules` ([#232](https://github.com/tallclub/matimo/issues/232)).
+- TypeScript `search` returns matches on Windows instead of an empty result ([#233](https://github.com/tallclub/matimo/issues/233)).
+- `filePattern` means the same in both SDKs, including folder patterns and braces ([#234](https://github.com/tallclub/matimo/issues/234)).
+- TypeScript `search` works in a directory whose name contains glob characters, such as `app/[id]`.
+- The Python MCP agent examples run with `mcp` 2. They use the `mcp` client directly instead of `langchain-mcp-adapters`, which requires `mcp<2` ([#235](https://github.com/tallclub/matimo/issues/235)).
+- Python `scripts/validate_tools.py` (`make validate-tools`) reads and prints UTF-8, so it no longer fails on Windows with a cp1252 console. It reported three valid tools as invalid there
+- `execute` and `execute_start` accept an unquoted full program path with spaces, such as `C:\Program Files\nodejs\node.exe`, when the arguments are given in `args`.
+- Several examples that failed or returned nothing now work, including two that failed only on Windows.
+
+---
+
 ## v0.4.1 (TypeScript and Python) - Dependency Security Patch 
 
 > **Release**: Patches vulnerable dependencies in both SDKs and fixes the Bruno tools for bru 3. No API changes. The Python packages now need Python 3.11.5 or later.

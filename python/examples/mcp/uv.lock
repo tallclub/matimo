@@ -954,20 +954,6 @@ wheels = [
 ]
 
 [[package]]
-name = "langchain-mcp-adapters"
-version = "0.2.2"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "langchain-core" },
-    { name = "mcp" },
-    { name = "typing-extensions" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/0e/66/1cc7039e2daaddcdea9d8887851fe6eb67401925999b2aa394aa855c7132/langchain_mcp_adapters-0.2.2.tar.gz", hash = "sha256:12d39e91ae4389c54b61b221094e53850b6e152934d8bc10c80665d600e76530", size = 37942, upload-time = "2026-03-16T17:13:30.35Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/7d/2f/15d5e6c1765d8404a9cce38d8c81d7b33fb3392f9db5b992c000dddbd2a3/langchain_mcp_adapters-0.2.2-py3-none-any.whl", hash = "sha256:d08e64954e86281002653071b7430e0377c9a577cb4ac3143abfeb3e24ef8797", size = 23288, upload-time = "2026-03-16T17:13:29.073Z" },
-]
-
-[[package]]
 name = "langchain-openai"
 version = "1.1.14"
 source = { registry = "https://pypi.org/simple" }
@@ -1211,7 +1197,7 @@ wheels = [
 
 [[package]]
 name = "matimo-bruno"
-version = "0.4.1"
+version = "0.5.0"
 source = { editable = "../../packages/bruno" }
 dependencies = [
     { name = "matimo-core" },
@@ -1222,7 +1208,7 @@ requires-dist = [{ name = "matimo-core", editable = "../../packages/core" }]
 
 [[package]]
 name = "matimo-cli"
-version = "0.4.1"
+version = "0.5.0"
 source = { editable = "../../packages/cli" }
 dependencies = [
     { name = "matimo-core", extra = ["mcp"] },
@@ -1239,7 +1225,7 @@ requires-dist = [
 
 [[package]]
 name = "matimo-core"
-version = "0.4.1"
+version = "0.5.0"
 source = { editable = "../../packages/core" }
 dependencies = [
     { name = "anyio" },
@@ -1309,7 +1295,7 @@ provides-extras = ["langchain", "crewai", "agno", "mcp", "vault", "aws", "dotenv
 
 [[package]]
 name = "matimo-github"
-version = "0.4.1"
+version = "0.5.0"
 source = { editable = "../../packages/github" }
 dependencies = [
     { name = "matimo-core" },
@@ -1320,7 +1306,7 @@ requires-dist = [{ name = "matimo-core", editable = "../../packages/core" }]
 
 [[package]]
 name = "matimo-gmail"
-version = "0.4.1"
+version = "0.5.0"
 source = { editable = "../../packages/gmail" }
 dependencies = [
     { name = "matimo-core" },
@@ -1331,7 +1317,7 @@ requires-dist = [{ name = "matimo-core", editable = "../../packages/core" }]
 
 [[package]]
 name = "matimo-hubspot"
-version = "0.4.1"
+version = "0.5.0"
 source = { editable = "../../packages/hubspot" }
 dependencies = [
     { name = "matimo-core" },
@@ -1342,7 +1328,7 @@ requires-dist = [{ name = "matimo-core", editable = "../../packages/core" }]
 
 [[package]]
 name = "matimo-mailchimp"
-version = "0.4.1"
+version = "0.5.0"
 source = { editable = "../../packages/mailchimp" }
 dependencies = [
     { name = "matimo-core" },
@@ -1353,7 +1339,7 @@ requires-dist = [{ name = "matimo-core", editable = "../../packages/core" }]
 
 [[package]]
 name = "matimo-notion"
-version = "0.4.1"
+version = "0.5.0"
 source = { editable = "../../packages/notion" }
 dependencies = [
     { name = "matimo-core" },
@@ -1364,7 +1350,7 @@ requires-dist = [{ name = "matimo-core", editable = "../../packages/core" }]
 
 [[package]]
 name = "matimo-postgres"
-version = "0.4.1"
+version = "0.5.0"
 source = { editable = "../../packages/postgres" }
 dependencies = [
     { name = "asyncpg" },
@@ -1412,7 +1398,7 @@ all = [
     { name = "uvicorn" },
 ]
 dev = [
-    { name = "langchain-mcp-adapters" },
+    { name = "langchain-core" },
     { name = "langchain-openai" },
     { name = "langgraph" },
     { name = "pytest" },
@@ -1431,7 +1417,7 @@ slack = [
 
 [package.metadata]
 requires-dist = [
-    { name = "langchain-mcp-adapters", marker = "extra == 'dev'", specifier = ">=0.1.0" },
+    { name = "langchain-core", marker = "extra == 'dev'", specifier = ">=1.0" },
     { name = "langchain-openai", marker = "extra == 'dev'", specifier = ">=1.1.14" },
     { name = "langgraph", marker = "extra == 'dev'", specifier = ">=0.1.0" },
     { name = "matimo-bruno", editable = "../../packages/bruno" },
@@ -1471,7 +1457,7 @@ provides-extras = ["slack", "http", "all", "dev"]
 
 [[package]]
 name = "matimo-slack"
-version = "0.4.1"
+version = "0.5.0"
 source = { editable = "../../packages/slack" }
 dependencies = [
     { name = "matimo-core" },
@@ -1482,7 +1468,7 @@ requires-dist = [{ name = "matimo-core", editable = "../../packages/core" }]
 
 [[package]]
 name = "matimo-twilio"
-version = "0.4.1"
+version = "0.5.0"
 source = { editable = "../../packages/twilio" }
 dependencies = [
     { name = "matimo-core" },

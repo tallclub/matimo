@@ -1,18 +1,16 @@
 """Search tool — search files by name or content."""
 from __future__ import annotations
 
-import fnmatch
 import logging
 import re
 import time
 from pathlib import Path
 
+from matimo.core.file_match import match_files
 from matimo.errors import MatimoError
 from matimo.policy.file_roots import enforce_file_roots
 
 logger = logging.getLogger("matimo")
-
-ALWAYS_EXCLUDE = {"node_modules", ".git", "dist", "build", "__pycache__", ".venv", ".mypy_cache"}
 
 
 def _resolve_dir(directory: str) -> Path:
@@ -21,29 +19,15 @@ def _resolve_dir(directory: str) -> Path:
     return enforce_file_roots(Path(directory).resolve())
 
 
-def _matches_pattern(path: Path, file_pattern: str) -> bool:
-    return fnmatch.fnmatch(path.name, file_pattern) or fnmatch.fnmatch(str(path), file_pattern)
-
-
-def _excluded(path: Path, exclude_patterns: list[str]) -> bool:
-    for part in path.parts:
-        if part in ALWAYS_EXCLUDE:
-            return True
-    for pat in exclude_patterns:
-        if fnmatch.fnmatch(str(path), pat):
-            return True
-    return False
-
-
 async def run(params: dict) -> dict:  # type: ignore[type-arg]
     query: str = params["query"]
     directory: str = params.get("directory", ".")
-    file_pattern: str = params.get("filePattern", "*")
+    file_pattern: str = params.get("filePattern", "**/*")
     is_regex: bool = bool(params.get("isRegex", False))
     case_sensitive: bool = bool(params.get("caseSensitive", False))
     max_results: int = int(params.get("maxResults", 50))
     context_lines: int = int(params.get("contextLines", 2))
-    exclude_patterns: list[str] = params.get("excludePatterns", ["**/node_modules/**", "**/.git/**"])
+    exclude_patterns: list[str] = params.get("excludePatterns") or []
 
     resolved_dir = _resolve_dir(directory)
     if not resolved_dir.exists():
@@ -61,17 +45,12 @@ async def run(params: dict) -> dict:  # type: ignore[type-arg]
     files_searched = 0
     truncated = False
 
-    for fp in sorted(resolved_dir.rglob("*")):
+    for fp in sorted(match_files(resolved_dir, file_pattern, exclude_patterns)):
         if not fp.is_file():
             continue
         try:
             enforce_file_roots(fp.resolve())  # symlinks may point outside MATIMO_FILE_ROOTS
         except MatimoError:
-            continue
-        rel = fp.relative_to(resolved_dir)
-        if _excluded(rel, exclude_patterns):
-            continue
-        if file_pattern != "*" and not _matches_pattern(fp, file_pattern):
             continue
         try:
             text = fp.read_text(encoding="utf-8", errors="ignore")

@@ -9,6 +9,10 @@ GitHub Pages cannot send an HTTP 301, so pick one:
    (the `CNAME` file is included). Every path serves the same page, which redirects by lookup, falls back to
    the docs home, and carries a meta refresh and canonical link. This is a client-side redirect, so it passes
    less link equity than a 301.
+3. **Vercel.** Deploy `vercel/` as its own Vercel project with the custom domain `docs.matimo.dev`.
+   `vercel/vercel.json` sends real 301s: the same rules as `docs-matimo-dev.csv`, plus a catch-all to `/docs/`.
+   It is written by hand from the CSV and `gen-redirects.mjs` does not update it, so after regenerating the CSV
+   rebuild the rules in `vercel.json` to match.
 
 Regenerate after docs change: `pnpm build && node scripts/gen-redirects.mjs`.
 

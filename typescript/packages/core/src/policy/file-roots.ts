@@ -17,14 +17,29 @@ import { MatimoError, ErrorCode } from '../errors/matimo-error.js';
 
 export const FILE_ROOTS_ENV = 'MATIMO_FILE_ROOTS';
 
-/** Resolve symlinks for the longest existing ancestor, then re-append the missing tail. */
-function realpathLenient(target: string): string {
+/** Where a link points, or null when the path is not a link. */
+function linkTarget(target: string): string | null {
+  try {
+    return path.resolve(path.dirname(target), fs.readlinkSync(target));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Resolve symlinks for the longest existing ancestor, then re-append the missing tail.
+ * A link whose target does not exist yet is still followed, because writing through it
+ * creates the file at the target.
+ */
+function realpathLenient(target: string, hops = 0): string {
   let current = path.resolve(target);
   const tail: string[] = [];
   for (;;) {
     try {
       return path.join(fs.realpathSync.native(current), ...tail.reverse());
     } catch {
+      const next = hops < 40 ? linkTarget(current) : null;
+      if (next !== null) return realpathLenient(path.join(next, ...tail.reverse()), hops + 1);
       const parent = path.dirname(current);
       if (parent === current) return path.resolve(target);
       tail.push(path.basename(current));

@@ -5,10 +5,8 @@
  */
 
 import fs from 'fs';
-import path from 'path';
-import { glob } from 'glob';
 import { MatimoError, ErrorCode, getGlobalMatimoLogger } from '@matimo/core';
-import { resolveToolPath } from '@matimo/core/runtime';
+import { matchFiles, resolveToolPath } from '@matimo/core/runtime';
 
 interface SearchMatch {
   filePath: string;
@@ -109,25 +107,10 @@ export default async function searchTool(params: SearchParams): Promise<SearchRe
   // Enforce max results cap
   const safeMaxResults = Math.min(maxResults, 1000);
 
-  // Find files matching pattern
-  const globPattern = path.join(resolvedDir, filePattern);
   let files: string[] = [];
 
   try {
-    const globOptions: {
-      nodir: true;
-      absolute: true;
-      ignore?: string[];
-    } = {
-      nodir: true,
-      absolute: true,
-    };
-
-    if (excludePatterns && excludePatterns.length > 0) {
-      globOptions.ignore = excludePatterns;
-    }
-
-    files = await glob(globPattern, globOptions);
+    files = await matchFiles(resolvedDir, filePattern, excludePatterns ?? []);
   } catch {
     throw new MatimoError('Invalid glob pattern', ErrorCode.INVALID_PARAMETER, {
       pattern: filePattern,

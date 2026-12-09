@@ -67,6 +67,21 @@ describe('MATIMO_FILE_ROOTS confinement', () => {
     );
   });
 
+  it('refuses a link to a target outside the root that does not exist yet', () => {
+    const link = path.join(allowed, 'dangling');
+    try {
+      // A junction needs no privileges on Windows; elsewhere the type is ignored.
+      fs.symlinkSync(path.join(outside, 'not-yet'), link, 'junction');
+    } catch {
+      return;
+    }
+    for (const target of [link, path.join(link, 'new.txt')]) {
+      expect(() => resolveToolPath(target)).toThrow(
+        expect.objectContaining({ code: ErrorCode.POLICY_DENIED })
+      );
+    }
+  });
+
   it('supports several roots separated by the platform delimiter', () => {
     process.env[FILE_ROOTS_ENV] = [allowed, outside].join(path.delimiter);
     expect(() => resolveToolPath(path.join(outside, 'secret.txt'))).not.toThrow();

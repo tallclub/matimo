@@ -6,6 +6,58 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
+## [0.5.0] - 2026-12-07
+
+New tools for files and commands, and a `search` tool that matches files by the same rules in TypeScript and Python and works on Windows. Read the behaviour changes before upgrading. There is no 0.4.2.
+
+### ✨ Added
+- `write`: create a file, replacing an existing one only with `overwrite`
+- `edit`: `replace_text` operation, which changes exact text without line numbers
+- `find_files`: list files by glob, with the same matching rules as `search`
+- `execute_start`, `execute_output` and `execute_stop`: run a command in the background
+- `notebook_edit`: replace, insert or delete a Jupyter notebook cell
+- `close()` on a Matimo instance, which stops its background commands
+- `file-and-code-tools` skill, examples, a Colab notebook and a reference page
+
+The six new tools are loaded with the core tools. If your policy or MCP server allows tools by name, nothing changes until you add them; otherwise they are available, each behind approval except `execute_output`.
+
+### 🔒 Security
+- TypeScript: a broken link inside `MATIMO_FILE_ROOTS` that pointed outside it passed the check, so a write through it could create a file outside the roots
+- Python on Windows: `execute` ran `.bat` and `.cmd` files through `cmd.exe`, so an argument such as `a&ver` ran a second command. These files are now refused unless `shell` is set
+- `edit` checks its `.backup` path against the file roots
+
+### ⚠️ Behaviour changes
+- `search`: a `filePattern` without a slash, such as `*.ts`, matches at any depth. TypeScript matched only the top folder (#234)
+- `search`: both SDKs skip `node_modules` and `.git` unless `filePattern` names them. TypeScript searched them
+- `search`: Python no longer skips `dist`, `build`, `__pycache__` and similar folders. Exclude them with `excludePatterns`
+- `search`: both SDKs skip dotfiles and dot folders unless the pattern names them, so `.env` is not searched by default. Python searched them
+- `search`: `excludePatterns` are relative to the searched `directory` and follow the same rules as `filePattern`. `*` no longer crosses folders in Python. TypeScript patterns written relative to the working directory are still accepted
+- Python `search`: `filePattern` is matched against the path relative to `directory`, not the absolute path, and Windows junctions are not followed
+- Python `execute` refuses `.bat` and `.cmd` files unless `shell` is set
+- `edit`: `startLine` is optional in the schema, and still required for the line operations
+- Python provider packages require `matimo-core>=0.5.0,<0.6.0`
+
+Still different: TypeScript skips files over 5 MB, caps `maxResults` at 1000 and trims `lineContent`; Python does none of these.
+
+### 🐛 Fixes
+- `execute` and `execute_start` accept an unquoted full program path that contains spaces, such as `C:\Program Files\nodejs\node.exe`, when the arguments are given in `args`
+- Python `search` no longer hangs on Windows in a tree with pnpm `node_modules` (#232)
+- TypeScript `search` returns matches on Windows. It returned `success: true` with no matches (#233)
+- TypeScript `search` works in a directory whose name contains glob characters, such as `app/[id]`
+- Python `search` supports folder patterns such as `src/*.ts` and braces such as `*.{ts,md}`
+- Python MCP agent examples run with `mcp` 2. They use the `mcp` client through a new `mcp_tools.py` helper instead of `langchain-mcp-adapters`, which requires `mcp<2` (#235)
+- Python `scripts/validate_tools.py` (`make validate-tools`) reads and prints UTF-8, so it no longer fails on Windows with a cp1252 console. It reported three valid tools as invalid there
+- Examples: search examples return results, the TypeScript search decorator example passes `maxResults` in the right position, the Python edit example works on Windows, and `validate-implementation.ts` starts its demos on Windows
+
+### 📚 Docs
+- Docs index, roadmap, MCP tool inventory, file roots, security notes, READMEs, notebooks and `llms.txt` updated for 0.5.0
+- Package READMEs: relative links that broke on npm and PyPI are now absolute, and dead `docs.matimo.dev` links point at matimo.dev/docs
+- The MCP example README states that HTTP mode requires a bearer token
+
+### 🔧 Maintenance
+- CI runs the TypeScript and Python tests on Windows
+
+---
 ## [0.4.1] - 2026-11-27
 
 Dependency security patch. No API changes. The Python packages now need Python 3.11.5 or later (see below); their code is unchanged.
@@ -66,6 +118,11 @@ TypeScript and Python now share one version number: TypeScript moves from 0.3.0 
 
 ### 🔧 Maintenance
 - matimo.dev and the docs are rebuilt as one Astro Starlight site, with use-case guides, a privacy notice and opt-in analytics
+- Website: pink buttons now meet WCAG AA contrast, the nav logo is served at 2x, the sitemap is served at `/sitemap.xml`, docs pages carry `TechArticle` JSON-LD, and a `docs.matimo.dev` redirect map is added
+- Docs wording on test coverage, Python parity, audit and approval claims was tightened to what the source supports; the verified 24 core tools count is restored
+- Windows `execute` examples use `node` instead of `cmd` built-ins, which are not available without a shell
+- Decision recorded: `docs/` will be retired in favour of the website after this release. Until then, docs changes go into both copies
+- Root README reset for easier contributor onboarding
 - HubSpot: the OAuth token endpoint points at the real token URL and every tool declares its auth env var notes
 - Docs, website pages, READMEs, examples and Colab notebooks checked against the source and updated: the `execute` `args`/`shell` behaviour and its mandatory approval, Python meta-tools no longer needing `set_global_matimo_instance`, the Bruno CLI no longer being bundled, the MCP `127.0.0.1` default and `mcp>=2.0`, and the 0.4.0 safeguards (`MATIMO_FILE_ROOTS`, `MATIMO_ALLOW_PRIVATE_DNS`, `MATIMO_POSTGRES_SSL`, broader SQL approval). Corrected tool counts (153 with every native provider, 24 core), test counts and version references; removed a non-existent Python MCP class, tool names, environment variables and a `validation:` YAML block from the docs; documented that `error_handling` retries are not applied yet; and brought `docs/` level with the more recent website pages. Notebook install cells now require `matimo>=0.4.0`
 - Python MCP tests run against the real mcp 2.x SDK (in-memory client), and the legacy mcp 1.x tests are gone

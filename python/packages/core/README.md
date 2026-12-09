@@ -1,12 +1,10 @@
 # matimo-core
 
-> Matimo core - framework-agnostic SDK with pre-built providers, skills layer, MCP, and a policy engine you control.
+> Matimo core. A policy gate for agent tools. Meta-tools run under approval, not as an IQ boost.
 
 [![PyPI](https://img.shields.io/pypi/v/matimo-core)](https://pypi.org/project/matimo-core/)
 [![Python](https://img.shields.io/pypi/pyversions/matimo-core)](https://pypi.org/project/matimo-core/)
-[![Docs](https://img.shields.io/badge/docs-matimo.dev-blue)](https://docs.matimo.dev)
-[![Tests](https://img.shields.io/badge/tests-1134%20passing-brightgreen)](https://github.com/tallclub/matimo)
-[![Coverage](https://img.shields.io/badge/coverage-97%25-brightgreen)](https://github.com/tallclub/matimo)
+[![Docs](https://img.shields.io/badge/docs-matimo.dev-blue)](https://matimo.dev/docs/)
 
 Write tools once in YAML, use them everywhere - with LangChain, CrewAI, MCP, and more.
 
@@ -234,6 +232,28 @@ logger.info('Tool executed', tool='slack_send_channel_message')
 
 ---
 
+## Included Core Tools
+
+`matimo-core` includes 30 built-in tools: 15 utility tools and 15 meta-tools. See [File and code tools](https://matimo.dev/docs/api-reference/file-and-code-tools/).
+
+- **`execute`** - Run a command with output capture, timeout and working directory control. It runs without a shell by default (`args` are appended to the command); pass `shell` to run a full shell line, which always needs a human approval. `.bat` and `.cmd` files are refused unless `shell` is set
+- **`execute_start`**, **`execute_output`**, **`execute_stop`** - Run a command in the background, read its output, stop it. `await matimo.close()` stops any still running
+- **`read`** - Read files with line range support and encoding detection
+- **`write`** - Create a file; an existing one is replaced only with `overwrite`
+- **`find_files`** - List files whose path matches a glob
+- **`notebook_edit`** - Replace, insert or delete a Jupyter notebook cell
+- **`edit`** - Edit files by line or by exact text, with backup
+- **`search`** - Search files with grep patterns and context
+- **`web`** - Fetch and parse web content
+- **`web_scraper`** - Crawl and extract readable content from web pages
+- **`calculator`** - Arithmetic operations, including a sandboxed expression mode (`sqrt(16) + 2^3`)
+- **`convert_to_file`** - Convert content between formats
+- **`extract_from_file`** - Extract text or structured content from PDF, DOCX, CSV and text files
+
+`write`, `find_files`, `notebook_edit`, `execute_start` and `execute_stop` wait for approval; `execute_output` does not. The 15 meta-tools are listed below.
+
+---
+
 ## Meta-Tools (Agent Tool Lifecycle)
 
 Built-in tools that let agents manage other tools at runtime:
@@ -260,20 +280,20 @@ Built-in tools that let agents manage other tools at runtime:
 
 ## Documentation
 
-- [Getting Started](https://docs.matimo.dev/getting-started/QUICK_START)
-- [Full API Reference](https://docs.matimo.dev/api-reference/SDK)
-- [LangChain Integration](https://docs.matimo.dev/framework-integrations/LANGCHAIN)
-- [CrewAI Integration](https://docs.matimo.dev/framework-integrations/CREWAI)
-- [MCP Guide](https://docs.matimo.dev/MCP)
-- [Policy & Lifecycle](https://docs.matimo.dev/api-reference/POLICY_AND_LIFECYCLE)
-- [Meta-Tools Reference](https://docs.matimo.dev/api-reference/META_TOOLS)
+- [Getting Started](https://matimo.dev/docs/getting-started/quick-start/)
+- [Full API Reference](https://matimo.dev/docs/api-reference/sdk/)
+- [LangChain Integration](https://matimo.dev/docs/framework-integrations/langchain/)
+- [CrewAI Integration](https://matimo.dev/docs/framework-integrations/crewai/)
+- [MCP Guide](https://matimo.dev/docs/mcp-server/)
+- [Policy & Lifecycle](https://matimo.dev/docs/api-reference/policy-and-lifecycle/)
+- [Meta-Tools Reference](https://matimo.dev/docs/api-reference/meta-tools/)
 
 ---
 
 ## Links
 
 - **PyPI:** https://pypi.org/project/matimo-core/
-- **Docs:** https://docs.matimo.dev/
+- **Docs:** https://matimo.dev/docs/
 - **GitHub:** https://github.com/tallclub/matimo
 - **Changelog:** https://github.com/tallclub/matimo/blob/main/docs/RELEASES.md
 

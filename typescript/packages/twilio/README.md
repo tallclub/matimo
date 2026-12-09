@@ -443,7 +443,7 @@ await matimo.execute('twilio-send-sms', {
 
 ## 🤝 Contributing
 
-See the [Contributing Guide](../../../CONTRIBUTING.md) for details on how to add new tools, report bugs, or improve documentation.
+See the [Contributing Guide](https://github.com/tallclub/matimo/blob/main/CONTRIBUTING.md) for details on how to add new tools, report bugs, or improve documentation.
 
 ---
 

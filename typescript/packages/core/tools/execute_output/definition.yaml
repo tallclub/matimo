@@ -1,0 +1,56 @@
+name: execute_output
+version: '1.0.0'
+risk: low
+description: >-
+  Read the output and state of a command started with execute_start. Pass the returned next value
+  as since to get only what is new.
+requires_approval: false
+
+parameters:
+  processId:
+    type: string
+    description: The processId returned by execute_start
+    required: true
+
+  since:
+    type: number
+    description: The next value from an earlier call (default 0, from the beginning)
+    required: false
+    default: 0
+
+execution:
+  type: function
+  code: './execute_output.js'
+
+output_schema:
+  type: object
+  properties:
+    success:
+      type: boolean
+    processId:
+      type: string
+    running:
+      type: boolean
+      description: Whether the process is still running
+    exitCode:
+      type: number
+      description: Exit code once finished (-1 if it was stopped), otherwise null
+    timedOut:
+      type: boolean
+      description: Whether the maximum lifetime stopped it
+    stdout:
+      type: string
+      description: Standard output since the given position (100000 characters at most per call)
+    stderr:
+      type: string
+      description: Standard error since the given position
+    next:
+      type: number
+      description: Value to pass as since next time
+    more:
+      type: boolean
+      description: Whether more output is already waiting
+    truncated:
+      type: boolean
+      description: Whether older output had been dropped (1000000 characters are kept)
+  required: [success, processId, running, stdout, stderr, next]

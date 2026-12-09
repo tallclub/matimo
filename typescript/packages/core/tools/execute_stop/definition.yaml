@@ -1,0 +1,31 @@
+name: execute_stop
+version: '1.0.0'
+risk: medium
+description: Stop a command started with execute_start, together with anything it started.
+requires_approval: true
+
+parameters:
+  processId:
+    type: string
+    description: The processId returned by execute_start
+    required: true
+
+execution:
+  type: function
+  code: './execute_stop.js'
+
+output_schema:
+  type: object
+  properties:
+    success:
+      type: boolean
+    processId:
+      type: string
+    stopped:
+      type: boolean
+      description: True when this call stopped it, false when it had already finished
+    running:
+      type: boolean
+    exitCode:
+      type: number
+  required: [success, processId, stopped, running]

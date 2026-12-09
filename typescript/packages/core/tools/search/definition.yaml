@@ -19,7 +19,10 @@ parameters:
 
   filePattern:
     type: string
-    description: File glob pattern (e.g. '*.ts', '**/*.test.ts')
+    description: >-
+      File glob pattern, relative to directory, such as '*.ts', 'src/*.ts' or '*.{ts,md}'. A pattern
+      without a slash matches at any depth. node_modules, .git and dotfiles are skipped unless
+      the pattern names them.
     required: false
     example: '*.ts'
 
@@ -39,7 +42,7 @@ parameters:
     type: array
     items:
       type: string
-    description: Glob patterns to exclude
+    description: Glob patterns to exclude, relative to directory, in addition to the default skips
     required: false
     example: ['node_modules/**', 'dist/**']
 
@@ -122,7 +125,7 @@ examples:
     params:
       query: 'function'
       directory: './src'
-      filePattern: '*.ts'
+      filePattern: '**/*.ts'
       maxResults: 20
   - name: 'Regex search in codebase'
     description: 'Search using regex pattern'
@@ -144,7 +147,7 @@ examples:
     params:
       query: 'export class'
       directory: './src/core'
-      filePattern: '*.ts'
+      filePattern: '**/*.ts'
       contextLines: 3
       maxResults: 30
 

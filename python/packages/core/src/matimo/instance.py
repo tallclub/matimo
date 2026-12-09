@@ -17,6 +17,7 @@ Usage:
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
 import os
@@ -52,6 +53,7 @@ from matimo.errors import ErrorCode, MatimoError
 from matimo.executors.command_executor import CommandExecutor
 from matimo.executors.function_executor import FunctionExecutor
 from matimo.executors.http_executor import HttpExecutor
+from matimo.executors.process_registry import stop_instance_processes
 from matimo.integrations.langchain import build_relevant_skill_prompt
 from matimo.logging import MatimoLogger, setup_logger
 from matimo.policy.approval_manifest import ApprovalManifest
@@ -185,6 +187,7 @@ class Matimo:
         self._http_executor = HttpExecutor()
         self._command_executor = CommandExecutor()
         self._function_executor = FunctionExecutor()
+        self._instance_id = str(uuid.uuid4())
         self._approval_handler: ApprovalHandler = (
             approval_handler or get_global_approval_handler()
         )
@@ -549,6 +552,13 @@ class Matimo:
     # Tool discovery API
     # ------------------------------------------------------------------
 
+    async def close(self) -> None:
+        """
+        Stop the background processes this instance started with execute_start.
+        Call it when you are done with the instance.
+        """
+        await asyncio.to_thread(stop_instance_processes, self._instance_id)
+
     def list_tools(self) -> list[ToolDefinition]:
         """Return all registered tools."""
         return self._registry.get_all()
@@ -886,7 +896,9 @@ class Matimo:
 
             token = _executing_instance.set(self)
             try:
-                return await self._function_executor.execute(tool, params, credentials, context)
+                return await self._function_executor.execute(
+                    tool, params, credentials, context, self._instance_id
+                )
             finally:
                 _executing_instance.reset(token)
         raise MatimoError(

@@ -113,6 +113,9 @@ examples/
 │   ├── search/
 │   │   ├── search_factory.py            ← Search tool
 │   │   └── search_decorator.py
+│   ├── file_tools/
+│   │   ├── file_tools_factory.py        ← File and code tools
+│   │   └── file_tools_decorator.py
 │   │
 │   ├── web/
 │   │   ├── web_factory.py               ← Web fetch tool
@@ -180,10 +183,14 @@ examples/
 │   │   └── execute_langchain.py
 │   ├── edit/
 │   │   └── edit_langchain.py
+│   ├── file_tools/
+│   │   └── file_tools_langchain_agent.py
 │   └── web/
 │       └── web_langchain.py
 │
 └── crewai/                 ← CrewAI multi-agent examples
+    ├── file_tools/
+    │   └── file_tools_crewai.py
     ├── agents/
     │   ├── crewai_agent.py           ← Single-agent CrewAI with Matimo tools
     │   └── multi_agent_crew.py       ← Multi-agent crew orchestration

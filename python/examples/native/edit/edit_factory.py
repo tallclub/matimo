@@ -93,7 +93,6 @@ async def main():
             mode='w',
             suffix='.txt',
             delete=False,
-            dir='/tmp'
         ) as f:
             temp_file = Path(f.name)
             f.write('Line 1\nLine 2\nLine 3\n')

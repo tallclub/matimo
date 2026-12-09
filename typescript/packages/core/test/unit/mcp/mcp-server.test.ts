@@ -13,6 +13,7 @@ const mockListTools = jest.fn();
 const mockListSkills = jest.fn().mockReturnValue([]);
 const mockGetSkillContent = jest.fn().mockReturnValue(null);
 const mockReloadTools = jest.fn();
+const mockCloseInstance = jest.fn().mockResolvedValue(undefined);
 
 jest.mock('../../../src/matimo-instance', () => ({
   MatimoInstance: {
@@ -23,6 +24,7 @@ jest.mock('../../../src/matimo-instance', () => ({
         listSkills: mockListSkills,
         getSkillContent: mockGetSkillContent,
         reloadTools: mockReloadTools,
+        close: mockCloseInstance,
         getGovernanceMode: () => 'secure',
       })
     ),
@@ -689,6 +691,7 @@ describe('MCPServer', () => {
       await server.stop();
 
       expect(mockClose).toHaveBeenCalledTimes(1);
+      expect(mockCloseInstance).toHaveBeenCalledTimes(1);
       // After stop, getMatimoInstance should be null
       expect(server.getMatimoInstance()).toBeNull();
     });
