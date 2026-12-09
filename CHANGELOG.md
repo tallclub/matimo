@@ -117,6 +117,11 @@ TypeScript and Python now share one version number: TypeScript moves from 0.3.0 
 
 ### 🔧 Maintenance
 - matimo.dev and the docs are rebuilt as one Astro Starlight site, with use-case guides, a privacy notice and opt-in analytics
+- Website: pink buttons now meet WCAG AA contrast, the nav logo is served at 2x, the sitemap is served at `/sitemap.xml`, docs pages carry `TechArticle` JSON-LD, and a `docs.matimo.dev` redirect map is added
+- Docs wording on test coverage, Python parity, audit and approval claims was tightened to what the source supports; the verified 24 core tools count is restored
+- Windows `execute` examples use `node` instead of `cmd` built-ins, which are not available without a shell
+- Decision recorded: `docs/` will be retired in favour of the website after this release. Until then, docs changes go into both copies
+- Root README reset for easier contributor onboarding
 - HubSpot: the OAuth token endpoint points at the real token URL and every tool declares its auth env var notes
 - Docs, website pages, READMEs, examples and Colab notebooks checked against the source and updated: the `execute` `args`/`shell` behaviour and its mandatory approval, Python meta-tools no longer needing `set_global_matimo_instance`, the Bruno CLI no longer being bundled, the MCP `127.0.0.1` default and `mcp>=2.0`, and the 0.4.0 safeguards (`MATIMO_FILE_ROOTS`, `MATIMO_ALLOW_PRIVATE_DNS`, `MATIMO_POSTGRES_SSL`, broader SQL approval). Corrected tool counts (153 with every native provider, 24 core), test counts and version references; removed a non-existent Python MCP class, tool names, environment variables and a `validation:` YAML block from the docs; documented that `error_handling` retries are not applied yet; and brought `docs/` level with the more recent website pages. Notebook install cells now require `matimo>=0.4.0`
 - Python MCP tests run against the real mcp 2.x SDK (in-memory client), and the legacy mcp 1.x tests are gone
