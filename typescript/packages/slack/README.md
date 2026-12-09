@@ -139,7 +139,7 @@ Each tool is defined in YAML with complete parameter validation and error handli
 
 ## 🤝 Contributing
 
-Found a bug or want to add a Slack tool? See [Contributing Guide](../../../CONTRIBUTING.md) and [Adding Tools Guide](../../../docs/tool-development/ADDING_TOOLS.md).
+Found a bug or want to add a Slack tool? See [Contributing Guide](https://github.com/tallclub/matimo/blob/main/CONTRIBUTING.md) and [Adding Tools Guide](https://github.com/tallclub/matimo/blob/main/docs/tool-development/ADDING_TOOLS.md).
 
 ---
 
@@ -255,7 +255,7 @@ const upload = await matimo.execute('slack_upload_file', {
 
 ## 📚 Documentation
 
-- **[Comprehensive Guide](../../examples/tools/slack/README.md)** - Full guide with examples
+- **[Comprehensive Guide](https://github.com/tallclub/matimo/blob/main/typescript/examples/tools/slack/README.md)** - Full guide with examples
 - **[Official Slack Docs](https://docs.slack.dev/)** - Slack Web API reference
 
 ## 🔐 Authentication

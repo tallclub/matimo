@@ -22,9 +22,9 @@ Give your agents **129 production-ready tools** to start (plus a governed 449-to
 
 New here? Read [Why Matimo OSS](why-matimo.md) and [what changed in 0.2.0](blog/2026-10-01-matimo-0-2-0-tool-governance.md).
 
-Complete documentation for Matimo **0.4.0** (TypeScript `@matimo/core` and Python `matimo`, both 0.4.0).
+Complete documentation for Matimo **0.5.0** (TypeScript `@matimo/core` and Python `matimo`, both 0.5.0).
 
-> **New in 0.4.0:** TypeScript and Python now share one version number. HTTP MCP servers bind `127.0.0.1` by default and the Python one needs a bearer token (set `MATIMO_MCP_TOKEN`), `execute` takes `args` and an opt-in `shell` that always asks a human, network tools refuse hostnames that resolve to internal addresses, and `MATIMO_FILE_ROOTS` can confine the file tools. Read the [release notes](RELEASES.md) before upgrading.
+> **New in 0.5.0:** six new [file and code tools](api-reference/FILE_AND_CODE_TOOLS.md) (`write`, `find_files`, `notebook_edit`, `execute_start`, `execute_output`, `execute_stop`), `search` matches the same files in both SDKs and works on Windows, and two security fixes. `search` and Python `execute` behave differently, so read the [release notes](RELEASES.md) before upgrading.
 >
 > **Since 0.2.0 — secure by default.** HTTP DELETE and command tools ask a human before every call, each instance has its own approval callback (`onApproval`), MCP servers ask the client's user through elicitation, every call emits events you can keep in a tamper-evident audit log, and both SDKs enforce the same rules. Upgrading? Read the [migration guide](./api-reference/POLICY_AND_LIFECYCLE.md#upgrading-to-020).
 
@@ -324,13 +324,14 @@ docs/
 ├── MCP.md                        # MCP server setup and Claude Desktop
 ├── COMPOSIO.md                   # Governed Composio catalog
 ├── mcp/                          # MCP setup, quick reference, maintenance
-├── notebooks/                    # Colab notebooks (00_index … 05_mcp_server)
+├── notebooks/                    # Colab notebooks (00_index … 07_file_and_code_tools)
 ├── getting-started/
 │   ├── QUICK_START.md            # 5-minute setup (TypeScript + Python)
 │   ├── installation.md           # Detailed installation
 │   └── YOUR_FIRST_TOOL.md        # Create your first tool
 ├── api-reference/
 │   ├── SDK.md                    # Complete SDK API (TypeScript + Python)
+│   ├── FILE_AND_CODE_TOOLS.md    # File, notebook and command tools
 │   ├── ERRORS.md                 # Error handling and error codes
 │   ├── TYPES.md                  # TypeScript type definitions
 │   ├── META_TOOLS.md             # Built-in meta-tools reference (15 tools)

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Edit Tool - Edit files with insert/replace/delete/append operations
+ * Edit Tool - Edit files with insert/replace/delete/append/replace_text operations
  * Function-type tool: Exports default async function
  */
 
@@ -12,9 +12,12 @@ interface EditParams {
   filePath: string;
   operation: string;
   content?: string;
-  startLine: number;
+  startLine?: number;
   endLine?: number;
   backup?: boolean;
+  oldText?: string;
+  newText?: string;
+  replaceAll?: boolean;
 }
 
 interface EditResult {
@@ -27,6 +30,91 @@ interface EditResult {
   previousContent?: string;
   newLineCount: number;
   duration: number;
+  replacements?: number;
+}
+
+/** replace_text reads and writes whole files, so it has a size limit. */
+const MAX_TEXT_BYTES = 10 * 1024 * 1024;
+
+function invalid(message: string, details: Record<string, unknown>): MatimoError {
+  return new MatimoError(message, ErrorCode.INVALID_PARAMETER, details);
+}
+
+function writeBackup(resolvedPath: string, content: string): string {
+  // The backup name may already be a link that points outside MATIMO_FILE_ROOTS.
+  const backupPath = resolveToolPath(`${resolvedPath}.backup`);
+  fs.writeFileSync(backupPath, content, 'utf8');
+  return backupPath;
+}
+
+/** Replace an exact piece of text. Everything else in the file is left byte for byte. */
+function replaceText(params: EditParams, startTime: number): EditResult {
+  const { filePath, oldText, newText, replaceAll = false, backup = true } = params;
+  if (typeof oldText !== 'string' || oldText === '') {
+    throw invalid('Missing required parameter', { reason: 'oldText is required' });
+  }
+  if (typeof newText !== 'string') {
+    throw invalid('Missing required parameter', { reason: 'newText is required' });
+  }
+
+  const resolvedPath = resolveToolPath(filePath);
+  const stats = fs.statSync(resolvedPath, { throwIfNoEntry: false });
+  if (!stats?.isFile()) {
+    throw new MatimoError('File not found', ErrorCode.FILE_NOT_FOUND, { filePath: resolvedPath });
+  }
+  if (stats.size > MAX_TEXT_BYTES) {
+    throw invalid('File too large', { bytes: stats.size, maxBytes: MAX_TEXT_BYTES });
+  }
+
+  let original: string;
+  try {
+    const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+    original = decoder.decode(fs.readFileSync(resolvedPath));
+  } catch {
+    throw invalid('File is not UTF-8 text', { filePath: resolvedPath });
+  }
+
+  let search = oldText;
+  let replacement = newText;
+  // A caller usually writes \n even when the file has Windows line endings.
+  if (!original.includes(search) && original.includes('\r\n')) {
+    search = oldText.replace(/\r?\n/g, '\r\n');
+    replacement = newText.replace(/\r?\n/g, '\r\n');
+  }
+
+  const parts = original.split(search);
+  const occurrences = parts.length - 1;
+  if (occurrences === 0) {
+    throw invalid('oldText not found', { filePath: resolvedPath });
+  }
+  if (occurrences > 1 && replaceAll !== true) {
+    throw invalid('oldText is not unique', {
+      occurrences,
+      reason: 'include more surrounding text, or set replaceAll to true',
+    });
+  }
+
+  // join, not String.replace, so `$&` in newText stays literal.
+  const updated = parts.join(replacement);
+  if (Buffer.byteLength(updated, 'utf8') > MAX_TEXT_BYTES) {
+    throw invalid('Result too large', { maxBytes: MAX_TEXT_BYTES });
+  }
+
+  const backupPath = backup ? writeBackup(resolvedPath, original) : undefined;
+  fs.writeFileSync(resolvedPath, updated, 'utf8');
+
+  return {
+    success: true,
+    filePath: resolvedPath,
+    operation: 'replace_text',
+    linesAffected: occurrences * oldText.split('\n').length,
+    backupCreated: backupPath !== undefined,
+    ...(backupPath !== undefined && { backupPath }),
+    previousContent: oldText,
+    newLineCount: updated.split('\n').length,
+    replacements: occurrences,
+    duration: Date.now() - startTime,
+  };
 }
 
 /**
@@ -47,6 +135,10 @@ export default async function editTool(params: EditParams): Promise<EditResult> 
     throw new MatimoError('Missing required parameter', ErrorCode.INVALID_PARAMETER, {
       reason: 'operation is required',
     });
+  }
+
+  if (operation === 'replace_text') {
+    return replaceText(params, startTime);
   }
 
   if (startLine === undefined) {
@@ -87,8 +179,7 @@ export default async function editTool(params: EditParams): Promise<EditResult> 
 
   // Create backup if requested
   if (backup) {
-    backupPath = `${resolvedPath}.backup`;
-    fs.writeFileSync(backupPath, originalContent, 'utf8');
+    backupPath = writeBackup(resolvedPath, originalContent);
     result.backupCreated = true;
     result.backupPath = backupPath;
   }
@@ -166,7 +257,7 @@ export default async function editTool(params: EditParams): Promise<EditResult> 
     default: {
       throw new MatimoError('Unknown operation', ErrorCode.INVALID_PARAMETER, {
         operation,
-        supportedOperations: ['insert', 'replace', 'delete', 'append'],
+        supportedOperations: ['insert', 'replace', 'delete', 'append', 'replace_text'],
       });
     }
   }

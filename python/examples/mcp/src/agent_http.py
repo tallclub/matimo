@@ -9,7 +9,7 @@ PATTERN: LangChain ReAct agent that discovers and calls Matimo tools
 ─────────────────────────────────────────────────────────────────────────
 What this does:
   1. Connects to a running MCP HTTP server (on configured URL)
-  2. Uses langchain-mcp-adapters to load all tools from MCP
+  2. Loads all tools with the `mcp` client (see mcp_tools.py)
   3. Runs a LangChain ReAct agent (OpenAI GPT-4o-mini) that picks tools
   4. Validates all Slack tools end-to-end
 
@@ -17,7 +17,7 @@ Use this pattern when:
   ✅ Running a separate MCP server and want to connect an agent to it
   ✅ Testing agents against remote/shared MCP infrastructure
   ✅ Building production setups where server and agent run separately
-  ✅ Testing HTTP(S) authentication and reconnection logic
+  ✅ Testing HTTP(S) bearer token authentication
 
 SETUP:
 ─────────────────────────────────────────────────────────────────────────
@@ -25,7 +25,7 @@ SETUP:
        OPENAI_API_KEY=sk-xxxxxxxxxxxxx
        SLACK_BOT_TOKEN=xoxb-xxxxxxxxxxxxx
        MCP_SERVER_URL=http://localhost:3101/mcp  # or your server URL
-       MATIMO_MCP_TOKEN=matimo-dev-token         # auth token (optional)
+       MATIMO_MCP_TOKEN=matimo-dev-token         # required: same value as the server
        TEST_CHANNEL=C0000000000                  # optional
 
   2. Install deps:
@@ -106,34 +106,24 @@ async def main() -> None:
 
     # ── Import MCP + LangChain ────────────────────────────────────────────────
     try:
-        from langchain_mcp_adapters.client import MultiServerMCPClient  # type: ignore[import]
         from langchain_openai import ChatOpenAI  # type: ignore[import]
         from langgraph.prebuilt import create_react_agent  # type: ignore[import]
         from langchain_core.messages import HumanMessage  # type: ignore[import]
+        from mcp_tools import http_client, load_mcp_tools
     except ImportError as exc:
         print(f"❌ Missing dependency: {exc}")
-        print("Install with:  pip install langchain-mcp-adapters langchain-openai langgraph")
+        print("Install with:  pip install langchain-openai langgraph")
         sys.exit(1)
 
     # ── Start MCP client via HTTP ──────────────────────────────────────────────
     print("🚀 Initialising Matimo MCP (HTTP)...")
     print(f"   Server URL: {server_url}\n")
 
-    headers = {}
-    if bearer_token:
-        headers["Authorization"] = f"Bearer {bearer_token}"
+    async with load_mcp_tools([http_client(server_url, bearer_token)]) as tools:
+        await run_agent(tools, server_url, channel_id, ChatOpenAI, create_react_agent, HumanMessage)
 
-    client = MultiServerMCPClient(
-        {
-            "matimo": {
-                "transport": "http",
-                "url": server_url,
-                "headers": headers,
-                "reconnect": {"enabled": True, "max_attempts": 5, "delay_ms": 2000},
-            }
-        }
-    )
-    tools = await client.get_tools()
+
+async def run_agent(tools, server_url, channel_id, ChatOpenAI, create_react_agent, HumanMessage) -> None:  # noqa: ANN001, N803
     print(f"📦 Loaded {len(tools)} tools from Matimo MCP:\n")
     for t in tools:
         print(f"  • {t.name}")

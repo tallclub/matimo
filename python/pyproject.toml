@@ -1,6 +1,6 @@
 [project]
 name = "matimo-workspace"
-version = "0.4.1"
+version = "0.5.0"
 description = "Matimo Python monorepo workspace"
 requires-python = ">=3.11.5"
 dependencies = [

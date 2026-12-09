@@ -43,6 +43,8 @@ class FunctionToolContext:
 
     credentials: dict[str, str] | None = None
     policy_context: PolicyContext | None = None
+    # Identifies the calling Matimo instance, so that it can own background processes.
+    instance_id: str | None = None
 
 
 def _accepts_context(fn: Callable[..., Any]) -> bool:
@@ -81,6 +83,7 @@ class FunctionExecutor:
         params: dict[str, Any],
         credentials: dict[str, str] | None = None,
         policy_context: PolicyContext | None = None,
+        instance_id: str | None = None,
     ) -> Any:  # noqa: ANN401
         """
         Load and execute the Python run() function specified in the tool definition.
@@ -119,7 +122,7 @@ class FunctionExecutor:
         timeout_s = (exec_cfg.timeout or 30_000) / 1000.0
         args: tuple[Any, ...] = (call_params,)
         if _accepts_context(run_fn):
-            args = (call_params, FunctionToolContext(credentials, policy_context))
+            args = (call_params, FunctionToolContext(credentials, policy_context, instance_id))
 
         try:
             if inspect.iscoroutinefunction(run_fn):

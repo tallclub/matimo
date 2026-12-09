@@ -1,0 +1,62 @@
+name: notebook_edit
+version: '1.0.0'
+risk: medium
+description: >-
+  Replace, insert or delete one cell of a Jupyter notebook (.ipynb). Replacing or inserting a code
+  cell leaves it without outputs; nothing is run. Use read to see the cells first.
+requires_approval: true
+
+parameters:
+  filePath:
+    type: string
+    description: Path of the notebook (format 4 or later, 10 MB at most)
+    required: true
+    example: './analysis.ipynb'
+
+  operation:
+    type: string
+    description: 'What to do: replace, insert, delete'
+    required: true
+    enum: [replace, insert, delete]
+
+  cellIndex:
+    type: number
+    description: >-
+      Cell position, counting from 0. For insert, the new cell goes before this position; the
+      number of cells appends it.
+    required: true
+    example: 0
+
+  cellType:
+    type: string
+    description: Cell type (code, markdown, raw). Required for insert; optional for replace.
+    required: false
+    enum: [code, markdown, raw]
+
+  source:
+    type: string
+    description: Content of the cell. Required for replace and insert.
+    required: false
+    example: 'print("hello")'
+
+execution:
+  type: function
+  code: './notebook_edit.py'
+
+output_schema:
+  type: object
+  properties:
+    success:
+      type: boolean
+    filePath:
+      type: string
+    operation:
+      type: string
+    cellIndex:
+      type: number
+    cellCount:
+      type: number
+      description: Number of cells after the change
+    duration:
+      type: number
+  required: [success, filePath, operation, cellCount]

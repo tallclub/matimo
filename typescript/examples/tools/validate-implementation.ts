@@ -64,7 +64,8 @@ async function runDemoWithAutoApproval(
 
     log(`\n⏱️  Running ${demoName}...`);
 
-    const child = spawn('npx', ['tsx', demoPath], {
+    // Run node directly: `npx` is a .cmd file on Windows, which spawn cannot start.
+    const child = spawn(process.execPath, ['--import', 'tsx', demoPath], {
       cwd: path.dirname(demoPath),
       stdio: ['pipe', 'pipe', 'pipe'],
     });

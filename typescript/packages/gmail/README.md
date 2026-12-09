@@ -107,7 +107,7 @@ Each tool is defined in YAML with complete parameter validation and error handli
 
 ## 🤝 Contributing
 
-Found a bug or want to add a Gmail tool? See [Contributing Guide](../../../CONTRIBUTING.md) and [Adding Tools Guide](../../../docs/tool-development/ADDING_TOOLS.md).
+Found a bug or want to add a Gmail tool? See [Contributing Guide](https://github.com/tallclub/matimo/blob/main/CONTRIBUTING.md) and [Adding Tools Guide](https://github.com/tallclub/matimo/blob/main/docs/tool-development/ADDING_TOOLS.md).
 
 ---
 

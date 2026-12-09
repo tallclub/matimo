@@ -315,19 +315,19 @@ const matimo = await MatimoInstance.init({ autoDiscover: true });
    ```bash
    npm run hubspot:factory
    ```
-   See [examples/tools/hubspot/hubspot-factory.ts](../../examples/tools/hubspot/hubspot-factory.ts)
+   See [examples/tools/hubspot/hubspot-factory.ts](https://github.com/tallclub/matimo/blob/main/typescript/examples/tools/hubspot/hubspot-factory.ts)
 
 2. **Decorator Pattern** - Class-based tools
    ```bash
    npm run hubspot:decorator
    ```
-   See [examples/tools/hubspot/hubspot-decorator.ts](../../examples/tools/hubspot/hubspot-decorator.ts)
+   See [examples/tools/hubspot/hubspot-decorator.ts](https://github.com/tallclub/matimo/blob/main/typescript/examples/tools/hubspot/hubspot-decorator.ts)
 
 3. **LangChain Integration** - AI agent tools
    ```bash
    npm run hubspot:langchain
    ```
-   See [examples/tools/hubspot/hubspot-langchain.ts](../../examples/tools/hubspot/hubspot-langchain.ts)
+   See [examples/tools/hubspot/hubspot-langchain.ts](https://github.com/tallclub/matimo/blob/main/typescript/examples/tools/hubspot/hubspot-langchain.ts)
 
 ## 📖 API Reference
 
@@ -381,7 +381,7 @@ All tools support:
 
 ## 🧑‍💻 Contributing
 
-See [CONTRIBUTING.md](../../../CONTRIBUTING.md) for guidelines.
+See [CONTRIBUTING.md](https://github.com/tallclub/matimo/blob/main/CONTRIBUTING.md) for guidelines.
 
 ---
 

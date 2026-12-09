@@ -78,7 +78,7 @@ await matimo.execute(
 );
 ```
 
-See [`definition.yaml`](./definition.yaml) for the full OAuth2 provider configuration
+See [`definition.yaml`](https://github.com/tallclub/matimo/blob/main/typescript/packages/microsoft/definition.yaml) for the full OAuth2 provider configuration
 (authorization/token endpoints, default scopes, and app registration setup steps).
 
 ## ⚠️ Risk & Approval
@@ -99,7 +99,7 @@ The remaining read-only tools are `risk: low`.
 
 ## 📚 Integration Examples
 
-See [`examples/tools/microsoft/`](../../examples/tools/microsoft/) for runnable
+See [`examples/tools/microsoft/`](https://github.com/tallclub/matimo/tree/main/typescript/examples/tools/microsoft) for runnable
 factory, decorator, LangChain agent, and policy-approval examples.
 
 ## Additional Resources
@@ -108,4 +108,4 @@ factory, decorator, LangChain agent, and policy-approval examples.
 - [Microsoft Graph permissions reference](https://learn.microsoft.com/en-us/graph/permissions-reference)
 - [Microsoft Entra admin center](https://entra.microsoft.com) (app registration)
 - [Graph Explorer](https://developer.microsoft.com/en-us/graph/graph-explorer) (try API calls interactively)
-- [Matimo Documentation](../../README.md)
+- [Matimo Documentation](https://github.com/tallclub/matimo/blob/main/typescript/README.md)

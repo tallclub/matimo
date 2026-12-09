@@ -1,6 +1,6 @@
 {
   "name": "@matimo/postgres",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Postgres tools for Matimo",
   "license": "MIT",
   "type": "module",

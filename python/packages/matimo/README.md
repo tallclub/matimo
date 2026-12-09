@@ -1,10 +1,10 @@
 # matimo
 
-> A framework-agnostic SDK with pre-built providers, a skills knowledge layer, MCP out of the box, and agents that autonomously build new capabilities - governed by a policy engine you control.
+> A policy gate for agent tools. Meta-tools run under approval, not as an IQ boost.
 
 [![PyPI](https://img.shields.io/pypi/v/matimo)](https://pypi.org/project/matimo/)
 [![Python](https://img.shields.io/pypi/pyversions/matimo)](https://pypi.org/project/matimo/)
-[![Docs](https://img.shields.io/badge/docs-docs.matimo.dev-blue)](https://docs.matimo.dev)
+[![Docs](https://img.shields.io/badge/docs-matimo.dev-blue)](https://matimo.dev/docs/)
 
 `matimo` is the convenience meta-package that installs [`matimo-core`](https://pypi.org/project/matimo-core/) and [`matimo-cli`](https://pypi.org/project/matimo-cli/). Provider packages (Slack, GitHub, Gmail, etc.) are installed separately.
 
@@ -161,19 +161,19 @@ Install the tools you need:
 
 ## Documentation
 
-- [Getting Started](https://docs.matimo.dev/getting-started/QUICK_START)
-- [API Reference](https://docs.matimo.dev/api-reference/SDK)
-- [LangChain Integration](https://docs.matimo.dev/framework-integrations/LANGCHAIN)
-- [CrewAI Integration](https://docs.matimo.dev/framework-integrations/CREWAI)
-- [MCP Guide](https://docs.matimo.dev/MCP)
-- [Policy & Lifecycle](https://docs.matimo.dev/api-reference/POLICY_AND_LIFECYCLE)
+- [Getting Started](https://matimo.dev/docs/getting-started/quick-start/)
+- [API Reference](https://matimo.dev/docs/api-reference/sdk/)
+- [LangChain Integration](https://matimo.dev/docs/framework-integrations/langchain/)
+- [CrewAI Integration](https://matimo.dev/docs/framework-integrations/crewai/)
+- [MCP Guide](https://matimo.dev/docs/mcp-server/)
+- [Policy & Lifecycle](https://matimo.dev/docs/api-reference/policy-and-lifecycle/)
 
 ---
 
 ## Links
 
 - **PyPI:** https://pypi.org/project/matimo/
-- **Docs:** https://docs.matimo.dev
+- **Docs:** https://matimo.dev/docs/
 - **GitHub:** https://github.com/tallclub/matimo
 - **Changelog:** https://github.com/tallclub/matimo/blob/main/docs/RELEASES.md
 

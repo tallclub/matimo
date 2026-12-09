@@ -107,6 +107,10 @@ class MatimoSync:
         """Hot-reload tool definitions from disk."""
         return asyncio.run(self._instance.reload())
 
+    def close(self) -> None:
+        """Stop the background processes started with execute_start."""
+        asyncio.run(self._instance.close())
+
     # ------------------------------------------------------------------
     # Escape hatch — access the underlying async instance
     # ------------------------------------------------------------------

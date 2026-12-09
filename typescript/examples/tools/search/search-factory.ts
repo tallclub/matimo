@@ -85,7 +85,8 @@ async function searchExample() {
     const result1 = await matimo.execute('search', {
       query: 'import',
       directory: path.join(workspaceRoot, 'examples/tools'),
-      filePattern: '*.ts',
+      filePattern: '**/*.ts',
+      excludePatterns: ['**/node_modules/**'],
       maxResults: 5,
     });
 
@@ -107,7 +108,8 @@ async function searchExample() {
     const result2 = await matimo.execute('search', {
       query: 'export function',
       directory: path.join(workspaceRoot, 'packages/core/src'),
-      filePattern: '*.ts',
+      filePattern: '**/*.ts',
+      excludePatterns: ['**/node_modules/**'],
       maxResults: 10,
     });
 
@@ -120,11 +122,12 @@ async function searchExample() {
     console.info('---\n');
 
     // Example 3: Search in specific directory with regex
-    console.info('3. Searching for "console.info" patterns\n');
+    console.info('3. Searching for where MatimoError is thrown, as a regex\n');
     const result3 = await matimo.execute('search', {
-      query: 'console\\.info',
+      query: 'throw new MatimoError\\(',
       directory: path.join(workspaceRoot, 'packages/core/src'),
-      filePattern: '*.ts',
+      filePattern: '**/*.ts',
+      excludePatterns: ['**/node_modules/**'],
       isRegex: true,
       maxResults: 5,
     });

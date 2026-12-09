@@ -1,0 +1,56 @@
+name: write
+version: '1.0.0'
+risk: medium
+description: >-
+  Create a file with the given content. Missing parent folders are created. An existing
+  file is left alone unless overwrite is true. To change part of a file, use edit.
+requires_approval: true
+
+parameters:
+  filePath:
+    type: string
+    description: Absolute or relative path of the file to write (supports ~ for home directory)
+    required: true
+    example: './notes/summary.md'
+
+  content:
+    type: string
+    description: Full content of the file (10 MB at most)
+    required: true
+    example: "# Summary\n"
+
+  overwrite:
+    type: boolean
+    description: Replace the file if it already exists (default false)
+    required: false
+    default: false
+
+  encoding:
+    type: string
+    description: File encoding (utf8, utf16, ascii, latin1). Defaults to utf8.
+    required: false
+    default: 'utf8'
+
+execution:
+  type: function
+  code: './write.js'
+
+output_schema:
+  type: object
+  properties:
+    success:
+      type: boolean
+      description: Whether the file was written
+    filePath:
+      type: string
+      description: Path of the written file
+    bytesWritten:
+      type: number
+      description: Size of the written content in bytes
+    created:
+      type: boolean
+      description: True for a new file, false when an existing file was replaced
+    duration:
+      type: number
+      description: Execution duration in milliseconds
+  required: [success, filePath, bytesWritten, created, duration]

@@ -977,6 +977,8 @@ export class MCPServer {
       this.resolverChain = null;
     }
 
+    // Stop background commands that clients started with execute_start.
+    await this.matimo?.close();
     this.matimo = null;
     logger.info('Matimo MCP server stopped');
   }

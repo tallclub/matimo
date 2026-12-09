@@ -64,40 +64,19 @@ function createApprovalCallback() {
  * Demonstrates class-based file search with automatic decoration
  */
 class FileSearcher {
+  // @tool maps positional arguments to parameters in tool definition order:
+  // query, directory, filePattern, isRegex, caseSensitive, excludePatterns, maxResults
   @tool('search')
-  async findPattern(
+  async search(
     query: string,
     directory: string,
     filePattern: string,
-    maxResults?: number
+    isRegex: boolean,
+    caseSensitive: boolean,
+    excludePatterns: string[],
+    maxResults: number
   ): Promise<unknown> {
-    // Decorator automatically intercepts and executes via Matimo with:
-    // { query, directory, filePattern, maxResults }
-    // Positional args map to parameters in tool definition order
-    return undefined;
-  }
-
-  @tool('search')
-  async searchInDirectory(
-    query: string,
-    directory: string,
-    filePattern?: string
-  ): Promise<unknown> {
-    // Decorator automatically intercepts and executes via Matimo with:
-    // { query, directory, filePattern }
-    return undefined;
-  }
-
-  @tool('search')
-  async regexSearch(
-    query: string,
-    directory: string,
-    filePattern: string,
-    isRegex: boolean = true,
-    maxResults?: number
-  ): Promise<unknown> {
-    // Decorator automatically intercepts and executes via Matimo with:
-    // { query, directory, filePattern, isRegex, maxResults }
+    // The body never runs: the decorator executes the tool via Matimo.
     return undefined;
   }
 }
@@ -132,16 +111,20 @@ async function decoratorExample() {
   const workspaceRoot = path.resolve(__dirname, '../../..');
 
   const searcher = new FileSearcher();
+  const skipDeps = ['**/node_modules/**'];
 
   try {
     // Example 1: Find pattern through decorated method
     console.info('\n1️⃣  SEARCHING FOR A PATTERN');
     console.info('-'.repeat(70));
     console.info('Finding "export" in TypeScript files (max 5 results)\n');
-    const result1 = await searcher.findPattern(
+    const result1 = await searcher.search(
       'export',
       path.join(workspaceRoot, 'packages/core/src'),
-      '*.ts',
+      '**/*.ts',
+      false,
+      false,
+      skipDeps,
       5
     );
     if (result1) {
@@ -157,10 +140,14 @@ async function decoratorExample() {
     console.info('2️⃣  SEARCHING IN EXAMPLES DIRECTORY');
     console.info('-'.repeat(70));
     console.info('Searching for "async" in TypeScript files\n');
-    const result2 = await searcher.searchInDirectory(
+    const result2 = await searcher.search(
       'async',
       path.join(workspaceRoot, 'examples/tools'),
-      '*.ts'
+      '**/*.ts',
+      false,
+      false,
+      skipDeps,
+      20
     );
     if (result2) {
       console.info('✅ Total matches:', (result2 as any).totalMatches);
@@ -171,12 +158,14 @@ async function decoratorExample() {
     // Example 3: Regex search
     console.info('3️⃣  USING REGEX PATTERN');
     console.info('-'.repeat(70));
-    console.info('Finding "console.info" calls (max 5 results)\n');
-    const result3 = await searcher.regexSearch(
-      'console\\.info',
+    console.info('Finding where MatimoError is thrown (max 5 results)\n');
+    const result3 = await searcher.search(
+      'throw new MatimoError\\(',
       path.join(workspaceRoot, 'packages/core/src'),
-      '*.ts',
+      '**/*.ts',
       true,
+      false,
+      skipDeps,
       5
     );
     if (result3) {

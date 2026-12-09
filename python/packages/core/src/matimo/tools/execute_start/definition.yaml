@@ -1,0 +1,61 @@
+name: execute_start
+version: '1.0.0'
+risk: high
+description: >-
+  Start a long running command in the background, such as a dev server or a watcher, and return a
+  processId at once. Read its output with execute_output and end it with execute_stop. The command
+  runs directly, without a shell. For a command that finishes quickly, use execute.
+requires_approval: true
+
+parameters:
+  command:
+    type: string
+    description: >-
+      Command to run (e.g. 'node server.js'). Pipes, redirection and expansion do not work. Quote a program path that contains spaces, or give the full path alone here and its arguments in args.
+    required: true
+    example: 'node server.js'
+
+  args:
+    type: array
+    items:
+      type: string
+    description: Extra arguments appended to the command, each passed as one argument
+    required: false
+    example: ['--port', '3000']
+
+  cwd:
+    type: string
+    description: Working directory for the command
+    required: false
+
+  timeout:
+    type: number
+    description: >-
+      Maximum lifetime in milliseconds; the process is stopped when it is reached
+      (default 600000, at most 3600000)
+    required: false
+    default: 600000
+
+execution:
+  type: function
+  code: './execute_start.py'
+
+output_schema:
+  type: object
+  properties:
+    success:
+      type: boolean
+      description: Whether the process started
+    processId:
+      type: string
+      description: Identifier for execute_output and execute_stop
+    pid:
+      type: number
+      description: Operating system process id
+    command:
+      type: string
+      description: Command that was started
+    duration:
+      type: number
+      description: Time taken to start, in milliseconds
+  required: [success, processId]
