@@ -46,6 +46,7 @@ Still different: TypeScript skips files over 5 MB, caps `maxResults` at 1000 and
 - TypeScript `search` works in a directory whose name contains glob characters, such as `app/[id]`
 - Python `search` supports folder patterns such as `src/*.ts` and braces such as `*.{ts,md}`
 - Python MCP agent examples run with `mcp` 2. They use the `mcp` client through a new `mcp_tools.py` helper instead of `langchain-mcp-adapters`, which requires `mcp<2` (#235)
+- Python `scripts/validate_tools.py` (`make validate-tools`) reads and prints UTF-8, so it no longer fails on Windows with a cp1252 console. It reported three valid tools as invalid there
 - Examples: search examples return results, the TypeScript search decorator example passes `maxResults` in the right position, the Python edit example works on Windows, and `validate-implementation.ts` starts its demos on Windows
 
 ### 📚 Docs

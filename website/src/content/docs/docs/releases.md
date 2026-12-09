@@ -54,6 +54,7 @@ Still different: TypeScript skips files over 5 MB, caps `maxResults` at 1000 and
 - `filePattern` means the same in both SDKs, including folder patterns and braces ([#234](https://github.com/tallclub/matimo/issues/234)).
 - TypeScript `search` works in a directory whose name contains glob characters, such as `app/[id]`.
 - The Python MCP agent examples run with `mcp` 2. They use the `mcp` client directly instead of `langchain-mcp-adapters`, which requires `mcp<2` ([#235](https://github.com/tallclub/matimo/issues/235)).
+- Python `scripts/validate_tools.py` (`make validate-tools`) reads and prints UTF-8, so it no longer fails on Windows with a cp1252 console. It reported three valid tools as invalid there
 - `execute` and `execute_start` accept an unquoted full program path with spaces, such as `C:\Program Files\nodejs\node.exe`, when the arguments are given in `args`.
 - Several examples that failed or returned nothing now work, including two that failed only on Windows.
 
