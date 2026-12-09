@@ -10,7 +10,7 @@ description: "What Matimo OSS has shipped and what is planned next, with links t
 | Install | `npm install matimo` | `pip install matimo` |
 | Runtime | Node 22.19+ | Python 3.11.5+ |
 
-0.5.0 adds tools for files and commands (`write`, `find_files`, `notebook_edit`, `execute_start`, `execute_output`, `execute_stop`), makes `search` match the same files in both SDKs and work on Windows, and fixes two security problems. 0.4.0 puts both SDKs on one version number (Python has no 0.3.0) and hardens security: HTTP MCP servers bind `127.0.0.1` by default, the Python MCP server needs a bearer token, network tools refuse hostnames that resolve to internal addresses, redirects are re-checked on every hop, and `execute` takes `args` and an opt-in `shell` that always asks a human. 0.3.0 raised the Node floor to 22.19. **0.2.0** (both SDKs) made governance **secure by default**: HTTP DELETE and command tools ask a human, each instance has its own approval callback, MCP servers ask the client's user through elicitation, and a hash-chained audit log records every call. See [Release Notes](/docs/releases/) and the [migration guide](/docs/api-reference/policy-and-lifecycle/#upgrading-to-020).
+0.5.0 adds tools for files and commands (`write`, `find_files`, `notebook_edit`, `execute_start`, `execute_output`, `execute_stop`), makes `search` match the same files in both SDKs and work on Windows, and fixes three security problems. 0.4.0 puts both SDKs on one version number (Python has no 0.3.0) and hardens security: HTTP MCP servers bind `127.0.0.1` by default, the Python MCP server needs a bearer token, network tools refuse hostnames that resolve to internal addresses, redirects are re-checked on every hop, and `execute` takes `args` and an opt-in `shell` that always asks a human. 0.3.0 raised the Node floor to 22.19. **0.2.0** (both SDKs) made governance **secure by default**: HTTP DELETE and command tools ask a human, each instance has its own approval callback, MCP servers ask the client's user through elicitation, and a hash-chained audit log records every call. See [Release Notes](/docs/releases/) and the [migration guide](/docs/api-reference/policy-and-lifecycle/#upgrading-to-020).
 
 ### What ships today
 
@@ -28,7 +28,7 @@ description: "What Matimo OSS has shipped and what is planned next, with links t
 - `@matimo/composio`: 449 governed tools across 14 Composio toolkits (Jira, Linear, Asana, Google Workspace, Microsoft 365 and more). **TypeScript only today**
 
 **Quality**
-- About 5,300 tests pass across the two SDKs: 3,144 in TypeScript and 2,218 in Python (3 skipped), plus shared conformance fixtures that both must satisfy
+- About 5,300 tests pass across the two SDKs: 3,146 in TypeScript and 2,218 in Python (3 skipped), plus shared conformance fixtures that both must satisfy
 - CI enforces a 95% coverage floor on TypeScript core and on `matimo-core` (Python)
 
 ---
