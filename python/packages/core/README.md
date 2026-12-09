@@ -232,6 +232,28 @@ logger.info('Tool executed', tool='slack_send_channel_message')
 
 ---
 
+## Included Core Tools
+
+`matimo-core` includes 30 built-in tools: 15 utility tools and 15 meta-tools. See [File and code tools](https://matimo.dev/docs/api-reference/file-and-code-tools/).
+
+- **`execute`** - Run a command with output capture, timeout and working directory control. It runs without a shell by default (`args` are appended to the command); pass `shell` to run a full shell line, which always needs a human approval. `.bat` and `.cmd` files are refused unless `shell` is set
+- **`execute_start`**, **`execute_output`**, **`execute_stop`** - Run a command in the background, read its output, stop it. `await matimo.close()` stops any still running
+- **`read`** - Read files with line range support and encoding detection
+- **`write`** - Create a file; an existing one is replaced only with `overwrite`
+- **`find_files`** - List files whose path matches a glob
+- **`notebook_edit`** - Replace, insert or delete a Jupyter notebook cell
+- **`edit`** - Edit files by line or by exact text, with backup
+- **`search`** - Search files with grep patterns and context
+- **`web`** - Fetch and parse web content
+- **`web_scraper`** - Crawl and extract readable content from web pages
+- **`calculator`** - Arithmetic operations, including a sandboxed expression mode (`sqrt(16) + 2^3`)
+- **`convert_to_file`** - Convert content between formats
+- **`extract_from_file`** - Extract text or structured content from PDF, DOCX, CSV and text files
+
+`write`, `find_files`, `notebook_edit`, `execute_start` and `execute_stop` wait for approval; `execute_output` does not. The 15 meta-tools are listed below.
+
+---
+
 ## Meta-Tools (Agent Tool Lifecycle)
 
 Built-in tools that let agents manage other tools at runtime:
