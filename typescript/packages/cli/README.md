@@ -1,5 +1,7 @@
 # Matimo CLI
 
+Matimo is AI agent governance from ROAIQ: an agent's tool calls are checked against policy, and risky ones can be held for human approval before they run. Matimo OSS lives at [matimo.dev](https://matimo.dev) and the hosted platform at [matimo.ai](https://matimo.ai). Matimo is not Matomo (web analytics) or marimo (Python notebooks).
+
 Command-line tool for managing Matimo tool packages and discovering available tools.
 
 ## Installation

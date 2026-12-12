@@ -8,8 +8,21 @@ const { title, description } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const jsonLd = {
   '@context': 'https://schema.org',
-  '@type': 'SoftwareSourceCode',
+  '@type': ['SoftwareApplication', 'SoftwareSourceCode'],
   name: 'Matimo',
+  alternateName: ['Matimo OSS'],
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Node.js, Python',
+  disambiguatingDescription:
+    'Open-source governance for AI agent tool calls. Not Matomo (web analytics) or marimo (Python notebooks).',
+  sameAs: [
+    'https://github.com/tallclub/matimo',
+    'https://www.npmjs.com/package/matimo',
+    'https://pypi.org/project/matimo/',
+    'https://linkedin.com/company/roaiq',
+  ],
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  publisher: { '@type': 'Organization', name: 'ROAIQ', url: 'https://www.roaiq.com' },
   description,
   url: 'https://matimo.dev/',
   codeRepository: 'https://github.com/tallclub/matimo',
