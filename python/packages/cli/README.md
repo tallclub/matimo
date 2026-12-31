@@ -65,6 +65,18 @@ matimo mcp --transport http --port 3000   # start as HTTP server
 matimo doctor                             # check config, installed providers, connectivity
 ```
 
+### `matimo demo` - Zero-credential governance demo
+
+Local mock tools and a scripted approver (both labelled in the output)
+run through the real policy engine — a low-risk read flows, a $1,850
+refund is held for approval and denied before the handler runs, and the
+corrected $42 refund is approved and executes. No API keys, no network.
+
+```bash
+matimo demo              # human-readable walkthrough
+matimo demo --json       # machine-readable result
+```
+
 ### `matimo review` - Review agent-created tool definitions
 
 Operates on the current directory (or `$MATIMO_TOOL_DIR`), not an arbitrary path argument:

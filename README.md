@@ -38,7 +38,19 @@ Matimo is a governance layer for the tools AI agents call. Define a tool once in
 
 ## Quick Start (no API keys needed)
 
-**About 30 seconds · no API keys · `pip install matimo`**
+**About 30 seconds · no API keys**
+
+See governance work end to end first — one command, local mock tools and a
+scripted approver (both labelled in the output), the real policy engine:
+
+```bash
+npx matimo demo        # TypeScript / Node
+# or, with Python:  pip install matimo && matimo demo
+```
+
+A low-risk read runs immediately; a $1,850 refund is held for approval and
+denied before the handler runs; the corrected $42 refund is approved and
+executes. Add `--json` for machine-readable output.
 
 `calculator` is built in and needs no credentials, so you can see a governed tool call working right away.
 

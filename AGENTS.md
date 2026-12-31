@@ -57,6 +57,7 @@ matimo list                # show installed @matimo/* packages
 matimo search <query>      # find available tools/providers
 matimo install <provider>  # install a @matimo/<provider> package
 matimo doctor              # diagnose setup issues (missing packages, bad config, etc.)
+matimo demo                # zero-credential governance demo (local mocks, scripted approver); --json for machine-readable output
 matimo review list         # show tools awaiting HITL approval
 matimo review approve <name>   # approve a pending agent-created tool (needs MATIMO_APPROVAL_SECRET)
 matimo review reject <name>    # reject/revoke a tool's approval

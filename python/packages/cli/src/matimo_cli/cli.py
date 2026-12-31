@@ -11,14 +11,18 @@ Usage::
     matimo mcp
     matimo mcp setup
     matimo doctor
+    matimo demo
+    matimo demo --json
     matimo review list
 """
+
 from __future__ import annotations
 
 import sys
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _pkg_version
 
+from matimo_cli.commands.demo import demo_command
 from matimo_cli.commands.doctor import doctor_command
 from matimo_cli.commands.install import install_command
 from matimo_cli.commands.list_cmd import list_command
@@ -43,6 +47,9 @@ Commands:
   mcp                   Start MCP server (Model Context Protocol)
   mcp setup             Generate config for Claude Desktop / Cursor
   doctor                Diagnose your Matimo setup
+  demo                  Run a zero-credential governance demo (local mocks,
+                        scripted approver): a read flows, a risky refund is
+                        held for approval, denied, then approved
   review                Review agent-created tools awaiting approval
   help                  Show this help message
   version               Show version information
@@ -55,6 +62,8 @@ Examples:
   matimo mcp --transport http --port 3000
   matimo mcp setup
   matimo doctor
+  matimo demo
+  matimo demo --json
   matimo review list
   matimo review approve my_tool
 
@@ -93,6 +102,8 @@ def main(cli_args: list[str] | None = None) -> None:
                 mcp_command(params)
             case "doctor":
                 doctor_command()
+            case "demo":
+                demo_command(params)
             case "review":
                 review_command(params)
             case "help" | "-h" | "--help":

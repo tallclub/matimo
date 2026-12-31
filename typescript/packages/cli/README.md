@@ -151,6 +151,19 @@ Diagnose your Matimo setup - checks env vars, YAML validity, and Node version.
 matimo doctor
 ```
 
+### `matimo demo`
+
+Zero-credential governance demo: local mock tools and a scripted approver
+(both labelled in the output) run through the real policy engine — a
+low-risk read flows, a $1,850 refund is held for approval and denied
+before the handler runs, and the corrected $42 refund is approved and
+executes. No API keys, no network.
+
+```bash
+npx matimo demo          # human-readable walkthrough
+npx matimo demo --json   # machine-readable result
+```
+
 ### `matimo review`
 
 Review agent-created tools awaiting human approval.

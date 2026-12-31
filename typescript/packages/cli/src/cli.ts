@@ -5,6 +5,7 @@ import { searchCommand } from './commands/search.js';
 import { mcpCommand } from './commands/mcp.js';
 import { doctorCommand } from './commands/doctor.js';
 import { reviewCommand } from './commands/review.js';
+import { demoCommand } from './commands/demo.js';
 import { getPackageVersion } from './version.js';
 
 export function showHelp(): void {
@@ -32,6 +33,12 @@ Commands:
   
   doctor               Diagnose your Matimo setup (env vars, YAML validity, Node version)
                        Example: matimo doctor
+
+  demo                 Run a zero-credential governance demo (local mocks,
+                       scripted approver): a read flows, a risky refund is
+                       held for approval, denied, then approved
+                       Example: matimo demo
+                       Example: matimo demo --json
   
   review               Review agent-created tools awaiting human approval
                        Example: matimo review list
@@ -72,6 +79,9 @@ Examples:
   # Generate Claude Desktop config
   $ matimo mcp setup
 
+  # See governance work end to end (no API keys)
+  $ npx matimo demo
+
 Documentation: https://github.com/tallclub/matimo#readme
 Issues: https://github.com/tallclub/matimo/issues
 `);
@@ -106,6 +116,9 @@ export async function main(cliArgs?: string[]): Promise<void> {
         break;
       case 'doctor':
         await doctorCommand();
+        break;
+      case 'demo':
+        await demoCommand(params);
         break;
       case 'review':
         await reviewCommand(params);
