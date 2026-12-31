@@ -179,7 +179,7 @@ This is why a tool you create cannot run until `matimo_approve_tool` makes it `a
 
 ### Human approval
 
-A call asks a human first when its tool has `requires_approval: true`, when it is an HTTP DELETE or command tool (unless it declares `requires_approval: false`), or when a `sql` or `command` argument contains a destructive keyword such as `DROP`, `DELETE` or `TRUNCATE`. The developer decides how: an approval callback, or patterns of tools that never ask. With neither, the call is refused. If a human declines, report it — do not retry the same call.
+A call asks a human first when its tool has `requires_approval: true`, when its execution risk is medium or above (an HTTP POST/PUT/PATCH/DELETE write, a command tool, or a function tool declaring `risk: medium` or higher) unless it declares `requires_approval: false`, or when a `sql` or `command` argument contains a destructive keyword such as `DROP`, `DELETE` or `TRUNCATE`. The developer decides how: an approval callback, or patterns of tools that never ask. With neither, the call is refused. If a human declines, report it — do not retry the same call.
 
 The developer can also quarantine every call at or above a risk level for review, whatever the tool declares.
 

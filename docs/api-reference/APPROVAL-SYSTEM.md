@@ -11,7 +11,7 @@ A call needs approval when any of these is true:
 | Trigger | Example |
 |---------|---------|
 | The tool's YAML says `requires_approval: true` | `github-delete-repository`, `execute`, `matimo_create_tool` |
-| The YAML doesn't set `requires_approval`, and the tool is an HTTP `DELETE` or a `type: command` tool (secure mode, the 0.2.0 default) | a `delete_post` HTTP tool you define (no built-in tool is a command tool) |
+| The YAML doesn't set `requires_approval`, and the tool's execution risk is medium or above — an HTTP `POST`/`PUT`/`PATCH`/`DELETE` write, a `type: command` tool, or a function tool declaring `risk: medium` or higher (secure mode, the default) | `slack_send_channel_message`, a `send_email` POST tool you define |
 | A destructive keyword appears in the call's `sql` argument, or in `command` for a command tool | `{ sql: 'DROP TABLE users' }` |
 
 `requires_approval: false` opts a tool out of the first two triggers. It does **not** turn off the keyword scan: a call whose `sql` contains `DELETE` still asks.
@@ -20,7 +20,7 @@ Check a definition without running it:
 
 ```typescript
 import { definitionRequiresApproval } from '@matimo/core';
-definitionRequiresApproval(tool, 'secure'); // true for DELETE/command tools without requires_approval
+definitionRequiresApproval(tool, 'secure'); // true for medium-risk-or-above tools without requires_approval
 definitionRequiresApproval(tool, 'legacy'); // only true when the YAML says requires_approval: true
 ```
 
@@ -29,7 +29,7 @@ from matimo import definition_requires_approval
 definition_requires_approval(tool, "secure")
 ```
 
-`governanceMode: 'legacy'` (`governance_mode="legacy"`, or `governanceMode: legacy` in `policy.yaml`) restores the pre-0.2.0 default, where DELETE and command tools ask only if their YAML says so. See the [migration guide](POLICY_AND_LIFECYCLE.md).
+`governanceMode: 'legacy'` (`governance_mode="legacy"`, or `governanceMode: legacy` in `policy.yaml`) restores the earlier default, where tools ask only if their YAML says so. See the [migration guide](POLICY_AND_LIFECYCLE.md).
 
 ## Who answers
 

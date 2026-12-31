@@ -775,6 +775,7 @@ class TestMatimoInstanceMissingLines:
         fn_tool = ToolDefinition(
             name="fn_tool",
             description="test",
+            risk="low",
             execution=FunctionExecution(type="function", code=str(py_file)),
         )
         fn_tool.set_definition_path(str(tmp_path / "definition.yaml"))

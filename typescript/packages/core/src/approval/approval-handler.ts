@@ -3,6 +3,7 @@ import * as path from 'path';
 import { MatimoError, ErrorCode } from '../errors/matimo-error.js';
 import type { ToolDefinition } from '../core/schema.js';
 import type { GovernanceMode } from '../policy/types.js';
+import { classifyExecutionRisk, meetsRiskThreshold } from '../policy/risk-classifier.js';
 
 /**
  * Tools whose approval prompt nothing may skip: neither MATIMO_AUTO_APPROVE
@@ -30,9 +31,14 @@ export function requiresMandatoryHumanApproval(
  * Whether a tool's definition alone makes every call need approval.
  * An explicit `requires_approval` in the YAML always wins, so a developer can
  * opt a tool out with `requires_approval: false`. When it is absent, in
- * `secure` mode the calls that can't be undone or can do anything need
- * approval by default: HTTP DELETE and `type: command` (shell) tools. `legacy`
- * mode has no such default.
+ * `secure` mode every tool whose execution risk is medium or above needs
+ * approval by default — HTTP POST/PUT/PATCH/DELETE writes, `type: command`
+ * (shell) tools, and function tools declaring `risk: medium` or higher (or
+ * no risk at all). Wiring an `onApproval` reviewer therefore gates medium
+ * writes without also having to enable HITL quarantine; the two callbacks
+ * are no longer a trap where the reviewer is silently never called.
+ * `legacy` mode keeps the earlier default: nothing needs approval unless
+ * declared. Mirrors definition_requires_approval() in the Python SDK.
  */
 export function definitionRequiresApproval(
   tool: ToolDefinition,
@@ -44,10 +50,7 @@ export function definitionRequiresApproval(
   if (mode === 'legacy') {
     return false;
   }
-  const exec = tool.execution;
-  return (
-    exec.type === 'command' || (exec.type === 'http' && exec.method.toUpperCase() === 'DELETE')
-  );
+  return meetsRiskThreshold(classifyExecutionRisk(tool), 'medium');
 }
 
 /**

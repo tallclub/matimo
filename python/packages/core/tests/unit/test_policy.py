@@ -432,6 +432,32 @@ class TestDefaultPolicyEngine:
             result = engine.can_create(ctx, tool)
         assert result.allowed is False
 
+    def test_can_create_rejects_hand_edited_approved_status_even_with_hitl(self) -> None:
+        """
+        With HITL quarantine enabled, a forged/edited `status: approved` must
+        still be denied outright — never quarantined. Quarantine would register
+        the tool and a generic HITL approval at execution time would re-sign
+        the edited definition without matimo_approve_tool's admin/creator
+        checks (post-approval edit voids approval).
+        """
+        import tempfile
+        engine = DefaultPolicyEngine(
+            config=PolicyConfig(enable_hitl=True, quarantine_risk_levels=["medium", "high"])
+        )
+        tool = ToolDefinition(
+            name="forged_tool",
+            description="forged",
+            requires_approval=True,
+            status=ToolStatus.APPROVED,
+            execution=HttpExecution(type="http", method="GET", url="https://api.example.com/data"),
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tool.set_definition_path(f"{tmpdir}/definition.yaml")
+            engine.register_untrusted_path(tmpdir)
+            ctx = PolicyContext(agent_id="a1")
+            result = engine.can_create(ctx, tool)
+        assert result.allowed is False
+
     def test_can_reload_allows_the_same_tool_can_create_would_reject(self) -> None:
         """
         can_reload() skips the forced-approval/forced-draft-status rules, so the

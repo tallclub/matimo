@@ -44,7 +44,9 @@ describe('Gmail Tools Integration', () => {
     process.env.GMAIL_ACCESS_TOKEN = 'ya29.mock-token';
 
     // Initialize MatimoInstance which loads all Gmail tools
-    matimo = await MatimoInstance.init(toolsPath);
+    // Write tools (send/create) ask a reviewer in secure mode; approve so
+    // these tests exercise provider execution, not the approval gate.
+    matimo = await MatimoInstance.init({ toolPaths: [toolsPath], onApproval: async () => true });
   });
 
   afterEach(() => {

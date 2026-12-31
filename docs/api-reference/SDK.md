@@ -59,7 +59,7 @@ static async init(options?: InitOptions | string): Promise<MatimoInstance>
 | `policyConfig` | `PolicyConfig` | Options for the built-in `DefaultPolicyEngine` |
 | `policyFile` | `string` | Path to a `policy.yaml` |
 | `trustedPaths` / `untrustedPaths` | `string[]` | Which directories hold developer tools and agent-written tools; untrusted tools must pass the content rules |
-| `governanceMode` | `'secure' \| 'legacy'` | `'secure'` (default): HTTP DELETE and command tools ask on every call. `'legacy'`: pre-0.2.0 defaults |
+| `governanceMode` | `'secure' \| 'legacy'` | `'secure'` (default): medium-risk-or-above tools ask on every call. `'legacy'`: earlier defaults |
 | `onApproval` | `ApprovalCallback` | This instance's reviewer for calls that need approval ([Approval System](APPROVAL-SYSTEM.md)) |
 | `onHITL` | `HITLCallback` | Decides calls quarantined by `policyConfig.enableHITL` |
 | `hitlTimeoutMs` | `number` | Reject a quarantined call when `onHITL` takes longer |
@@ -856,7 +856,7 @@ Every option is a direct keyword-only argument on `init()` itself — there is n
 | `audit_sink` | `AuditSink` | `None` | Durable destination for the same events, e.g. `JsonlFileSink(path)` |
 | `on_hitl` | `async Callable[[HITLRequest], bool]` | `None` | Decides calls quarantined by `policy_config.enable_hitl` |
 | `on_approval` | `async Callable[[ApprovalRequest], bool]` | `None` | This instance's reviewer for calls that need approval |
-| `governance_mode` | `'secure' \| 'legacy'` | `None` (secure) | `'legacy'` restores the pre-0.2.0 approval defaults |
+| `governance_mode` | `'secure' \| 'legacy'` | `None` (secure) | `'legacy'` restores the earlier approval defaults |
 | `hitl_timeout_ms` | `int` | `None` | Timeout for the HITL callback; `None` waits indefinitely |
 | `log_level` | `str` | `None` | `'debug' \| 'info' \| 'warn' \| 'error' \| 'silent'` (resolved from env/defaults when unset) |
 | `log_format` | `str` | `None` | `'simple' \| 'json'` (resolved from env/defaults when unset) |

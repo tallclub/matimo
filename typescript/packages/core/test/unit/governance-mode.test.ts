@@ -1,6 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import axios from 'axios';
 import { MatimoInstance } from '../../src/matimo-instance';
 import { getGlobalApprovalHandler } from '../../src/approval/approval-handler';
 import { DefaultPolicyEngine } from '../../src/policy/default-policy';
@@ -9,10 +10,13 @@ import { toolToMcpRegistration } from '../../src/mcp/tool-converter';
 import type { PolicyEngine } from '../../src/policy/types';
 import type { ToolDefinition } from '../../src/core/schema';
 
+jest.mock('axios');
+const mockedAxios = axios as jest.Mocked<typeof axios>;
+
 /**
- * governanceMode: 'secure' (default) asks before every call to a DELETE or
- * command tool that doesn't declare requires_approval; 'legacy' restores the
- * pre-0.2.0 default of not asking.
+ * governanceMode: 'secure' (default) asks before every call to a
+ * medium-risk-or-above tool (writes, command tools) that doesn't declare
+ * requires_approval; 'legacy' restores the earlier default of not asking.
  */
 describe('governanceMode', () => {
   let dir: string;
@@ -53,6 +57,53 @@ describe('governanceMode', () => {
     expect(matimo.getGovernanceMode()).toBe('legacy');
     await expect(matimo.execute('plain-echo', {})).resolves.toBeDefined();
     expect(onApproval).not.toHaveBeenCalled();
+  });
+
+  describe('medium writes (the two-gate trap)', () => {
+    const writeSendEmail = () => {
+      const send = path.join(toolDir, 'send-email');
+      fs.mkdirSync(send, { recursive: true });
+      fs.writeFileSync(
+        path.join(send, 'definition.yaml'),
+        "name: send-email\nversion: '1.0.0'\ndescription: Send\n" +
+          'parameters:\n  to: {type: string, required: true, description: Recipient}\n' +
+          "execution:\n  type: http\n  method: POST\n  url: 'https://api.example.com/send'\n"
+      );
+    };
+
+    it('a refusing onApproval reviewer blocks a POST write with no requires_approval', async () => {
+      writeSendEmail();
+      const onApproval = jest.fn(async () => false);
+      const matimo = await init({ onApproval });
+      await expect(matimo.execute('send-email', { to: 'all@example.com' })).rejects.toThrow(
+        /rejected by approval handler/
+      );
+      expect(onApproval).toHaveBeenCalledTimes(1);
+      expect(mockedAxios.request).not.toHaveBeenCalled();
+    });
+
+    it('fails closed with no reviewer, and runs when the reviewer approves', async () => {
+      writeSendEmail();
+      const noReviewer = await init();
+      await expect(noReviewer.execute('send-email', { to: 'a@example.com' })).rejects.toThrow(
+        /requires approval/
+      );
+
+      mockedAxios.request.mockResolvedValue({ status: 200, data: { sent: true } });
+      const onApproval = jest.fn(async () => true);
+      const matimo = await init({ onApproval });
+      await expect(matimo.execute('send-email', { to: 'a@example.com' })).resolves.toBeDefined();
+      expect(onApproval).toHaveBeenCalledTimes(1);
+    });
+
+    it("'legacy' runs the POST write without asking", async () => {
+      writeSendEmail();
+      mockedAxios.request.mockResolvedValue({ status: 200, data: { sent: true } });
+      const onApproval = jest.fn(async () => false);
+      const matimo = await init({ governanceMode: 'legacy', onApproval });
+      await expect(matimo.execute('send-email', { to: 'a@example.com' })).resolves.toBeDefined();
+      expect(onApproval).not.toHaveBeenCalled();
+    });
   });
 
   it('reads the mode from policyConfig', async () => {

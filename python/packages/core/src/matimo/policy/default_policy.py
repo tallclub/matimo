@@ -305,11 +305,14 @@ class DefaultPolicyEngine:
 
             # Remaining (medium/low) violations — e.g. forced-draft-status, which fires
             # when a tool's status no longer matches 'draft' without a legitimate approval
-            # (skip_rules only suppresses it for already-approved reloads). Previously
-            # silently ignored here, which meant a hand-edited `status: approved` that
-            # bypassed matimo_approve_tool would pass can_create() unconditionally — the
-            # anti-self-approval hole this whole check exists to close. Deny (or quarantine
-            # when HITL is configured for the risk level) instead of silently allowing.
+            # (skip_rules only suppresses it for already-approved reloads, i.e. the
+            # on-disk YAML hash matches a signed approval record). A tool claiming
+            # `status: approved` here is either forged or was edited after approval,
+            # which voids that approval. It must be rejected outright, never
+            # quarantined: quarantine registers the tool and a generic HITL
+            # approval at execution time would then re-sign the edited definition
+            # without the admin/creator checks matimo_approve_tool enforces.
+            # Other remaining violations may still quarantine when HITL is on.
             remaining = [v for v in violations if v.severity not in (RiskLevel.CRITICAL, RiskLevel.HIGH)]
             if remaining:
                 most_severe = (
@@ -318,7 +321,12 @@ class DefaultPolicyEngine:
                     else RiskLevel.LOW
                 )
                 msgs = "; ".join(v.message for v in remaining)
-                if self.config.enable_hitl and most_severe in self.config.quarantine_risk_levels:
+                claims_approval = any(v.rule == "forced-draft-status" for v in remaining)
+                if (
+                    not claims_approval
+                    and self.config.enable_hitl
+                    and most_severe in self.config.quarantine_risk_levels
+                ):
                     return PolicyPendingApproval(
                         allowed="pending_approval",
                         reason=f"Tool '{tool_def.name}' failed content policy: {msgs}",

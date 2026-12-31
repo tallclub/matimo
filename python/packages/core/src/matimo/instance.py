@@ -250,9 +250,10 @@ class Matimo:
                            so instances serving different tenants never share a
                            reviewer.
             governance_mode: Default approval behaviour for tools that don't
-                           declare requires_approval. "secure" (default): HTTP
-                           DELETE and command tools ask before every call.
-                           "legacy": the pre-0.2.0 defaults. Overrides
+                           declare requires_approval. "secure" (default):
+                           medium-risk-or-above tools (writes, command tools)
+                           ask before every call. "legacy": the earlier
+                           defaults. Overrides
                            governance_mode in the policy config or policy file.
             hitl_timeout_ms: Timeout in milliseconds for the HITL callback.
                            If the callback does not resolve within this time the tool
@@ -405,11 +406,34 @@ class Matimo:
         trace_id = str(uuid.uuid4())
 
         tool = self._registry.get_or_raise(tool_name)
+        ctx = context or PolicyContext()
+
+        # Approval-integrity check — an untrusted (agent-created) tool claiming
+        # `status: approved` may only run while its current on-disk YAML matches
+        # a signed approval record. Editing the definition after approval voids
+        # that approval, and neither HITL quarantine nor the per-call prompt may
+        # resurrect it: it must go through matimo_approve_tool again (admin,
+        # not the creator). This also covers a tool loaded at init() from an
+        # already-edited file, which never passes through reload() validation.
+        # Mirrors the check in MatimoInstance.execute().
+        voided = self._voided_approval_reason(tool)
+        if voided is not None:
+            self._emit_event({
+                "type": "tool:execution_denied",
+                "tool_name": tool_name,
+                "reason": voided,
+                "agent_id": ctx.agent_id,
+                "timestamp": _now(),
+            })
+            raise MatimoError(
+                f"Policy denied execution of '{tool_name}': {voided}",
+                ErrorCode.POLICY_DENIED,
+                {"tool_name": tool_name, "reason": voided},
+            )
 
         # Policy check — always runs. `approved` only skips the per-call
         # approval prompt below; it can never override a policy denial or
         # quarantine (same as MatimoInstance.execute()).
-        ctx = context or PolicyContext()
         decision = self._policy.can_execute(ctx, tool)
 
         if isinstance(decision, PolicyDenied):
@@ -933,6 +957,32 @@ class Matimo:
             return False
         content_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()
         return self._approval_manifest.is_approved(tool.name, content_hash)
+
+    def _voided_approval_reason(self, tool: ToolDefinition) -> str | None:
+        """
+        Why an untrusted tool claiming `status: approved` must not run, or
+        None when it may. The claim is only honoured while the current
+        on-disk YAML hashes to a signed, unexpired approval record; a
+        post-approval edit, a forged status, an expired approval, or a
+        manifest signed under a different (e.g. ephemeral, pre-restart)
+        secret all void it. Trusted/developer-authored tools are not
+        checked — they may legitimately declare `status: approved` in YAML.
+        """
+        if tool.status.value != "approved" or not self._is_untrusted_tool(tool):
+            return None
+        if self._approval_manifest is not None:
+            # Approvals may have been recorded by another process (CLI review)
+            # since this instance loaded; re-read before judging the claim.
+            self._approval_manifest.refresh()
+        if self._is_legitimately_approved(tool):
+            return None
+        return (
+            f"Tool '{tool.name}' claims status 'approved' but its current "
+            "definition does not match a signed approval record — editing a "
+            "tool after approval voids that approval. A reviewer other than "
+            "its creator must re-approve the current definition with "
+            "matimo_approve_tool before it can run."
+        )
 
     @staticmethod
     def _definition_hash(tool: ToolDefinition) -> str:

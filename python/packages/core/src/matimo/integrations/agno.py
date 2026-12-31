@@ -15,8 +15,8 @@ Every call still routes through ``Matimo.execute()``, so the policy engine, HITL
 quarantine and audit events apply exactly as they do everywhere else. On top of
 that, Matimo's per-call approval is mapped onto Agno's own human-in-the-loop
 flag: a tool arrives with ``requires_confirmation=True`` when its definition
-needs approval on every call (``requires_approval``, or an HTTP DELETE or
-command tool in secure mode) or its execution risk is ``high`` or ``critical``.
+needs approval on every call (``requires_approval``, or a medium-risk-or-above
+tool in secure mode) or its execution risk is ``high`` or ``critical``.
 The Agno run pauses for the human, and a call they confirm reaches Matimo as
 already approved, so they are not asked twice. A call Agno does not confirm
 (for example one whose SQL contains a destructive keyword) is still decided by
@@ -42,9 +42,9 @@ if TYPE_CHECKING:
     from matimo.core.models import Parameter, PolicyContext, ToolDefinition
     from matimo.instance import Matimo
 
-# Risk levels that get Agno's `requires_confirmation=True` by default. Mirrors the
-# policy engine's own stance: `low` runs freely, `medium` is a write that most
-# callers accept, `high`/`critical` are destructive or arbitrary-execution tools.
+# Risk levels that get Agno's `requires_confirmation=True` by default, on top of
+# every tool whose definition needs approval on each call (in secure mode that
+# already covers medium-risk writes).
 DEFAULT_CONFIRM_RISK_LEVELS: tuple[RiskLevel, ...] = (RiskLevel.HIGH, RiskLevel.CRITICAL)
 
 # Parameters Agno injects itself, based on the entrypoint signature. Our entrypoints

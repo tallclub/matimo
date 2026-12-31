@@ -11,6 +11,7 @@ import pytest
 from matimo.approval.handler import ApprovalHandler, ApprovalRequest
 from matimo.core.models import (
     CommandExecution,
+    FunctionExecution,
     HttpExecution,
     Parameter,
     ParameterType,
@@ -56,6 +57,7 @@ def _matimo(
     events: list[dict[str, Any]] | None = None,
     policy: PolicyConfig | None = None,
     on_approval: Any = None,  # noqa: ANN401
+    governance_mode: Any = None,  # noqa: ANN401
 ) -> Matimo:
     reg = ToolRegistry()
     for tool in tools:
@@ -70,6 +72,7 @@ def _matimo(
         matimo_logger=MagicMock(),
         approval_handler=handler,
         on_approval=on_approval,
+        governance_mode=governance_mode,
     )
     matimo._dispatch = AsyncMock(return_value={"ok": True})  # type: ignore[method-assign]
     return matimo
@@ -150,7 +153,9 @@ class TestDestructiveContentScan:
         assert await matimo.execute("run_shell", {"command": "echo hi"}) == {"ok": True}
 
     async def test_destructive_sql_param_prompts(self) -> None:
-        matimo = _matimo(_http_tool("query", "POST"), handler=_handler(False))
+        matimo = _matimo(
+            _http_tool("query", "POST", requires_approval=False), handler=_handler(False)
+        )
         with pytest.raises(MatimoError, match="rejected"):
             await matimo.execute("query", {"sql": "drop table users"})
 
@@ -160,6 +165,7 @@ class TestDestructiveContentScan:
             description="note",
             parameters={"text": Parameter(type=ParameterType.STRING, description="t", required=True)},
             execution=HttpExecution(type="http", method="POST", url="https://api.example.com/n"),
+            requires_approval=False,
         )
         matimo = _matimo(tool, handler=_handler(False))
         assert await matimo.execute("note", {"text": "please delete me"}) == {"ok": True}
@@ -374,3 +380,65 @@ class TestNeverPreApproved:
         with pytest.raises(MatimoError, match="rejected"):
             await matimo.execute("matimo_approve_tool", {})
         human.assert_awaited_once()
+
+
+class TestMediumWriteApproval:
+    """Secure mode gates medium writes by default (the two-gate trap):
+    wiring a refusing on_approval reviewer must block a POST / medium
+    function tool even without requires_approval or HITL quarantine."""
+
+    async def test_post_write_asks_the_reviewer(self) -> None:
+        handler = _handler(False)
+        matimo = _matimo(_http_tool("send_email", "POST"), handler=handler)
+        with pytest.raises(MatimoError, match="rejected by approval handler: send_email"):
+            await matimo.execute("send_email", {})
+        callback = handler.get_approval_callback()
+        assert isinstance(callback, AsyncMock)
+        callback.assert_awaited_once()
+        matimo._dispatch.assert_not_awaited()  # type: ignore[attr-defined]
+
+    async def test_post_write_runs_when_reviewer_approves(self) -> None:
+        matimo = _matimo(_http_tool("send_email", "POST"), handler=_handler(True))
+        assert await matimo.execute("send_email", {}) == {"ok": True}
+
+    async def test_post_write_fails_closed_without_a_reviewer(self) -> None:
+        matimo = _matimo(_http_tool("send_email", "POST"), handler=_handler())
+        with pytest.raises(MatimoError, match="requires approval: send_email"):
+            await matimo.execute("send_email", {})
+        matimo._dispatch.assert_not_awaited()  # type: ignore[attr-defined]
+
+    async def test_medium_function_tool_asks_the_reviewer(self) -> None:
+        tool = ToolDefinition(
+            name="send_email",
+            description="Send email",
+            risk="medium",
+            execution=FunctionExecution(type="function", code="./send_email.py"),
+        )
+        matimo = _matimo(tool, handler=_handler(False))
+        with pytest.raises(MatimoError, match="rejected by approval handler: send_email"):
+            await matimo.execute("send_email", {})
+        matimo._dispatch.assert_not_awaited()  # type: ignore[attr-defined]
+
+    async def test_low_function_tool_runs_unasked(self) -> None:
+        tool = ToolDefinition(
+            name="calculator",
+            description="Calculate",
+            risk="low",
+            execution=FunctionExecution(type="function", code="./calculator.py"),
+        )
+        matimo = _matimo(tool, handler=_handler(False))
+        assert await matimo.execute("calculator", {}) == {"ok": True}
+
+    async def test_explicit_false_opts_a_post_write_out(self) -> None:
+        matimo = _matimo(
+            _http_tool("send_email", "POST", requires_approval=False), handler=_handler(False)
+        )
+        assert await matimo.execute("send_email", {}) == {"ok": True}
+
+    async def test_legacy_mode_restores_the_old_default(self) -> None:
+        handler = _handler(False)
+        matimo = _matimo(_http_tool("send_email", "POST"), handler=handler, governance_mode="legacy")
+        assert await matimo.execute("send_email", {}) == {"ok": True}
+        callback = handler.get_approval_callback()
+        assert isinstance(callback, AsyncMock)
+        callback.assert_not_awaited()

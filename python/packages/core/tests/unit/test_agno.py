@@ -264,13 +264,15 @@ class TestAgnoRiskConfirmationMapping:
         functions = convert_tools_to_agno([_make_tool(method="DELETE")], _make_matimo())
         assert functions[0].requires_confirmation is True
 
-    def test_post_tool_does_not_confirm_by_default(self) -> None:
-        """POST classifies as medium risk, which the default set deliberately excludes."""
+    def test_post_tool_confirms_by_default(self) -> None:
+        """POST is a medium-risk write; in secure mode its definition needs
+        approval on every call, so Agno pauses even though the default
+        confirm set is high/critical."""
         pytest.importorskip("agno")
         from matimo.integrations.agno import convert_tools_to_agno
 
         functions = convert_tools_to_agno([_make_tool(method="POST")], _make_matimo())
-        assert functions[0].requires_confirmation is False
+        assert functions[0].requires_confirmation is True
 
     def test_post_tool_confirms_when_medium_included(self) -> None:
         pytest.importorskip("agno")

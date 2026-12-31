@@ -57,6 +57,9 @@ describe('execution events', () => {
       toolPaths: [toolDir],
       logLevel: 'silent',
       onEvent: (e) => events.push(e),
+      // soft_fail is medium risk, so secure mode asks a reviewer; approve so
+      // these tests exercise the run events, not the gate.
+      onApproval: async () => true,
     });
   });
 

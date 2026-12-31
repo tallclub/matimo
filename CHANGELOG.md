@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
+## [Unreleased]
+
+### 🔒 Security
+- Medium-risk writes are gated by default in secure mode: a tool whose execution risk is medium or above (HTTP `POST`/`PUT`/`PATCH`/`DELETE`, command tools, function tools declaring `risk: medium` or higher) asks the `onApproval` / `on_approval` reviewer before every call even when its YAML doesn't set `requires_approval` and HITL quarantine is off. Previously wiring a reviewer alone never gated a medium write — the reviewer was silently never called. Opt out per tool with `requires_approval: false`, or restore the earlier default with `governanceMode: 'legacy'`
+- Editing an agent-created tool after approval now reliably voids that approval: reload rejects a tool claiming `status: approved` whose current definition doesn't match a signed approval record (HITL quarantine no longer registers it for a generic execution-time approval that would re-sign the edited definition), and `execute()` refuses such a tool even when it was loaded at init without a reload. Re-approve the current definition with `matimo_approve_tool`
+
+### ⚠️ Behaviour changes
+- Secure mode (the default) now asks before medium-risk writes, so provider write tools that don't declare `requires_approval` need a reviewer, an approved pattern, `requires_approval: false`, or `governanceMode: 'legacy'`; with no reviewer they fail closed instead of running unasked
+
+---
 ## [0.5.0] - 2026-12-07
 
 New tools for files and commands, and a `search` tool that matches files by the same rules in TypeScript and Python and works on Windows. Read the behaviour changes before upgrading. There is no 0.4.2.

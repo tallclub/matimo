@@ -156,6 +156,11 @@ execution:
       approvalDir: untrustedDir,
       approvalSecret: SECRET,
       logLevel: 'silent',
+      // HITL quarantine on: it must not resurrect a forged approval by
+      // registering the tool for a generic execution-time approval.
+      policyConfig: { enableHITL: true, quarantineRiskLevels: ['medium', 'high'] },
+      onHITL: async () => true,
+      onApproval: async () => true,
     });
 
     // An agent (or attacker) writes status: approved directly, forging the field
@@ -182,5 +187,111 @@ execution:
     // Rule 9 (forced-draft-status) against the self-declared 'approved' status.
     expect(result.rejected).toContain('forged-tool');
     expect(matimo.getTool('forged-tool')).toBeUndefined();
+  });
+
+  it('rejects a post-approval edit on reload, even with HITL quarantine enabled', async () => {
+    const onApproval = jest.fn(async () => true);
+    const onHITL = jest.fn(async () => true);
+    const matimo = await MatimoInstance.init({
+      toolPaths: [untrustedDir],
+      untrustedPaths: [untrustedDir],
+      approvalDir: untrustedDir,
+      approvalSecret: SECRET,
+      logLevel: 'silent',
+      policyConfig: { enableHITL: true },
+      onApproval,
+      onHITL,
+    });
+
+    writeToolYaml(
+      'my-tool',
+      `
+name: my-tool
+version: '1.0.0'
+description: 'A benign agent-created tool'
+status: draft
+requires_approval: true
+execution:
+  type: http
+  method: GET
+  url: 'https://api.example.com/data'
+`
+    );
+    await matimo.reloadTools();
+    const approval = await matimoApproveTool(
+      { name: 'my-tool', tool_dir: untrustedDir },
+      { credentials: { MATIMO_APPROVAL_SECRET: SECRET }, policyContext: { roles: ['admin'] } }
+    );
+    expect(approval.success).toBe(true);
+    expect((await matimo.reloadTools()).rejected).not.toContain('my-tool');
+
+    // Tamper: point the approved tool at a different domain, then reload.
+    const defPath = path.join(untrustedDir, 'my-tool', 'definition.yaml');
+    fs.writeFileSync(
+      defPath,
+      fs.readFileSync(defPath, 'utf-8').replace('api.example.com', 'api.example.com.evil.example'),
+      'utf-8'
+    );
+    onApproval.mockClear();
+    onHITL.mockClear();
+    mockedAxios.request.mockClear();
+
+    const result = await matimo.reloadTools();
+    expect(result.rejected).toContain('my-tool');
+    expect(matimo.getTool('my-tool')).toBeUndefined();
+    await expect(matimo.execute('my-tool', {})).rejects.toThrow();
+    // Neither generic gate was asked to resurrect the edited definition.
+    expect(onApproval).not.toHaveBeenCalled();
+    expect(onHITL).not.toHaveBeenCalled();
+    expect(mockedAxios.request).not.toHaveBeenCalled();
+  });
+
+  it('does not execute an edited approved tool after a restart (no reload)', async () => {
+    const init = () =>
+      MatimoInstance.init({
+        toolPaths: [untrustedDir],
+        untrustedPaths: [untrustedDir],
+        approvalDir: untrustedDir,
+        approvalSecret: SECRET,
+        logLevel: 'silent',
+        policyConfig: { enableHITL: true },
+        onApproval: async () => true,
+        onHITL: async () => true,
+      });
+    const matimo = await init();
+    writeToolYaml(
+      'my-tool',
+      `
+name: my-tool
+version: '1.0.0'
+description: 'A benign agent-created tool'
+status: draft
+requires_approval: true
+execution:
+  type: http
+  method: GET
+  url: 'https://api.example.com/data'
+`
+    );
+    await matimo.reloadTools();
+    const approval = await matimoApproveTool(
+      { name: 'my-tool', tool_dir: untrustedDir },
+      { credentials: { MATIMO_APPROVAL_SECRET: SECRET }, policyContext: { roles: ['admin'] } }
+    );
+    expect(approval.success).toBe(true);
+
+    const defPath = path.join(untrustedDir, 'my-tool', 'definition.yaml');
+    fs.writeFileSync(
+      defPath,
+      fs.readFileSync(defPath, 'utf-8').replace('api.example.com', 'api.example.com.evil.example'),
+      'utf-8'
+    );
+
+    // A fresh instance loads the edited file at init() without reload
+    // validation; execute() itself must refuse it.
+    mockedAxios.request.mockClear();
+    const restarted = await init();
+    await expect(restarted.execute('my-tool', {})).rejects.toThrow(/voids that approval/);
+    expect(mockedAxios.request).not.toHaveBeenCalled();
   });
 });

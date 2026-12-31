@@ -34,10 +34,10 @@ Every tool call — built-in, provider package, or agent-created — goes throug
 | **Risk classification** | Every tool is `low`, `medium`, `high` or `critical`, from its method, execution type and declared `risk` |
 | **Content rules** | Nine deterministic rules check agent-created and untrusted tools: no function or command execution, no SSRF targets, no unauthorized credential placeholders, no reserved `matimo_` namespace, forced approval, blocked HTTP methods, blocked domains, forced draft status |
 | **SSRF check at execution** | The fully resolved URL is checked against private, loopback, link-local, carrier-grade NAT, IPv4-mapped and unique-local IPv6 and metadata addresses before the request is sent. The connection is refused if the hostname resolves to one (`MATIMO_ALLOW_PRIVATE_DNS=true` opts out), and every redirect hop is re-checked |
-| **Approval** | HTTP `DELETE`, `type: command` and `requires_approval: true` tools, and SQL with destructive keywords, ask the instance's `onApproval` / `on_approval` callback before running. With no callback, the call is rejected |
+| **Approval** | Medium-risk-or-above tools (HTTP `POST`/`PUT`/`PATCH`/`DELETE` writes, `type: command`, function tools declaring `risk: medium` or higher), `requires_approval: true` tools, and SQL with destructive keywords ask the instance's `onApproval` / `on_approval` callback before running, unless the tool's YAML opts out with `requires_approval: false` or `governanceMode: 'legacy'` is set. With no callback, the call is rejected |
 | **HITL quarantine** | Tools at or above `hitlMinRiskLevel` can be held for a human decision (`onHITL`) |
 | **Draft gate** | Draft tools never run in an environment containing `prod`, and elsewhere only for an `admin` caller; `matimo_approve_tool` requires `admin` and refuses the tool's creator |
-| **Approval manifest** | Approvals are HMAC-signed with `MATIMO_APPROVAL_SECRET`; an edited tool file loses its approval |
+| **Approval manifest** | Approvals are HMAC-signed with `MATIMO_APPROVAL_SECRET`; an edited tool file loses its approval — reload rejects it and `execute()` refuses it until `matimo_approve_tool` re-approves the current definition |
 | **Credentials outside parameters** | Secrets come from `credentials` or the environment and are filled into credential placeholders at call time; they never reach the model, approval callbacks or events |
 | **Audit trail** | Every call emits events; `JsonlFileSink` writes a hash-chained log with secret-looking fields redacted, and `verifyAuditLog` finds the first altered line |
 | **MCP** | HTTP servers require a bearer token (`MATIMO_MCP_TOKEN`, or a generated one) compared in constant time, and bind `127.0.0.1` unless you set `--host`; approvals are asked of the client's user through elicitation, and the model cannot approve its own call |
@@ -58,7 +58,7 @@ Plan around these; they are tracked on the [roadmap](./docs/ROADMAP.md).
 - **File tools are unconfined unless you set `MATIMO_FILE_ROOTS`.** `read`, `write`, `edit`, `search`, `find_files` and `notebook_edit` otherwise reach anything the process can. Approval is the only other control.
 - **SQL approval is keyword based.** Statements and functions that touch files, the OS or other servers are listed, but a keyword list cannot be complete. Give the database role only the privileges the agent needs.
 - **`execute` and `execute_start` have no shell by default, and are not a sandbox.** They run any program the process can, with its environment. File roots do not limit what a running program touches. On Windows, `.bat` and `.cmd` files are refused without a shell.
-- **Composio and Bruno write tools** don't declare `requires_approval`; use `hitlMinRiskLevel: 'high'` or approval patterns to gate them.
+- **Composio and Bruno write tools** don't declare `requires_approval`; in secure mode their medium-or-above risk still gates them per call. `requires_approval: false` or `governanceMode: 'legacy'` removes that gate.
 - **MCP over plain HTTP.** The server now binds loopback and requires a token, but the token and tool traffic are readable on the network if you bind a wider address without HTTPS. Use `--https` or terminate TLS in front of it. `Origin` is not validated, so keep the token secret.
 
 ---

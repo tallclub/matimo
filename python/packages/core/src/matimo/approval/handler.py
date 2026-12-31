@@ -59,17 +59,24 @@ def definition_requires_approval(tool: ToolDefinition, mode: GovernanceMode = "s
     Mirrors definitionRequiresApproval() in approval-handler.ts: an explicit
     `requires_approval` in the YAML always wins, so a developer can opt a tool
     out with `requires_approval: false`. When it is absent, in "secure" mode
-    HTTP DELETE and `type: command` (shell) tools need approval by default;
-    "legacy" mode has no such default.
+    every tool whose execution risk is medium or above needs approval by
+    default — HTTP POST/PUT/PATCH/DELETE writes, `type: command` (shell)
+    tools, and function tools declaring `risk: medium` or higher (or no risk
+    at all). Wiring an `on_approval` reviewer therefore gates medium writes
+    without also having to enable HITL quarantine; the two callbacks are no
+    longer a trap where the reviewer is silently never called. "legacy" mode
+    keeps the pre-secure default: nothing needs approval unless declared.
     """
     if "requires_approval" in tool.model_fields_set:
         return tool.requires_approval
     if mode == "legacy":
         return False
-    execution = tool.execution
-    if execution.type == "command":
-        return True
-    return execution.type == "http" and execution.method.upper() == "DELETE"
+    # Local import: risk_classifier pulls in the core models, and this module
+    # is imported early by the package __init__.
+    from matimo.policy.risk_classifier import classify_execution_risk, meets_risk_threshold
+    from matimo.policy.types import RiskLevel
+
+    return meets_risk_threshold(classify_execution_risk(tool), RiskLevel.MEDIUM)
 
 
 @dataclass

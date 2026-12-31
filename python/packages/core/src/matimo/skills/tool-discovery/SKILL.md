@@ -107,7 +107,7 @@ Even an approved tool you created keeps `requires_approval: true`, so each call 
 | Risk | Typical tool | What happens when it runs |
 |------|--------------|---------------------------|
 | `low` | HTTP GET | Runs, unless the developer requires review |
-| `medium` | HTTP POST / PUT / PATCH | Runs; the developer may require review |
+| `medium` | HTTP POST / PUT / PATCH | A human approves each call, unless the tool opts out with `requires_approval: false` |
 | `high` | HTTP DELETE, command tools, any tool with `requires_approval: true` (every tool you create) | A human approves each call |
 | `critical` | Function tools, or tools that declare `risk: critical` | Developer-written code; agents cannot create these |
 

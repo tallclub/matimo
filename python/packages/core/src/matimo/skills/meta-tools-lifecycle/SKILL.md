@@ -278,7 +278,7 @@ Drafts never run in production. Approve it first.
 
 ### The tool is missing after matimo_reload_tools
 - Check `rejected` in the reload result: the tool failed a policy rule.
-- A tool whose file changed after approval loses its approval and is checked as a new proposal. A file hand-edited to `status: approved` without `matimo_approve_tool` is rejected.
+- A tool whose file changed after approval loses its approval and is rejected on reload until a reviewer re-approves the current file with `matimo_approve_tool`. A file hand-edited to `status: approved` without `matimo_approve_tool` is rejected the same way.
 
 ### matimo_approve_tool says the admin role is required
 The host identifies callers and you do not have the role. Ask the human to approve the tool from their side.

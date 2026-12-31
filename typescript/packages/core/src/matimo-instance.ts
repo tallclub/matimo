@@ -117,8 +117,9 @@ export interface InitOptions extends LoggerConfig {
   approvalTtlSeconds?: number;
   /**
    * Default approval behaviour for tools that don't declare
-   * `requires_approval`. 'secure' (default): HTTP DELETE and command tools ask
-   * before every call. 'legacy': the pre-0.2.0 defaults. Overrides
+   * `requires_approval`. 'secure' (default): medium-risk-or-above tools
+   * (writes, command tools) ask before every call. 'legacy': the earlier
+   * defaults. Overrides
    * `governanceMode` in the policy config or policy file.
    */
   governanceMode?: GovernanceMode;
@@ -503,8 +504,36 @@ export class MatimoInstance {
     let run: { traceId: string; startedAt: number } | undefined;
 
     try {
-      // Policy check: enforce RBAC and tool status before any execution
       const policyContext: PolicyContext = options?.context ?? {};
+
+      // Approval-integrity check — an untrusted (agent-created) tool claiming
+      // `status: approved` may only run while its current on-disk YAML matches
+      // a signed approval record. Editing the definition after approval voids
+      // that approval, and neither HITL quarantine nor the per-call prompt may
+      // resurrect it: it must go through matimo_approve_tool again (admin,
+      // not the creator). This also covers a tool loaded at init() from an
+      // already-edited file, which never passes through reloadTools()
+      // validation. Mirrors the check in Matimo.execute() (Python).
+      const voided = this.#voidedApprovalReason(tool);
+      if (voided !== null) {
+        this.#emitEvent({
+          type: 'tool:execution_denied',
+          toolName,
+          reason: voided,
+          agentId: policyContext.agentId,
+          timestamp: new Date().toISOString(),
+        });
+        throw new MatimoError(
+          `Policy denied execution of '${toolName}': ${voided}`,
+          ErrorCode.POLICY_DENIED,
+          {
+            toolName,
+            reason: voided,
+          }
+        );
+      }
+
+      // Policy check: enforce RBAC and tool status before any execution
       const decision = this.#policy.canExecute(policyContext, tool);
       if (decision.allowed === false) {
         this.#emitEvent({
@@ -1325,6 +1354,33 @@ export class MatimoInstance {
     } catch {
       return false;
     }
+  }
+
+  /**
+   * Why an untrusted tool claiming `status: approved` must not run, or null
+   * when it may. The claim is only honoured while the current on-disk YAML
+   * hashes to a signed, unexpired approval record; a post-approval edit, a
+   * forged status, an expired approval, or a manifest signed under a
+   * different (e.g. ephemeral, pre-restart) secret all void it.
+   * Trusted/developer-authored tools are not checked — they may legitimately
+   * declare `status: approved` in YAML. Mirrors _voided_approval_reason()
+   * in the Python SDK.
+   */
+  #voidedApprovalReason(tool: ToolDefinition): string | null {
+    const defPath = tool._definitionPath ?? '';
+    const isUntrusted = defPath !== '' && this.#untrustedPaths.some((up) => defPath.startsWith(up));
+    if (tool.status !== 'approved' || !isUntrusted) return null;
+    // Approvals may have been recorded by another process (CLI review) since
+    // this instance loaded; re-read before judging the claim.
+    this.#approvalManifest?.refresh();
+    if (this.#isLegitimatelyApproved(tool, defPath)) return null;
+    return (
+      `Tool '${tool.name}' claims status 'approved' but its current ` +
+      'definition does not match a signed approval record — editing a ' +
+      'tool after approval voids that approval. A reviewer other than ' +
+      'its creator must re-approve the current definition with ' +
+      'matimo_approve_tool before it can run.'
+    );
   }
 
   /**

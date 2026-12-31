@@ -135,7 +135,7 @@ Calls that need approval and have no reviewer are refused, not run. See the [App
 | Risk | Typical shape | Behaviour |
 |---|---|---|
 | low | HTTP `GET` | runs |
-| medium | HTTP `POST`, `PUT`, `PATCH` | runs, or asks first when HITL is on |
+| medium | HTTP `POST`, `PUT`, `PATCH` | asks a human before every call (secure mode; opt out per tool with `requires_approval: false`) |
 | high | HTTP `DELETE`, shell commands, `requires_approval: true` | asks a human before every call |
 | critical | arbitrary code, such as `execute` | blocked for agent-created tools; developer-authored `function` tools use their declared `risk:` |
 
