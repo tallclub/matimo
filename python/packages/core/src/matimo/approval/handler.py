@@ -8,12 +8,12 @@ import fnmatch
 import logging
 import os
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from matimo.core.models import ToolDefinition
-    from matimo.policy.types import GovernanceMode
+    from matimo.policy.types import GovernanceMode, RiskLevel
 
 logger = logging.getLogger("matimo")
 
@@ -77,8 +77,13 @@ class ApprovalRequest:
     """Represents a pending approval for a tool execution."""
 
     tool_name: str
-    description: str | None
-    params: dict[str, Any]
+    description: str | None = None
+    params: dict[str, Any] = field(default_factory=dict)
+    # Risk of this call, when known — approver routing matches on it.
+    risk_level: RiskLevel | None = None
+    # Who/what asked. Routing never lets the requester approve their own call.
+    requester_id: str | None = None
+    metadata: dict[str, Any] | None = None
 
 
 ApprovalCallback = Callable[[ApprovalRequest], Awaitable[bool]]

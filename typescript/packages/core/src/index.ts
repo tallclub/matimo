@@ -158,6 +158,41 @@ export {
   getGlobalApprovalHandler,
 } from './approval/approval-handler.js';
 export type { ApprovalRequest, ApprovalCallback } from './approval/approval-handler.js';
+export { createRoutedApprovalCallback, resolveRoute } from './approval/routing.js';
+export type {
+  ApprovalRoute,
+  ApproverTier,
+  ApproverFn,
+  RoutedApprovalOptions,
+  RoutingEvent,
+  RoutingEventType,
+} from './approval/routing.js';
+export {
+  SlackApprovalHandler,
+  MockSlackClient,
+  createSlackWebClient,
+  buildSlackApprovalBlocks,
+  SLACK_APPROVE_ACTION,
+  SLACK_DENY_ACTION,
+} from './approval/slack-approval.js';
+export type {
+  SlackClient,
+  SlackApprovalOptions,
+  SlackActionPayload,
+  SlackPostMessage,
+  RecordedSlackMessage,
+} from './approval/slack-approval.js';
+export {
+  GovernedMcpClient,
+  governMcpClient,
+  classifyMcpToolRisk,
+} from './mcp/client-governance.js';
+export type {
+  McpClientLike,
+  McpToolInfo,
+  GovernedMcpClientOptions,
+  McpGovernanceEvent,
+} from './mcp/client-governance.js';
 
 // MCP Server - Model Context Protocol integration
 // Exposes all Matimo tools via MCP for Claude Desktop, Cursor, etc.

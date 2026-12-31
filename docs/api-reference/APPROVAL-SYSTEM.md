@@ -194,6 +194,68 @@ async def test_asks_before_deleting() -> None:
     assert asked == ["delete_post"]
 ```
 
+## Approver routing, SLA and escalation
+
+One `onApproval` callback is enough for a demo; a team needs *who* decides,
+*how long they have*, and *who is next*. `createRoutedApprovalCallback`
+(TypeScript) / `create_routed_approval_callback` (Python) builds that
+callback from routes. A request matches the first route whose tool glob,
+risk level and numeric-param threshold (e.g. `amount >= 1000`) fit; that
+tier's approvers are asked in parallel until `quorum` approve; silence past
+the tier SLA **escalates** to the next tier; exhausting every tier denies.
+An explicit denial is a decision and does not escalate. The requester
+(`requesterId` / `requester_id`) is dropped from every tier — nobody
+approves their own call.
+
+```typescript
+import { createRoutedApprovalCallback } from '@matimo/core';
+
+const onApproval = createRoutedApprovalCallback({
+  routes: [{
+    name: 'big-refunds', toolPattern: 'issue_refund',
+    amountParam: 'amount', minAmount: 1000, slaSeconds: 4 * 3600,
+    tiers: [{ approvers: ['ops-lead'] }, { approvers: ['finance'], quorum: 1 }],
+  }],
+  approvers: { 'ops-lead': askOpsLead, finance: askFinance }, // (request, ctx) => Promise<boolean>
+  onEvent: (e) => audit(e), // routed | tier_timed_out | escalated | approved | denied | …
+});
+const matimo = await MatimoInstance.init({ autoDiscover: true, onApproval });
+```
+
+Python mirrors it with `ApprovalRoute` / `ApproverTier` /
+`RoutedApprovalOptions`. Runnable end-to-end demo (TS, Python, Colab):
+`examples/governance/`.
+
+## Slack approvals (mock first, live needs a real token)
+
+`SlackApprovalHandler` posts a Block Kit Approve/Deny message and resolves
+from the button click. `MockSlackClient` needs **no token and no network**
+— it records messages in memory and tests/examples simulate the click via
+`handleAction(payload)`; use it in CI and demos.
+
+> ⚠️ **Live Slack requires a real bot token.** `createSlackWebClient()`
+> (Python: `create_slack_web_client()`) posts via `chat.postMessage` and
+> requires `SLACK_BOT_TOKEN` with the `chat:write` scope, plus a Slack app
+> interactivity endpoint that forwards button payloads to
+> `handler.handleAction(...)`. It throws without a token rather than
+> silently falling back to the mock. Check `client.requiresRealSlackToken`
+> (Python: `requires_real_slack_token`) to see which mode you are in.
+> Restrict who can decide with `approverIds` / `approver_ids`; params shown
+> in Slack have secrets redacted, and no click within `timeoutSeconds`
+> denies.
+
+## Governing a third-party MCP server (client side)
+
+Matimo as MCP *server* is covered in [MCP](../MCP.md). To govern someone
+else's MCP server, wrap its client: `governMcpClient(client, options)`
+(Python: `govern_mcp_client`). Denied tools are hidden from `listTools`
+and blocked on direct call; risk comes from MCP annotations
+(`readOnlyHint`/`destructiveHint`) plus name heuristics (unknown tools are
+`medium`, never assumed read-only); calls at/above `approvalMinRisk`
+(default `medium`, so reads run unasked and writes ask) go through your
+`onApproval`, with secrets redacted in the request and audit events.
+
+
 ## Troubleshooting
 
 | Symptom | Cause | Fix |

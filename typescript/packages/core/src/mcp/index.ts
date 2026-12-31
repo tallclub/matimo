@@ -44,3 +44,12 @@ export {
   SecretResolverChain,
   createResolverChain,
 } from './secrets/index.js';
+
+// MCP client governance — govern a third-party MCP server's tools
+export { GovernedMcpClient, governMcpClient, classifyMcpToolRisk } from './client-governance.js';
+export type {
+  McpClientLike,
+  McpToolInfo,
+  GovernedMcpClientOptions,
+  McpGovernanceEvent,
+} from './client-governance.js';

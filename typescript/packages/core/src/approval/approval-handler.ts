@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { MatimoError, ErrorCode } from '../errors/matimo-error.js';
 import type { ToolDefinition } from '../core/schema.js';
-import type { GovernanceMode } from '../policy/types.js';
+import type { GovernanceMode, RiskLevel } from '../policy/types.js';
 
 /**
  * Tools whose approval prompt nothing may skip: neither MATIMO_AUTO_APPROVE
@@ -57,6 +57,11 @@ export interface ApprovalRequest {
   toolName: string;
   description?: string;
   params: Record<string, unknown>;
+  /** Risk of this call, when known — approver routing matches on it. */
+  riskLevel?: RiskLevel;
+  /** Who/what asked. Routing never lets the requester approve their own call. */
+  requesterId?: string;
+  metadata?: Record<string, unknown>;
 }
 
 /**

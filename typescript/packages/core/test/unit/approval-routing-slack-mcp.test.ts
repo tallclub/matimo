@@ -1,0 +1,470 @@
+import {
+  createRoutedApprovalCallback,
+  resolveRoute,
+  RoutingEvent,
+} from '../../src/approval/routing.js';
+import {
+  MockSlackClient,
+  SlackApprovalHandler,
+  buildSlackApprovalBlocks,
+  createSlackWebClient,
+  SLACK_APPROVE_ACTION,
+  SLACK_DENY_ACTION,
+} from '../../src/approval/slack-approval.js';
+import {
+  GovernedMcpClient,
+  governMcpClient,
+  classifyMcpToolRisk,
+  McpGovernanceEvent,
+} from '../../src/mcp/client-governance.js';
+import type { ApprovalRequest } from '../../src/approval/approval-handler.js';
+
+const req = (over: Partial<ApprovalRequest> = {}): ApprovalRequest => ({
+  toolName: 'issue_refund',
+  params: { amount: 1850 },
+  riskLevel: 'high',
+  ...over,
+});
+const yes = async () => true;
+const no = async () => false;
+const never = () => new Promise<boolean>(() => undefined);
+
+describe('approver routing / SLA / escalation (feature 8)', () => {
+  it('routes by tool glob, risk and amount; first match wins', () => {
+    const routes = [
+      {
+        name: 'small',
+        toolPattern: 'issue_*',
+        amountParam: 'amount',
+        minAmount: 5000,
+        tiers: [{ approvers: ['a'] }],
+      },
+      {
+        name: 'big-refund',
+        toolPattern: 'issue_refund',
+        minRiskLevel: 'high' as const,
+        amountParam: 'amount',
+        minAmount: 1000,
+        tiers: [{ approvers: ['a'] }],
+      },
+      { name: 'any', tiers: [{ approvers: ['a'] }] },
+    ];
+    expect(resolveRoute(req(), routes)?.name).toBe('big-refund');
+    expect(resolveRoute(req({ params: { amount: 10 } }), routes)?.name).toBe('any');
+    expect(resolveRoute(req({ toolName: 'other', riskLevel: 'low' }), routes)?.name).toBe('any');
+    expect(resolveRoute(req({ params: {} }), routes.slice(0, 2))).toBeUndefined();
+    expect(
+      resolveRoute(req(), [
+        { name: 'r', riskLevels: ['low' as const], tiers: [{ approvers: ['a'] }] },
+      ])
+    ).toBeUndefined();
+    expect(resolveRoute(req({ riskLevel: undefined }), routes)?.name).toBe('any');
+  });
+
+  it('approves at tier 0 and emits routed/approved events', async () => {
+    const events: RoutingEvent[] = [];
+    const cb = createRoutedApprovalCallback({
+      routes: [{ name: 'r', tiers: [{ approvers: ['lead'] }] }],
+      approvers: { lead: yes },
+      onEvent: (e) => events.push(e),
+      now: () => 123,
+    });
+    await expect(cb(req())).resolves.toBe(true);
+    expect(events.map((e) => e.type)).toEqual(['routed', 'tier_approved', 'approved']);
+    expect(events[0].atMs).toBe(123);
+  });
+
+  it('explicit denial does not escalate', async () => {
+    let escalated = false;
+    const cb = createRoutedApprovalCallback({
+      routes: [{ name: 'r', tiers: [{ approvers: ['a'] }, { approvers: ['b'] }] }],
+      approvers: {
+        a: no,
+        b: async () => {
+          escalated = true;
+          return true;
+        },
+      },
+    });
+    await expect(cb(req())).resolves.toBe(false);
+    expect(escalated).toBe(false);
+  });
+
+  it('SLA timeout escalates to the next tier', async () => {
+    const events: string[] = [];
+    const cb = createRoutedApprovalCallback({
+      routes: [
+        {
+          name: 'r',
+          slaSeconds: 0.02,
+          tiers: [{ approvers: ['slow'] }, { approvers: ['boss'], slaSeconds: 5 }],
+        },
+      ],
+      approvers: { slow: never, boss: yes },
+      onEvent: (e) => events.push(e.type),
+    });
+    await expect(cb(req())).resolves.toBe(true);
+    expect(events).toEqual(['routed', 'tier_timed_out', 'escalated', 'tier_approved', 'approved']);
+  });
+
+  it('all tiers timing out denies (silence is never consent)', async () => {
+    const cb = createRoutedApprovalCallback({
+      routes: [
+        { name: 'r', slaSeconds: 0.01, tiers: [{ approvers: ['a'] }, { approvers: ['b'] }] },
+      ],
+      approvers: { a: never, b: never },
+    });
+    await expect(cb(req())).resolves.toBe(false);
+  });
+
+  it('quorum: 2 of 3 approvals win; 2 denials make quorum impossible', async () => {
+    const mk = (fns: Record<string, () => Promise<boolean>>) =>
+      createRoutedApprovalCallback({
+        routes: [{ name: 'r', tiers: [{ approvers: ['a', 'b', 'c'], quorum: 2 }] }],
+        approvers: fns,
+      });
+    await expect(mk({ a: yes, b: yes, c: never })(req())).resolves.toBe(true);
+    await expect(mk({ a: no, b: no, c: yes })(req())).resolves.toBe(false);
+  });
+
+  it('a throwing approver channel counts as denial, not approval/crash', async () => {
+    const boom = async () => {
+      throw new Error('slack down');
+    };
+    const cb = createRoutedApprovalCallback({
+      routes: [{ name: 'r', tiers: [{ approvers: ['a', 'b'], quorum: 2 }] }],
+      approvers: { a: boom, b: yes },
+    });
+    await expect(cb(req())).resolves.toBe(false);
+  });
+
+  it('requester can never approve their own request (two-person rule)', async () => {
+    const cb = createRoutedApprovalCallback({
+      routes: [{ name: 'r', tiers: [{ approvers: ['agent-1'] }, { approvers: ['human'] }] }],
+      approvers: { 'agent-1': yes, human: yes },
+    });
+    const events: string[] = [];
+    const cb2 = createRoutedApprovalCallback({
+      routes: [{ name: 'r', tiers: [{ approvers: ['agent-1'] }, { approvers: ['human'] }] }],
+      approvers: { 'agent-1': yes, human: yes },
+      onEvent: (e) => events.push(e.type),
+    });
+    await expect(cb(req({ requesterId: 'agent-1' }))).resolves.toBe(true);
+    await expect(cb2(req({ requesterId: 'agent-1' }))).resolves.toBe(true);
+    expect(events).toContain('tier_denied');
+    // Sole approver == requester, no other tier: denied.
+    const solo = createRoutedApprovalCallback({
+      routes: [{ name: 'r', tiers: [{ approvers: ['agent-1'] }] }],
+      approvers: { 'agent-1': yes },
+    });
+    await expect(solo(req({ requesterId: 'agent-1' }))).resolves.toBe(false);
+  });
+
+  it('no route: fallback decides, otherwise deny', async () => {
+    const base = {
+      routes: [{ name: 'r', toolPattern: 'nope_*', tiers: [{ approvers: ['a'] }] }],
+      approvers: { a: yes },
+    };
+    await expect(createRoutedApprovalCallback(base)(req())).resolves.toBe(false);
+    await expect(createRoutedApprovalCallback({ ...base, fallback: yes })(req())).resolves.toBe(
+      true
+    );
+  });
+
+  it('validates route config eagerly', () => {
+    const bad: Array<Parameters<typeof createRoutedApprovalCallback>[0]> = [
+      { routes: [{ name: 'r', tiers: [] }], approvers: {} },
+      {
+        routes: [{ name: 'r', slaSeconds: 0, tiers: [{ approvers: ['a'] }] }],
+        approvers: { a: yes },
+      },
+      { routes: [{ name: 'r', tiers: [{ approvers: [] }] }], approvers: {} },
+      { routes: [{ name: 'r', tiers: [{ approvers: ['a', 'a'] }] }], approvers: { a: yes } },
+      { routes: [{ name: 'r', tiers: [{ approvers: ['a'], quorum: 2 }] }], approvers: { a: yes } },
+      { routes: [{ name: 'r', tiers: [{ approvers: ['a'], quorum: 0 }] }], approvers: { a: yes } },
+      {
+        routes: [{ name: 'r', tiers: [{ approvers: ['a'], slaSeconds: -1 }] }],
+        approvers: { a: yes },
+      },
+      { routes: [{ name: 'r', tiers: [{ approvers: ['ghost'] }] }], approvers: { a: yes } },
+    ];
+    for (const opts of bad) expect(() => createRoutedApprovalCallback(opts)).toThrow();
+  });
+});
+
+describe('Slack approval mock (feature 9)', () => {
+  it('mock needs no token, records Block Kit, click approves', async () => {
+    const client = new MockSlackClient();
+    expect(client.requiresRealSlackToken).toBe(false);
+    const decisions: unknown[] = [];
+    const handler = new SlackApprovalHandler({
+      client,
+      channel: '#approvals',
+      approverIds: ['U1'],
+      onDecision: (d) => decisions.push(d),
+    });
+    expect(handler.requiresRealSlackToken).toBe(false);
+    const pending = handler.callback(req({ params: { amount: 5, api_token: 'sekrit' } }));
+    await Promise.resolve();
+    expect(handler.pendingCount).toBe(1);
+    expect(client.messages).toHaveLength(1);
+    const blocks = JSON.stringify(client.messages[0].blocks);
+    expect(blocks).toContain(SLACK_APPROVE_ACTION);
+    expect(blocks).toContain('<@U1>');
+    expect(blocks).not.toContain('sekrit');
+    expect(blocks).toContain('[REDACTED]');
+    // Wrong user cannot decide.
+    expect(
+      handler.handleAction({
+        user: { id: 'U2' },
+        actions: [{ action_id: SLACK_APPROVE_ACTION, value: 'req-1' }],
+      })
+    ).toBe(false);
+    expect(
+      handler.handleAction({
+        user: { id: 'U1' },
+        actions: [{ action_id: SLACK_APPROVE_ACTION, value: 'req-1' }],
+      })
+    ).toBe(true);
+    await expect(pending).resolves.toBe(true);
+    expect(decisions).toEqual([{ requestId: 'req-1', userId: 'U1', approved: true }]);
+    // Second click is a no-op.
+    expect(
+      handler.handleAction({
+        user: { id: 'U1' },
+        actions: [{ action_id: SLACK_DENY_ACTION, value: 'req-1' }],
+      })
+    ).toBe(false);
+  });
+
+  it('deny click and timeout both deny', async () => {
+    const handler = new SlackApprovalHandler({
+      client: new MockSlackClient(),
+      channel: '#a',
+      timeoutSeconds: 0.02,
+      idGen: () => 'fixed',
+    });
+    const p1 = handler.callback(req());
+    await Promise.resolve();
+    expect(
+      handler.handleAction({
+        user: { id: 'anyone' },
+        actions: [{ action_id: SLACK_DENY_ACTION, value: 'fixed' }],
+      })
+    ).toBe(true);
+    await expect(p1).resolves.toBe(false);
+    await expect(handler.callback(req())).resolves.toBe(false); // timeout
+    expect(handler.pendingCount).toBe(0);
+  });
+
+  it('rejects malformed payloads', () => {
+    const handler = new SlackApprovalHandler({ client: new MockSlackClient(), channel: '#a' });
+    expect(handler.handleAction({})).toBe(false);
+    expect(
+      handler.handleAction({ user: { id: 'U1' }, actions: [{ action_id: 'other', value: 'x' }] })
+    ).toBe(false);
+    expect(
+      handler.handleAction({ actions: [{ action_id: SLACK_APPROVE_ACTION, value: 'x' }] })
+    ).toBe(false);
+    expect(
+      handler.handleAction({
+        user: { id: 'U1' },
+        actions: [{ action_id: SLACK_APPROVE_ACTION, value: 'nope' }],
+      })
+    ).toBe(false);
+  });
+
+  it('post failure propagates and clears pending; bad timeout throws', async () => {
+    const failing = {
+      requiresRealSlackToken: false,
+      postMessage: async () => {
+        throw new Error('channel_not_found');
+      },
+    };
+    const handler = new SlackApprovalHandler({ client: failing, channel: '#x' });
+    await expect(handler.callback(req())).rejects.toThrow('channel_not_found');
+    expect(handler.pendingCount).toBe(0);
+    expect(
+      () =>
+        new SlackApprovalHandler({
+          client: new MockSlackClient(),
+          channel: '#x',
+          timeoutSeconds: 0,
+        })
+    ).toThrow();
+  });
+
+  it('live client requires a real token and posts with it', async () => {
+    const saved = process.env.SLACK_BOT_TOKEN;
+    delete process.env.SLACK_BOT_TOKEN;
+    expect(() => createSlackWebClient()).toThrow(/real bot token/);
+    const calls: Array<{ url: string; init: RequestInit }> = [];
+    const client = createSlackWebClient({
+      token: 'xoxb-test',
+      fetchFn: (async (url: string, init: RequestInit) => {
+        calls.push({ url, init });
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ ok: true, channel: 'C1', ts: '1.2' }),
+        };
+      }) as typeof fetch,
+    });
+    expect(client.requiresRealSlackToken).toBe(true);
+    await expect(client.postMessage({ channel: '#a', text: 't', blocks: [] })).resolves.toEqual({
+      channel: 'C1',
+      ts: '1.2',
+    });
+    expect(calls[0].url).toBe('https://slack.com/api/chat.postMessage');
+    expect((calls[0].init.headers as Record<string, string>).Authorization).toBe(
+      'Bearer xoxb-test'
+    );
+    const failing = createSlackWebClient({
+      token: 'xoxb-test',
+      apiBaseUrl: 'https://example.test/api/',
+      fetchFn: (async () => ({
+        ok: false,
+        status: 403,
+        json: async () => ({ ok: false, error: 'invalid_auth' }),
+      })) as unknown as typeof fetch,
+    });
+    await expect(failing.postMessage({ channel: '#a', text: 't', blocks: [] })).rejects.toThrow(
+      'invalid_auth'
+    );
+    if (saved !== undefined) process.env.SLACK_BOT_TOKEN = saved;
+  });
+
+  it('blocks include description/risk and truncate huge params', () => {
+    const blocks = buildSlackApprovalBlocks(
+      req({ description: 'Refund the wrong card', params: { blob: 'x'.repeat(5000) } }),
+      'r1'
+    );
+    const text = JSON.stringify(blocks);
+    expect(text).toContain('Refund the wrong card');
+    expect(text).toContain('high');
+    expect(text.length).toBeLessThan(2500);
+  });
+});
+
+describe('MCP client governance (feature 10)', () => {
+  const fakeClient = () => ({
+    calls: [] as string[],
+    async listTools() {
+      return {
+        tools: [
+          { name: 'search_issues', annotations: { readOnlyHint: true } },
+          { name: 'create_issue' },
+          { name: 'delete_repository', annotations: { readOnlyHint: true } },
+          { name: 'admin_wipe', annotations: { destructiveHint: true } },
+          { name: 'frobnicate' },
+        ],
+      };
+    },
+    async callTool(name: string, args?: Record<string, unknown>) {
+      this.calls.push(name);
+      if (name === 'create_issue' && args?.boom) throw new Error('upstream 500');
+      return { ok: name, args };
+    },
+  });
+
+  it('classifies risk: annotations, names, unknown=medium', () => {
+    expect(classifyMcpToolRisk({ name: 'x', annotations: { destructiveHint: true } })).toBe('high');
+    expect(classifyMcpToolRisk({ name: 'delete_repo', annotations: { readOnlyHint: true } })).toBe(
+      'high'
+    );
+    expect(classifyMcpToolRisk({ name: 'anything', annotations: { readOnlyHint: true } })).toBe(
+      'low'
+    );
+    expect(classifyMcpToolRisk({ name: 'send_email' })).toBe('medium');
+    expect(classifyMcpToolRisk({ name: 'get_user' })).toBe('low');
+    expect(classifyMcpToolRisk({ name: 'frobnicate' })).toBe('medium');
+  });
+
+  it('hides denied tools from listTools and blocks direct calls', async () => {
+    const events: McpGovernanceEvent[] = [];
+    const governed = governMcpClient(fakeClient(), {
+      serverName: 'gh',
+      denyTools: ['delete_*', 'admin_*'],
+      onApproval: yes,
+      onEvent: (e) => events.push(e),
+    });
+    const visible = await governed.listTools();
+    expect(visible.map((t) => t.name)).toEqual(['search_issues', 'create_issue', 'frobnicate']);
+    await expect(governed.callTool('delete_repository')).rejects.toThrow(/not permitted/);
+    expect(events.map((e) => e.type)).toEqual(['listed', 'blocked']);
+  });
+
+  it('allowlist hides everything else', async () => {
+    const governed = new GovernedMcpClient(fakeClient(), { allowTools: ['search_*'] });
+    expect((await governed.listTools()).map((t) => t.name)).toEqual(['search_issues']);
+    await expect(governed.callTool('create_issue')).rejects.toThrow(/not permitted/);
+  });
+
+  it('reads run unasked; writes need approval; denial blocks; secrets redacted', async () => {
+    const seen: ApprovalRequest[] = [];
+    const events: McpGovernanceEvent[] = [];
+    const governed = governMcpClient(fakeClient(), {
+      serverName: 'gh',
+      onApproval: async (r) => {
+        seen.push(r);
+        return r.toolName.endsWith('create_issue');
+      },
+      onEvent: (e) => events.push(e),
+      now: () => 7,
+    });
+    await governed.listTools();
+    await expect(governed.callTool('search_issues', { q: 'x' })).resolves.toMatchObject({
+      ok: 'search_issues',
+    });
+    expect(seen).toHaveLength(0);
+    await expect(
+      governed.callTool('create_issue', { title: 't', access_token: 'sekrit' })
+    ).resolves.toMatchObject({ ok: 'create_issue' });
+    expect(seen[0].toolName).toBe('gh:create_issue');
+    expect(seen[0].riskLevel).toBe('medium');
+    expect(JSON.stringify(seen[0].params)).not.toContain('sekrit');
+    await expect(governed.callTool('frobnicate')).rejects.toThrow(/denied at approval/);
+    expect(events.map((e) => e.type)).toEqual([
+      'listed',
+      'allowed',
+      'approval_requested',
+      'approved',
+      'approval_requested',
+      'denied',
+    ]);
+    expect(events[0].atMs).toBe(7);
+  });
+
+  it('no approver configured = gated calls denied; upstream errors audited + rethrown', async () => {
+    const governed = governMcpClient(fakeClient(), {});
+    await governed.listTools();
+    await expect(governed.callTool('create_issue')).rejects.toThrow(/denied/);
+    const events: string[] = [];
+    const governed2 = governMcpClient(fakeClient(), {
+      onApproval: yes,
+      onEvent: (e) => events.push(e.type),
+    });
+    await governed2.listTools();
+    await expect(governed2.callTool('create_issue', { boom: true })).rejects.toThrow(
+      'upstream 500'
+    );
+    expect(events).toContain('error');
+  });
+
+  it('requireKnownTool, risk overrides, threshold and array listTools', async () => {
+    const arrayClient = {
+      listTools: async () => [{ name: 'get_thing' }, { name: 'send_thing' }],
+      callTool: async (name: string) => name,
+    };
+    const governed = governMcpClient(arrayClient, {
+      requireKnownTool: true,
+      approvalMinRisk: 'high',
+      riskOverrides: { send_thing: 'low' },
+    });
+    await expect(governed.callTool('get_thing')).rejects.toThrow(/not listed/);
+    await governed.listTools();
+    await expect(governed.callTool('send_thing')).resolves.toBe('send_thing');
+    expect(governed.riskOf({ name: 'send_thing' })).toBe('low');
+    expect(governed.riskOf({ name: 'get_thing' })).toBe('low');
+  });
+});

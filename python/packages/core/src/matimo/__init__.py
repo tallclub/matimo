@@ -38,6 +38,23 @@ from matimo.approval.handler import (
     get_global_approval_handler,
     set_global_approval_handler,
 )
+from matimo.approval.routing import (
+    ApprovalRoute,
+    ApproverTier,
+    RoutedApprovalOptions,
+    RoutingEvent,
+    create_routed_approval_callback,
+    resolve_route,
+)
+from matimo.approval.slack_approval import (
+    SLACK_APPROVE_ACTION,
+    SLACK_DENY_ACTION,
+    MockSlackClient,
+    SlackApprovalHandler,
+    SlackApprovalOptions,
+    build_slack_approval_blocks,
+    create_slack_web_client,
+)
 
 # Auth
 from matimo.auth.injection import extract_parameter_placeholders, inject_auth_parameters
@@ -135,6 +152,14 @@ from matimo.logging import (
     get_global_matimo_logger,
     set_global_matimo_logger,
     setup_logger,
+)
+from matimo.mcp.client_governance import (
+    GovernedMcpClient,
+    GovernedMcpClientOptions,
+    McpGovernanceEvent,
+    McpToolInfo,
+    classify_mcp_tool_risk,
+    govern_mcp_client,
 )
 
 # MCP
@@ -326,6 +351,11 @@ __all__ = [
     "ApprovalHandler", "ApprovalRequest", "ApprovalCallback",
     "get_global_approval_handler", "set_global_approval_handler",
     "definition_requires_approval",
+    "ApprovalRoute", "ApproverTier", "RoutedApprovalOptions", "RoutingEvent",
+    "create_routed_approval_callback", "resolve_route",
+    "SlackApprovalHandler", "SlackApprovalOptions", "MockSlackClient",
+    "create_slack_web_client", "build_slack_approval_blocks",
+    "SLACK_APPROVE_ACTION", "SLACK_DENY_ACTION",
     # Encodings
     "apply_parameter_encodings",
     # Policy
@@ -342,6 +372,8 @@ __all__ = [
     "load_policy_from_file",
     # MCP
     "MCPServer", "MCPServerOptions", "create_mcp_server",
+    "GovernedMcpClient", "GovernedMcpClientOptions", "McpToolInfo",
+    "McpGovernanceEvent", "classify_mcp_tool_risk", "govern_mcp_client",
     "convert_parameters_to_mcp_schema",
     "EnvSecretResolver", "DotenvSecretResolver",
     "VaultSecretResolver", "AwsSecretsManagerResolver",
