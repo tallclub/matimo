@@ -74,6 +74,7 @@
     "credentials:example": "tsx credentials/credentials-example.ts",
     "policy:demo": "tsx policy/policy-demo.ts",
     "policy:audit": "tsx policy/audit-log-demo.ts",
+    "policy:doctor": "tsx policy/doctor-demo.ts",
     "policy:approval-modes": "tsx policy/approval-modes-demo.ts",
     "policy:response-size": "tsx policy/response-size-demo.ts",
     "skills:demo": "tsx skills/skills-demo.ts",

@@ -56,7 +56,7 @@ These are the real commands as implemented in `typescript/packages/cli/src/comma
 matimo list                # show installed @matimo/* packages
 matimo search <query>      # find available tools/providers
 matimo install <provider>  # install a @matimo/<provider> package
-matimo doctor              # diagnose setup issues (missing packages, bad config, etc.)
+matimo doctor              # diagnose config/policy gaps, tool definitions, reviewer wiring, audit log + anchor (--strict --json for CI)
 matimo review list         # show tools awaiting HITL approval
 matimo review approve <name>   # approve a pending agent-created tool (needs MATIMO_APPROVAL_SECRET)
 matimo review reject <name>    # reject/revoke a tool's approval

@@ -231,6 +231,9 @@ importers:
       '@matimo/core':
         specifier: workspace:*
         version: link:../core
+      js-yaml:
+        specifier: ^5.4.2
+        version: 5.4.2
       matimo:
         specifier: workspace:*
         version: link:../..

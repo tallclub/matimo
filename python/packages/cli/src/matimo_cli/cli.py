@@ -13,6 +13,7 @@ Usage::
     matimo doctor
     matimo review list
 """
+
 from __future__ import annotations
 
 import sys
@@ -42,7 +43,10 @@ Commands:
   search <query>        Search for available tools
   mcp                   Start MCP server (Model Context Protocol)
   mcp setup             Generate config for Claude Desktop / Cursor
-  doctor                Diagnose your Matimo setup
+  doctor                Diagnose your Matimo setup: config/policy gaps, tool
+                        definitions, reviewer wiring, audit log + anchor
+                        Options: --root <dir> --policy <path> --tools <dir>
+                                 --audit-log <path> --strict --json
   review                Review agent-created tools awaiting approval
   help                  Show this help message
   version               Show version information
@@ -92,7 +96,7 @@ def main(cli_args: list[str] | None = None) -> None:
             case "mcp":
                 mcp_command(params)
             case "doctor":
-                doctor_command()
+                doctor_command(params)
             case "review":
                 review_command(params)
             case "help" | "-h" | "--help":

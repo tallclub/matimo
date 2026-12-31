@@ -145,11 +145,30 @@ matimo mcp setup
 
 ### `matimo doctor`
 
-Diagnose your Matimo setup - checks env vars, YAML validity, and Node version.
+Diagnose a Matimo project, not just the runtime:
+
+- **config** — `policy.yaml` discovery, unknown keys, and policy gaps (legacy
+  governance, wildcard domains/credentials, `DELETE` allowed, HITL threshold
+  above medium, command/function tools allowed, missing `matimo_` namespace)
+- **tools** — every project tool definition (`tools/`, `matimo-tools/`, or
+  `--tools <dir>`): schema, duplicate names, missing `risk`, missing credential
+  env vars, and medium+ writes that would run unasked
+- **reviewer** — whether a human reviewer is wired (`onApproval`/`onHITL` in
+  source), `MATIMO_AUTO_APPROVE` / `MATIMO_APPROVED_PATTERNS` bypasses, and
+  `MATIMO_APPROVAL_SECRET`
+- **audit** — audit log chain verification and chain-head anchor presence (an
+  unanchored log can be tail-truncated undetectably)
+- **runtime** — Node version and installed `@matimo/*` packages
 
 ```bash
-matimo doctor
+matimo doctor                              # inspect the current directory
+matimo doctor --root ./app --strict --json # CI gate: exit 1 on warnings too
+matimo doctor --policy ./policy.yaml --tools ./tools --audit-log ./logs/matimo-audit.jsonl
 ```
+
+Exit code is 1 when any check errors (or warns, with `--strict`). `--json`
+emits the structured report with stable check ids (`tools.approval-gap`,
+`reviewer.on-hitl-missing`, `audit.unanchored`, …).
 
 ### `matimo review`
 

@@ -4,12 +4,13 @@ A **real LangChain ReAct agent** (gpt-4o-mini) that **autonomously discovers** t
 
 > **This is not a scripted demo.** The agent is given goals like "I need a city lookup tool" and must independently discover the create → approve → reload lifecycle. No mission tells the agent which tool to call.
 
-**Three smaller examples in this folder need no API keys and no LLM:**
+**Four smaller examples in this folder need no API keys and no LLM:**
 
 | Command | File | Shows |
 |---------|------|-------|
 | `pnpm policy:approval-modes` | `approval-modes-demo.ts` | Which calls ask (`requires_approval`, the DELETE/command default, `requires_approval: false`), fail-closed with no callback, instance vs per-call `onApproval`, `governanceMode: 'legacy'`, `hitlMinRiskLevel` quarantine with `onHITL`, and the `policyContext` a function tool receives |
 | `pnpm policy:audit` | `audit-log-demo.ts` | `tool:executed` / `tool:execution_failed` / approval events, a hash-chained `JsonlFileSink`, `verifyAuditLog()` catching an edited line, a reopened log continuing its chain, `redactSecrets()` |
+| `pnpm policy:doctor` | `doctor-demo.ts` | `matimo doctor` finding config/reviewer/policy gaps in a gappy project, then verifying the fixes (needs `pnpm build` for the CLI) |
 | `pnpm policy:response-size` | `response-size-demo.ts` | The response-size guardrail: `output_schema.max_response_size`, `defaultMaxResponseSize`, and the `_truncated` marker |
 
 ## What It Proves
@@ -387,6 +388,7 @@ User/Agent calls matimo.execute('tool_name', params)
 | `policy-demo.ts` | Main demo - 11 autonomous missions + Phase 3 checks |
 | `approval-modes-demo.ts` | Approval triggers, callbacks, governance modes, HITL threshold, function-tool context |
 | `audit-log-demo.ts` | Execution events and the hash-chained JSONL audit log |
+| `doctor-demo.ts` | `matimo doctor` gap detection and fix verification |
 | `response-size-demo.ts` | Response-size guardrail |
 | `README.md` | This file |
 

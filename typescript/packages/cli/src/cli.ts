@@ -30,8 +30,11 @@ Commands:
   mcp setup             Generate config for Claude Desktop / Cursor
                        Example: matimo mcp setup
   
-  doctor               Diagnose your Matimo setup (env vars, YAML validity, Node version)
-                       Example: matimo doctor
+  doctor               Diagnose your Matimo setup: config/policy gaps, tool
+                       definitions, reviewer wiring, audit log + anchor
+                       Example: matimo doctor --strict --json
+                       Options: --root <dir> --policy <path> --tools <dir>
+                                --audit-log <path> --strict --json
   
   review               Review agent-created tools awaiting human approval
                        Example: matimo review list
@@ -105,7 +108,7 @@ export async function main(cliArgs?: string[]): Promise<void> {
         await mcpCommand(params);
         break;
       case 'doctor':
-        await doctorCommand();
+        await doctorCommand(params);
         break;
       case 'review':
         await reviewCommand(params);

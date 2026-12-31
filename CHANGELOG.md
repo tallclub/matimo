@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
+## [Unreleased]
+
+### ✨ Added
+- `matimo doctor` now diagnoses the project, not just the runtime, in both CLIs at parity: config/policy gaps (unknown policy keys, legacy governance, wildcard domains/credentials, DELETE allowed, HITL threshold above medium, command/function tools allowed, missing `matimo_` protected namespace, invalid policy values), tool definitions (schema, duplicates, missing `risk`, missing credential env vars, medium+ writes that would run unasked, explicit `requires_approval: false` opt-outs), reviewer wiring (`onApproval`/`on_approval` and `onHITL`/`on_hitl` found in source, `MATIMO_AUTO_APPROVE` and `MATIMO_APPROVED_PATTERNS` bypasses, `MATIMO_APPROVAL_SECRET`), and the audit log (chain verification plus chain-head anchor presence, truncation/mismatch detection). New flags: `--root`, `--policy`, `--tools` (repeatable), `--audit-log`, `--strict` (warnings fail), `--json` (structured report with stable check ids for CI); exit 1 on errors. Examples and a Colab notebook included
+
 ## [0.5.0] - 2026-12-07
 
 New tools for files and commands, and a `search` tool that matches files by the same rules in TypeScript and Python and works on Windows. Read the behaviour changes before upgrading. There is no 0.4.2.
