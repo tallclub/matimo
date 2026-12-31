@@ -1,0 +1,72 @@
+name: zendesk_update_user
+version: '1.0.0'
+description: Update a user (name, email, role, suspension). Role/suspension changes always require human approval.
+risk: high
+requires_approval: true
+
+parameters:
+  subdomain:
+    type: string
+    required: true
+    description: Zendesk subdomain, e.g. acme for acme.zendesk.com.
+  user_id:
+    type: number
+    required: true
+    description: User id.
+  name:
+    type: string
+    required: false
+    description: New display name.
+  email:
+    type: string
+    required: false
+    description: New email.
+  role:
+    type: string
+    required: false
+    description: end-user, agent or admin.
+  suspended:
+    type: boolean
+    required: false
+    description: True to suspend the user, false to unsuspend.
+
+execution:
+  type: http
+  method: PUT
+  url: 'https://{subdomain}.zendesk.com/api/v2/users/{user_id}.json'
+  headers:
+    Authorization: 'Bearer {MATIMO_ZENDESK_API_TOKEN}'
+    Content-Type: application/json
+  body:
+    user:
+      name: '{name}'
+      email: '{email}'
+      role: '{role}'
+      suspended: '{suspended}'
+  timeout: 30000
+
+authentication:
+  type: bearer
+  location: header
+  name: Authorization
+  notes:
+    env: MATIMO_ZENDESK_API_TOKEN
+
+output_schema:
+  type: object
+  properties:
+    success: { type: boolean }
+    data: { type: object }
+    statusCode: { type: number }
+  required: [success, statusCode]
+
+error_handling:
+  retry: 0
+
+examples:
+  - name: 'zendesk_update_user example'
+    params:
+      subdomain: 'acme'
+      user_id: 6789
+      suspended: true
+    expected_result: 'Updated user object.'

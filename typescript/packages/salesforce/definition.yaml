@@ -1,0 +1,29 @@
+# Salesforce Provider Definition
+#
+# Governed write tools only: every tool declares an explicit risk level
+# and requires_approval: true, so a human (your onApproval callback)
+# decides before any write reaches Salesforce.
+#
+# Setup: Set `MATIMO_SALESFORCE_ACCESS_TOKEN` to a Salesforce OAuth access token. Pass `instance` (your My Domain host prefix, e.g. `acme` for acme.salesforce.com, or an instance host like `na123`) on every call. Generic record tools take `fields_json`: a JSON object string of field API names to values.
+
+name: salesforce-provider
+type: provider
+version: '1.0.0'
+tags:
+  - Salesforce
+  - GovernedWrites
+
+description: |
+  Salesforce governed write tools for Matimo.
+
+  Setup: Set `MATIMO_SALESFORCE_ACCESS_TOKEN` to a Salesforce OAuth access token. Pass `instance` (your My Domain host prefix, e.g. `acme` for acme.salesforce.com, or an instance host like `na123`) on every call. Generic record tools take `fields_json`: a JSON object string of field API names to values.
+
+provider:
+  name: salesforce
+  displayName: Salesforce
+  # OAuth2 endpoints for hosts that run an OAuth flow; the tools
+  # themselves read a token from the environment (see setup above).
+  endpoints:
+    authorizationUrl: https://login.salesforce.com/services/oauth2/authorize
+    tokenUrl: https://login.salesforce.com/services/oauth2/token
+  documentation: https://developer.salesforce.com/docs/atlas.en-us.api_rest.meta/api_rest/

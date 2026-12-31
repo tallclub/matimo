@@ -16,6 +16,10 @@ dependencies = [
     "matimo-postgres",
     "matimo-slack",
     "matimo-twilio",
+    "matimo-stripe",
+    "matimo-shopify",
+    "matimo-zendesk",
+    "matimo-salesforce",
 ]
 
 [dependency-groups]
@@ -53,6 +57,10 @@ members = [
     "packages/postgres",
     "packages/slack",
     "packages/twilio",
+    "packages/stripe",
+    "packages/shopify",
+    "packages/zendesk",
+    "packages/salesforce",
     "examples",
 ]
 
@@ -70,3 +78,11 @@ matimo-notion = { workspace = true }
 matimo-postgres = { workspace = true }
 matimo-slack = { workspace = true }
 matimo-twilio = { workspace = true }
+matimo-stripe = { workspace = true }
+matimo-shopify = { workspace = true }
+matimo-zendesk = { workspace = true }
+matimo-salesforce = { workspace = true }
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

@@ -1,0 +1,63 @@
+name: stripe_create_invoice
+version: '1.0.0'
+description: Create a draft invoice for a customer. Always requires human approval before it exists on the account.
+risk: high
+requires_approval: true
+
+parameters:
+  customer:
+    type: string
+    required: true
+    description: Customer id (cus_...).
+  description:
+    type: string
+    required: false
+    description: Invoice description shown to the customer.
+  collection_method:
+    type: string
+    required: false
+    description: charge_automatically or send_invoice.
+  days_until_due:
+    type: number
+    required: false
+    description: Days until due when collection_method is send_invoice.
+
+execution:
+  type: http
+  method: POST
+  url: 'https://api.stripe.com/v1/invoices'
+  headers:
+    Authorization: 'Bearer {MATIMO_STRIPE_API_KEY}'
+    Content-Type: application/x-www-form-urlencoded
+  body:
+    customer: '{customer}'
+    description: '{description}'
+    collection_method: '{collection_method}'
+    days_until_due: '{days_until_due}'
+  timeout: 30000
+
+authentication:
+  type: bearer
+  location: header
+  name: Authorization
+  notes:
+    env: MATIMO_STRIPE_API_KEY
+
+output_schema:
+  type: object
+  properties:
+    success: { type: boolean }
+    data: { type: object }
+    statusCode: { type: number }
+  required: [success, statusCode]
+
+error_handling:
+  retry: 0
+
+examples:
+  - name: 'stripe_create_invoice example'
+    params:
+      customer: 'cus_123'
+      collection_method: 'send_invoice'
+      days_until_due: 14
+    expected_result: 'Draft invoice object with id and status draft.'

@@ -1,0 +1,63 @@
+name: shopify_update_order
+version: '1.0.0'
+description: Update an order note or tags. Always requires human approval.
+risk: medium
+requires_approval: true
+
+parameters:
+  shop_domain:
+    type: string
+    required: true
+    description: Shop domain, e.g. my-store.myshopify.com.
+  order_id:
+    type: number
+    required: true
+    description: Order id.
+  note:
+    type: string
+    required: false
+    description: Order note (replaces existing note).
+  tags:
+    type: string
+    required: false
+    description: Comma-separated tags (replaces existing tags).
+
+execution:
+  type: http
+  method: PUT
+  url: 'https://{shop_domain}/admin/api/2024-10/orders/{order_id}.json'
+  headers:
+    X-Shopify-Access-Token: '{MATIMO_SHOPIFY_ACCESS_TOKEN}'
+    Content-Type: application/json
+  body:
+    order:
+      id: '{order_id}'
+      note: '{note}'
+      tags: '{tags}'
+  timeout: 30000
+
+authentication:
+  type: bearer
+  location: header
+  name: X-Shopify-Access-Token
+  notes:
+    env: MATIMO_SHOPIFY_ACCESS_TOKEN
+
+output_schema:
+  type: object
+  properties:
+    success: { type: boolean }
+    data: { type: object }
+    statusCode: { type: number }
+  required: [success, statusCode]
+
+error_handling:
+  retry: 0
+
+examples:
+  - name: 'shopify_update_order example'
+    params:
+      shop_domain: 'my-store.myshopify.com'
+      order_id: 987654321
+      note: 'Customer asked for gift wrap'
+    expected_result: 'Updated order object.'

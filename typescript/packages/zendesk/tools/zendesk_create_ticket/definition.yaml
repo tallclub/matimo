@@ -1,0 +1,70 @@
+name: zendesk_create_ticket
+version: '1.0.0'
+description: Create a support ticket. Always requires human approval before anything reaches the customer queue.
+risk: medium
+requires_approval: true
+
+parameters:
+  subdomain:
+    type: string
+    required: true
+    description: Zendesk subdomain, e.g. acme for acme.zendesk.com.
+  subject:
+    type: string
+    required: true
+    description: Ticket subject.
+  comment_body:
+    type: string
+    required: true
+    description: First comment body.
+  priority:
+    type: string
+    required: false
+    description: low, normal, high or urgent.
+  requester_email:
+    type: string
+    required: false
+    description: Requester email; creates the user if needed.
+
+execution:
+  type: http
+  method: POST
+  url: 'https://{subdomain}.zendesk.com/api/v2/tickets.json'
+  headers:
+    Authorization: 'Bearer {MATIMO_ZENDESK_API_TOKEN}'
+    Content-Type: application/json
+  body:
+    ticket:
+      subject: '{subject}'
+      priority: '{priority}'
+      requester:
+        email: '{requester_email}'
+      comment:
+        body: '{comment_body}'
+  timeout: 30000
+
+authentication:
+  type: bearer
+  location: header
+  name: Authorization
+  notes:
+    env: MATIMO_ZENDESK_API_TOKEN
+
+output_schema:
+  type: object
+  properties:
+    success: { type: boolean }
+    data: { type: object }
+    statusCode: { type: number }
+  required: [success, statusCode]
+
+error_handling:
+  retry: 0
+
+examples:
+  - name: 'zendesk_create_ticket example'
+    params:
+      subdomain: 'acme'
+      subject: 'Refund status'
+      comment_body: 'Customer asks where their refund is.'
+    expected_result: 'Created ticket object.'

@@ -1,0 +1,79 @@
+name: shopify_create_price_rule
+version: '1.0.0'
+description: Create a discount price rule. Discounts affect revenue, so this always requires human approval.
+risk: high
+requires_approval: true
+
+parameters:
+  shop_domain:
+    type: string
+    required: true
+    description: Shop domain, e.g. my-store.myshopify.com.
+  title:
+    type: string
+    required: true
+    description: Price rule title (also the discount code basis).
+  value_type:
+    type: string
+    required: true
+    description: percentage or fixed_amount.
+  value:
+    type: string
+    required: true
+    description: Discount value as a negative number string, e.g. -10 for 10% or -$10.
+  starts_at:
+    type: string
+    required: true
+    description: ISO 8601 start timestamp.
+  ends_at:
+    type: string
+    required: false
+    description: ISO 8601 end timestamp.
+
+execution:
+  type: http
+  method: POST
+  url: 'https://{shop_domain}/admin/api/2024-10/price_rules.json'
+  headers:
+    X-Shopify-Access-Token: '{MATIMO_SHOPIFY_ACCESS_TOKEN}'
+    Content-Type: application/json
+  body:
+    price_rule:
+      title: '{title}'
+      target_type: 'line_item'
+      target_selection: 'all'
+      allocation_method: 'across'
+      value_type: '{value_type}'
+      value: '{value}'
+      customer_selection: 'all'
+      starts_at: '{starts_at}'
+      ends_at: '{ends_at}'
+  timeout: 30000
+
+authentication:
+  type: bearer
+  location: header
+  name: X-Shopify-Access-Token
+  notes:
+    env: MATIMO_SHOPIFY_ACCESS_TOKEN
+
+output_schema:
+  type: object
+  properties:
+    success: { type: boolean }
+    data: { type: object }
+    statusCode: { type: number }
+  required: [success, statusCode]
+
+error_handling:
+  retry: 0
+
+examples:
+  - name: 'shopify_create_price_rule example'
+    params:
+      shop_domain: 'my-store.myshopify.com'
+      title: 'SUMMER10'
+      value_type: 'percentage'
+      value: '-10'
+      starts_at: '2027-06-01T00:00:00Z'
+    expected_result: 'Created price rule object.'

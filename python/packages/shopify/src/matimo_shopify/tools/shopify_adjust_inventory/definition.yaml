@@ -1,0 +1,63 @@
+name: shopify_adjust_inventory
+version: '1.0.0'
+description: Adjust available inventory for an item at a location by a signed amount. Always requires human approval.
+risk: high
+requires_approval: true
+
+parameters:
+  shop_domain:
+    type: string
+    required: true
+    description: Shop domain, e.g. my-store.myshopify.com.
+  location_id:
+    type: number
+    required: true
+    description: Location id.
+  inventory_item_id:
+    type: number
+    required: true
+    description: Inventory item id.
+  available_adjustment:
+    type: number
+    required: true
+    description: Signed adjustment, e.g. -3 to remove three units.
+
+execution:
+  type: http
+  method: POST
+  url: 'https://{shop_domain}/admin/api/2024-10/inventory_levels/adjust.json'
+  headers:
+    X-Shopify-Access-Token: '{MATIMO_SHOPIFY_ACCESS_TOKEN}'
+    Content-Type: application/json
+  body:
+    location_id: '{location_id}'
+    inventory_item_id: '{inventory_item_id}'
+    available_adjustment: '{available_adjustment}'
+  timeout: 30000
+
+authentication:
+  type: bearer
+  location: header
+  name: X-Shopify-Access-Token
+  notes:
+    env: MATIMO_SHOPIFY_ACCESS_TOKEN
+
+output_schema:
+  type: object
+  properties:
+    success: { type: boolean }
+    data: { type: object }
+    statusCode: { type: number }
+  required: [success, statusCode]
+
+error_handling:
+  retry: 0
+
+examples:
+  - name: 'shopify_adjust_inventory example'
+    params:
+      shop_domain: 'my-store.myshopify.com'
+      location_id: 111
+      inventory_item_id: 222
+      available_adjustment: -3
+    expected_result: 'Inventory level object with the new available quantity.'

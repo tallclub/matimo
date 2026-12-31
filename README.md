@@ -200,7 +200,7 @@ Every integration goes through the same policy engine, so a rule you set once ap
 
 - **Policy engine**: risk classification, 9 content rules, per-call approval, HITL quarantine, HMAC-signed approvals, hash-chained audit log, policy hot-reload.
 - **Core tools**: [files and code](./docs/api-reference/FILE_AND_CODE_TOOLS.md) (read, write, edit, search, find files, edit notebooks, run commands in the foreground or background), web fetch and scrape, file conversion and a calculator. The file and command tools ask for approval, reads included; only `execute_output` does not.
-- **10 provider packages, 129 tools in total**: Slack, Gmail, GitHub, Notion, HubSpot, Postgres, Twilio, Mailchimp, Microsoft Graph, Bruno. Needs each provider's credentials.
+- **14 provider packages, 153 tools in total**: Slack, Gmail, GitHub, Notion, HubSpot, Postgres, Twilio, Mailchimp, Microsoft Graph, Bruno, plus governed-write-only Stripe, Shopify, Zendesk and Salesforce (every write risk-classified and approval-gated). Needs each provider's credentials.
 - **Governed Composio catalog** (TypeScript only): 449 more tools routed through [Composio](https://composio.dev) with Matimo's policy and HITL on top. See [why](./typescript/packages/composio/README.md#-credit-where-its-due).
 - **Skills**: `SKILL.md` knowledge files ([Agent Skills spec](https://agentskills.io)) with TF-IDF search and section loading. See [Skills](./docs/skills/SKILLS.md).
 - **CLI** (`npm install -g @matimo/cli`): `matimo list`, `matimo search`, `matimo install`, `matimo mcp setup`.

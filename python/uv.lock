@@ -25,9 +25,13 @@ members = [
     "matimo-microsoft",
     "matimo-notion",
     "matimo-postgres",
+    "matimo-salesforce",
+    "matimo-shopify",
     "matimo-slack",
+    "matimo-stripe",
     "matimo-twilio",
     "matimo-workspace",
+    "matimo-zendesk",
 ]
 
 [[package]]
@@ -2709,9 +2713,42 @@ requires-dist = [
 ]
 
 [[package]]
+name = "matimo-salesforce"
+version = "0.5.0"
+source = { editable = "packages/salesforce" }
+dependencies = [
+    { name = "matimo-core" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "matimo-core", editable = "packages/core" }]
+
+[[package]]
+name = "matimo-shopify"
+version = "0.5.0"
+source = { editable = "packages/shopify" }
+dependencies = [
+    { name = "matimo-core" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "matimo-core", editable = "packages/core" }]
+
+[[package]]
 name = "matimo-slack"
 version = "0.5.0"
 source = { editable = "packages/slack" }
+dependencies = [
+    { name = "matimo-core" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "matimo-core", editable = "packages/core" }]
+
+[[package]]
+name = "matimo-stripe"
+version = "0.5.0"
+source = { editable = "packages/stripe" }
 dependencies = [
     { name = "matimo-core" },
 ]
@@ -2749,8 +2786,12 @@ dependencies = [
     { name = "matimo-microsoft" },
     { name = "matimo-notion" },
     { name = "matimo-postgres" },
+    { name = "matimo-salesforce" },
+    { name = "matimo-shopify" },
     { name = "matimo-slack" },
+    { name = "matimo-stripe" },
     { name = "matimo-twilio" },
+    { name = "matimo-zendesk" },
 ]
 
 [package.dev-dependencies]
@@ -2785,8 +2826,12 @@ requires-dist = [
     { name = "matimo-microsoft", editable = "packages/microsoft" },
     { name = "matimo-notion", editable = "packages/notion" },
     { name = "matimo-postgres", editable = "packages/postgres" },
+    { name = "matimo-salesforce", editable = "packages/salesforce" },
+    { name = "matimo-shopify", editable = "packages/shopify" },
     { name = "matimo-slack", editable = "packages/slack" },
+    { name = "matimo-stripe", editable = "packages/stripe" },
     { name = "matimo-twilio", editable = "packages/twilio" },
+    { name = "matimo-zendesk", editable = "packages/zendesk" },
 ]
 
 [package.metadata.requires-dev]
@@ -2808,6 +2853,17 @@ dev = [
     { name = "ruff", specifier = ">=0.4" },
     { name = "types-pyyaml", specifier = ">=6.0" },
 ]
+
+[[package]]
+name = "matimo-zendesk"
+version = "0.5.0"
+source = { editable = "packages/zendesk" }
+dependencies = [
+    { name = "matimo-core" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "matimo-core", editable = "packages/core" }]
 
 [[package]]
 name = "mcp"

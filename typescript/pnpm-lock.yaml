@@ -471,6 +471,26 @@ importers:
         specifier: ^5.4.2
         version: 5.4.2
 
+  packages/salesforce:
+    dependencies:
+      matimo:
+        specifier: workspace:*
+        version: link:../..
+    devDependencies:
+      '@matimo/core':
+        specifier: workspace:*
+        version: link:../core
+
+  packages/shopify:
+    dependencies:
+      matimo:
+        specifier: workspace:*
+        version: link:../..
+    devDependencies:
+      '@matimo/core':
+        specifier: workspace:*
+        version: link:../core
+
   packages/slack:
     dependencies:
       matimo:
@@ -484,6 +504,16 @@ importers:
         specifier: ^1.18.0
         version: 1.20.0(debug@4.4.3)
 
+  packages/stripe:
+    dependencies:
+      matimo:
+        specifier: workspace:*
+        version: link:../..
+    devDependencies:
+      '@matimo/core':
+        specifier: workspace:*
+        version: link:../core
+
   packages/twilio:
     dependencies:
       matimo:
@@ -496,6 +526,16 @@ importers:
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
+
+  packages/zendesk:
+    dependencies:
+      matimo:
+        specifier: workspace:*
+        version: link:../..
+    devDependencies:
+      '@matimo/core':
+        specifier: workspace:*
+        version: link:../core
 
 packages:
 

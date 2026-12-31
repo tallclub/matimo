@@ -1,0 +1,68 @@
+name: shopify_update_product
+version: '1.0.0'
+description: Update a product title, status or tags. Always requires human approval.
+risk: medium
+requires_approval: true
+
+parameters:
+  shop_domain:
+    type: string
+    required: true
+    description: Shop domain, e.g. my-store.myshopify.com.
+  product_id:
+    type: number
+    required: true
+    description: Product id.
+  title:
+    type: string
+    required: false
+    description: New product title.
+  status:
+    type: string
+    required: false
+    description: active, draft or archived.
+  tags:
+    type: string
+    required: false
+    description: Comma-separated tags (replaces existing tags).
+
+execution:
+  type: http
+  method: PUT
+  url: 'https://{shop_domain}/admin/api/2024-10/products/{product_id}.json'
+  headers:
+    X-Shopify-Access-Token: '{MATIMO_SHOPIFY_ACCESS_TOKEN}'
+    Content-Type: application/json
+  body:
+    product:
+      id: '{product_id}'
+      title: '{title}'
+      status: '{status}'
+      tags: '{tags}'
+  timeout: 30000
+
+authentication:
+  type: bearer
+  location: header
+  name: X-Shopify-Access-Token
+  notes:
+    env: MATIMO_SHOPIFY_ACCESS_TOKEN
+
+output_schema:
+  type: object
+  properties:
+    success: { type: boolean }
+    data: { type: object }
+    statusCode: { type: number }
+  required: [success, statusCode]
+
+error_handling:
+  retry: 0
+
+examples:
+  - name: 'shopify_update_product example'
+    params:
+      shop_domain: 'my-store.myshopify.com'
+      product_id: 123456789
+      status: 'draft'
+    expected_result: 'Updated product object.'

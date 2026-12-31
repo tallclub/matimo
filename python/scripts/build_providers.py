@@ -14,6 +14,10 @@ PROVIDERS = {
     "postgres":  ("Matimo provider — PostgreSQL tools (execute SQL)", "asyncpg>=0.29"),
     "mailchimp": ("Matimo provider — Mailchimp tools (campaigns, lists, members)", ""),
     "twilio":    ("Matimo provider — Twilio tools (SMS, MMS, message history)", "twilio>=8.0"),
+    "stripe":    ("Matimo provider — Stripe governed write tools (refunds, invoices, subscriptions, customers)", ""),
+    "shopify":   ("Matimo provider — Shopify governed write tools (products, orders, inventory, discounts)", ""),
+    "zendesk":   ("Matimo provider — Zendesk governed write tools (tickets, users)", ""),
+    "salesforce": ("Matimo provider — Salesforce governed write tools (records, tasks, opportunities)", ""),
 }
 
 for provider, (desc, extra_dep) in PROVIDERS.items():

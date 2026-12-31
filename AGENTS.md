@@ -11,7 +11,7 @@ Full narrative and API surface: [README.md](./README.md). Deep architecture: [do
 ## Repo layout
 
 ```
-typescript/     pnpm workspace — packages/{core,cli,slack,github,gmail,notion,hubspot,postgres,twilio,mailchimp,microsoft,bruno,composio}
+typescript/     pnpm workspace — packages/{core,cli,slack,github,gmail,notion,hubspot,postgres,twilio,mailchimp,microsoft,bruno,stripe,shopify,zendesk,salesforce,composio}
 python/         uv workspace  — packages/{core,cli,matimo,<same providers except composio>} — mirrors typescript/
 docs/           getting-started, api-reference, architecture, tool-development, framework-integrations, mcp, skills
 typescript/examples/, python/examples/   usage examples per integration pattern (factory, decorator, LangChain, CrewAI, MCP)
