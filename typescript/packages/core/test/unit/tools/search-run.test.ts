@@ -12,7 +12,9 @@ describe('Search tool: finds files in a real folder (including on Windows)', () 
     fs.writeFileSync(path.join(dir, 'src', 'deep', 'b.js'), 'const needle = 2;\n');
     fs.writeFileSync(path.join(dir, 'src', 'c.txt'), 'needle in text\n');
   });
-  afterAll(() => { fs.rmSync(dir, { recursive: true, force: true }); });
+  afterAll(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
 
   it('matches the default pattern across subfolders', async () => {
     const r = await searchTool({ query: 'needle', directory: dir });
