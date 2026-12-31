@@ -16,6 +16,9 @@ export interface Parameter {
   required?: boolean;
   enum?: (string | number | boolean)[];
   default?: unknown;
+  /** Inclusive bounds for `type: number` parameters, enforced before execution. */
+  min?: number;
+  max?: number;
   items?: Parameter;
   properties?: Record<string, Parameter>;
 }

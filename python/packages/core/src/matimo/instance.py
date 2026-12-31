@@ -45,6 +45,7 @@ from matimo.core.models import (
     SkillSummary,
     ToolDefinition,
 )
+from matimo.core.parameter_validation import assert_valid_tool_parameters
 from matimo.core.registry import ToolRegistry
 from matimo.core.response_size_guardrail import apply_response_size_guardrail
 from matimo.core.skill_loader import SkillLoader
@@ -399,12 +400,18 @@ class Matimo:
 
         Raises:
             MatimoError(TOOL_NOT_FOUND)    if tool is not registered.
+            MatimoError(VALIDATION_FAILED) if params violate the tool's schema.
             MatimoError(POLICY_DENIED)     if the policy engine blocks execution.
             MatimoError(EXECUTION_FAILED)  on runtime errors.
         """
         trace_id = str(uuid.uuid4())
 
         tool = self._registry.get_or_raise(tool_name)
+
+        # Argument validation first — before policy, human approval (incl.
+        # MCP elicitation) or execution — so a malformed call is rejected
+        # outright instead of being put in front of an approver or run.
+        assert_valid_tool_parameters(tool, params)
 
         # Policy check — always runs. `approved` only skips the per-call
         # approval prompt below; it can never override a policy denial or

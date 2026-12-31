@@ -373,6 +373,8 @@ audit-log:
 	$(PYTHON) native/policy/audit_log_demo.py
 response-size:
 	$(PYTHON) native/policy/response_size_demo.py
+argument-validation:
+	$(PYTHON) native/policy/argument_validation_demo.py
 skills:
 	$(PYTHON) native/skills/skills_demo.py
 skills-registry:

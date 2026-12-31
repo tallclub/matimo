@@ -53,6 +53,7 @@
     "bruno:langchain": "tsx tools/bruno/bruno-langchain-agent.ts",
     "credentials:example": "tsx tools/credentials/credentials-example.ts",
     "policy:demo": "tsx tools/policy/policy-demo.ts",
+    "policy:argument-validation": "tsx tools/policy/argument-validation-demo.ts",
     "skills:demo": "tsx tools/skills/skills-demo.ts",
     "meta:flow": "tsx tools/meta-flow/meta-tools-integration.ts",
     "validate:impl": "tsx tools/validate-implementation.ts",

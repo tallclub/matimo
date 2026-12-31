@@ -85,6 +85,10 @@ from matimo.core.models import (
     ValidationError,
     ValidationResult,
 )
+from matimo.core.parameter_validation import (
+    assert_valid_tool_parameters,
+    validate_tool_parameters,
+)
 from matimo.core.registry import ToolRegistry
 
 # Skills
@@ -334,6 +338,7 @@ __all__ = [
     "RiskLevel", "PolicyTier",
     "MatimoEvent", "MatimoEventHandler", "GovernanceMode", "HITLCallback", "HITLRequest",
     "ContentViolation", "validate_tool_content",
+    "validate_tool_parameters", "assert_valid_tool_parameters",
     "classify_risk", "classify_execution_risk", "meets_risk_threshold", "get_tier_for_tool",
     "ToolIntegrityTracker", "IntegrityAction",
     "ApprovalManifest", "ApprovalRecord",

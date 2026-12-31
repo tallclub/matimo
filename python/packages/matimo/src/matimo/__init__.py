@@ -92,6 +92,10 @@ from matimo.core.models import (  # noqa: E402
     ValidationError,
     ValidationResult,
 )
+from matimo.core.parameter_validation import (  # noqa: E402
+    assert_valid_tool_parameters,
+    validate_tool_parameters,
+)
 from matimo.core.registry import ToolRegistry  # noqa: E402
 
 # Skills
@@ -332,6 +336,7 @@ __all__ = [
     "PolicyDecision", "PolicyAllowed", "PolicyDenied", "PolicyPendingApproval",
     "RiskLevel", "PolicyTier", "MatimoEvent", "MatimoEventHandler", "GovernanceMode",
     "HITLCallback", "HITLRequest", "ContentViolation", "validate_tool_content",
+    "validate_tool_parameters", "assert_valid_tool_parameters",
     "classify_risk", "classify_execution_risk", "meets_risk_threshold",
     "get_tier_for_tool", "ToolIntegrityTracker", "IntegrityAction",
     "ApprovalManifest", "ApprovalRecord", "load_policy_from_file",

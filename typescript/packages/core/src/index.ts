@@ -145,6 +145,12 @@ export type { AuditSink, AuditLogEntry, AuditLogVerification } from './policy/au
 
 // Schema validation
 export { ToolDefinitionSchema, validateToolDefinition } from './core/schema.js';
+export {
+  validateToolParameters,
+  assertValidToolParameters,
+  type ParameterValidationError,
+  type ParameterValidationErrorCode,
+} from './core/parameter-validation.js';
 
 // Hot-reload
 export type { ReloadResult } from './matimo-instance.js';

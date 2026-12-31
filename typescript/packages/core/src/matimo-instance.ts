@@ -50,6 +50,7 @@ import { ApprovalManifest } from './policy/approval-manifest.js';
 import type { MatimoEvent, MatimoEventHandler } from './policy/events.js';
 import type { AuditSink } from './policy/audit-sink.js';
 import { applyResponseSizeGuardrail } from './core/response-size-guardrail.js';
+import { assertValidToolParameters } from './core/parameter-validation.js';
 import { buildRelevantSkillPrompt } from './integrations/langchain.js';
 
 /**
@@ -491,6 +492,11 @@ export class MatimoInstance {
         availableTools,
       });
     }
+
+    // Argument validation first — before policy, human approval (incl.
+    // MCP elicitation) or execution — so a malformed call is rejected
+    // outright instead of being put in front of an approver or run.
+    assertValidToolParameters(tool, params);
 
     this.logger.debug(`Executing tool: ${toolName}`, {
       toolName,

@@ -35,6 +35,9 @@ class Parameter(BaseModel):
     required: bool | None = None
     enum: list[str | int | bool] | None = None
     default: Any = None
+    # Inclusive bounds for type=number parameters, enforced before execution.
+    min: float | None = None
+    max: float | None = None
     examples: list[Any] | None = None
     # Nested types
     items: Parameter | None = None          # for type=array

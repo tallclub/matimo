@@ -19,6 +19,8 @@ const ParameterShapeSchema: z.ZodType<Parameter> = z.lazy(() =>
     required: z.boolean().optional(),
     enum: z.array(z.any()).optional(),
     default: z.any().optional(),
+    min: z.number().optional(),
+    max: z.number().optional(),
     examples: z.array(z.any()).optional(),
     items: ParameterShapeSchema.optional(),
     properties: z.record(z.string(), ParameterShapeSchema).optional(),
