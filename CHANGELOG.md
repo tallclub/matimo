@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
+## [Unreleased]
+
+### 🔒 Security
+- Audit log tail truncation is now detected (B5): `JsonlFileSink` maintains a chain-head anchor (`{entries, headHash}` in `<log>.anchor.json` by default, atomically updated after every write) and `verifyAuditLog` / `verify_audit_log` check the log against it, so deleting the last lines — previously a shorter valid chain — fails verification, as do a rewritten chain and a deleted log. Anchors can be HMAC-signed (`anchorSecret` / `anchor_secret` or `MATIMO_AUDIT_ANCHOR_SECRET`), kept at `anchorPath` / `anchor_path` or in a custom `AuditAnchorStore`, or published via `sink.anchor()` and checked with `verifyAuditLog(path, { anchor })`. Reopening a truncated/tampered log is refused instead of re-anchoring it. Legacy unanchored logs still verify but report `anchored: false` (`requireAnchor` / `require_anchor` rejects them); `anchorStore: null` / `anchor_store=False` opts out. Verification results gain `headHash`/`head_hash`, `anchored` and `anchorEntries`/`anchor_entries`
+
 ## [0.5.0] - 2026-12-07
 
 New tools for files and commands, and a `search` tool that matches files by the same rules in TypeScript and Python and works on Windows. Read the behaviour changes before upgrading. There is no 0.4.2.

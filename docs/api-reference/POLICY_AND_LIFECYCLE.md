@@ -536,14 +536,16 @@ const matimo = await MatimoInstance.init({
   auditSink: new JsonlFileSink('./logs/matimo-audit.jsonl'),
 });
 
-verifyAuditLog('./logs/matimo-audit.jsonl'); // { valid: true, entries: 42 }
+verifyAuditLog('./logs/matimo-audit.jsonl');
+// { valid: true, entries: 42, headHash: '…', anchored: true, anchorEntries: 42 }
 ```
 
 ```python
 from matimo import Matimo, JsonlFileSink, verify_audit_log
 
 matimo = await Matimo.init(auto_discover=True, audit_sink=JsonlFileSink("./logs/matimo-audit.jsonl"))
-verify_audit_log("./logs/matimo-audit.jsonl")  # AuditLogVerification(valid=True, entries=42)
+verify_audit_log("./logs/matimo-audit.jsonl")
+# AuditLogVerification(valid=True, entries=42, head_hash='…', anchored=True, anchor_entries=42)
 ```
 
 `JsonlFileSink` writes one line per event:
@@ -555,10 +557,36 @@ verify_audit_log("./logs/matimo-audit.jsonl")  # AuditLogVerification(valid=True
 - `hash` is `sha256(prevHash + canonicalJson({seq, event}))`. Canonical JSON sorts
   keys at every level and has no whitespace. The first line's `prevHash` is 64 zeros.
 - Editing, deleting or reordering a line makes `verifyAuditLog` / `verify_audit_log`
-  report the first bad line. Anyone who can write the file can also rewrite the
-  whole chain, so ship the file (or its latest hash) somewhere append-only if you
-  need tamper evidence against the host itself.
-- Opening an existing log continues its chain from the last line.
+  report the first bad line.
+- **Tail truncation is detected by chain-head anchoring.** A hash chain alone
+  cannot see its own tail being cut — the shorter chain still verifies — so
+  after every write the sink updates an anchor committing to
+  `{entries, headHash}`, by default in a sidecar file
+  (`./logs/matimo-audit.jsonl.anchor.json`, written atomically). Verification
+  checks the log against the anchor: a log shorter than its anchor, a
+  same-length rewritten chain, and a deleted log are all invalid, and opening
+  such a log with a new sink is refused instead of re-anchoring the tampered
+  head. `anchored: true` in the result means an anchor commits to exactly
+  this head.
+- The anchor is only as trustworthy as where it lives: anyone who can rewrite
+  both files can forge a matching pair. For tamper evidence against the host
+  itself, sign the anchor (`anchorSecret` / `anchor_secret`, or the
+  `MATIMO_AUDIT_ANCHOR_SECRET` environment variable; HMAC-SHA256), move it
+  (`anchorPath` / `anchor_path`), back it with append-only storage (a custom
+  `AuditAnchorStore`), or publish `sink.anchor()` externally and verify with
+  `verifyAuditLog(path, { anchor })` / `verify_audit_log(path, anchor=...)`.
+  A signed anchor verified without its secret, or an unsigned anchor when a
+  secret is configured, is invalid.
+- A legacy log with no anchor still verifies, but reports `anchored: false`;
+  pass `requireAnchor: true` / `require_anchor=True` to reject unanchored
+  logs. A crash between appending a line and updating the anchor leaves the
+  log one entry ahead of its anchor — valid but `anchored: false`, unless
+  `strictAnchor` / `strict_anchor` is set. Anchoring can be disabled with
+  `anchorStore: null` / `anchor_store=False`, which makes tail truncation
+  undetectable again.
+- Opening an existing log continues its chain from the last line. A legacy
+  unanchored log is adopted as-is: its pre-anchor history cannot be proven,
+  but every entry from the first new write on is anchored.
 - Values under secret-named keys (`password`, `token`, `apiKey`, `authorization`,
   `client_secret`, `cookie`, ...) are written as `[REDACTED]`.
 - A log written by either SDK verifies in the other. Both are tested against

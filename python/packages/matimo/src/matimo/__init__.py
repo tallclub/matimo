@@ -159,10 +159,16 @@ from matimo.mcp.tool_converter import convert_parameters_to_mcp_schema  # noqa: 
 # Policy
 from matimo.policy.approval_manifest import ApprovalManifest, ApprovalRecord  # noqa: E402
 from matimo.policy.audit_sink import (  # noqa: E402
+    AUDIT_ANCHOR_SECRET_ENV,
     AUDIT_GENESIS_HASH,
+    AuditAnchor,
+    AuditAnchorStore,
     AuditLogVerification,
     AuditSink,
+    FileAuditAnchorStore,
     JsonlFileSink,
+    create_audit_anchor,
+    default_audit_anchor_path,
     hash_audit_entry,
     redact_secrets,
     verify_audit_log,
@@ -336,7 +342,10 @@ __all__ = [
     "get_tier_for_tool", "ToolIntegrityTracker", "IntegrityAction",
     "ApprovalManifest", "ApprovalRecord", "load_policy_from_file",
     "AuditSink", "JsonlFileSink", "AuditLogVerification", "verify_audit_log",
+    "AuditAnchor", "AuditAnchorStore", "FileAuditAnchorStore",
+    "create_audit_anchor", "default_audit_anchor_path",
     "redact_secrets", "hash_audit_entry", "AUDIT_GENESIS_HASH",
+    "AUDIT_ANCHOR_SECRET_ENV",
     # MCP
     "MCPServer", "MCPServerOptions", "create_mcp_server",
     "convert_parameters_to_mcp_schema",

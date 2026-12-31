@@ -136,12 +136,24 @@ export { loadPolicyFromFile, parsePolicyFile } from './policy/policy-loader.js';
 export type { MatimoEvent, MatimoEventHandler } from './policy/events.js';
 export {
   JsonlFileSink,
+  FileAuditAnchorStore,
   verifyAuditLog,
+  createAuditAnchor,
+  defaultAuditAnchorPath,
   redactSecrets,
   hashAuditEntry,
   AUDIT_GENESIS_HASH,
+  AUDIT_ANCHOR_SECRET_ENV,
 } from './policy/audit-sink.js';
-export type { AuditSink, AuditLogEntry, AuditLogVerification } from './policy/audit-sink.js';
+export type {
+  AuditSink,
+  AuditLogEntry,
+  AuditLogVerification,
+  AuditAnchor,
+  AuditAnchorStore,
+  JsonlFileSinkOptions,
+  VerifyAuditLogOptions,
+} from './policy/audit-sink.js';
 
 // Schema validation
 export { ToolDefinitionSchema, validateToolDefinition } from './core/schema.js';

@@ -31,6 +31,7 @@ make meta-flow
 # 6. Governance and skills demos (no API key needed)
 make approval-modes
 make audit-log
+make audit-anchor
 make response-size
 make skills-registry
 make logger-example

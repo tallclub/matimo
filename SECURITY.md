@@ -39,7 +39,7 @@ Every tool call — built-in, provider package, or agent-created — goes throug
 | **Draft gate** | Draft tools never run in an environment containing `prod`, and elsewhere only for an `admin` caller; `matimo_approve_tool` requires `admin` and refuses the tool's creator |
 | **Approval manifest** | Approvals are HMAC-signed with `MATIMO_APPROVAL_SECRET`; an edited tool file loses its approval |
 | **Credentials outside parameters** | Secrets come from `credentials` or the environment and are filled into credential placeholders at call time; they never reach the model, approval callbacks or events |
-| **Audit trail** | Every call emits events; `JsonlFileSink` writes a hash-chained log with secret-looking fields redacted, and `verifyAuditLog` finds the first altered line |
+| **Audit trail** | Every call emits events; `JsonlFileSink` writes a hash-chained log with secret-looking fields redacted, `verifyAuditLog` finds the first altered line, and a chain-head anchor (sidecar `<log>.anchor.json` by default, optionally HMAC-signed via `MATIMO_AUDIT_ANCHOR_SECRET` or kept in external append-only storage) makes tail truncation detectable |
 | **MCP** | HTTP servers require a bearer token (`MATIMO_MCP_TOKEN`, or a generated one) compared in constant time, and bind `127.0.0.1` unless you set `--host`; approvals are asked of the client's user through elicitation, and the model cannot approve its own call |
 | **File roots** | With `MATIMO_FILE_ROOTS` set, the file tools refuse any path outside the listed directories, symlinks resolved. Off by default |
 | **Embedded code** | Inline `code` in YAML is off unless `MATIMO_ALLOW_EMBEDDED_CODE=true` (TypeScript) |

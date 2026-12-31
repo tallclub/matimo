@@ -23,9 +23,21 @@ export type { ApprovalRecord } from './approval-manifest.js';
 export type { MatimoEvent, MatimoEventHandler } from './events.js';
 export {
   JsonlFileSink,
+  FileAuditAnchorStore,
   verifyAuditLog,
+  createAuditAnchor,
+  defaultAuditAnchorPath,
   redactSecrets,
   hashAuditEntry,
   AUDIT_GENESIS_HASH,
+  AUDIT_ANCHOR_SECRET_ENV,
 } from './audit-sink.js';
-export type { AuditSink, AuditLogEntry, AuditLogVerification } from './audit-sink.js';
+export type {
+  AuditSink,
+  AuditLogEntry,
+  AuditLogVerification,
+  AuditAnchor,
+  AuditAnchorStore,
+  JsonlFileSinkOptions,
+  VerifyAuditLogOptions,
+} from './audit-sink.js';
