@@ -50,6 +50,11 @@ import { ApprovalManifest } from './policy/approval-manifest.js';
 import type { MatimoEvent, MatimoEventHandler } from './policy/events.js';
 import type { AuditSink } from './policy/audit-sink.js';
 import { applyResponseSizeGuardrail } from './core/response-size-guardrail.js';
+import {
+  evaluatePreflight,
+  type PreflightOptions,
+  type PreflightResult,
+} from './policy/preflight.js';
 import { buildRelevantSkillPrompt } from './integrations/langchain.js';
 
 /**
@@ -459,6 +464,89 @@ export class MatimoInstance {
    */
   getLogger(): MatimoLogger {
     return this.logger;
+  }
+
+  /**
+   * Agent Preflight: "can I do this?" — evaluate every gate `execute()`
+   * would apply (tool lookup, policy, parameter sanity, quarantine,
+   * per-call approval, host limits) WITHOUT executing the tool and
+   * WITHOUT asking an approver.
+   *
+   * Returns a machine-readable decision (`allow` / `require_approval` /
+   * `deny`), a stable `code`, the `approver` who would decide, a redacted
+   * `diff` of the proposed change, and a `safeAlternative` when the call
+   * as proposed should not run. Never throws for a denied call — denial
+   * is data here, so agents can branch on it.
+   */
+  preflight(
+    toolName: string,
+    params: Record<string, unknown>,
+    options?: PreflightOptions
+  ): PreflightResult {
+    const tool = this.registry.get(toolName) ?? null;
+    const context: PolicyContext = options?.context ?? {};
+    const decision = tool ? this.#policy.canExecute(context, tool) : null;
+
+    let requiresApproval = false;
+    let approvalBypassed = false;
+    let quarantinePreApproved = false;
+    if (tool) {
+      const executionType = (tool.execution.type || '') as string;
+      let scanContent: string | undefined;
+      if (executionType === 'command' && typeof params.command === 'string') {
+        scanContent = params.command;
+      } else if (typeof params.sql === 'string') {
+        scanContent = params.sql;
+      } else if (process.env.MATIMO_APPROVAL_SCAN_ALL_PARAMS === 'true') {
+        const parts = Object.values(params).filter(
+          (value): value is string => typeof value === 'string'
+        );
+        if (parts.length > 0) scanContent = parts.join(' ');
+      }
+      requiresApproval =
+        requiresMandatoryHumanApproval(toolName, params) ||
+        this.approvalHandler.requiresApproval(
+          definitionRequiresApproval(tool, this.getGovernanceMode()),
+          scanContent
+        );
+      approvalBypassed = this.approvalHandler.isPreApproved(toolName, params);
+      if (decision?.allowed === 'pending_approval' && this.#approvalManifest) {
+        const yamlHash =
+          this.#integrityTracker.getHash(tool.name) ??
+          this.#approvalManifest.computeHash(JSON.stringify(tool));
+        quarantinePreApproved = this.#approvalManifest.isApproved(tool.name, yamlHash);
+      }
+    }
+
+    const metadataApprover = context.metadata?.approver;
+    return evaluatePreflight({
+      toolName,
+      tool,
+      availableTools: this.registry.getAll().map((t) => t.name),
+      params,
+      policyDecision: decision,
+      riskLevel: tool
+        ? decision && decision.allowed !== true && decision.riskLevel
+          ? decision.riskLevel
+          : classifyExecutionRisk(tool)
+        : 'medium',
+      requiresApproval,
+      approvalBypassed,
+      quarantinePreApproved,
+      approver:
+        options?.approver ?? (typeof metadataApprover === 'string' ? metadataApprover : undefined),
+      limits: options?.limits,
+      current: options?.current,
+    });
+  }
+
+  /** Alias for {@link preflight}: `matimo.canI('refund_create', {...})`. */
+  canI(
+    toolName: string,
+    params: Record<string, unknown>,
+    options?: PreflightOptions
+  ): PreflightResult {
+    return this.preflight(toolName, params, options);
   }
 
   /**

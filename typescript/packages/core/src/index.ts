@@ -133,6 +133,18 @@ export {
 export { ToolIntegrityTracker } from './policy/integrity-tracker.js';
 export { ApprovalManifest } from './policy/approval-manifest.js';
 export { loadPolicyFromFile, parsePolicyFile } from './policy/policy-loader.js';
+export { evaluatePreflight, checkPreflightParameters } from './policy/preflight.js';
+export type {
+  PreflightDecision,
+  PreflightCode,
+  PreflightDiffEntry,
+  PreflightSafeAlternative,
+  PreflightParameterError,
+  PreflightLimitExceeded,
+  PreflightResult,
+  PreflightOptions,
+  PreflightInput,
+} from './policy/preflight.js';
 export type { MatimoEvent, MatimoEventHandler } from './policy/events.js';
 export {
   JsonlFileSink,

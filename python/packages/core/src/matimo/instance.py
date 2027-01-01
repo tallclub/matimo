@@ -59,6 +59,12 @@ from matimo.logging import MatimoLogger, setup_logger
 from matimo.policy.approval_manifest import ApprovalManifest
 from matimo.policy.audit_sink import AuditSink
 from matimo.policy.default_policy import DefaultPolicyEngine, PolicyEngine
+from matimo.policy.preflight import (
+    PreflightInput,
+    PreflightOptions,
+    PreflightResult,
+    evaluate_preflight,
+)
 from matimo.policy.risk_classifier import classify_execution_risk
 from matimo.policy.types import (
     GovernanceMode,
@@ -68,6 +74,7 @@ from matimo.policy.types import (
     PolicyDecision,
     PolicyDenied,
     PolicyPendingApproval,
+    RiskLevel,
 )
 
 logger = logging.getLogger("matimo")
@@ -366,6 +373,75 @@ class Matimo:
     # ------------------------------------------------------------------
     # Execute
     # ------------------------------------------------------------------
+
+    def preflight(
+        self,
+        tool_name: str,
+        params: dict[str, Any],
+        options: PreflightOptions | None = None,
+    ) -> PreflightResult:
+        """
+        Agent Preflight: "can I do this?" — evaluate every gate
+        ``execute()`` would apply (tool lookup, policy, parameter sanity,
+        quarantine, per-call approval, host limits) WITHOUT executing the
+        tool and WITHOUT asking an approver.
+
+        Returns a machine-readable decision (``allow`` /
+        ``require_approval`` / ``deny``), a stable ``code``, the
+        ``approver`` who would decide, a redacted ``diff`` of the proposed
+        change, and a ``safe_alternative`` when the call as proposed should
+        not run. Never raises for a denied call — denial is data here, so
+        agents can branch on it. ``result.to_dict()`` is the same JSON
+        shape the TypeScript SDK returns.
+        """
+        opts = options or PreflightOptions()
+        tool = self._registry.get(tool_name)
+        context = opts.context or PolicyContext()
+        decision = self._policy.can_execute(context, tool) if tool else None
+
+        requires_approval = False
+        approval_bypassed = False
+        quarantine_pre_approved = False
+        risk_level: RiskLevel = RiskLevel.MEDIUM
+        if tool is not None:
+            requires_approval = requires_mandatory_human_approval(
+                tool_name, params
+            ) or self._approval_handler.requires_approval(
+                definition_requires_approval(tool, self.get_governance_mode()),
+                _approval_scan_content(tool, params),
+            )
+            approval_bypassed = self._approval_handler.is_pre_approved(tool_name, params)
+            if isinstance(decision, PolicyPendingApproval) and self._approval_manifest:
+                quarantine_pre_approved = self._approval_manifest.is_approved(tool.name, self._definition_hash(tool))
+            decision_risk = getattr(decision, "risk_level", None)
+            risk_level = decision_risk or classify_execution_risk(tool)
+
+        metadata_approver = (context.metadata or {}).get("approver")
+        return evaluate_preflight(
+            PreflightInput(
+                tool_name=tool_name,
+                tool=tool,
+                available_tools=[t.name for t in self._registry.get_all()],
+                params=params,
+                policy_decision=decision,
+                risk_level=risk_level,
+                requires_approval=requires_approval,
+                approval_bypassed=approval_bypassed,
+                quarantine_pre_approved=quarantine_pre_approved,
+                approver=opts.approver or (metadata_approver if isinstance(metadata_approver, str) else None),
+                limits=opts.limits,
+                current=opts.current,
+            )
+        )
+
+    def can_i(
+        self,
+        tool_name: str,
+        params: dict[str, Any],
+        options: PreflightOptions | None = None,
+    ) -> PreflightResult:
+        """Alias for :meth:`preflight`: ``matimo.can_i("refund_create", {...})``."""
+        return self.preflight(tool_name, params, options)
 
     async def execute(
         self,

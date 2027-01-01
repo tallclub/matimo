@@ -176,6 +176,19 @@ from matimo.policy.risk_classifier import (  # noqa: E402
     classify_risk,
     meets_risk_threshold,
 )
+from matimo.policy.preflight import (  # noqa: E402
+    PreflightCode,
+    PreflightDecision,
+    PreflightDiffEntry,
+    PreflightInput,
+    PreflightLimitExceeded,
+    PreflightOptions,
+    PreflightParameterError,
+    PreflightResult,
+    PreflightSafeAlternative,
+    check_preflight_parameters,
+    evaluate_preflight,
+)
 from matimo.policy.types import (  # noqa: E402
     GovernanceMode,
     HITLCallback,
@@ -335,6 +348,10 @@ __all__ = [
     "classify_risk", "classify_execution_risk", "meets_risk_threshold",
     "get_tier_for_tool", "ToolIntegrityTracker", "IntegrityAction",
     "ApprovalManifest", "ApprovalRecord", "load_policy_from_file",
+    "evaluate_preflight", "check_preflight_parameters",
+    "PreflightResult", "PreflightOptions", "PreflightInput", "PreflightDecision",
+    "PreflightCode", "PreflightDiffEntry", "PreflightSafeAlternative",
+    "PreflightParameterError", "PreflightLimitExceeded",
     "AuditSink", "JsonlFileSink", "AuditLogVerification", "verify_audit_log",
     "redact_secrets", "hash_audit_entry", "AUDIT_GENESIS_HASH",
     # MCP

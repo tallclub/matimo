@@ -169,6 +169,19 @@ from matimo.policy.risk_classifier import (
     classify_risk,
     meets_risk_threshold,
 )
+from matimo.policy.preflight import (
+    PreflightCode,
+    PreflightDecision,
+    PreflightDiffEntry,
+    PreflightInput,
+    PreflightLimitExceeded,
+    PreflightOptions,
+    PreflightParameterError,
+    PreflightResult,
+    PreflightSafeAlternative,
+    check_preflight_parameters,
+    evaluate_preflight,
+)
 from matimo.policy.types import (
     GovernanceMode,
     HITLCallback,
@@ -340,6 +353,10 @@ __all__ = [
     "AuditSink", "JsonlFileSink", "AuditLogVerification", "verify_audit_log",
     "redact_secrets", "hash_audit_entry", "AUDIT_GENESIS_HASH",
     "load_policy_from_file",
+    "evaluate_preflight", "check_preflight_parameters",
+    "PreflightResult", "PreflightOptions", "PreflightInput", "PreflightDecision",
+    "PreflightCode", "PreflightDiffEntry", "PreflightSafeAlternative",
+    "PreflightParameterError", "PreflightLimitExceeded",
     # MCP
     "MCPServer", "MCPServerOptions", "create_mcp_server",
     "convert_parameters_to_mcp_schema",
