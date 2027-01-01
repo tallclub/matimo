@@ -59,6 +59,11 @@ from matimo.logging import MatimoLogger, setup_logger
 from matimo.policy.approval_manifest import ApprovalManifest
 from matimo.policy.audit_sink import AuditSink
 from matimo.policy.default_policy import DefaultPolicyEngine, PolicyEngine
+from matimo.policy.denial import (
+    DenialInput,
+    denial_code_for_policy_reason,
+    denial_details,
+)
 from matimo.policy.risk_classifier import classify_execution_risk
 from matimo.policy.types import (
     GovernanceMode,
@@ -423,7 +428,17 @@ class Matimo:
             raise MatimoError(
                 f"Policy denied execution of '{tool_name}': {decision.reason}",
                 ErrorCode.POLICY_DENIED,
-                {"tool_name": tool_name, "reason": decision.reason},
+                {
+                    "tool_name": tool_name,
+                    "reason": decision.reason,
+                    **denial_details(
+                        DenialInput(
+                            code=denial_code_for_policy_reason(decision.reason),
+                            tool=tool_name,
+                            reason=decision.reason,
+                        )
+                    ),
+                },
             )
 
         if isinstance(decision, PolicyPendingApproval):
@@ -432,7 +447,17 @@ class Matimo:
                 raise MatimoError(
                     f"Human approval denied for tool '{tool_name}'",
                     ErrorCode.POLICY_DENIED,
-                    {"tool_name": tool_name},
+                    {
+                        "tool_name": tool_name,
+                        "reason": decision.reason,
+                        **denial_details(
+                            DenialInput(
+                                code="quarantine_denied",
+                                tool=tool_name,
+                                reason=decision.reason,
+                            )
+                        ),
+                    },
                 )
 
         await self._require_call_approval(
@@ -1080,6 +1105,15 @@ class Matimo:
                         "hint": "Pass on_approval to Matimo.init() (or "
                         "matimo.set_approval_callback()) to have a human decide, or "
                         "pre-approve trusted tools with MATIMO_APPROVED_PATTERNS",
+                        **denial_details(
+                            DenialInput(
+                                code="approval_unavailable",
+                                tool=tool.name,
+                                reason=(
+                                    f"Destructive operation requires approval: {tool.name}"
+                                ),
+                            )
+                        ),
                     },
                 )
             request = ApprovalRequest(
@@ -1089,7 +1123,19 @@ class Matimo:
                 raise MatimoError(
                     f"Operation rejected by approval handler: {tool.name}",
                     ErrorCode.EXECUTION_FAILED,
-                    {"tool_name": tool.name, "message": "User or policy rejected the operation"},
+                    {
+                        "tool_name": tool.name,
+                        "message": "User or policy rejected the operation",
+                        **denial_details(
+                            DenialInput(
+                                code="approval_denied",
+                                tool=tool.name,
+                                reason=(
+                                    f"Operation rejected by approval handler: {tool.name}"
+                                ),
+                            )
+                        ),
+                    },
                 )
         except MatimoError as error:
             # Includes a callback that cannot ask anyone (e.g. an MCP client

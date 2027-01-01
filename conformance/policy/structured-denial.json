@@ -1,0 +1,148 @@
+{
+  "description": "Structured denial vocabulary. Both SDKs must produce identical code/retryable/safe-alternative kind, tool and action for each case, and identical policy-reason classification.",
+  "cases": [
+    {
+      "code": "tool_not_found",
+      "tool": "refund_creat",
+      "reason": "Tool 'refund_creat' not found in registry",
+      "availableTools": [
+        "refund_create",
+        "get_customer"
+      ],
+      "expected": {
+        "retryable": false,
+        "safeAlternativeKind": "call",
+        "safeAlternativeTool": "refund_create",
+        "safeAlternativeAction": null
+      }
+    },
+    {
+      "code": "tool_not_found",
+      "tool": "launch_missiles",
+      "reason": "Tool 'launch_missiles' not found in registry",
+      "availableTools": [
+        "refund_create"
+      ],
+      "expected": {
+        "retryable": false,
+        "safeAlternativeKind": "action",
+        "safeAlternativeTool": null,
+        "safeAlternativeAction": "list_tools"
+      }
+    },
+    {
+      "code": "invalid_parameters",
+      "tool": "refund_create",
+      "reason": "Invalid parameters",
+      "params": {
+        "amount_usd": "lots",
+        "api_token": "sk-secret"
+      },
+      "expected": {
+        "retryable": false,
+        "safeAlternativeKind": "call",
+        "safeAlternativeTool": "refund_create",
+        "safeAlternativeAction": null
+      }
+    },
+    {
+      "code": "tool_deprecated",
+      "tool": "refund_create",
+      "reason": "Tool is deprecated",
+      "expected": {
+        "retryable": false,
+        "safeAlternativeKind": "action",
+        "safeAlternativeTool": null,
+        "safeAlternativeAction": "choose_another_tool"
+      }
+    },
+    {
+      "code": "draft_tool_not_available",
+      "tool": "refund_create",
+      "reason": "Draft tool is not available in production",
+      "expected": {
+        "retryable": false,
+        "safeAlternativeKind": "action",
+        "safeAlternativeTool": null,
+        "safeAlternativeAction": "use_non_production_environment"
+      }
+    },
+    {
+      "code": "insufficient_role",
+      "tool": "refund_create",
+      "reason": "caller lacks admin/operator role",
+      "expected": {
+        "retryable": false,
+        "safeAlternativeKind": "action",
+        "safeAlternativeTool": null,
+        "safeAlternativeAction": "request_role"
+      }
+    },
+    {
+      "code": "policy_denied",
+      "tool": "refund_create",
+      "reason": "blocked by custom rule",
+      "expected": {
+        "retryable": false,
+        "safeAlternativeKind": "action",
+        "safeAlternativeTool": null,
+        "safeAlternativeAction": "contact_policy_owner"
+      }
+    },
+    {
+      "code": "quarantine_denied",
+      "tool": "refund_create",
+      "reason": "risk level high requires human approval",
+      "expected": {
+        "retryable": false,
+        "safeAlternativeKind": "approval",
+        "safeAlternativeTool": null,
+        "safeAlternativeAction": "request_approval"
+      }
+    },
+    {
+      "code": "approval_denied",
+      "tool": "refund_create",
+      "reason": "Operation rejected by approval handler: refund_create",
+      "expected": {
+        "retryable": false,
+        "safeAlternativeKind": "approval",
+        "safeAlternativeTool": null,
+        "safeAlternativeAction": "revise_and_request_approval"
+      }
+    },
+    {
+      "code": "approval_unavailable",
+      "tool": "refund_create",
+      "reason": "Destructive operation requires approval: refund_create",
+      "expected": {
+        "retryable": true,
+        "safeAlternativeKind": "action",
+        "safeAlternativeTool": null,
+        "safeAlternativeAction": "configure_approver"
+      }
+    }
+  ],
+  "policyReasons": [
+    {
+      "reason": "Tool \"x\" is deprecated",
+      "expectedCode": "tool_deprecated"
+    },
+    {
+      "reason": "Draft tool \"x\" is not available in production",
+      "expectedCode": "draft_tool_not_available"
+    },
+    {
+      "reason": "Draft tool \"x\" requires admin role",
+      "expectedCode": "insufficient_role"
+    },
+    {
+      "reason": "Tool \"x\" requires approval and caller lacks admin/operator role in production",
+      "expectedCode": "insufficient_role"
+    },
+    {
+      "reason": "blocked by custom rule",
+      "expectedCode": "policy_denied"
+    }
+  ]
+}

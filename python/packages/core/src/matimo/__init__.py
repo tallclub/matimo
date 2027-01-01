@@ -169,6 +169,19 @@ from matimo.policy.risk_classifier import (
     classify_risk,
     meets_risk_threshold,
 )
+from matimo.policy.denial import (
+    DENIAL_CODES,
+    DenialCode,
+    DenialInput,
+    SafeAlternative,
+    StructuredDenial,
+    build_denial,
+    default_safe_alternative,
+    denial_code_for_policy_reason,
+    denial_details,
+    get_denial,
+    is_denial,
+)
 from matimo.policy.types import (
     GovernanceMode,
     HITLCallback,
@@ -340,6 +353,9 @@ __all__ = [
     "AuditSink", "JsonlFileSink", "AuditLogVerification", "verify_audit_log",
     "redact_secrets", "hash_audit_entry", "AUDIT_GENESIS_HASH",
     "load_policy_from_file",
+    "build_denial", "denial_details", "denial_code_for_policy_reason",
+    "default_safe_alternative", "get_denial", "is_denial", "DENIAL_CODES",
+    "DenialCode", "DenialInput", "SafeAlternative", "StructuredDenial",
     # MCP
     "MCPServer", "MCPServerOptions", "create_mcp_server",
     "convert_parameters_to_mcp_schema",

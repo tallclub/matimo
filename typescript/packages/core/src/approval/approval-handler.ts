@@ -3,6 +3,7 @@ import * as path from 'path';
 import { MatimoError, ErrorCode } from '../errors/matimo-error.js';
 import type { ToolDefinition } from '../core/schema.js';
 import type { GovernanceMode } from '../policy/types.js';
+import { denialDetails } from '../policy/denial.js';
 
 /**
  * Tools whose approval prompt nothing may skip: neither MATIMO_AUTO_APPROVE
@@ -304,6 +305,11 @@ export class ApprovalHandler {
         {
           toolName: request.toolName,
           hint: 'Pass onApproval to MatimoInstance.init() (or matimo.setApprovalCallback()) to have a human decide, or pre-approve trusted tools with MATIMO_APPROVED_PATTERNS',
+          ...denialDetails({
+            code: 'approval_unavailable',
+            tool: request.toolName,
+            reason: `Destructive operation requires approval: ${request.toolName}`,
+          }),
         }
       );
     }
@@ -317,6 +323,11 @@ export class ApprovalHandler {
         {
           toolName: request.toolName,
           message: 'User or policy rejected the operation',
+          ...denialDetails({
+            code: 'approval_denied',
+            tool: request.toolName,
+            reason: `Operation rejected by approval handler: ${request.toolName}`,
+          }),
         }
       );
     }

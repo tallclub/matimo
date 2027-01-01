@@ -133,6 +133,21 @@ export {
 export { ToolIntegrityTracker } from './policy/integrity-tracker.js';
 export { ApprovalManifest } from './policy/approval-manifest.js';
 export { loadPolicyFromFile, parsePolicyFile } from './policy/policy-loader.js';
+export {
+  buildDenial,
+  denialDetails,
+  denialCodeForPolicyReason,
+  defaultSafeAlternative,
+  getDenial,
+  isDenial,
+  DENIAL_CODES,
+} from './policy/denial.js';
+export type {
+  DenialCode,
+  SafeAlternative,
+  StructuredDenial,
+  DenialInput,
+} from './policy/denial.js';
 export type { MatimoEvent, MatimoEventHandler } from './policy/events.js';
 export {
   JsonlFileSink,

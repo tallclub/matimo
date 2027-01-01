@@ -50,6 +50,7 @@ import { ApprovalManifest } from './policy/approval-manifest.js';
 import type { MatimoEvent, MatimoEventHandler } from './policy/events.js';
 import type { AuditSink } from './policy/audit-sink.js';
 import { applyResponseSizeGuardrail } from './core/response-size-guardrail.js';
+import { denialCodeForPolicyReason, denialDetails } from './policy/denial.js';
 import { buildRelevantSkillPrompt } from './integrations/langchain.js';
 
 /**
@@ -489,6 +490,12 @@ export class MatimoInstance {
       throw new MatimoError(`Tool '${toolName}' not found in registry`, ErrorCode.TOOL_NOT_FOUND, {
         toolName,
         availableTools,
+        ...denialDetails({
+          code: 'tool_not_found',
+          tool: toolName,
+          reason: `Tool '${toolName}' not found in registry`,
+          availableTools,
+        }),
       });
     }
 
@@ -517,7 +524,16 @@ export class MatimoInstance {
         throw new MatimoError(
           `Policy denied execution of '${toolName}': ${decision.reason}`,
           ErrorCode.POLICY_DENIED,
-          { toolName, reason: decision.reason, riskLevel: decision.riskLevel }
+          {
+            toolName,
+            reason: decision.reason,
+            riskLevel: decision.riskLevel,
+            ...denialDetails({
+              code: denialCodeForPolicyReason(decision.reason),
+              tool: toolName,
+              reason: decision.reason,
+            }),
+          }
         );
       }
 
@@ -533,7 +549,16 @@ export class MatimoInstance {
           throw new MatimoError(
             `Tool '${toolName}' is quarantined and was not approved: ${decision.reason}`,
             ErrorCode.POLICY_DENIED,
-            { toolName, reason: decision.reason, riskLevel: decision.riskLevel }
+            {
+              toolName,
+              reason: decision.reason,
+              riskLevel: decision.riskLevel,
+              ...denialDetails({
+                code: 'quarantine_denied',
+                tool: toolName,
+                reason: decision.reason,
+              }),
+            }
           );
         }
         this.#emitEvent({
@@ -834,9 +859,16 @@ export class MatimoInstance {
   getRequiredCredentials(toolName: string): string[] {
     const tool = this.registry.get(toolName);
     if (!tool) {
+      const availableTools = this.registry.getAll().map((t) => t.name);
       throw new MatimoError(`Tool '${toolName}' not found in registry`, ErrorCode.TOOL_NOT_FOUND, {
         toolName,
-        availableTools: this.registry.getAll().map((t) => t.name),
+        availableTools,
+        ...denialDetails({
+          code: 'tool_not_found',
+          tool: toolName,
+          reason: `Tool '${toolName}' not found in registry`,
+          availableTools,
+        }),
       });
     }
 

@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
+## [Unreleased]
+
+### ✨ Added
+- Machine-readable denial + safe alternative: every gate refusal (policy, quarantine, approval denied/unavailable, tool not found) now carries `details.denial` with a stable code, `retryable` flag and `safeAlternative`, plus `getDenial()`/`isDenial()` helpers (Python `get_denial()`/`is_denial()`). Existing error codes and detail keys are unchanged; see `docs/api-reference/STRUCTURED_DENIAL.md`
+
+---
 ## [0.5.0] - 2026-12-07
 
 New tools for files and commands, and a `search` tool that matches files by the same rules in TypeScript and Python and works on Windows. Read the behaviour changes before upgrading. There is no 0.4.2.
