@@ -37,6 +37,17 @@ except Exception:
 # ---------------------------------------------------------------------------
 
 # Approval
+from matimo.approval.channels import (  # noqa: E402
+    ApprovalChannelRequest,
+    EmailApprovalChannel,
+    MobilePushApprovalChannel,
+    MultiChannelApprovalChannel,
+    TeamsApprovalChannel,
+    TelegramApprovalChannel,
+    create_approval_callback,
+    parse_approval_decision,
+    redact_params,
+)
 from matimo.approval.handler import (  # noqa: E402
     ApprovalCallback,
     ApprovalHandler,
@@ -325,6 +336,10 @@ __all__ = [
     "ApprovalHandler", "ApprovalRequest", "ApprovalCallback",
     "get_global_approval_handler", "set_global_approval_handler",
     "definition_requires_approval",
+    "ApprovalChannelRequest", "EmailApprovalChannel", "TeamsApprovalChannel",
+    "TelegramApprovalChannel", "MobilePushApprovalChannel",
+    "MultiChannelApprovalChannel", "create_approval_callback",
+    "parse_approval_decision", "redact_params",
     # Encodings
     "apply_parameter_encodings",
     # Policy

@@ -206,6 +206,26 @@ async def test_asks_before_deleting() -> None:
 | `matimo_approve_tool` asks even with `MATIMO_AUTO_APPROVE=true` | By design | A person must approve every tool approval |
 | `execute` asks even with `MATIMO_AUTO_APPROVE=true` | By design, when the call passes a `shell` | A person must approve every shell call; drop `shell` to run the command directly |
 
+## Approval Channels (email / Teams / Telegram / mobile push)
+
+`EmailApprovalChannel`, `TeamsApprovalChannel` (Adaptive Card webhook),
+`TelegramApprovalChannel` (Bot API `sendMessage` shape), and
+`MobilePushApprovalChannel` (FCM/APNs-agnostic) build a provider-shaped
+payload and hand it to a **sender you inject** — your SMTP/API client,
+webhook POST, bot client, or push service. Matimo never holds provider
+credentials and never calls a provider itself: live delivery needs your
+credentials (mail account, Teams incoming webhook URL, Telegram bot token
++ chat id, push device tokens) and your sender. Secret-named params are
+redacted in every payload, and every channel **fails closed**: sender
+error or an unrecognisable response means not approved.
+`MultiChannelApprovalChannel` asks several channels (`any` / `all`), and
+`createApprovalCallback` / `create_approval_callback` adapts a channel to
+the approval handler.
+
+Examples (mock senders, executed): `typescript/examples/tools/policy/approval-channels-demo.ts`,
+`python/examples/native/policy/approval_channels_demo.py`, notebook
+`docs/notebooks/14_approval_channels.ipynb`.
+
 ## See Also
 
 - [Policy and Lifecycle](POLICY_AND_LIFECYCLE.md) — risk levels, HITL quarantine, execution gates, migration to 0.2.0

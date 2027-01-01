@@ -30,6 +30,17 @@ if TYPE_CHECKING:
     from matimo.instance import Matimo
 
 # Approval
+from matimo.approval.channels import (
+    ApprovalChannelRequest,
+    EmailApprovalChannel,
+    MobilePushApprovalChannel,
+    MultiChannelApprovalChannel,
+    TeamsApprovalChannel,
+    TelegramApprovalChannel,
+    create_approval_callback,
+    parse_approval_decision,
+    redact_params,
+)
 from matimo.approval.handler import (
     ApprovalCallback,
     ApprovalHandler,
@@ -326,6 +337,10 @@ __all__ = [
     "ApprovalHandler", "ApprovalRequest", "ApprovalCallback",
     "get_global_approval_handler", "set_global_approval_handler",
     "definition_requires_approval",
+    "ApprovalChannelRequest", "EmailApprovalChannel", "TeamsApprovalChannel",
+    "TelegramApprovalChannel", "MobilePushApprovalChannel",
+    "MultiChannelApprovalChannel", "create_approval_callback",
+    "parse_approval_decision", "redact_params",
     # Encodings
     "apply_parameter_encodings",
     # Policy

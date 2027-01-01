@@ -158,6 +158,17 @@ export {
   getGlobalApprovalHandler,
 } from './approval/approval-handler.js';
 export type { ApprovalRequest, ApprovalCallback } from './approval/approval-handler.js';
+export {
+  EmailApprovalChannel,
+  TeamsApprovalChannel,
+  TelegramApprovalChannel,
+  MobilePushApprovalChannel,
+  MultiChannelApprovalChannel,
+  createApprovalCallback,
+  parseApprovalDecision,
+  redactParams,
+} from './approval/channels.js';
+export type { ApprovalChannelRequest, ApprovalSender } from './approval/channels.js';
 
 // MCP Server - Model Context Protocol integration
 // Exposes all Matimo tools via MCP for Claude Desktop, Cursor, etc.

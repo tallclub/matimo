@@ -1,0 +1,335 @@
+"""
+Approval channels: ask a human over email, Teams, Telegram, or mobile push.
+
+Each channel builds a provider-shaped payload and hands it to a *sender*
+callable you inject — your SMTP/API client, webhook POST, bot client, or
+push service. Matimo never holds your provider credentials and never calls
+a provider itself, so these channels are mock-verified in tests; live
+delivery needs your credentials and your sender (see each class).
+
+Every channel fails closed: a sender error, a timeout in your sender, or a
+response with no recognisable decision all mean "not approved".
+
+Wire a channel into the approval handler::
+
+    channel = TelegramApprovalChannel(chat_id="123", sender=my_sender)
+    handler.set_approval_callback(create_approval_callback(channel))
+
+Mirrors: typescript/packages/core/src/approval/channels.ts
+"""
+
+from __future__ import annotations
+
+import json
+import uuid
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from typing import Any
+
+# A sender delivers one payload and returns the provider/approver response
+# (bool, or a dict carrying a decision). Raising means delivery failed.
+ApprovalSender = Callable[[dict[str, Any]], Awaitable[Any]]
+
+_SECRET_KEY_PARTS = ("secret", "password", "token", "api_key", "apikey", "authorization")
+_APPROVE_WORDS = frozenset({"approved", "approve", "yes", "true"})
+_DENY_WORDS = frozenset({"denied", "deny", "rejected", "reject", "no", "false"})
+
+
+@dataclass
+class ApprovalChannelRequest:
+    """One approval ask. Mirrors ApprovalChannelRequest in channels.ts."""
+
+    tool_name: str
+    description: str | None = None
+    params: dict[str, Any] = field(default_factory=dict)
+    request_id: str | None = None
+    approve_url: str | None = None
+    deny_url: str | None = None
+
+    def resolved_id(self) -> str:
+        return self.request_id or uuid.uuid4().hex
+
+
+def redact_params(params: dict[str, Any]) -> dict[str, Any]:
+    """Copy params with secret-named values redacted and long values cut."""
+    redacted: dict[str, Any] = {}
+    for key, value in params.items():
+        if any(part in key.lower() for part in _SECRET_KEY_PARTS):
+            redacted[key] = "[REDACTED]"
+        elif isinstance(value, str) and len(value) > 200:
+            redacted[key] = value[:200] + "…"
+        else:
+            redacted[key] = value
+    return redacted
+
+
+def parse_approval_decision(response: Any) -> bool | None:  # noqa: ANN401
+    """Extract an approve/deny decision from a sender response, else None."""
+    if isinstance(response, bool):
+        return response
+    if isinstance(response, dict):
+        approved = response.get("approved")
+        if isinstance(approved, bool):
+            return approved
+        for key in ("decision", "status"):
+            word = response.get(key)
+            if isinstance(word, str):
+                lowered = word.strip().lower()
+                if lowered in _APPROVE_WORDS:
+                    return True
+                if lowered in _DENY_WORDS:
+                    return False
+    return None
+
+
+def _summary_lines(request: ApprovalChannelRequest, request_id: str) -> list[str]:
+    lines = [f"Approval requested for tool: {request.tool_name}"]
+    if request.description:
+        lines.append(request.description)
+    lines.append(f"Request: {request_id}")
+    lines.append("Params: " + json.dumps(redact_params(request.params), sort_keys=True, default=str))
+    if request.approve_url:
+        lines.append(f"Approve: {request.approve_url}")
+    if request.deny_url:
+        lines.append(f"Deny: {request.deny_url}")
+    return lines
+
+
+class _BaseChannel:
+    """Shared send/parse/fail-closed behaviour. Mirrors channels.ts."""
+
+    channel_name = "base"
+
+    def __init__(self, sender: ApprovalSender) -> None:
+        self._sender = sender
+        self.last_error: str | None = None
+
+    def build_payload(
+        self, request: ApprovalChannelRequest, request_id: str
+    ) -> dict[str, Any]:  # pragma: no cover - overridden by every channel
+        raise NotImplementedError
+
+    async def request_approval(self, request: ApprovalChannelRequest) -> bool:
+        """Send the ask; True only on an explicit approval. Fails closed."""
+        request_id = request.resolved_id()
+        try:
+            response = await self._sender(self.build_payload(request, request_id))
+        except Exception as exc:  # noqa: BLE001 - fail closed on any sender error
+            self.last_error = str(exc)
+            return False
+        decision = parse_approval_decision(response)
+        if decision is None:
+            self.last_error = "No recognisable approval decision in sender response"
+            return False
+        self.last_error = None
+        return decision
+
+
+class EmailApprovalChannel(_BaseChannel):
+    """Email ask. Live use needs your mail sender (SMTP/API) + credentials."""
+
+    channel_name = "email"
+
+    def __init__(
+        self,
+        *,
+        to: str,
+        sender: ApprovalSender,
+        from_address: str | None = None,
+        subject_prefix: str = "[Matimo approval]",
+    ) -> None:
+        if "@" not in to:
+            raise ValueError(f"Invalid approver email address: {to!r}")
+        super().__init__(sender)
+        self.to = to
+        self.from_address = from_address
+        self.subject_prefix = subject_prefix
+
+    def build_payload(self, request: ApprovalChannelRequest, request_id: str) -> dict[str, Any]:
+        return {
+            "channel": "email",
+            "to": self.to,
+            "from": self.from_address,
+            "subject": f"{self.subject_prefix} {request.tool_name}",
+            "body": "\n".join(_summary_lines(request, request_id)),
+            "request_id": request_id,
+            "tool_name": request.tool_name,
+        }
+
+
+class TeamsApprovalChannel(_BaseChannel):
+    """Microsoft Teams ask via incoming-webhook Adaptive Card.
+
+    Live use needs a Teams incoming webhook URL for your channel and a
+    sender that POSTs the payload to it. Approve/deny buttons appear when
+    the request carries approve/deny URLs (your own callback endpoint
+    records the decision; the sender response reports it back).
+    """
+
+    channel_name = "teams"
+
+    def __init__(self, *, webhook_url: str, sender: ApprovalSender) -> None:
+        if not webhook_url.startswith("https://"):
+            raise ValueError("Teams webhook_url must start with https://")
+        super().__init__(sender)
+        self.webhook_url = webhook_url
+
+    def build_payload(self, request: ApprovalChannelRequest, request_id: str) -> dict[str, Any]:
+        actions: list[dict[str, Any]] = []
+        if request.approve_url:
+            actions.append({"type": "Action.OpenUrl", "title": "Approve", "url": request.approve_url})
+        if request.deny_url:
+            actions.append({"type": "Action.OpenUrl", "title": "Deny", "url": request.deny_url})
+        card: dict[str, Any] = {
+            "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+            "type": "AdaptiveCard",
+            "version": "1.4",
+            "body": [
+                {
+                    "type": "TextBlock",
+                    "text": "\n".join(_summary_lines(request, request_id)),
+                    "wrap": True,
+                }
+            ],
+            "actions": actions,
+        }
+        return {
+            "channel": "teams",
+            "webhook_url": self.webhook_url,
+            "request_id": request_id,
+            "tool_name": request.tool_name,
+            "card": card,
+        }
+
+
+class TelegramApprovalChannel(_BaseChannel):
+    """Telegram ask via Bot API sendMessage shape.
+
+    Live use needs a bot token + chat id; your sender calls
+    ``https://api.telegram.org/bot<token>/sendMessage``. The token is
+    never put in the payload.
+    """
+
+    channel_name = "telegram"
+
+    def __init__(self, *, chat_id: str, sender: ApprovalSender, bot_token: str | None = None) -> None:
+        if not chat_id.strip():
+            raise ValueError("Telegram chat_id must not be empty")
+        super().__init__(sender)
+        self.chat_id = chat_id
+        self._bot_token = bot_token
+
+    def __repr__(self) -> str:
+        return f"TelegramApprovalChannel(chat_id={self.chat_id!r}, bot_token='[REDACTED]')"
+
+    def build_payload(self, request: ApprovalChannelRequest, request_id: str) -> dict[str, Any]:
+        buttons: list[dict[str, Any]] = []
+        if request.approve_url:
+            buttons.append({"text": "Approve", "url": request.approve_url})
+        if request.deny_url:
+            buttons.append({"text": "Deny", "url": request.deny_url})
+        return {
+            "channel": "telegram",
+            "chat_id": self.chat_id,
+            "text": "\n".join(_summary_lines(request, request_id)),
+            "reply_markup": {"inline_keyboard": [buttons] if buttons else []},
+            "request_id": request_id,
+            "tool_name": request.tool_name,
+        }
+
+
+class MobilePushApprovalChannel(_BaseChannel):
+    """Mobile push ask (FCM/APNs-agnostic payload).
+
+    Live use needs device tokens and your push sender (FCM, APNs, Expo…).
+    """
+
+    channel_name = "mobile_push"
+
+    def __init__(
+        self,
+        *,
+        device_tokens: list[str],
+        sender: ApprovalSender,
+        title: str = "Matimo approval requested",
+    ) -> None:
+        tokens = [t for t in device_tokens if t.strip()]
+        if not tokens:
+            raise ValueError("Mobile push needs at least one device token")
+        super().__init__(sender)
+        self.device_tokens = tokens
+        self.title = title
+
+    def build_payload(self, request: ApprovalChannelRequest, request_id: str) -> dict[str, Any]:
+        return {
+            "channel": "mobile_push",
+            "device_tokens": list(self.device_tokens),
+            "title": self.title,
+            "body": f"{request.tool_name} needs your approval",
+            "data": {
+                "request_id": request_id,
+                "tool_name": request.tool_name,
+                "approve_url": request.approve_url,
+                "deny_url": request.deny_url,
+                "params": redact_params(request.params),
+            },
+            "request_id": request_id,
+            "tool_name": request.tool_name,
+        }
+
+
+class MultiChannelApprovalChannel:
+    """Ask several channels: ``any`` approver or ``all`` must approve."""
+
+    channel_name = "multi"
+
+    def __init__(self, channels: list[_BaseChannel], mode: str = "any") -> None:
+        if not channels:
+            raise ValueError("Multi-channel approval needs at least one channel")
+        if mode not in ("any", "all"):
+            raise ValueError(f"Invalid multi-channel mode: {mode!r} (use 'any' or 'all')")
+        self.channels = channels
+        self.mode = mode
+        self.last_error: str | None = None
+
+    async def request_approval(self, request: ApprovalChannelRequest) -> bool:
+        if self.mode == "any":
+            for channel in self.channels:
+                if await channel.request_approval(request):
+                    return True
+            return False
+        for channel in self.channels:
+            if not await channel.request_approval(request):
+                return False
+        return True
+
+
+def create_approval_callback(
+    channel: _BaseChannel | MultiChannelApprovalChannel,
+) -> Callable[[Any], Awaitable[bool]]:
+    """Adapt a channel to ApprovalHandler's approval callback shape."""
+
+    async def callback(approval_request: Any) -> bool:  # noqa: ANN401
+        return await channel.request_approval(
+            ApprovalChannelRequest(
+                tool_name=approval_request.tool_name,
+                description=getattr(approval_request, "description", None),
+                params=dict(getattr(approval_request, "params", {}) or {}),
+            )
+        )
+
+    return callback
+
+
+__all__ = [
+    "ApprovalChannelRequest",
+    "ApprovalSender",
+    "EmailApprovalChannel",
+    "MobilePushApprovalChannel",
+    "MultiChannelApprovalChannel",
+    "TeamsApprovalChannel",
+    "TelegramApprovalChannel",
+    "create_approval_callback",
+    "parse_approval_decision",
+    "redact_params",
+]
