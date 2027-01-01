@@ -170,9 +170,9 @@ from matimo.policy.evidence import (
     read_audit_log,
     verify_evidence_bundle,
 )
-from matimo.policy.otel import OtelAuditSink, OtelSpanData, event_to_span
 from matimo.policy.default_policy import DefaultPolicyEngine, PolicyEngine, get_tier_for_tool
 from matimo.policy.integrity_tracker import IntegrityAction, ToolIntegrityTracker
+from matimo.policy.otel import OtelAuditSink, OtelSpanData, event_to_span
 from matimo.policy.policy_loader import load_policy_from_file
 from matimo.policy.risk_classifier import (
     classify_execution_risk,
