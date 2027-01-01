@@ -90,3 +90,21 @@ def test_get_tools_path_points_at_tools() -> None:
     assert _tool_names() == sorted(
         d.name for d in Path(get_tools_path()).iterdir() if d.is_dir()
     )
+
+
+def test_pins_agent_supplied_host(
+    tool_name: str, tool_definition: dict[str, Any]
+) -> None:
+    """Host param pattern + execution allowed_hosts keep credentials on-provider."""
+    assert tool_definition["execution"]["allowed_hosts"] == ["*.zendesk.com"]
+    pattern = re.compile(tool_definition["parameters"]["subdomain"]["pattern"])
+    example = tool_definition["examples"][0]["params"]["subdomain"]
+    assert pattern.fullmatch(example)
+    for bad in (
+        "attacker.example/?x=",
+        "attacker.example",
+        "a@attacker.example",
+        "a/b",
+        "a:443",
+    ):
+        assert pattern.fullmatch(bad) is None, bad

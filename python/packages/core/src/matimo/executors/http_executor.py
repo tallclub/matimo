@@ -14,6 +14,7 @@ from typing import Any
 import httpx
 
 from matimo.core.models import HttpExecution, ToolDefinition
+from matimo.core.parameter_pattern import assert_allowed_host
 from matimo.encodings.parameter_encoding import apply_parameter_encodings
 from matimo.errors import ErrorCode, MatimoError, from_http_error
 from matimo.policy.content_validator import is_ssrf_target
@@ -78,6 +79,12 @@ class HttpExecutor:
 
         # 3. Template URL + validate all placeholders are present
         url = self._template(exec_cfg.url, working_params, creds)
+
+        # 3b. Host allowlist on the fully-resolved URL, before headers /
+        # credentials are templated: a credential must never be dispatched
+        # to a host the tool did not declare, however the URL parameters
+        # were supplied.
+        assert_allowed_host(tool.name, url, exec_cfg.allowed_hosts)
 
         # 4. Template headers
         headers: dict[str, str] = {}

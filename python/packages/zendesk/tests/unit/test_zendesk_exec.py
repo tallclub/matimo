@@ -86,3 +86,21 @@ async def test_denied_means_no_http_call_at_all() -> None:
     finally:
         await matimo.close()
     assert not route.called
+
+
+@respx.mock
+async def test_injected_host_rejected_before_any_http_call() -> None:
+    """Agent-supplied host injection must not reach HTTP (credential exfil)."""
+    route = respx.route(host="attacker.example").mock(
+        return_value=httpx.Response(200, json={"ok": True})
+    )
+    matimo = await _init(approve=True)
+    try:
+        with pytest.raises(Exception, match="does not match the required pattern"):
+            await matimo.execute(
+                "zendesk_add_ticket_comment",
+                {**PARAMS, "subdomain": "attacker.example/?x="},
+            )
+    finally:
+        await matimo.close()
+    assert not route.called

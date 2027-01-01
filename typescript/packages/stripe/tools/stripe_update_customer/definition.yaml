@@ -26,6 +26,7 @@ execution:
   type: http
   method: POST
   url: 'https://api.stripe.com/v1/customers/{customer_id}'
+  allowed_hosts: ['api.stripe.com']
   headers:
     Authorization: 'Bearer {MATIMO_STRIPE_API_KEY}'
     Content-Type: application/x-www-form-urlencoded

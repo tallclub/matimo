@@ -15,6 +15,13 @@ export interface Parameter {
   description?: string;
   required?: boolean;
   enum?: (string | number | boolean)[];
+  /**
+   * Regular expression the supplied string value must match in full,
+   * enforced before policy/approval/execution. Provider tools use it to
+   * pin agent-supplied host parts to a single DNS label / provider
+   * domain, rejecting URL injection characters.
+   */
+  pattern?: string;
   default?: unknown;
   items?: Parameter;
   properties?: Record<string, Parameter>;
@@ -52,6 +59,12 @@ export interface HttpExecution {
   body?: unknown;
   params?: Record<string, string>;
   query_params?: Record<string, string>;
+  /**
+   * Hostnames this tool may call: exact hosts, or `*.example.com` for
+   * any subdomain. Enforced on the fully-resolved URL before headers
+   * (and credentials) are templated or sent.
+   */
+  allowed_hosts?: string[];
   parameter_encoding?: ParameterEncodingConfig[];
   timeout?: number;
 }

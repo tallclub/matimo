@@ -34,6 +34,10 @@ class Parameter(BaseModel):
     description: str = ""
     required: bool | None = None
     enum: list[str | int | bool] | None = None
+    # Regex the supplied string value must match in full, enforced before
+    # policy/approval/execution (pins provider host parts; see
+    # core/parameter_pattern.py).
+    pattern: str | None = None
     default: Any = None
     examples: list[Any] | None = None
     # Nested types
@@ -140,6 +144,10 @@ class HttpExecution(BaseModel):
     body: Any = None
     params: dict[str, str] = Field(default_factory=dict)
     query_params: dict[str, str] = Field(default_factory=dict)
+    # Hostnames this tool may call: exact hosts, or "*.example.com" for
+    # any subdomain. Enforced on the fully-resolved URL before headers
+    # (and credentials) are templated or sent.
+    allowed_hosts: list[str] = Field(default_factory=list)
     parameter_encodings: list[ParameterEncoding] = Field(default_factory=list)
     parameter_encoding: list[ParameterEncodingConfig] = Field(default_factory=list)
     timeout: int | None = None  # milliseconds

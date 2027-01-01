@@ -18,6 +18,7 @@ execution:
   type: http
   method: DELETE
   url: 'https://api.stripe.com/v1/subscriptions/{subscription_id}'
+  allowed_hosts: ['api.stripe.com']
   headers:
     Authorization: 'Bearer {MATIMO_STRIPE_API_KEY}'
     Content-Type: application/x-www-form-urlencoded

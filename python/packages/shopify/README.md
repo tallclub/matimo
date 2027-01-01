@@ -20,6 +20,8 @@ pip install matimo-shopify
 
 Set `MATIMO_SHOPIFY_ACCESS_TOKEN` to a custom-app Admin API access token with write scopes for products, orders, inventory and price rules. Pass `shop_domain` (e.g. `my-store.myshopify.com`) on every call.
 
+Host pinning: `shop_domain` must be a `*.myshopify.com` host and every request is pinned to `*.myshopify.com` (`pattern` + `allowed_hosts` in each tool YAML), so an agent-supplied value cannot redirect the access token to another host.
+
 No credentials are stored in this package; the token is read from the
 environment at call time.
 

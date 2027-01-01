@@ -20,6 +20,8 @@ pip install matimo-salesforce
 
 Set `MATIMO_SALESFORCE_ACCESS_TOKEN` to a Salesforce OAuth access token. Pass `instance` (your My Domain host prefix, e.g. `acme` for acme.salesforce.com, or an instance host like `na123`) on every call. Generic record tools take `fields_json`: a JSON object string of field API names to values.
 
+Host pinning: `instance` must be a single DNS label and every request is pinned to `*.salesforce.com` (`pattern` + `allowed_hosts` in each tool YAML), so an agent-supplied value cannot redirect the access token to another host.
+
 No credentials are stored in this package; the token is read from the
 environment at call time.
 

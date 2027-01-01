@@ -67,6 +67,10 @@ describe('stripe tool definitions', () => {
         expect(raw).not.toMatch(/sk_(live|test)_|shpat_|xox[bap]-/);
       });
 
+      it('pins the request host (allowed_hosts)', () => {
+        expect(def.execution.allowed_hosts).toEqual(['api.stripe.com']);
+      });
+
       it('matches the Python package copy byte for byte', () => {
         const pyFile = path.join(
           __dirname,

@@ -67,6 +67,21 @@ describe('zendesk tool definitions', () => {
         expect(raw).not.toMatch(/sk_(live|test)_|shpat_|xox[bap]-/);
       });
 
+      it('pins the agent-supplied host (pattern + allowed_hosts)', () => {
+        expect(def.execution.allowed_hosts).toEqual(['*.zendesk.com']);
+        const pattern = new RegExp(def.parameters.subdomain.pattern);
+        expect(pattern.test(def.examples[0].params.subdomain)).toBe(true);
+        for (const bad of [
+          'attacker.example/?x=',
+          'attacker.example',
+          'a@attacker.example',
+          'a/b',
+          'a:443',
+        ]) {
+          expect(pattern.test(bad)).toBe(false);
+        }
+      });
+
       it('matches the Python package copy byte for byte', () => {
         const pyFile = path.join(
           __dirname,

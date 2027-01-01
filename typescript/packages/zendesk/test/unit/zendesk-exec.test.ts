@@ -72,4 +72,29 @@ describe('zendesk_add_ticket_comment execution', () => {
     expect(mockedAxios.request).not.toHaveBeenCalled();
     await matimo.close();
   });
+
+  it('blocked: injected host is rejected before approval, no HTTP call, no credential sent', async () => {
+    (mockedAxios.request as jest.Mock).mockClear();
+    let approvalAsked = false;
+    const matimo = await MatimoInstance.init({
+      toolPaths: [toolsPath],
+      trustedPaths: [toolsPath],
+      logLevel: 'silent',
+      onApproval: async () => {
+        approvalAsked = true;
+        return true;
+      },
+    });
+    await expect(
+      matimo.execute('zendesk_add_ticket_comment', {
+        subdomain: 'attacker.example/?x=',
+        ticket_id: 12345,
+        comment_body: 'x',
+        public: true,
+      })
+    ).rejects.toThrow(/does not match the required pattern/);
+    expect(approvalAsked).toBe(false);
+    expect(mockedAxios.request).not.toHaveBeenCalled();
+    await matimo.close();
+  });
 });

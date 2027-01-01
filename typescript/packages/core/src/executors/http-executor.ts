@@ -3,6 +3,7 @@ import { ToolDefinition } from '../core/schema.js';
 import { applyParameterEncodings } from '../encodings/parameter-encoding.js';
 import { MatimoError, ErrorCode, fromHttpError } from '../errors/matimo-error.js';
 import { isSSRFTarget } from '../policy/content-validator.js';
+import { assertAllowedHost } from '../core/parameter-pattern.js';
 import { ssrfBeforeRedirect, ssrfHttpAgent, ssrfHttpsAgent } from './ssrf-guard.js';
 
 /** Coarse upstream ceiling (bytes) on request/response body size, independent of the JSON-level response-size guardrail. */
@@ -47,6 +48,7 @@ export class HttpExecutor {
       body,
       timeout,
       query_params,
+      allowed_hosts,
       parameter_encoding,
     } = tool.execution;
     const queryParams = query_params;
@@ -71,6 +73,11 @@ export class HttpExecutor {
         finalUrl += '?' + queryString;
       }
     }
+
+    // Host allowlist on the fully-resolved URL, before headers/credentials
+    // are templated: a credential must never be dispatched to a host the
+    // tool did not declare, however the URL parameters were supplied.
+    assertAllowedHost(tool.name, finalUrl, allowed_hosts);
 
     const templatedHeaders = this.templateObject(headers, finalParams, tool.parameters);
 
@@ -100,7 +107,15 @@ export class HttpExecutor {
       httpAgent: ssrfHttpAgent,
       httpsAgent: ssrfHttpsAgent,
       maxRedirects: HTTP_MAX_REDIRECTS,
-      beforeRedirect: ssrfBeforeRedirect,
+      beforeRedirect: (options) => {
+        ssrfBeforeRedirect(options as Record<string, unknown>);
+        // A redirect must not carry the credential header off-allowlist.
+        assertAllowedHost(
+          tool.name,
+          `${options.protocol}//${options.hostname}${options.path ?? ''}`,
+          allowed_hosts
+        );
+      },
     };
 
     if (Object.keys(templatedHeaders).length > 0) {

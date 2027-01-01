@@ -8,7 +8,8 @@ parameters:
   instance:
     type: string
     required: true
-    description: Salesforce host prefix, e.g. acme for acme.salesforce.com.
+    pattern: '^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$'
+    description: Salesforce host prefix, e.g. acme for acme.salesforce.com. Single DNS label only (lowercase letters, digits, hyphens); the request host is pinned to *.salesforce.com.
   object_type:
     type: string
     required: true
@@ -22,6 +23,7 @@ execution:
   type: http
   method: DELETE
   url: 'https://{instance}.salesforce.com/services/data/v60.0/sobjects/{object_type}/{record_id}'
+  allowed_hosts: ['*.salesforce.com']
   headers:
     Authorization: 'Bearer {MATIMO_SALESFORCE_ACCESS_TOKEN}'
     Content-Type: application/json

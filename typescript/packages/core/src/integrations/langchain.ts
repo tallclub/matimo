@@ -82,7 +82,9 @@ function parameterToZod(param: Parameter): z.ZodType<unknown> {
   } else {
     switch (param.type) {
       case 'string':
-        schema = z.string();
+        schema = param.pattern
+          ? z.string().regex(new RegExp(`^(?:${param.pattern})$`))
+          : z.string();
         break;
       case 'number':
         schema = z.number();

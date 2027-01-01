@@ -50,6 +50,7 @@ import { ApprovalManifest } from './policy/approval-manifest.js';
 import type { MatimoEvent, MatimoEventHandler } from './policy/events.js';
 import type { AuditSink } from './policy/audit-sink.js';
 import { applyResponseSizeGuardrail } from './core/response-size-guardrail.js';
+import { validateParameterPatterns } from './core/parameter-pattern.js';
 import { buildRelevantSkillPrompt } from './integrations/langchain.js';
 
 /**
@@ -503,6 +504,11 @@ export class MatimoInstance {
     let run: { traceId: string; startedAt: number } | undefined;
 
     try {
+      // Parameter patterns (e.g. provider host labels) are checked before
+      // policy/approval so a malformed or injected value is never put in
+      // front of a human approver or an executor.
+      validateParameterPatterns(tool, params);
+
       // Policy check: enforce RBAC and tool status before any execution
       const policyContext: PolicyContext = options?.context ?? {};
       const decision = this.#policy.canExecute(policyContext, tool);

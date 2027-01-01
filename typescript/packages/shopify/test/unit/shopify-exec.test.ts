@@ -70,4 +70,28 @@ describe('shopify_cancel_order execution', () => {
     expect(mockedAxios.request).not.toHaveBeenCalled();
     await matimo.close();
   });
+
+  it('blocked: injected host is rejected before approval, no HTTP call, no credential sent', async () => {
+    (mockedAxios.request as jest.Mock).mockClear();
+    let approvalAsked = false;
+    const matimo = await MatimoInstance.init({
+      toolPaths: [toolsPath],
+      trustedPaths: [toolsPath],
+      logLevel: 'silent',
+      onApproval: async () => {
+        approvalAsked = true;
+        return true;
+      },
+    });
+    await expect(
+      matimo.execute('shopify_cancel_order', {
+        shop_domain: 'attacker.example',
+        order_id: 987654321,
+        reason: 'customer',
+      })
+    ).rejects.toThrow(/does not match the required pattern/);
+    expect(approvalAsked).toBe(false);
+    expect(mockedAxios.request).not.toHaveBeenCalled();
+    await matimo.close();
+  });
 });

@@ -90,3 +90,7 @@ def test_get_tools_path_points_at_tools() -> None:
     assert _tool_names() == sorted(
         d.name for d in Path(get_tools_path()).iterdir() if d.is_dir()
     )
+
+
+def test_pins_request_host(tool_name: str, tool_definition: dict[str, Any]) -> None:
+    assert tool_definition["execution"]["allowed_hosts"] == ["api.stripe.com"]

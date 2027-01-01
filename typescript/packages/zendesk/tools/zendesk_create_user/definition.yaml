@@ -8,7 +8,8 @@ parameters:
   subdomain:
     type: string
     required: true
-    description: Zendesk subdomain, e.g. acme for acme.zendesk.com.
+    pattern: '^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$'
+    description: Zendesk subdomain, e.g. acme for acme.zendesk.com. Single DNS label only (lowercase letters, digits, hyphens); the request host is pinned to *.zendesk.com.
   name:
     type: string
     required: true
@@ -26,6 +27,7 @@ execution:
   type: http
   method: POST
   url: 'https://{subdomain}.zendesk.com/api/v2/users.json'
+  allowed_hosts: ['*.zendesk.com']
   headers:
     Authorization: 'Bearer {MATIMO_ZENDESK_API_TOKEN}'
     Content-Type: application/json

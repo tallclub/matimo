@@ -18,6 +18,7 @@ const ParameterShapeSchema: z.ZodType<Parameter> = z.lazy(() =>
     description: z.string().optional(),
     required: z.boolean().optional(),
     enum: z.array(z.any()).optional(),
+    pattern: z.string().optional(),
     default: z.any().optional(),
     examples: z.array(z.any()).optional(),
     items: ParameterShapeSchema.optional(),
@@ -75,6 +76,7 @@ export const ExecutionConfigSchema = z.discriminatedUnion('type', [
     headers: z.record(z.string(), z.string()).optional(),
     body: z.unknown().optional(),
     query_params: z.record(z.string(), z.string()).optional(),
+    allowed_hosts: z.array(z.string()).optional(),
     parameter_encoding: z
       .array(
         z.object({

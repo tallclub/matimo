@@ -88,7 +88,10 @@ def parameter_to_pydantic_field(
     # Handle optional vs required
     default = param.default if param.default is not None else (PydanticUndefined if param.required else None)
 
-    field_def = pydantic.Field(default=default, description=param.description or "")
+    field_kwargs: dict[str, Any] = {"default": default, "description": param.description or ""}
+    if param.pattern and param.type.value == "string":
+        field_kwargs["pattern"] = param.pattern
+    field_def = pydantic.Field(**field_kwargs)
 
     if not param.required:
         py_type = py_type | None

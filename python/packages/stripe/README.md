@@ -20,6 +20,8 @@ pip install matimo-stripe
 
 Set `MATIMO_STRIPE_API_KEY` to a Stripe secret key (use a restricted key with only the permissions these tools need, and a test-mode key while evaluating). Amounts are in the smallest currency unit (cents for USD).
 
+Host pinning: every request is pinned to `api.stripe.com` (`allowed_hosts` in each tool YAML), so the API key is never sent to another host.
+
 No credentials are stored in this package; the token is read from the
 environment at call time.
 

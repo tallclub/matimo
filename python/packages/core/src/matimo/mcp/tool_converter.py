@@ -182,6 +182,8 @@ def _parameter_to_json_schema(param: Parameter) -> dict[str, Any]:
         schema["description"] = param.description
     if param.enum:
         schema["enum"] = param.enum
+    if param.pattern:
+        schema["pattern"] = param.pattern
     if param.default is not None:
         schema["default"] = param.default
 

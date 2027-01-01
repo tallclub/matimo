@@ -20,6 +20,8 @@ pip install matimo-zendesk
 
 Set `MATIMO_ZENDESK_API_TOKEN` to a Zendesk OAuth access token with write scope. Pass `subdomain` (the part before `.zendesk.com`) on every call.
 
+Host pinning: `subdomain` must be a single DNS label and every request is pinned to `*.zendesk.com` (`pattern` + `allowed_hosts` in each tool YAML), so an agent-supplied value cannot redirect the API token to another host.
+
 No credentials are stored in this package; the token is read from the
 environment at call time.
 

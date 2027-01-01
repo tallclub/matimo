@@ -8,7 +8,8 @@ parameters:
   shop_domain:
     type: string
     required: true
-    description: Shop domain, e.g. my-store.myshopify.com.
+    pattern: '^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.myshopify\.com$'
+    description: Shop domain, e.g. my-store.myshopify.com. Must be a *.myshopify.com host; no scheme, path, port or other domain.
   product_id:
     type: number
     required: true
@@ -30,6 +31,7 @@ execution:
   type: http
   method: PUT
   url: 'https://{shop_domain}/admin/api/2024-10/products/{product_id}.json'
+  allowed_hosts: ['*.myshopify.com']
   headers:
     X-Shopify-Access-Token: '{MATIMO_SHOPIFY_ACCESS_TOKEN}'
     Content-Type: application/json

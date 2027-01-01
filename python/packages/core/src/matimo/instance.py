@@ -45,6 +45,7 @@ from matimo.core.models import (
     SkillSummary,
     ToolDefinition,
 )
+from matimo.core.parameter_pattern import validate_parameter_patterns
 from matimo.core.registry import ToolRegistry
 from matimo.core.response_size_guardrail import apply_response_size_guardrail
 from matimo.core.skill_loader import SkillLoader
@@ -405,6 +406,11 @@ class Matimo:
         trace_id = str(uuid.uuid4())
 
         tool = self._registry.get_or_raise(tool_name)
+
+        # Parameter patterns (e.g. provider host labels) are checked before
+        # policy/approval so a malformed or injected value is never put in
+        # front of a human approver or an executor.
+        validate_parameter_patterns(tool, params)
 
         # Policy check — always runs. `approved` only skips the per-call
         # approval prompt below; it can never override a policy denial or
