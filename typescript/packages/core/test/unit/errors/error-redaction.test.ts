@@ -188,3 +188,53 @@ describe('sanitizeErrorValue adversarial inputs', () => {
     expect(out.endsWith('…[truncated]')).toBe(true);
   });
 });
+
+describe('provider credential shapes (Stripe/Shopify regression)', () => {
+  const stripeLive = 'sk_live_' + 'A'.repeat(24);
+  const stripeTest = 'sk_test_' + 'B'.repeat(24);
+  const shopify = 'shpat_' + 'c'.repeat(32);
+
+  it('redacts keys in message, nested details, cause, URL and header-like text', () => {
+    const cause = new Error(`upstream said no to ${stripeTest}`) as Error & { cause?: unknown };
+    cause.cause = new Error(`inner ${shopify}`);
+    const error = new MatimoError(
+      `charge failed with ${stripeLive} for order 1234`,
+      ErrorCode.EXECUTION_FAILED,
+      {
+        nested: {
+          note: `see https://api.example.com/v1/${stripeLive}/charge`,
+          header: `X-Shopify-Access-Token: ${shopify}`,
+          bare: shopify,
+        },
+        order: '1234',
+      },
+      cause
+    );
+    const surfaces = [
+      error.message,
+      JSON.stringify(error.details),
+      JSON.stringify(error.toJSON()),
+      inspect(error, { depth: 10 }),
+    ].join('\n');
+    for (const secret of [stripeLive, stripeTest, shopify]) {
+      expect(surfaces).not.toContain(secret);
+    }
+    // Non-secret context survives.
+    expect(error.message).toContain('order 1234');
+    expect((error.details as { order: string }).order).toBe('1234');
+  });
+
+  it('preserves publishable keys, prefix mentions and plain prose', () => {
+    const publishable = 'pk_live_' + 'A'.repeat(24);
+    expect(redactSensitiveText(`publishable ${publishable} is public`)).toContain(publishable);
+    expect(redactSensitiveText('sk_live_ mode and shpat_ prefix')).toBe(
+      'sk_live_ mode and shpat_ prefix'
+    );
+    expect(redactSensitiveText('basic training, token count: 5')).toBe(
+      'basic training, token count: 5'
+    );
+    expect(redactSensitiveText('tool refund failed with status 404 for order 1234')).toBe(
+      'tool refund failed with status 404 for order 1234'
+    );
+  });
+});

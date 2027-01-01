@@ -57,6 +57,9 @@ const SECRET_KEY_PARTS = [
   'client_secret',
   'refresh_token',
   'session_key',
+  'signing_key',
+  'encryption_key',
+  'api_secret',
 ];
 const SECRET_KEY_SEGMENTS = new Set([
   'auth',
@@ -68,6 +71,7 @@ const SECRET_KEY_SEGMENTS = new Set([
   'signature',
   'pwd',
   'otp',
+  'session',
 ]);
 
 function isSecretErrorKey(key: string): boolean {
@@ -80,33 +84,58 @@ function isSecretErrorKey(key: string): boolean {
 }
 
 /**
- * Redact credential material embedded in free text: URL userinfo and
- * sensitive query parameters, Bearer/Basic credentials, `key=value` and
- * `"key": "value"` pairs, JWTs and well-known API-key shapes.
+ * Redact credential material embedded in free text: PEM private keys,
+ * URL userinfo and sensitive query parameters, Bearer/Basic credentials,
+ * `key=value`, `"key": "value"` and header-like (`X-Api-Key: …`) pairs,
+ * JWTs and well-known API-key shapes (Stripe `sk_live_`/`sk_test_`/
+ * `rk_live_`/`whsec_`, Shopify `shpat_` and siblings, OpenAI/Anthropic,
+ * GitHub/GitLab, Slack, AWS, Google, npm, PyPI, SendGrid, Hugging Face).
  * Mirrors `redact_sensitive_text` in errors.py — keep the patterns in sync
  * (conformance/security/error-redaction.json runs in both suites).
  */
 export function redactSensitiveText(text: string): string {
   let out = text;
+  // PEM private-key blocks (and a lone header line with no END marker)
+  out = out.replace(
+    /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g,
+    ERROR_REDACTED
+  );
+  out = out.replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/g, ERROR_REDACTED);
   // scheme://user:password@host → scheme://[REDACTED]@host
   out = out.replace(/([a-z][a-z0-9+.-]*:\/\/)[^/@\s]+@/gi, `$1${ERROR_REDACTED}@`);
   // ?api_key=…&token=… (and #fragment equivalents)
   out = out.replace(
-    /([?&#](?:access_token|refresh_token|id_token|api[_-]?key|apikey|token|secret|password|passwd|auth|credential|signature|key)=)[^&#\s]*/gi,
+    /([?&#](?:access_token|refresh_token|id_token|auth_token|api[_-]?key|apikey|api[_-]?secret|access[_-]?key|private[_-]?key|session[_-]?key|client_secret|token|secret|password|passwd|auth|credential|signature|key)=)[^&#\s]*/gi,
     `$1${ERROR_REDACTED}`
   );
-  // Authorization schemes
-  out = out.replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/g, `$1 ${ERROR_REDACTED}`);
-  // "password": "…" / password=… / token: …
+  // Authorization schemes. The header form is case-insensitive
+  // (`Authorization: bearer …` must not slip past a capital-B check);
+  // standalone `Bearer` is too, while standalone `Basic` stays
+  // capitalised so ordinary prose ("basic training") is preserved.
+  out = out.replace(/(authorization\s*[:=]\s*(?:Bearer|Basic)\s+)\S+/gi, `$1${ERROR_REDACTED}`);
+  out = out.replace(/\b(Bearer)\s+[A-Za-z0-9._~+/=-]+/gi, `$1 ${ERROR_REDACTED}`);
+  out = out.replace(/\b(Basic)\s+[A-Za-z0-9._~+/=-]+/g, `$1 ${ERROR_REDACTED}`);
+  // "password": "…" / password=… / token: … / X-Api-Key: … /
+  // X-Shopify-Access-Token: … (header-like names included)
   out = out.replace(
-    /("?(?:password|passwd|client_secret|access_token|refresh_token|api[_-]?key|secret|token|authorization|credential|cookie)"?\s*[:=]\s*)(?!(?:Bearer|Basic)\s|\[REDACTED\])("[^"]*"|'[^']*'|[^\s,;}\]]+)/gi,
+    /("?(?:password|passwd|pwd|client[_\s-]?secret|access[_\s-]?token|refresh[_\s-]?token|auth[_\s-]?token|bearer[_\s-]?token|api[_\s-]?key|api[_\s-]?secret|access[_\s-]?key|private[_\s-]?key|session[_\s-]?key|signing[_\s-]?key|encryption[_\s-]?key|app[_\s-]?secret|shared[_\s-]?secret|webhook[_\s-]?secret|secret|token|authorization|credential|set[_\s-]?cookie|cookie)"?\s*[:=]\s*)(?!(?:Bearer|Basic)\s|\[REDACTED\])("[^"]*"|'[^']*'|[^\s,;}\]]+)/gi,
     `$1${ERROR_REDACTED}`
   );
   // JWTs
-  out = out.replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, ERROR_REDACTED);
-  // Well-known API-key shapes (OpenAI-style, GitHub, Slack, AWS access key id)
   out = out.replace(
-    /\b(?:sk-(?:live|test|proj)-[A-Za-z0-9_-]{8,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16})\b/g,
+    /(?<![A-Za-z0-9])eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g,
+    ERROR_REDACTED
+  );
+  // Well-known API-key shapes: Stripe secret/restricted/webhook
+  // (sk_live_/sk_test_/rk_live_/whsec_), Shopify (shpat_/shpca_/shppa_/
+  // shpss_), OpenAI/Anthropic, GitHub/GitLab, Slack, AWS access key ids,
+  // Google API/OAuth, npm, PyPI, SendGrid, Hugging Face. The lookbehind
+  // keeps identifiers that merely contain a shape as a substring
+  // (`task_live_…`) intact, while a key after `=`, `(`, `/`, quotes etc.
+  // is still caught. Publishable keys (pk_live_…) are public by design
+  // and deliberately not redacted.
+  out = out.replace(
+    /(?<![A-Za-z0-9])(?:(?:sk|rk)[_-](?:live|test|proj)[_-][A-Za-z0-9]{8,}|whsec_[A-Za-z0-9]{8,}|shp(?:at|ca|pa|ss)_[A-Za-z0-9]{8,}|sk-ant-(?:api03-)?[A-Za-z0-9_-]{8,}|sk-(?:live|test|proj)-[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|xapp-[A-Za-z0-9-]{10,}|(?:AKIA|ASIA)[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{20,}|ya29\.[0-9A-Za-z_-]{10,}|npm_[A-Za-z0-9]{20,}|pypi-[A-Za-z0-9_-]{20,}|SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}|hf_[A-Za-z0-9]{20,})/g,
     ERROR_REDACTED
   );
   if (out.length > MAX_STRING_LENGTH) {
@@ -147,7 +176,8 @@ function sanitizeValue(value: unknown, depth: number, seen: WeakSet<object>): un
       }
       if (value instanceof Map) {
         return Array.from(value.entries()).map(([k, v]) => [
-          sanitizeValue(k, depth + 1, seen),
+          // Keys are redacted too: a credential used as a key must not leak.
+          typeof k === 'string' ? redactSensitiveText(k) : sanitizeValue(k, depth + 1, seen),
           typeof k === 'string' && isSecretErrorKey(k)
             ? ERROR_REDACTED
             : sanitizeValue(v, depth + 1, seen),
@@ -165,7 +195,8 @@ function sanitizeValue(value: unknown, depth: number, seen: WeakSet<object>): un
       }
       return Object.fromEntries(
         Object.entries(value as Record<string, unknown>).map(([k, v]) => [
-          k,
+          // Keys are redacted too: a credential used as a key must not leak.
+          redactSensitiveText(k),
           isSecretErrorKey(k) ? ERROR_REDACTED : sanitizeValue(v, depth + 1, seen),
         ])
       );

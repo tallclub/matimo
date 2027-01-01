@@ -85,8 +85,13 @@ retained. The cause becomes a plain error holding only the original name,
 a redacted message, and safe scalar fields (`code`, `status`/`status_code`,
 `retryable`); `details` is a deep copy with secret-named keys (`headers`,
 `auth`, `proxy`, `token`, `password`, …) replaced by `[REDACTED]` and
-credential-shaped text (Bearer/Basic values, URL userinfo, JWTs, known
-API-key shapes) redacted in strings.
+credential-shaped text (Bearer/Basic values, URL userinfo, JWTs, PEM
+private keys, header-like `X-Api-Key:` / `X-Shopify-Access-Token:` pairs,
+and known API-key shapes — Stripe `sk_live_`/`sk_test_`/`rk_live_`/
+`whsec_`, Shopify `shpat_` and siblings, OpenAI/Anthropic, GitHub/GitLab,
+Slack, AWS, Google, npm, PyPI, SendGrid, Hugging Face) redacted in
+strings. Publishable keys (`pk_live_…`) are public by design and are not
+redacted.
 
 Two consequences to code against:
 

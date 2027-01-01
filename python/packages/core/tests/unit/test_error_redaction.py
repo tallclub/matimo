@@ -198,3 +198,47 @@ def test_nested_matimo_error_cause_keeps_code_and_details() -> None:
     assert clean.code == "TIMEOUT"
     assert clean.details == {"token": "[REDACTED]"}
     assert "hunter2" not in str(clean)
+
+
+def test_provider_credential_shapes_redacted_everywhere() -> None:
+    stripe_live = "sk_live_" + "A" * 24
+    stripe_test = "sk_test_" + "B" * 24
+    shopify = "shpat_" + "c" * 32
+    inner = RuntimeError(f"inner {shopify}")
+    cause = RuntimeError(f"upstream said no to {stripe_test}")
+    cause.__cause__ = inner
+    error = MatimoError(
+        f"charge failed with {stripe_live} for order 1234",
+        ErrorCode.EXECUTION_FAILED,
+        {
+            "nested": {
+                "note": f"see https://api.example.com/v1/{stripe_live}/charge",
+                "header": f"X-Shopify-Access-Token: {shopify}",
+                "bare": shopify,
+            },
+            "order": "1234",
+        },
+        cause=cause,
+    )
+    surfaces = "\n".join(
+        [
+            str(error),
+            json.dumps(error.details),
+            json.dumps(error.to_dict()),
+            "".join(traceback.format_exception(error)),
+        ]
+    )
+    for secret in (stripe_live, stripe_test, shopify):
+        assert secret not in surfaces
+    # Non-secret context survives.
+    assert "order 1234" in str(error)
+    assert error.details["order"] == "1234"
+
+
+def test_non_secret_text_preserved() -> None:
+    publishable = "pk_live_" + "A" * 24
+    assert publishable in redact_sensitive_text(f"publishable {publishable} is public")
+    assert redact_sensitive_text("sk_live_ mode and shpat_ prefix") == "sk_live_ mode and shpat_ prefix"
+    assert redact_sensitive_text("basic training, token count: 5") == "basic training, token count: 5"
+    plain = "tool refund failed with status 404 for order 1234"
+    assert redact_sensitive_text(plain) == plain

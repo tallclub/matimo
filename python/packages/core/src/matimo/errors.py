@@ -41,9 +41,12 @@ _SECRET_KEY_PARTS = (
     "client_secret",
     "refresh_token",
     "session_key",
+    "signing_key",
+    "encryption_key",
+    "api_secret",
 )
 _SECRET_KEY_SEGMENTS = frozenset(
-    {"auth", "bearer", "proxy", "header", "headers", "username", "signature", "pwd", "otp"}
+    {"auth", "bearer", "proxy", "header", "headers", "username", "signature", "pwd", "otp", "session"}
 )
 
 
@@ -57,36 +60,60 @@ def _is_secret_error_key(key: str) -> bool:
 # Mirrors the pattern list in redactSensitiveText() — keep in sync
 # (conformance/security/error-redaction.json runs in both suites).
 _REDACT_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
+    # PEM private-key blocks (and a lone header line with no END marker)
+    (
+        re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----"),
+        ERROR_REDACTED,
+    ),
+    (re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----"), ERROR_REDACTED),
     # scheme://user:password@host
     (re.compile(r"([a-z][a-z0-9+.-]*://)[^/@\s]+@", re.IGNORECASE), rf"\1{ERROR_REDACTED}@"),
     # ?api_key=…&token=… (and #fragment equivalents)
     (
         re.compile(
-            r"([?&#](?:access_token|refresh_token|id_token|api[_-]?key|apikey|token|"
-            r"secret|password|passwd|auth|credential|signature|key)=)[^&#\s]*",
+            r"([?&#](?:access_token|refresh_token|id_token|auth_token|api[_-]?key|apikey|api[_-]?secret|access[_-]?key|private[_-]?key|session[_-]?key|client_secret|token|secret|password|passwd|auth|credential|signature|key)=)[^&#\s]*",
             re.IGNORECASE,
         ),
         rf"\1{ERROR_REDACTED}",
     ),
-    # Authorization schemes
-    (re.compile(r"\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+"), rf"\1 {ERROR_REDACTED}"),
-    # "password": "…" / password=… / token: …
+    # Authorization schemes. The header form is case-insensitive
+    # (``Authorization: bearer …`` must not slip past a capital-B check);
+    # standalone ``Bearer`` is too, while standalone ``Basic`` stays
+    # capitalised so ordinary prose ("basic training") is preserved.
+    (
+        re.compile(r"(authorization\s*[:=]\s*(?:Bearer|Basic)\s+)\S+", re.IGNORECASE),
+        rf"\1{ERROR_REDACTED}",
+    ),
+    (re.compile(r"\b(Bearer)\s+[A-Za-z0-9._~+/=-]+", re.IGNORECASE), rf"\1 {ERROR_REDACTED}"),
+    (re.compile(r"\b(Basic)\s+[A-Za-z0-9._~+/=-]+"), rf"\1 {ERROR_REDACTED}"),
+    # "password": "…" / password=… / token: … / X-Api-Key: … /
+    # X-Shopify-Access-Token: … (header-like names included)
     (
         re.compile(
-            r"(\"?(?:password|passwd|client_secret|access_token|refresh_token|api[_-]?key|"
-            r"secret|token|authorization|credential|cookie)\"?\s*[:=]\s*)"
-            r"(?!(?:Bearer|Basic)\s|\[REDACTED\])(\"[^\"]*\"|'[^']*'|[^\s,;}\]]+)",
+            r"("
+            r'"?(?:password|passwd|pwd|client[_\s-]?secret|access[_\s-]?token|refresh[_\s-]?token|auth[_\s-]?token|bearer[_\s-]?token|api[_\s-]?key|api[_\s-]?secret|access[_\s-]?key|private[_\s-]?key|session[_\s-]?key|signing[_\s-]?key|encryption[_\s-]?key|app[_\s-]?secret|shared[_\s-]?secret|webhook[_\s-]?secret|secret|token|authorization|credential|set[_\s-]?cookie|cookie)"?\s*[:=]\s*)'
+            r"(?!(?:Bearer|Basic)\s|\[REDACTED\])"
+            r"(\"[^\"]*\"|'[^']*'|[^\s,;}\]]+)",
             re.IGNORECASE,
         ),
         rf"\1{ERROR_REDACTED}",
     ),
     # JWTs
-    (re.compile(r"\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b"), ERROR_REDACTED),
-    # Well-known API-key shapes
+    (
+        re.compile(r"(?<![A-Za-z0-9])eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+"),
+        ERROR_REDACTED,
+    ),
+    # Well-known API-key shapes: Stripe secret/restricted/webhook
+    # (sk_live_/sk_test_/rk_live_/whsec_), Shopify (shpat_/shpca_/shppa_/
+    # shpss_), OpenAI/Anthropic, GitHub/GitLab, Slack, AWS access key
+    # ids, Google API/OAuth, npm, PyPI, SendGrid, Hugging Face. The
+    # lookbehind keeps identifiers that merely contain a shape as a
+    # substring (``task_live_…``) intact, while a key after ``=``, ``(``,
+    # ``/`` or quotes is still caught. Publishable keys (pk_live_…) are
+    # public by design and deliberately not redacted.
     (
         re.compile(
-            r"\b(?:sk-(?:live|test|proj)-[A-Za-z0-9_-]{8,}|ghp_[A-Za-z0-9]{20,}|"
-            r"github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16})\b"
+            r"(?<![A-Za-z0-9])(?:(?:sk|rk)[_-](?:live|test|proj)[_-][A-Za-z0-9]{8,}|whsec_[A-Za-z0-9]{8,}|shp(?:at|ca|pa|ss)_[A-Za-z0-9]{8,}|sk-ant-(?:api03-)?[A-Za-z0-9_-]{8,}|sk-(?:live|test|proj)-[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|xapp-[A-Za-z0-9-]{10,}|(?:AKIA|ASIA)[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{20,}|ya29\.[0-9A-Za-z_-]{10,}|npm_[A-Za-z0-9]{20,}|pypi-[A-Za-z0-9_-]{20,}|SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}|hf_[A-Za-z0-9]{20,})"
         ),
         ERROR_REDACTED,
     ),
@@ -96,8 +123,12 @@ _REDACT_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
 def redact_sensitive_text(text: str) -> str:
     """Redact credential material embedded in free text.
 
-    Covers URL userinfo and sensitive query parameters, Bearer/Basic
-    credentials, ``key=value`` pairs, JWTs and well-known API-key shapes.
+    Covers PEM private keys, URL userinfo and sensitive query
+    parameters, Bearer/Basic credentials, ``key=value`` and header-like
+    pairs, JWTs and well-known API-key shapes (Stripe ``sk_live_`` /
+    ``sk_test_`` / ``rk_live_`` / ``whsec_``, Shopify ``shpat_`` and
+    siblings, OpenAI/Anthropic, GitHub/GitLab, Slack, AWS, Google, npm,
+    PyPI, SendGrid, Hugging Face).
     Mirrors ``redactSensitiveText`` in matimo-error.ts.
     """
     out = text
@@ -141,8 +172,12 @@ def _sanitize_value(value: Any, depth: int, seen: set[int]) -> Any:  # noqa: ANN
         seen.add(marker)
         try:
             if isinstance(value, dict):
+                # Keys are redacted too: a credential used as a key must
+                # not leak through the key side of the mapping.
                 return {
-                    str(k): (ERROR_REDACTED if _is_secret_error_key(str(k)) else _sanitize_value(v, depth + 1, seen))
+                    redact_sensitive_text(str(k)): (
+                        ERROR_REDACTED if _is_secret_error_key(str(k)) else _sanitize_value(v, depth + 1, seen)
+                    )
                     for k, v in value.items()
                 }
             return [_sanitize_value(item, depth + 1, seen) for item in value]
