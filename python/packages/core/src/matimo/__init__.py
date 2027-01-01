@@ -161,6 +161,16 @@ from matimo.policy.audit_sink import (
     verify_audit_log,
 )
 from matimo.policy.content_validator import ContentViolation, validate_tool_content
+from matimo.policy.evidence import (
+    EVIDENCE_FORMAT,
+    EvidenceBundleVerification,
+    build_evidence_bundle,
+    evidence_to_csv,
+    export_evidence_bundle,
+    read_audit_log,
+    verify_evidence_bundle,
+)
+from matimo.policy.otel import OtelAuditSink, OtelSpanData, event_to_span
 from matimo.policy.default_policy import DefaultPolicyEngine, PolicyEngine, get_tier_for_tool
 from matimo.policy.integrity_tracker import IntegrityAction, ToolIntegrityTracker
 from matimo.policy.policy_loader import load_policy_from_file
@@ -339,6 +349,9 @@ __all__ = [
     "ApprovalManifest", "ApprovalRecord",
     "AuditSink", "JsonlFileSink", "AuditLogVerification", "verify_audit_log",
     "redact_secrets", "hash_audit_entry", "AUDIT_GENESIS_HASH",
+    "EVIDENCE_FORMAT", "EvidenceBundleVerification", "build_evidence_bundle",
+    "evidence_to_csv", "export_evidence_bundle", "read_audit_log",
+    "verify_evidence_bundle", "OtelAuditSink", "OtelSpanData", "event_to_span",
     "load_policy_from_file",
     # MCP
     "MCPServer", "MCPServerOptions", "create_mcp_server",

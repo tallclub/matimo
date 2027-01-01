@@ -142,6 +142,22 @@ export {
   AUDIT_GENESIS_HASH,
 } from './policy/audit-sink.js';
 export type { AuditSink, AuditLogEntry, AuditLogVerification } from './policy/audit-sink.js';
+export {
+  EVIDENCE_FORMAT,
+  buildEvidenceBundle,
+  evidenceToCsv,
+  exportEvidenceBundle,
+  readAuditLog,
+  verifyEvidenceBundle,
+} from './policy/evidence.js';
+export type {
+  EvidenceBundle,
+  EvidenceBundleVerification,
+  EvidenceSummary,
+  ExportEvidenceOptions,
+} from './policy/evidence.js';
+export { OtelAuditSink, eventToSpan } from './policy/otel.js';
+export type { OtelSpanData, OtelSpanLike, OtelTracerLike } from './policy/otel.js';
 
 // Schema validation
 export { ToolDefinitionSchema, validateToolDefinition } from './core/schema.js';

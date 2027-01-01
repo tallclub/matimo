@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
+## [Unreleased]
+
+### ✨ Added
+- Evidence export: `exportEvidenceBundle` / `export_evidence_bundle` packages the hash-chained audit log into one self-verifying JSON bundle (entries, chain verification, summary, bundle hash), with `verifyEvidenceBundle` / `verify_evidence_bundle` and a CSV view (`evidenceToCsv` / `evidence_to_csv`), in both SDKs
+- OpenTelemetry: `OtelAuditSink` turns every governance event into a span on a tracer you supply (no new dependency; structural/duck-typed against the OpenTelemetry API), in both SDKs
+
 ## [0.5.0] - 2026-12-07
 
 New tools for files and commands, and a `search` tool that matches files by the same rules in TypeScript and Python and works on Windows. Read the behaviour changes before upgrading. There is no 0.4.2.

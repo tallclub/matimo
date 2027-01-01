@@ -29,3 +29,19 @@ export {
   AUDIT_GENESIS_HASH,
 } from './audit-sink.js';
 export type { AuditSink, AuditLogEntry, AuditLogVerification } from './audit-sink.js';
+export {
+  EVIDENCE_FORMAT,
+  buildEvidenceBundle,
+  evidenceToCsv,
+  exportEvidenceBundle,
+  readAuditLog,
+  verifyEvidenceBundle,
+} from './evidence.js';
+export type {
+  EvidenceBundle,
+  EvidenceBundleVerification,
+  EvidenceSummary,
+  ExportEvidenceOptions,
+} from './evidence.js';
+export { OtelAuditSink, eventToSpan } from './otel.js';
+export type { OtelSpanData, OtelSpanLike, OtelTracerLike } from './otel.js';
