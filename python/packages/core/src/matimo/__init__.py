@@ -30,14 +30,6 @@ if TYPE_CHECKING:
     from matimo.instance import Matimo
 
 # Approval
-from matimo.approval.handler import (
-    ApprovalCallback,
-    ApprovalHandler,
-    ApprovalRequest,
-    definition_requires_approval,
-    get_global_approval_handler,
-    set_global_approval_handler,
-)
 from matimo.approval.async_approval import (
     DEFAULT_ASYNC_APPROVAL_TTL_SECONDS,
     MAX_ASYNC_APPROVAL_TTL_SECONDS,
@@ -49,6 +41,14 @@ from matimo.approval.async_approval import (
     hash_approval_params,
     hash_approval_token,
     sign_approval_snapshot,
+)
+from matimo.approval.handler import (
+    ApprovalCallback,
+    ApprovalHandler,
+    ApprovalRequest,
+    definition_requires_approval,
+    get_global_approval_handler,
+    set_global_approval_handler,
 )
 
 # Auth
