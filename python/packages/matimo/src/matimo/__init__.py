@@ -178,6 +178,7 @@ from matimo.policy.packs import (  # noqa: E402
     evaluate_policy_pack,
     evaluate_policy_packs,
     get_policy_pack,
+    is_read_only_tool_name,
     list_policy_packs,
 )
 from matimo.policy.policy_loader import load_policy_from_file  # noqa: E402
@@ -347,7 +348,7 @@ __all__ = [
     "ApprovalManifest", "ApprovalRecord", "load_policy_from_file",
     "PolicyPack", "PolicyPackRule", "PolicyPackEvaluation",
     "list_policy_packs", "get_policy_pack", "create_policy_pack",
-    "evaluate_policy_pack", "evaluate_policy_packs",
+    "evaluate_policy_pack", "evaluate_policy_packs", "is_read_only_tool_name",
     "AuditSink", "JsonlFileSink", "AuditLogVerification", "verify_audit_log",
     "redact_secrets", "hash_audit_entry", "AUDIT_GENESIS_HASH",
     # MCP
