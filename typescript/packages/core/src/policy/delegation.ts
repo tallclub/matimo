@@ -416,7 +416,9 @@ export class DelegatedAgent {
     }
     // Strip self-approval: `approved` / `onApproval` supplied by the
     // sub-agent must never skip or decide the human approval gate.
-    const { approved: _approved, onApproval: _onApproval, ...safeOptions } = options ?? {};
+    const safeOptions = { ...(options ?? {}) };
+    delete safeOptions.approved;
+    delete safeOptions.onApproval;
     return this.#executor.execute(toolName, params, {
       ...safeOptions,
       context: this.context,
