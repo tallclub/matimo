@@ -5,7 +5,6 @@ A tool may declare, in its YAML definition:
 
     preview:
       summary: "Set {field} to {value} on record {id}"  # {param} templates
-      code: "./preview.py"   # optional hook: def preview(params) -> dict
     undo:
       tool: revert_record    # compensating tool, run through execute() gates, OR
       code: "./undo.py"      # hook: def undo(payload) with {params, result}
@@ -14,14 +13,21 @@ A tool may declare, in its YAML definition:
         value: "{result.previous}"
       description: "Restore the previous value"
 
-``preview.code`` / ``undo.code`` are arbitrary code, exactly like a
-``type: function`` tool: the content validator blocks them on
-agent-created tools unless function tools are allowed.
+Preview is PURE and declarative: it runs no user code. A legacy
+``preview.code`` declaration is never executed — not by ``preview()``,
+and not while building the diff an approver decides on — because a
+hook with side effects would act before the human approve/deny
+decision (and on denial). The preview is the summary template plus
+the redacted params as ``set`` changes, claiming no before-state it
+cannot know declaratively; ``preview_code_not_executed`` flags tools
+that declared a hook. ``undo.code`` remains a compensating action run
+only when ``undo()`` is explicitly called. The content validator
+still blocks both on agent-created tools unless function tools are
+allowed.
 
 This module is pure (no I/O): template rendering, change normalisation
-and undo-parameter resolution. The instance runs the hooks and the
-compensating tool. Mirrors policy/preview.ts in the TypeScript SDK; both
-assert conformance/policy/diff-preview-undo.json.
+and undo-parameter resolution. Mirrors policy/preview.ts in the
+TypeScript SDK; both assert conformance/policy/diff-preview-undo.json.
 """
 
 from __future__ import annotations
@@ -43,7 +49,13 @@ _WHOLE_PLACEHOLDER = re.compile(r"^\{([^{}]+)\}$")
 
 
 class PreviewDeclaration(BaseModel):
-    """Declared ``preview:`` block. At least one field. Mirrors TS."""
+    """
+    Declared ``preview:`` block. At least one field. Mirrors TS.
+
+    ``code`` is a legacy hook path that is NEVER executed: preview is
+    declarative-only so no user code runs before the approve/deny
+    decision. Declare a ``summary`` template instead.
+    """
 
     summary: str | None = None
     code: str | None = None
@@ -101,6 +113,9 @@ class DiffPreview:
     declared: bool
     undo_tool: str | None = None
     undo_description: str | None = None
+    # True when the tool declared preview.code: the hook was NOT run
+    # (preview is pure/declarative), so no before-state is claimed.
+    preview_code_not_executed: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = {
@@ -114,6 +129,8 @@ class DiffPreview:
             out["undo_tool"] = self.undo_tool
         if self.undo_description is not None:
             out["undo_description"] = self.undo_description
+        if self.preview_code_not_executed:
+            out["preview_code_not_executed"] = True
         return out
 
 
@@ -274,53 +291,22 @@ def normalize_change(raw: Any) -> PreviewChange:  # noqa: ANN401
 def build_preview(
     tool: Any,  # noqa: ANN401 - ToolDefinition, avoids a models import cycle
     params: dict[str, Any],
-    hook_result: Any = None,  # noqa: ANN401
 ) -> DiffPreview:
     """
-    Build a DiffPreview from a tool, its params and an optional hook result.
-    Without a hook, changes are the (redacted) params themselves, kind
-    ``set`` — an honest generic preview claiming no before-state it does
-    not know. Mirrors buildPreview() in preview.ts.
+    Build a DiffPreview declaratively: the summary template (or generic
+    description) plus the redacted params as ``set`` changes. Pure — no
+    hook code is executed, so this is safe before a human approve/deny
+    decision. A declared ``preview.code`` is flagged via
+    ``preview_code_not_executed``, never run. Mirrors buildPreview().
     """
     declaration = tool.preview
     undo = tool.undo
-    summary: str | None = None
-    changes: list[PreviewChange] | None = None
-
-    if hook_result is not None:
-        if not isinstance(hook_result, dict):
-            raise MatimoError(
-                "preview hook must return an object { summary?, changes? }",
-                ErrorCode.INVALID_PARAMETER,
-                {"tool_name": tool.name},
-            )
-        if hook_result.get("summary") is not None:
-            if not isinstance(hook_result["summary"], str):
-                raise MatimoError(
-                    "preview hook summary must be a string",
-                    ErrorCode.INVALID_PARAMETER,
-                    {"tool_name": tool.name},
-                )
-            summary = hook_result["summary"]
-        if hook_result.get("changes") is not None:
-            if not isinstance(hook_result["changes"], list):
-                raise MatimoError(
-                    "preview hook changes must be an array",
-                    ErrorCode.INVALID_PARAMETER,
-                    {"tool_name": tool.name},
-                )
-            changes = [normalize_change(entry) for entry in hook_result["changes"]]
-
-    if summary is None and declaration is not None and declaration.summary:
+    if declaration is not None and declaration.summary:
         summary = render_template(declaration.summary, {"params": params}, "preview summary")
-    if summary is None:
+    else:
         summary = f"{tool.name}: {tool.description}"
-    if changes is None:
-        safe_params: dict[str, Any] = redact_secrets(params)
-        changes = [
-            PreviewChange(path=path, kind="set", after=after, has_after=True) for path, after in safe_params.items()
-        ]
-
+    safe_params: dict[str, Any] = redact_secrets(params)
+    changes = [PreviewChange(path=path, kind="set", after=after, has_after=True) for path, after in safe_params.items()]
     return DiffPreview(
         tool_name=tool.name,
         summary=summary,
@@ -329,6 +315,7 @@ def build_preview(
         declared=declaration is not None,
         undo_tool=undo.tool if undo is not None else None,
         undo_description=undo.description if undo is not None else None,
+        preview_code_not_executed=bool(declaration is not None and declaration.code),
     )
 
 

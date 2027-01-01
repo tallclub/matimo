@@ -500,11 +500,12 @@ class Matimo:
     ) -> DiffPreview:
         """
         Compute the diff preview for a call without executing it: what will
-        change, and whether it can be undone. Runs the tool's declared
-        ``preview.code`` hook when present (developer-authored code, same
-        trust as a function tool); otherwise renders the declared summary
-        template, or a generic param listing. Secret-named values are
-        redacted. Policy still applies: a denied context gets no preview.
+        change, and whether it can be undone. Pure and declarative — it
+        renders the declared summary template (or a generic param listing)
+        and NEVER runs ``preview.code`` or any other user code, so
+        computing a preview cannot cause side effects before a human
+        approve/deny decision. Secret-named values are redacted. Policy
+        still applies: a denied context gets no preview.
         Mirrors MatimoInstance.preview() in TypeScript.
         """
         tool = self._registry.get_or_raise(tool_name)
@@ -515,10 +516,7 @@ class Matimo:
                 ErrorCode.POLICY_DENIED,
                 {"tool_name": tool_name, "reason": decision.reason},
             )
-        hook_result: Any = None
-        if tool.preview is not None and tool.preview.code:
-            hook_result = await self._run_hook(tool, tool.preview.code, params, context, credentials)
-        preview = build_preview(tool, params, hook_result)
+        preview = build_preview(tool, params)
         event: dict[str, Any] = {"type": "tool:previewed", "tool_name": tool_name}
         if context is not None and context.agent_id is not None:
             event["agent_id"] = context.agent_id
@@ -678,7 +676,7 @@ class Matimo:
         context: PolicyContext | None,
         credentials: dict[str, str] | None,
     ) -> Any:  # noqa: ANN401
-        """Run a preview/undo code hook colocated with the tool definition."""
+        """Run an undo code hook colocated with the tool definition."""
         hook_tool = tool.model_copy(update={"execution": FunctionExecution(type="function", code=code)})
         if tool.definition_path is not None:
             hook_tool.set_definition_path(tool.definition_path)

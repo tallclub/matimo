@@ -1440,7 +1440,6 @@ A tool can declare what a call will change, and how to take it back, in its YAML
 ```yaml
 preview:
   summary: "Set {id} to {value}"   # {param} templates, secrets redacted
-  code: "./preview.js"             # optional hook: async (params) => ({ summary, changes })
 undo:
   tool: set_status                 # compensating tool, OR code: "./undo.js"
   description: Restore the previous status
@@ -1450,8 +1449,12 @@ undo:
 ```
 
 - `matimo.preview(tool, params)` / `await matimo.preview(tool, params)` computes the
-  diff without executing: summary, `changes` (`path`, `kind`, `before`, `after`),
-  and whether the call is reversible. Policy still applies — a denied context gets
+  diff without executing: summary, `changes` (redacted params as `set` entries), and
+  whether the call is reversible. Preview is **pure and declarative**: it never runs
+  `preview.code` or any other user code, so computing a preview cannot cause side
+  effects before a human approve/deny decision. A legacy `preview.code` declaration
+  is flagged (`previewCodeNotExecuted` / `preview_code_not_executed`), never run —
+  declare a `summary` template instead. Policy still applies — a denied context gets
   no preview. Tools without a `preview:` block preview generically (redacted params,
   no claimed before-state).
 - When a call needs approval and the tool declares a preview, the approval request
@@ -1468,9 +1471,10 @@ undo:
 - Execution records are in-memory only (bounded FIFO, `maxExecutionRecords` /
   `max_execution_records`, default 1000; only tools declaring `undo:` are recorded,
   with their params and result). Undo does not survive a restart.
-- `preview.code` / `undo.code` hooks are arbitrary code, like `type: function` tools:
-  the content validator blocks them on agent-created tools unless function tools are
-  allowed. A compensating-tool undo and a summary-only preview are safe to declare.
+- `undo.code` hooks are arbitrary code, like `type: function` tools, run only when
+  `undo()` is explicitly called: the content validator blocks them (and legacy
+  `preview.code`) on agent-created tools unless function tools are allowed. A
+  compensating-tool undo and a summary-template preview are safe to declare.
 - Events: `tool:previewed`, `tool:undone`, `tool:undo_failed`.
 
 Examples: `typescript/examples/tools/policy/diff-preview-undo-demo.ts`,

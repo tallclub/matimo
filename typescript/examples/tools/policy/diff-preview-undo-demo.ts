@@ -3,7 +3,8 @@
  * DIFF PREVIEW + UNDO — see what will change, then take it back
  * ============================================================================
  *
- * A tool declares `preview:` (summary template and/or code hook) and `undo:`
+ * A tool declares `preview:` (a declarative summary template — preview
+ * runs no user code) and `undo:`
  * (a compensating tool, or a code hook) in its YAML. Approvers see the diff
  * in the approval request, `preview()` computes it without executing, and
  * `undo(executionId)` runs the compensating action through the same policy
@@ -46,7 +47,6 @@ async function main(): Promise<void> {
         "  code: './set_status.js'",
         'preview:',
         '  summary: "Set {id} to {value}"',
-        "  code: './preview.js'",
         'undo:',
         '  tool: set_status',
         '  description: Restore the previous status',
@@ -62,12 +62,6 @@ async function main(): Promise<void> {
         `const previous = d[params.id]; d[params.id] = params.value; write(d); ` +
         `return { success: true, id: params.id, value: params.value, previous }; };\n`
     );
-    fs.writeFileSync(
-      path.join(toolDir, 'preview.js'),
-      `${storeJs}\nexport default async (params) => ({ ` +
-        `summary: 'Set ' + params.id + ' from ' + read()[params.id] + ' to ' + params.value, ` +
-        `changes: [{ path: params.id + '.status', before: read()[params.id], after: params.value }] });\n`
-    );
 
     const matimo = await MatimoInstance.init({
       toolPaths: [root],
@@ -75,7 +69,7 @@ async function main(): Promise<void> {
       onApproval: async (request: ApprovalRequest) => {
         console.log(`approver sees: ${request.preview?.summary}`);
         for (const change of request.preview?.changes ?? []) {
-          console.log(`  ${change.path}: ${change.before} -> ${change.after}`);
+          console.log(`  ${change.path}: set to ${change.after}`);
         }
         return true;
       },

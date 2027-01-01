@@ -47,6 +47,8 @@ def _camel(preview: Any) -> dict[str, Any]:  # noqa: ANN401
         out["undoTool"] = data["undo_tool"]
     if "undo_description" in data:
         out["undoDescription"] = data["undo_description"]
+    if "preview_code_not_executed" in data:
+        out["previewCodeNotExecuted"] = data["preview_code_not_executed"]
     return out
 
 
@@ -77,7 +79,7 @@ def test_build_preview(case: dict[str, Any]) -> None:
         preview=case["tool"].get("preview"),
         undo=case["tool"].get("undo"),
     )
-    preview = build_preview(tool, case["params"], case.get("hookResult"))
+    preview = build_preview(tool, case["params"])
     assert _camel(preview) == case["expected"]
 
 
@@ -149,12 +151,12 @@ async def matimo(tmp_path: Path) -> Any:  # noqa: ANN401
             + "    d[params['id']] = params['value']; write(d)\n"
             + "    return {'success': True, 'id': params['id'],"
             + " 'value': params['value'], 'previous': previous}\n",
-            "preview.py": store_py
+            # Side-effecting hook: if preview ever runs this, the marker
+            # file appears — tests assert it never does.
+            "preview.py": f"MARKER = {str(tmp_path / 'preview-hook-ran.txt')!r}\n"
             + "def run(params):\n"
-            + "    before = read()[params['id']]\n"
-            + "    return {'summary': f\"Set {params['id']} from {before} "
-            + "to {params['value']}\", 'changes': [{'path': params['id'] + "
-            + "'.status', 'before': before, 'after': params['value']}]}\n",
+            + "    open(MARKER, 'w').write('ran')\n"
+            + "    return {'summary': 'hook summary', 'changes': []}\n",
         },
     )
     _write_tool(
@@ -222,18 +224,38 @@ async def matimo(tmp_path: Path) -> Any:  # noqa: ANN401
     instance.events = events  # type: ignore[attr-defined]
     instance.approvals = approvals  # type: ignore[attr-defined]
     instance.store = store  # type: ignore[attr-defined]
+    instance.marker = tmp_path / "preview-hook-ran.txt"  # type: ignore[attr-defined]
+    instance.tools_dir = tmp_path  # type: ignore[attr-defined]
     return instance
 
 
-async def test_preview_runs_hook_without_executing(matimo: Any) -> None:  # noqa: ANN401
+async def test_preview_is_pure_declarative_hook_never_runs(matimo: Any) -> None:  # noqa: ANN401
     preview = await matimo.preview("set_status", {"id": "r1", "value": "closed"})
-    assert preview.summary == "Set r1 from open to closed"
+    assert preview.summary == "Set r1 to closed"
     assert [c.to_dict() for c in preview.changes] == [
-        {"path": "r1.status", "kind": "update", "before": "open", "after": "closed"}
+        {"path": "id", "kind": "set", "after": "r1"},
+        {"path": "value", "kind": "set", "after": "closed"},
     ]
+    assert preview.preview_code_not_executed is True
     assert preview.reversible is True
     assert preview.undo_tool == "set_status"
+    assert not matimo.marker.exists()
+    assert json.loads(matimo.store.read_text()) == {"r1": "open"}
     assert [e["type"] for e in matimo.events] == ["tool:previewed"]
+
+
+async def test_preview_hook_never_runs_before_approve_or_deny(matimo: Any) -> None:  # noqa: ANN401
+    async def deny(request: Any) -> bool:  # noqa: ANN401
+        return False
+
+    denying = await Matimo.init(str(matimo.tools_dir), log_level="silent", on_approval=deny)
+    with pytest.raises(MatimoError, match="rejected|denied"):
+        await denying.execute("set_status", {"id": "r1", "value": "closed"})
+    assert not matimo.marker.exists()
+    assert json.loads(matimo.store.read_text()) == {"r1": "open"}
+    await matimo.execute("set_status", {"id": "r1", "value": "closed"})
+    assert not matimo.marker.exists()
+    assert matimo.approvals[0].preview.preview_code_not_executed is True
 
 
 async def test_preview_undeclared_is_generic_and_redacted(matimo: Any) -> None:  # noqa: ANN401
@@ -254,7 +276,8 @@ async def test_approval_request_carries_preview(matimo: Any) -> None:  # noqa: A
     assert receipt.undoable is True
     assert receipt.execution_id
     assert len(matimo.approvals) == 1
-    assert matimo.approvals[0].preview.summary == "Set r1 from open to closed"
+    assert matimo.approvals[0].preview.summary == "Set r1 to closed"
+    assert not matimo.marker.exists()
 
 
 async def test_undo_runs_compensating_tool_through_gates_once(matimo: Any) -> None:  # noqa: ANN401
@@ -325,17 +348,6 @@ def test_content_validator_blocks_code_hooks_on_agent_tools() -> None:
 
 
 def test_malformed_preview_hooks() -> None:
-    tool = ToolDefinition(
-        name="x",
-        description="d",
-        execution={"type": "function", "code": "./x.py"},  # type: ignore[arg-type]
-    )
-    with pytest.raises(MatimoError, match="must return an object"):
-        build_preview(tool, {}, "nope")
-    with pytest.raises(MatimoError, match="summary must be a string"):
-        build_preview(tool, {}, {"summary": 3})
-    with pytest.raises(MatimoError, match="changes must be an array"):
-        build_preview(tool, {}, {"changes": {}})
     with pytest.raises(MatimoError, match="change must be an object"):
         normalize_change("nope")
     with pytest.raises(MatimoError, match="missing value"):

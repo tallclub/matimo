@@ -9,7 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### ✨ Added
-- Diff preview + undo: tools declare `preview:` (summary template and/or code hook) and `undo:` (compensating tool or code hook) in YAML; approvers see the diff in the approval request, `preview()` computes it without executing, `executeTracked()`/`execute_tracked()` returns a receipt, and `undo(executionId)` runs the compensating action through the same policy and approval gates. In-memory records only; undo does not survive a restart.
+- Diff preview + undo: tools declare `preview:` (summary template) and `undo:` (compensating tool or code hook) in YAML; approvers see the diff in the approval request, `preview()` computes it without executing, `executeTracked()`/`execute_tracked()` returns a receipt, and `undo(executionId)` runs the compensating action through the same policy and approval gates. In-memory records only; undo does not survive a restart.
+
+### 🔒 Security
+- Diff preview is pure/declarative: `preview.code` hooks are never executed, so no user code runs (with side effects) before the human approve/deny decision or on denial. Legacy `preview.code` declarations are flagged `previewCodeNotExecuted` and the diff is the summary template plus redacted params.
 
 ## [0.5.0] - 2026-12-07
 

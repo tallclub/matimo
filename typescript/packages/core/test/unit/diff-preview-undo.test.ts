@@ -46,8 +46,8 @@ describe('diff preview + undo conformance', () => {
   });
 
   it.each(spec.buildPreview)('buildPreview: $name', (c: never) => {
-    const tc = c as { tool: never; params: never; hookResult?: never; expected: unknown };
-    expect(buildPreview(tc.tool, tc.params, tc.hookResult)).toEqual(tc.expected);
+    const tc = c as { tool: never; params: never; expected: unknown };
+    expect(buildPreview(tc.tool, tc.params)).toEqual(tc.expected);
   });
 
   it.each(spec.resolveUndoParams)('resolveUndoParams: $name', (c: never) => {
@@ -76,16 +76,6 @@ describe('diff preview + undo conformance', () => {
 });
 
 describe('malformed preview hooks', () => {
-  const tool = { name: 'x', description: 'd' } as never;
-  it('rejects a non-object hook result', () => {
-    expect(() => buildPreview(tool, {}, 'nope')).toThrow(/must return an object/);
-  });
-  it('rejects a non-string hook summary', () => {
-    expect(() => buildPreview(tool, {}, { summary: 3 })).toThrow(/summary must be a string/);
-  });
-  it('rejects non-array hook changes', () => {
-    expect(() => buildPreview(tool, {}, { changes: {} })).toThrow(/changes must be an array/);
-  });
   it('rejects a non-object change', () => {
     expect(() => normalizeChange('nope')).toThrow(/change must be an object/);
   });
@@ -148,10 +138,13 @@ describe('diff preview + undo instance behaviour', () => {
           `${storeJs}\nmodule.exports = async (params) => { const d = read(); ` +
           `const previous = d[params.id]; d[params.id] = params.value; write(d); ` +
           `return { success: true, id: params.id, value: params.value, previous }; };\n`,
+        // Side-effecting hook: if preview ever runs this, the marker
+        // file appears — tests assert it never does.
         'preview.js':
-          `${storeJs}\nmodule.exports = async (params) => ({ ` +
-          `summary: 'Set ' + params.id + ' from ' + read()[params.id] + ' to ' + params.value, ` +
-          `changes: [{ path: params.id + '.status', before: read()[params.id], after: params.value }] });\n`,
+          `const fs = require('fs'); const path = require('path');\n` +
+          `module.exports = async (params) => { ` +
+          `fs.writeFileSync(path.join(${JSON.stringify(toolDir)}, 'preview-hook-ran.txt'), 'ran'); ` +
+          `return { summary: 'hook summary', changes: [] }; };\n`,
       }
     );
     writeTool(
@@ -207,22 +200,51 @@ describe('diff preview + undo instance behaviour', () => {
     events = [];
     approvals = [];
     fs.writeFileSync(path.join(toolDir, 'store.json'), JSON.stringify({ r1: 'open' }));
+    fs.rmSync(path.join(toolDir, 'preview-hook-ran.txt'), { force: true });
   });
 
   afterAll(() => fs.rmSync(toolDir, { recursive: true, force: true }));
 
-  it('preview() runs the hook and does not execute the tool', async () => {
+  it('preview() is pure: declarative diff, hook code never runs', async () => {
     const preview = await matimo.preview('set_status', { id: 'r1', value: 'closed' });
     expect(preview).toEqual({
       toolName: 'set_status',
-      summary: 'Set r1 from open to closed',
-      changes: [{ path: 'r1.status', kind: 'update', before: 'open', after: 'closed' }],
+      summary: 'Set r1 to closed',
+      changes: [
+        { path: 'id', kind: 'set', after: 'r1' },
+        { path: 'value', kind: 'set', after: 'closed' },
+      ],
       reversible: true,
       declared: true,
+      previewCodeNotExecuted: true,
       undoTool: 'set_status',
       undoDescription: 'Restore the previous status',
     });
+    // The side-effecting preview hook did not run, and the tool did not execute.
+    expect(fs.existsSync(path.join(toolDir, 'preview-hook-ran.txt'))).toBe(false);
+    expect(JSON.parse(fs.readFileSync(path.join(toolDir, 'store.json'), 'utf8'))).toEqual({
+      r1: 'open',
+    });
     expect(events.map((e) => e.type)).toEqual(['tool:previewed']);
+  });
+
+  it('preview hook does not run before approve OR deny', async () => {
+    const denying = await MatimoInstance.init({
+      toolPaths: [toolDir],
+      logLevel: 'silent',
+      onApproval: async () => false,
+    });
+    await expect(denying.execute('set_status', { id: 'r1', value: 'closed' })).rejects.toThrow(
+      /rejected|denied/i
+    );
+    expect(fs.existsSync(path.join(toolDir, 'preview-hook-ran.txt'))).toBe(false);
+    expect(JSON.parse(fs.readFileSync(path.join(toolDir, 'store.json'), 'utf8'))).toEqual({
+      r1: 'open',
+    });
+    // And on the approve path the hook still never runs.
+    await matimo.execute('set_status', { id: 'r1', value: 'closed' });
+    expect(fs.existsSync(path.join(toolDir, 'preview-hook-ran.txt'))).toBe(false);
+    expect(approvals[0].preview?.previewCodeNotExecuted).toBe(true);
   });
 
   it('preview() of an undeclared tool is generic and redacted', async () => {
@@ -245,10 +267,12 @@ describe('diff preview + undo instance behaviour', () => {
     expect(receipt.undoable).toBe(true);
     expect(receipt.executionId).not.toBe('');
     expect(approvals).toHaveLength(1);
-    expect(approvals[0].preview?.summary).toBe('Set r1 from open to closed');
+    expect(approvals[0].preview?.summary).toBe('Set r1 to closed');
     expect(approvals[0].preview?.changes).toEqual([
-      { path: 'r1.status', kind: 'update', before: 'open', after: 'closed' },
+      { path: 'id', kind: 'set', after: 'r1' },
+      { path: 'value', kind: 'set', after: 'closed' },
     ]);
+    expect(fs.existsSync(path.join(toolDir, 'preview-hook-ran.txt'))).toBe(false);
   });
 
   it('undo() runs the compensating tool through the gates, once', async () => {

@@ -6,7 +6,6 @@
  * ```yaml
  * preview:
  *   summary: "Set {field} to {value} on record {id}"  # {param} templates
- *   code: "./preview.js"   # optional hook: async (params) => ({ summary?, changes? })
  * undo:
  *   tool: revert_record    # compensating tool, run through execute() gates, OR
  *   code: "./undo.js"      # hook: async ({ params, result }) => unknown
@@ -16,14 +15,21 @@
  *   description: "Restore the previous value"
  * ```
  *
- * `preview.code` / `undo.code` are arbitrary code, exactly like a
- * `type: function` tool: the content validator blocks them on
- * agent-created tools unless function tools are allowed.
+ * Preview is PURE and declarative: it runs no user code. A legacy
+ * `preview.code` declaration is never executed — not by `preview()`,
+ * and not while building the diff an approver decides on — because a
+ * hook with side effects would act before the human approve/deny
+ * decision (and on denial). The preview is the summary template plus
+ * the redacted params as `set` changes, claiming no before-state it
+ * cannot know declaratively; `previewCodeNotExecuted` flags tools
+ * that declared a hook. `undo.code` remains a compensating action run
+ * only when `undo()` is explicitly called. The content validator
+ * still blocks both on agent-created tools unless function tools are
+ * allowed.
  *
  * This module is pure (no I/O): template rendering, change normalisation
- * and undo-parameter resolution. The instance runs the hooks and the
- * compensating tool. Mirrors policy/preview.py in the Python SDK; both
- * assert conformance/policy/diff-preview-undo.json.
+ * and undo-parameter resolution. Mirrors policy/preview.py in the
+ * Python SDK; both assert conformance/policy/diff-preview-undo.json.
  */
 
 import { MatimoError, ErrorCode } from '../errors/matimo-error.js';
@@ -34,7 +40,11 @@ import type { ToolDefinition } from '../core/schema.js';
 export interface PreviewDeclaration {
   /** Human summary template; `{name}` / `{params.name}` placeholders. */
   summary?: string;
-  /** Path to a hook file exporting `async (params) => ({ summary?, changes? })`. */
+  /**
+   * Legacy hook path. NEVER executed: preview is declarative-only so
+   * no user code runs before the approve/deny decision. Declare a
+   * `summary` template instead.
+   */
   code?: string;
 }
 
@@ -70,6 +80,11 @@ export interface DiffPreview {
   undoDescription?: string;
   /** True when the tool declared a preview; false for the generic fallback. */
   declared: boolean;
+  /**
+   * True when the tool declared `preview.code`: the hook was NOT run
+   * (preview is pure/declarative), so this diff claims no before-state.
+   */
+  previewCodeNotExecuted?: true;
 }
 
 /** Receipt returned by executeTracked(); executionId is the audit traceId. */
@@ -240,67 +255,25 @@ export function normalizeChange(raw: unknown): PreviewChange {
 }
 
 /**
- * Build a DiffPreview from a tool, its params and an optional hook result.
- * Without a hook, changes are the (redacted) params themselves, kind `set` —
- * an honest generic preview that claims no before-state it does not know.
+ * Build a DiffPreview declaratively from a tool and its params: the
+ * summary template (or generic description) plus the redacted params
+ * as `set` changes. Pure — no hook code is executed, so this is safe
+ * to compute before a human approve/deny decision. A declared
+ * `preview.code` is flagged via `previewCodeNotExecuted`, never run.
  */
-export function buildPreview(
-  tool: ToolDefinition,
-  params: Record<string, unknown>,
-  hookResult?: unknown
-): DiffPreview {
+export function buildPreview(tool: ToolDefinition, params: Record<string, unknown>): DiffPreview {
   const declaration = tool.preview;
   const undo = tool.undo;
-  let summary: string | undefined;
-  let changes: PreviewChange[] | undefined;
-
-  if (hookResult !== undefined) {
-    if (hookResult === null || typeof hookResult !== 'object' || Array.isArray(hookResult)) {
-      throw new MatimoError(
-        'preview hook must return an object { summary?, changes? }',
-        ErrorCode.INVALID_PARAMETER,
-        { toolName: tool.name }
-      );
-    }
-    const hook = hookResult as Record<string, unknown>;
-    if (hook.summary !== undefined) {
-      if (typeof hook.summary !== 'string') {
-        throw new MatimoError(
-          'preview hook summary must be a string',
-          ErrorCode.INVALID_PARAMETER,
-          {
-            toolName: tool.name,
-          }
-        );
-      }
-      summary = hook.summary;
-    }
-    if (hook.changes !== undefined) {
-      if (!Array.isArray(hook.changes)) {
-        throw new MatimoError(
-          'preview hook changes must be an array',
-          ErrorCode.INVALID_PARAMETER,
-          { toolName: tool.name }
-        );
-      }
-      changes = hook.changes.map(normalizeChange);
-    }
-  }
-
-  if (summary === undefined && declaration?.summary !== undefined) {
-    summary = renderTemplate(declaration.summary, { params }, 'preview summary');
-  }
-  if (summary === undefined) {
-    summary = `${tool.name}: ${tool.description}`;
-  }
-  if (changes === undefined) {
-    const safeParams = redactSecrets(params) as Record<string, unknown>;
-    changes = Object.entries(safeParams).map(([path, after]) => ({
-      path,
-      kind: 'set' as ChangeKind,
-      after,
-    }));
-  }
+  const summary =
+    declaration?.summary !== undefined
+      ? renderTemplate(declaration.summary, { params }, 'preview summary')
+      : `${tool.name}: ${tool.description}`;
+  const safeParams = redactSecrets(params) as Record<string, unknown>;
+  const changes: PreviewChange[] = Object.entries(safeParams).map(([path, after]) => ({
+    path,
+    kind: 'set' as ChangeKind,
+    after,
+  }));
 
   const preview: DiffPreview = {
     toolName: tool.name,
@@ -309,6 +282,7 @@ export function buildPreview(
     reversible: undo !== undefined,
     declared: declaration !== undefined,
   };
+  if (declaration?.code !== undefined) preview.previewCodeNotExecuted = true;
   if (undo?.tool !== undefined) preview.undoTool = undo.tool;
   if (undo?.description !== undefined) preview.undoDescription = undo.description;
   return preview;

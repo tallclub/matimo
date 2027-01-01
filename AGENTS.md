@@ -113,5 +113,5 @@ Matimo ships a first-party MCP server (stdio and Streamable HTTP transports) exp
 - Don't add a provider without a matching risk classification per tool.
 - Don't let TS and Python SDKs drift.
 - Don't bypass the policy engine when generating code that calls Matimo — route through `matimo.execute(...)`, not raw provider SDKs, when Matimo is already a dependency.
-- Diff preview + undo (`preview:`/`undo:` in tool YAML): approvers see the diff, and `undo()` runs the compensating action through the same gates — never describe undo as bypassing approval, and never claim it survives a restart (records are in-memory).
+- Diff preview + undo (`preview:`/`undo:` in tool YAML): preview is pure/declarative — `preview.code` is never executed, so no user code runs before the approve/deny decision; approvers see the declarative diff, and `undo()` runs the compensating action through the same gates — never describe undo as bypassing approval, and never claim it survives a restart (records are in-memory).
 - Don't invent CLI subcommands that aren't listed above.

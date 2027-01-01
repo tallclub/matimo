@@ -71,28 +71,23 @@
       "expected": {
         "changes": [
           {
+            "after": "r1",
+            "kind": "set",
+            "path": "id"
+          },
+          {
             "after": "closed",
-            "before": "open",
-            "kind": "update",
-            "path": "r1.status"
+            "kind": "set",
+            "path": "value"
           }
         ],
         "declared": true,
+        "previewCodeNotExecuted": true,
         "reversible": false,
-        "summary": "Close r1",
+        "summary": "set_status: Set a record status",
         "toolName": "set_status"
       },
-      "hookResult": {
-        "changes": [
-          {
-            "after": "closed",
-            "before": "open",
-            "path": "r1.status"
-          }
-        ],
-        "summary": "Close r1"
-      },
-      "name": "hook result supplies summary and diff",
+      "name": "declared preview.code is not executed; declarative diff only",
       "params": {
         "id": "r1",
         "value": "closed"
@@ -106,7 +101,7 @@
       }
     }
   ],
-  "description": "Diff preview + undo declaration semantics shared by the TypeScript and Python SDKs. Pure-function cases: template rendering, change normalisation, preview building, undo parameter resolution, declaration validation.",
+  "description": "Diff preview + undo semantics shared by TypeScript and Python. Preview is pure/declarative: preview.code is never executed (no user code before the approve/deny decision); the diff is the summary template plus redacted params as set changes, flagged previewCodeNotExecuted when a hook was declared.",
   "normalizeChange": [
     {
       "change": {

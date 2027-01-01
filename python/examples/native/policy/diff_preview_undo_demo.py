@@ -4,7 +4,8 @@
 DIFF PREVIEW + UNDO — see what will change, then take it back
 ============================================================================
 
-A tool declares `preview:` (summary template and/or code hook) and `undo:`
+A tool declares `preview:` (a declarative summary template — preview
+runs no user code) and `undo:`
 (a compensating tool, or a code hook) in its YAML. Approvers see the diff
 in the approval request, `preview()` computes it without executing, and
 `undo(execution_id)` runs the compensating action through the same policy
@@ -56,7 +57,6 @@ async def main() -> None:
                     "  code: './set_status.py'",
                     "preview:",
                     '  summary: "Set {id} to {value}"',
-                    "  code: './preview.py'",
                     "undo:",
                     "  tool: set_status",
                     "  description: Restore the previous status",
@@ -75,19 +75,11 @@ async def main() -> None:
             + "    return {'success': True, 'id': params['id'],"
             + " 'value': params['value'], 'previous': previous}\n"
         )
-        (tool_dir / "preview.py").write_text(
-            store_py
-            + "def run(params):\n"
-            + "    before = read()[params['id']]\n"
-            + "    return {'summary': f\"Set {params['id']} from {before} "
-            + "to {params['value']}\", 'changes': [{'path': params['id'] + "
-            + "'.status', 'before': before, 'after': params['value']}]}\n"
-        )
 
         async def approve(request: ApprovalRequest) -> bool:
             print(f"approver sees: {request.preview.summary}")
             for change in request.preview.changes:
-                print(f"  {change.path}: {change.before} -> {change.after}")
+                print(f"  {change.path}: set to {change.after}")
             return True
 
         matimo = await Matimo.init(str(root), log_level="silent", on_approval=approve)
@@ -96,7 +88,9 @@ async def main() -> None:
         print(f"preview: {preview.summary} (reversible={preview.reversible})")
         print(f"store after preview: {store.read_text()}")
 
-        receipt = await matimo.execute_tracked("set_status", {"id": "r1", "value": "closed"})
+        receipt = await matimo.execute_tracked(
+            "set_status", {"id": "r1", "value": "closed"}
+        )
         print(f"executed: {receipt.result} undoable={receipt.undoable}")
         print(f"store after execute: {store.read_text()}")
 

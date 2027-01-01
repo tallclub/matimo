@@ -747,11 +747,12 @@ export class MatimoInstance {
 
   /**
    * Compute the diff preview for a call without executing it: what will
-   * change, and whether it can be undone. Runs the tool's declared
-   * `preview.code` hook when present (developer-authored code, same trust
-   * as a function tool); otherwise renders the declared summary template,
-   * or a generic param listing. Secret-named values are redacted.
-   * Policy still applies: a context the policy denies gets no preview.
+   * change, and whether it can be undone. Pure and declarative — it
+   * renders the declared summary template (or a generic param listing)
+   * and NEVER runs `preview.code` or any other user code, so computing
+   * a preview cannot cause side effects before a human approve/deny
+   * decision. Secret-named values are redacted. Policy still applies:
+   * a context the policy denies gets no preview.
    */
   async preview(
     toolName: string,
@@ -772,11 +773,7 @@ export class MatimoInstance {
         { toolName, reason: decision.reason }
       );
     }
-    let hookResult: unknown;
-    if (tool.preview?.code) {
-      hookResult = await this.#runHook(tool, tool.preview.code, params, options);
-    }
-    const preview = buildPreview(tool, params, hookResult);
+    const preview = buildPreview(tool, params);
     this.#emitEvent({
       type: 'tool:previewed',
       toolName,
@@ -898,7 +895,7 @@ export class MatimoInstance {
     }
   }
 
-  /** Run a preview/undo code hook colocated with the tool definition. */
+  /** Run an undo code hook colocated with the tool definition. Preview hooks are never run. */
   async #runHook(
     tool: ToolDefinition,
     code: string,
