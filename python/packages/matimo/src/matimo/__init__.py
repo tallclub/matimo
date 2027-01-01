@@ -169,13 +169,6 @@ from matimo.policy.audit_sink import (  # noqa: E402
 )
 from matimo.policy.content_validator import ContentViolation, validate_tool_content  # noqa: E402
 from matimo.policy.default_policy import DefaultPolicyEngine, PolicyEngine, get_tier_for_tool  # noqa: E402
-from matimo.policy.integrity_tracker import IntegrityAction, ToolIntegrityTracker  # noqa: E402
-from matimo.policy.policy_loader import load_policy_from_file  # noqa: E402
-from matimo.policy.risk_classifier import (  # noqa: E402
-    classify_execution_risk,
-    classify_risk,
-    meets_risk_threshold,
-)
 from matimo.policy.denial import (  # noqa: E402
     DENIAL_CODES,
     DenialCode,
@@ -188,6 +181,13 @@ from matimo.policy.denial import (  # noqa: E402
     denial_details,
     get_denial,
     is_denial,
+)
+from matimo.policy.integrity_tracker import IntegrityAction, ToolIntegrityTracker  # noqa: E402
+from matimo.policy.policy_loader import load_policy_from_file  # noqa: E402
+from matimo.policy.risk_classifier import (  # noqa: E402
+    classify_execution_risk,
+    classify_risk,
+    meets_risk_threshold,
 )
 from matimo.policy.types import (  # noqa: E402
     GovernanceMode,

@@ -29,3 +29,13 @@ export {
   AUDIT_GENESIS_HASH,
 } from './audit-sink.js';
 export type { AuditSink, AuditLogEntry, AuditLogVerification } from './audit-sink.js';
+export {
+  buildDenial,
+  denialDetails,
+  denialCodeForPolicyReason,
+  defaultSafeAlternative,
+  getDenial,
+  isDenial,
+  DENIAL_CODES,
+} from './denial.js';
+export type { DenialCode, SafeAlternative, StructuredDenial, DenialInput } from './denial.js';
