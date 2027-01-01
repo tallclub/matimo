@@ -6,6 +6,40 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
+## [0.6.0] - Unreleased (draft)
+
+> Draft release notes for the `release/v0.6.0` branch. Nothing below is published yet: each item lands only when its pull request merges into `release/v0.6.0`, and the release is not cut until the dependency audit gate is green. The Python `pillow` audit finding (CVE-2026-137940) is being waited out for its fixed release rather than ignored; Matimo does not use the vulnerable `ImageMath` path.
+
+TypeScript and Python move in lockstep from `0.5.0` to `0.6.0`; Python provider packages require `matimo-core>=0.6.0,<0.7.0`. There is no 0.5.1 release: the work queued for 0.5.1 ships as 0.6.0 because it includes behaviour changes.
+
+### ⚠️ Behaviour changes (read before upgrading)
+- Medium-or-above risk writes now require approval by default in secure mode; previously medium writes ran unasked even with a refusing reviewer (#249, draft)
+- Editing an agent-created tool after approval voids that approval; edited tool definitions are denied on reload instead of silently taking effect (#249, draft)
+- Tool arguments are validated (types and required fields) before approval and execution, so malformed calls are rejected earlier (#253)
+
+### ✨ Added
+- Shadow/observe enforcement mode: allowed calls execute, would-approve/block calls neither execute nor go to a real approver, and decisions are recorded with redacted arguments (#257)
+- Policy simulator: replay recorded calls against a candidate policy without executing anything, and diff the outcome against the recorded decision (#256)
+- Policy packs for refunds, support, finance and exports (#258)
+- Diff preview and undo compensating actions for governed writes (#259)
+- Approver routing with SLA/escalation, a Slack approval handler (mock-verified; not yet live-tested against a real Slack workspace), and MCP client governance for third-party MCP servers (#252)
+- Governed write tools for Stripe, Shopify, Zendesk and Salesforce (mock-verified; not yet live-tested against real accounts) (#254)
+- `matimo demo`: zero-credential demo command in TypeScript and Python (#250)
+- `matimo doctor`: checks config, reviewer wiring and policy gaps (#255, draft)
+- Audit chain head anchoring so tail truncation is detected (#251, draft)
+- Runnable Python and TypeScript governed-write examples, with Colab notebooks (#247)
+
+### 🐛 Fixes
+- Web tool response size is reported in bytes (#243, thanks @5hivanshu)
+- Slack provider definitions are covered by tests (#244, thanks @sws168)
+
+### 📚 Docs
+- Real-run demo GIFs in the README (approval HITL, MCP, meta-tools, skills), labelled with what is mocked or scripted (#245)
+
+### 🔧 Maintenance
+- Dependency audit gate cleared for the release branch (axios, pypdf, parse5, ws and other bumps/overrides, lockfiles regenerated), except the `pillow` finding above, which waits for its fixed release (#246)
+
+---
 ## [0.5.0] - 2026-12-07
 
 New tools for files and commands, and a `search` tool that matches files by the same rules in TypeScript and Python and works on Windows. Read the behaviour changes before upgrading. There is no 0.4.2.
