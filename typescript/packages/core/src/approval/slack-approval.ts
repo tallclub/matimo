@@ -154,6 +154,8 @@ export interface SlackApprovalOptions {
 interface Pending {
   resolve: (approved: boolean) => void;
   timer: ReturnType<typeof setTimeout>;
+  /** Two-person rule: this id may deny, but never approve, its own request. */
+  requesterId?: string;
 }
 
 /**
@@ -166,8 +168,9 @@ export class SlackApprovalHandler {
   private counter = 0;
 
   constructor(private readonly options: SlackApprovalOptions) {
-    if ((options.timeoutSeconds ?? 3600) <= 0) {
-      throw new Error('SlackApprovalHandler timeoutSeconds must be > 0');
+    const timeout = options.timeoutSeconds ?? 3600;
+    if (!Number.isFinite(timeout) || timeout <= 0) {
+      throw new Error('SlackApprovalHandler timeoutSeconds must be a finite number > 0');
     }
   }
 
@@ -189,7 +192,7 @@ export class SlackApprovalHandler {
         resolve(false); // silence is denial
       }, timeoutMs);
       (timer as unknown as { unref?: () => void }).unref?.();
-      this.pending.set(requestId, { resolve, timer });
+      this.pending.set(requestId, { resolve, timer, requesterId: request.requesterId });
     });
     try {
       await this.options.client.postMessage({
@@ -224,6 +227,9 @@ export class SlackApprovalHandler {
     if (allowed.length && !allowed.includes(userId)) return false;
     const entry = this.pending.get(action.value);
     if (!entry) return false;
+    // Two-person rule: the requester clicking Approve on their own request
+    // changes nothing; the request stays pending for a real approver.
+    if (action.action_id === SLACK_APPROVE_ACTION && entry.requesterId === userId) return false;
     this.pending.delete(action.value);
     clearTimeout(entry.timer);
     const approved = action.action_id === SLACK_APPROVE_ACTION;

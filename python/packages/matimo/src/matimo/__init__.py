@@ -299,26 +299,35 @@ def get_core_tools_path() -> str:
 
 from matimo.approval.routing import (  # noqa: E402
     ApprovalRoute,
+    ApproverFn,
     ApproverTier,
     RoutedApprovalOptions,
     RoutingEvent,
+    RoutingEventType,
     create_routed_approval_callback,
     resolve_route,
 )
 from matimo.approval.slack_approval import (  # noqa: E402
-    SlackApprovalHandler,
-    SlackApprovalOptions,
-    MockSlackClient,
-    create_slack_web_client,
-    build_slack_approval_blocks,
     SLACK_APPROVE_ACTION,
     SLACK_DENY_ACTION,
+    MockSlackClient,
+    RecordedSlackMessage,
+    SlackActionPayload,
+    SlackApprovalHandler,
+    SlackApprovalOptions,
+    SlackClient,
+    SlackPostMessage,
+    SlackWebClientOptions,
+    build_slack_approval_blocks,
+    create_slack_web_client,
 )
 from matimo.mcp.client_governance import (  # noqa: E402
     GovernedMcpClient,
     GovernedMcpClientOptions,
-    McpToolInfo,
+    McpClientLike,
     McpGovernanceEvent,
+    McpGovernanceEventType,
+    McpToolInfo,
     classify_mcp_tool_risk,
     govern_mcp_client,
 )
@@ -386,5 +395,5 @@ __all__ = [
     # Core tools path
     "get_core_tools_path",
     # Re-exported (meta-package parity)
-    "ApprovalRoute", "ApproverTier", "RoutedApprovalOptions", "RoutingEvent", "create_routed_approval_callback", "resolve_route", "SlackApprovalHandler", "SlackApprovalOptions", "MockSlackClient", "create_slack_web_client", "build_slack_approval_blocks", "SLACK_APPROVE_ACTION", "SLACK_DENY_ACTION", "GovernedMcpClient", "GovernedMcpClientOptions", "McpToolInfo", "McpGovernanceEvent", "classify_mcp_tool_risk", "govern_mcp_client",
+    "ApprovalRoute", "ApproverFn", "ApproverTier", "RoutedApprovalOptions", "RoutingEvent", "RoutingEventType", "create_routed_approval_callback", "resolve_route", "SlackApprovalHandler", "SlackApprovalOptions", "MockSlackClient", "SlackClient", "SlackPostMessage", "RecordedSlackMessage", "SlackActionPayload", "SlackWebClientOptions", "create_slack_web_client", "build_slack_approval_blocks", "SLACK_APPROVE_ACTION", "SLACK_DENY_ACTION", "GovernedMcpClient", "GovernedMcpClientOptions", "McpToolInfo", "McpClientLike", "McpGovernanceEvent", "McpGovernanceEventType", "classify_mcp_tool_risk", "govern_mcp_client",
 ]

@@ -14,10 +14,11 @@ from __future__ import annotations
 
 import asyncio
 import fnmatch
+import math
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from matimo.approval.handler import ApprovalCallback, ApprovalRequest
 from matimo.policy.types import RiskLevel
@@ -26,6 +27,11 @@ _RISK_RANK: dict[str, int] = {"low": 0, "medium": 1, "high": 2, "critical": 3}
 
 # (request, context) -> approved?  context: approver_id/tier/route_name/deadline_ms
 ApproverFn = Callable[[ApprovalRequest, dict[str, Any]], Awaitable[bool]]
+
+RoutingEventType = Literal[
+    "routed", "tier_approved", "tier_denied", "tier_timed_out", "escalated",
+    "approved", "denied", "no_route",
+]
 
 
 @dataclass
@@ -81,9 +87,11 @@ def resolve_route(request: ApprovalRequest, routes: list[ApprovalRoute]) -> Appr
             continue
         if route.amount_param is not None:
             amount = (request.params or {}).get(route.amount_param)
+            # NaN/Infinity must not match: NaN comparisons are false, which
+            # would otherwise let a non-finite amount into any amount route.
             if not isinstance(amount, (int, float)) or isinstance(amount, bool):
                 continue
-            if amount < route.min_amount:
+            if not math.isfinite(amount) or amount < route.min_amount:
                 continue
         return route
     return None
@@ -93,8 +101,10 @@ def _validate(options: RoutedApprovalOptions) -> None:
     for route in options.routes:
         if not route.tiers:
             raise ValueError(f"Approval route '{route.name}' has no tiers")
-        if route.sla_seconds <= 0:
-            raise ValueError(f"Approval route '{route.name}' sla_seconds must be > 0")
+        if not math.isfinite(route.sla_seconds) or route.sla_seconds <= 0:
+            raise ValueError(f"Approval route '{route.name}' sla_seconds must be a finite number > 0")
+        if not math.isfinite(route.min_amount):
+            raise ValueError(f"Approval route '{route.name}' min_amount must be a finite number")
         for i, tier in enumerate(route.tiers):
             if not tier.approvers:
                 raise ValueError(f"Approval route '{route.name}' tier {i} has no approvers")
@@ -102,8 +112,12 @@ def _validate(options: RoutedApprovalOptions) -> None:
                 raise ValueError(f"Approval route '{route.name}' tier {i} lists an approver twice")
             if not 1 <= tier.quorum <= len(tier.approvers):
                 raise ValueError(f"Approval route '{route.name}' tier {i} quorum must be 1..{len(tier.approvers)}")
-            if tier.sla_seconds is not None and tier.sla_seconds <= 0:
-                raise ValueError(f"Approval route '{route.name}' tier {i} sla_seconds must be > 0")
+            if tier.sla_seconds is not None and (
+                not math.isfinite(tier.sla_seconds) or tier.sla_seconds <= 0
+            ):
+                raise ValueError(
+                    f"Approval route '{route.name}' tier {i} sla_seconds must be a finite number > 0"
+                )
             for approver_id in tier.approvers:
                 if approver_id not in options.approvers:
                     raise ValueError(f"Approval route '{route.name}' names unknown approver '{approver_id}'")

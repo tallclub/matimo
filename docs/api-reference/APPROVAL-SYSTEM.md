@@ -205,7 +205,12 @@ tier's approvers are asked in parallel until `quorum` approve; silence past
 the tier SLA **escalates** to the next tier; exhausting every tier denies.
 An explicit denial is a decision and does not escalate. The requester
 (`requesterId` / `requester_id`) is dropped from every tier — nobody
-approves their own call.
+approves their own call. `MatimoInstance.execute()` / `Matimo.execute()`
+populate both fields for you: risk from the tool definition (raised, never
+lowered, by any policy-decision risk) and requester from
+`context.agentId` / `context.agent_id`. The Slack handler enforces the
+same rule on button clicks: the requester clicking Approve on their own
+request changes nothing.
 
 ```typescript
 import { createRoutedApprovalCallback } from '@matimo/core';
@@ -249,9 +254,13 @@ from the button click. `MockSlackClient` needs **no token and no network**
 Matimo as MCP *server* is covered in [MCP](../MCP.md). To govern someone
 else's MCP server, wrap its client: `governMcpClient(client, options)`
 (Python: `govern_mcp_client`). Denied tools are hidden from `listTools`
-and blocked on direct call; risk comes from MCP annotations
-(`readOnlyHint`/`destructiveHint`) plus name heuristics (unknown tools are
-`medium`, never assumed read-only); calls at/above `approvalMinRisk`
+and blocked on direct call; risk comes from name heuristics first and MCP
+annotations last — annotations are the server's own claim, so a
+`readOnlyHint` can never downgrade a payment/write/destructive name
+(`send_payment` claiming read-only is still `high` and still asks) and
+cannot make an unknown tool `low` (unknown tools are `medium`, never
+assumed read-only); `destructiveHint` only raises risk. Calls at/above
+`approvalMinRisk`
 (default `medium`, so reads run unasked and writes ask) go through your
 `onApproval`, with secrets redacted in the request and audit events.
 

@@ -16,7 +16,7 @@ import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 from matimo.approval.handler import ApprovalCallback, ApprovalRequest
 from matimo.errors import ErrorCode, MatimoError
@@ -38,6 +38,11 @@ class McpClientLike(Protocol):
     async def call_tool(self, name: str, args: dict[str, Any] | None = None) -> Any: ...  # noqa: ANN401
 
 
+McpGovernanceEventType = Literal[
+    "listed", "allowed", "approval_requested", "approved", "denied", "blocked", "error"
+]
+
+
 @dataclass
 class McpGovernanceEvent:
     type: str
@@ -56,34 +61,75 @@ class GovernedMcpClientOptions:
     deny_tools: list[str] = field(default_factory=list)
     approval_min_risk: RiskLevel = RiskLevel.MEDIUM
     on_approval: ApprovalCallback | None = None
+    # Who/what is asking; forwarded as requester_id so routing can enforce
+    # the two-person rule (requester never approves their own call).
+    requester_id: str | None = None
     risk_overrides: dict[str, RiskLevel] = field(default_factory=dict)
     require_known_tool: bool = False
     on_event: Callable[[McpGovernanceEvent], None] | None = None
     now: Callable[[], float] = field(default=lambda: time.time() * 1000)
 
 
-_DESTRUCTIVE = re.compile(r"(^|[_-])(delete|drop|destroy|remove|purge|revoke|terminate|wipe)([_-]|$)", re.I)
-_WRITE = re.compile(
-    r"(^|[_-])(create|update|insert|write|send|post|put|patch|edit|set|add|upload|execute|run|pay|refund|transfer|approve)([_-]|$)",
-    re.I,
+_DESTRUCTIVE_TOKENS = frozenset(
+    {"delete", "drop", "destroy", "remove", "purge", "revoke", "terminate", "wipe", "erase", "truncate"}
 )
-_READ = re.compile(r"(^|[_-])(get|list|search|read|fetch|find|describe|show|view|check)([_-]|$)", re.I)
+# Money movement is high risk, whatever the server claims about itself.
+_PAYMENT_TOKENS = frozenset(
+    {
+        "pay", "payment", "payments", "charge", "refund", "transfer", "payout", "wire",
+        "disburse", "withdraw", "debit", "chargeback",
+    }
+)
+_WRITE_TOKENS = frozenset(
+    {
+        "create", "update", "insert", "write", "send", "post", "put", "patch", "edit", "set",
+        "add", "upload", "execute", "run", "approve", "issue", "grant", "invite", "publish",
+        "deploy", "merge", "cancel", "book", "purchase", "buy", "sell", "deposit", "credit",
+        "submit", "move", "rename", "archive", "close", "start", "stop", "restart", "trigger",
+        "invoke",
+    }
+)
+_READ_TOKENS = frozenset(
+    {"get", "list", "search", "read", "fetch", "find", "describe", "show", "view", "check", "lookup", "query", "count"}
+)
+# Concatenated names (``sendpayment``) hide tokens; check the squashed name too.
+_SQUASHED_HIGH = ("payment", "refund", "payout", "chargeback", "wiretransfer")
+
+
+def _name_tokens(name: str) -> list[str]:
+    """Split ``sendPayment``, ``send-payment``, ``send_payment2`` into lowercase tokens."""
+    spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", name)
+    spaced = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1 \2", spaced)
+    return [t for t in re.split(r"[^a-z]+", spaced.lower()) if t]
 
 
 def classify_mcp_tool_risk(tool: McpToolInfo) -> RiskLevel:
     """
-    Classify a third-party MCP tool: annotations first, then name heuristics;
-    unknown tools are medium, never low. A readOnlyHint cannot override a
-    destructive name — claims don't beat evidence.
+    Classify a third-party MCP tool. Name heuristics first, server annotations
+    last: annotations are the (untrusted) server's own claim, so a
+    ``readOnlyHint`` can never lower the risk a payment/write/destructive name
+    implies, and it cannot make an unrecognised tool low either — unknown
+    tools are medium (approval-gated by default), never assumed read-only.
+    ``destructiveHint`` only ever raises risk. The one way to low is a
+    read-shaped name with no write/payment/destructive token anywhere in it
+    (``list_payments`` reads; ``send_payment`` and ``get_and_update_user`` ask).
+    Operator ``risk_overrides`` remain the explicit, trusted way to reclassify.
+    Mirrors classifyMcpToolRisk in client-governance.ts.
     """
     annotations = tool.annotations or {}
-    if annotations.get("destructiveHint") or _DESTRUCTIVE.search(tool.name):
+    tokens = _name_tokens(tool.name)
+    squashed = "".join(tokens)
+    read_shaped = bool(tokens) and tokens[0] in _READ_TOKENS
+    if annotations.get("destructiveHint") or _DESTRUCTIVE_TOKENS.intersection(tokens):
         return RiskLevel.HIGH
-    if annotations.get("readOnlyHint"):
-        return RiskLevel.LOW
-    if _WRITE.search(tool.name):
+    payment_named = bool(_PAYMENT_TOKENS.intersection(tokens)) or any(
+        k in squashed for k in _SQUASHED_HIGH
+    )
+    if payment_named and not (read_shaped and not _WRITE_TOKENS.intersection(tokens)):
+        return RiskLevel.HIGH
+    if _WRITE_TOKENS.intersection(tokens):
         return RiskLevel.MEDIUM
-    if _READ.search(tool.name):
+    if read_shaped or _READ_TOKENS.intersection(tokens):
         return RiskLevel.LOW
     return RiskLevel.MEDIUM
 
@@ -178,6 +224,7 @@ class GovernedMcpClient:
                         description=known.description if known else None,
                         params=redacted,
                         risk_level=risk,
+                        requester_id=self._options.requester_id,
                     )
                 )
             if not approved:

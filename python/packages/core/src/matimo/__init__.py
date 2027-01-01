@@ -40,9 +40,11 @@ from matimo.approval.handler import (
 )
 from matimo.approval.routing import (
     ApprovalRoute,
+    ApproverFn,
     ApproverTier,
     RoutedApprovalOptions,
     RoutingEvent,
+    RoutingEventType,
     create_routed_approval_callback,
     resolve_route,
 )
@@ -50,8 +52,13 @@ from matimo.approval.slack_approval import (
     SLACK_APPROVE_ACTION,
     SLACK_DENY_ACTION,
     MockSlackClient,
+    RecordedSlackMessage,
+    SlackActionPayload,
     SlackApprovalHandler,
     SlackApprovalOptions,
+    SlackClient,
+    SlackPostMessage,
+    SlackWebClientOptions,
     build_slack_approval_blocks,
     create_slack_web_client,
 )
@@ -156,7 +163,9 @@ from matimo.logging import (
 from matimo.mcp.client_governance import (
     GovernedMcpClient,
     GovernedMcpClientOptions,
+    McpClientLike,
     McpGovernanceEvent,
+    McpGovernanceEventType,
     McpToolInfo,
     classify_mcp_tool_risk,
     govern_mcp_client,
@@ -351,9 +360,12 @@ __all__ = [
     "ApprovalHandler", "ApprovalRequest", "ApprovalCallback",
     "get_global_approval_handler", "set_global_approval_handler",
     "definition_requires_approval",
-    "ApprovalRoute", "ApproverTier", "RoutedApprovalOptions", "RoutingEvent",
+    "ApprovalRoute", "ApproverFn", "ApproverTier", "RoutedApprovalOptions",
+    "RoutingEvent", "RoutingEventType",
     "create_routed_approval_callback", "resolve_route",
     "SlackApprovalHandler", "SlackApprovalOptions", "MockSlackClient",
+    "SlackClient", "SlackPostMessage", "RecordedSlackMessage",
+    "SlackActionPayload", "SlackWebClientOptions",
     "create_slack_web_client", "build_slack_approval_blocks",
     "SLACK_APPROVE_ACTION", "SLACK_DENY_ACTION",
     # Encodings
@@ -373,7 +385,8 @@ __all__ = [
     # MCP
     "MCPServer", "MCPServerOptions", "create_mcp_server",
     "GovernedMcpClient", "GovernedMcpClientOptions", "McpToolInfo",
-    "McpGovernanceEvent", "classify_mcp_tool_risk", "govern_mcp_client",
+    "McpClientLike", "McpGovernanceEvent", "McpGovernanceEventType",
+    "classify_mcp_tool_risk", "govern_mcp_client",
     "convert_parameters_to_mcp_schema",
     "EnvSecretResolver", "DotenvSecretResolver",
     "VaultSecretResolver", "AwsSecretsManagerResolver",

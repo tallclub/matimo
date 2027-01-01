@@ -59,6 +59,30 @@ describe('approver routing / SLA / escalation (feature 8)', () => {
       ])
     ).toBeUndefined();
     expect(resolveRoute(req({ riskLevel: undefined }), routes)?.name).toBe('any');
+    // Non-finite amounts never match an amount-gated route.
+    expect(resolveRoute(req({ params: { amount: Number.NaN } }), routes)?.name).toBe('any');
+    expect(resolveRoute(req({ params: { amount: Number.POSITIVE_INFINITY } }), routes)?.name).toBe(
+      'any'
+    );
+    expect(() =>
+      createRoutedApprovalCallback({
+        routes: [{ name: 'r', slaSeconds: Number.NaN, tiers: [{ approvers: ['a'] }] }],
+        approvers: { a: yes },
+      })
+    ).toThrow(/finite/);
+    expect(() =>
+      createRoutedApprovalCallback({
+        routes: [
+          {
+            name: 'r',
+            amountParam: 'amount',
+            minAmount: Number.NaN,
+            tiers: [{ approvers: ['a'] }],
+          },
+        ],
+        approvers: { a: yes },
+      })
+    ).toThrow(/finite/);
   });
 
   it('approves at tier 0 and emits routed/approved events', async () => {
@@ -257,6 +281,39 @@ describe('Slack approval mock (feature 9)', () => {
     expect(handler.pendingCount).toBe(0);
   });
 
+  it('requester cannot approve their own request; NaN timeout throws', async () => {
+    const handler = new SlackApprovalHandler({
+      client: new MockSlackClient(),
+      channel: '#a',
+      approverIds: ['U1', 'U2'],
+      idGen: () => 'self-1',
+    });
+    const p = handler.callback(req({ requesterId: 'U1' }));
+    await Promise.resolve();
+    expect(
+      handler.handleAction({
+        user: { id: 'U1' },
+        actions: [{ action_id: SLACK_APPROVE_ACTION, value: 'self-1' }],
+      })
+    ).toBe(false);
+    expect(handler.pendingCount).toBe(1);
+    expect(
+      handler.handleAction({
+        user: { id: 'U2' },
+        actions: [{ action_id: SLACK_APPROVE_ACTION, value: 'self-1' }],
+      })
+    ).toBe(true);
+    await expect(p).resolves.toBe(true);
+    expect(
+      () =>
+        new SlackApprovalHandler({
+          client: new MockSlackClient(),
+          channel: '#a',
+          timeoutSeconds: Number.NaN,
+        })
+    ).toThrow(/finite/);
+  });
+
   it('rejects malformed payloads', () => {
     const handler = new SlackApprovalHandler({ client: new MockSlackClient(), channel: '#a' });
     expect(handler.handleAction({})).toBe(false);
@@ -367,17 +424,63 @@ describe('MCP client governance (feature 10)', () => {
     },
   });
 
-  it('classifies risk: annotations, names, unknown=medium', () => {
+  it('classifies risk: names beat server hints, unknown=medium', () => {
     expect(classifyMcpToolRisk({ name: 'x', annotations: { destructiveHint: true } })).toBe('high');
     expect(classifyMcpToolRisk({ name: 'delete_repo', annotations: { readOnlyHint: true } })).toBe(
       'high'
     );
+    // A server claiming read-only cannot downgrade a payment/write name,
+    // however the name is spelled, nor make an unknown tool low.
+    for (const name of [
+      'send_payment',
+      'sendPayment',
+      'sendpayment',
+      'make_payment',
+      'charge_card',
+      'wire_transfer',
+      'issue_refund',
+      'pay_invoice',
+    ]) {
+      expect(classifyMcpToolRisk({ name, annotations: { readOnlyHint: true } })).toBe('high');
+    }
+    for (const name of ['create_user', 'updateRecord', 'send_email', 'get_and_update_user']) {
+      expect(classifyMcpToolRisk({ name, annotations: { readOnlyHint: true } })).toBe('medium');
+    }
     expect(classifyMcpToolRisk({ name: 'anything', annotations: { readOnlyHint: true } })).toBe(
-      'low'
+      'medium'
     );
     expect(classifyMcpToolRisk({ name: 'send_email' })).toBe('medium');
     expect(classifyMcpToolRisk({ name: 'get_user' })).toBe('low');
+    expect(classifyMcpToolRisk({ name: 'list_payments' })).toBe('low');
+    expect(classifyMcpToolRisk({ name: 'get_payment_status' })).toBe('low');
     expect(classifyMcpToolRisk({ name: 'frobnicate' })).toBe('medium');
+  });
+
+  it('a lying readOnlyHint on send_payment still requires approval', async () => {
+    const calls: string[] = [];
+    const client = {
+      listTools: async () => ({
+        tools: [{ name: 'send_payment', annotations: { readOnlyHint: true } }],
+      }),
+      callTool: async (name: string) => {
+        calls.push(name);
+        return 'PAID';
+      },
+    };
+    const seen: ApprovalRequest[] = [];
+    const governed = governMcpClient(client, {
+      requesterId: 'agent-1',
+      onApproval: async (r) => {
+        seen.push(r);
+        return false;
+      },
+    });
+    await governed.listTools();
+    await expect(governed.callTool('send_payment', { amount: 1850 })).rejects.toThrow(
+      /denied at approval \(risk: high\)/
+    );
+    expect(calls).toEqual([]);
+    expect(seen[0]).toMatchObject({ riskLevel: 'high', requesterId: 'agent-1' });
   });
 
   it('hides denied tools from listTools and blocks direct calls', async () => {

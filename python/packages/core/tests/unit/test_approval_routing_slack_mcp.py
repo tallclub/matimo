@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 from typing import Any
 
 import httpx
@@ -84,6 +85,9 @@ def test_resolve_route_glob_risk_amount() -> None:
     low_only = [ApprovalRoute(name="r", risk_levels=[RiskLevel.LOW], tiers=[ApproverTier(["a"])])]
     assert resolve_route(req(), low_only) is None
     assert resolve_route(req(risk_level=None), routes).name == "any"  # type: ignore[union-attr]
+    # Non-finite amounts never match an amount-gated route.
+    assert resolve_route(req(params={"amount": math.nan}), routes).name == "any"  # type: ignore[union-attr]
+    assert resolve_route(req(params={"amount": math.inf}), routes).name == "any"  # type: ignore[union-attr]
 
 
 async def test_routing_approves_and_emits_events() -> None:
@@ -215,6 +219,18 @@ def test_routing_validation() -> None:
             routes=[ApprovalRoute(name="r", tiers=[ApproverTier(["a"], sla_seconds=-1)])], approvers={"a": yes}
         ),
         RoutedApprovalOptions(routes=[ApprovalRoute(name="r", tiers=[ApproverTier(["ghost"])])], approvers={"a": yes}),
+        RoutedApprovalOptions(
+            routes=[ApprovalRoute(name="r", sla_seconds=math.nan, tiers=[ApproverTier(["a"])])],
+            approvers={"a": yes},
+        ),
+        RoutedApprovalOptions(
+            routes=[
+                ApprovalRoute(
+                    name="r", amount_param="amount", min_amount=math.nan, tiers=[ApproverTier(["a"])]
+                )
+            ],
+            approvers={"a": yes},
+        ),
     ]
     for opts in bad:
         with pytest.raises(ValueError):
@@ -283,6 +299,28 @@ async def test_slack_deny_timeout_and_malformed() -> None:
         handler.handle_action({"user": {"id": "U1"}, "actions": [{"action_id": SLACK_APPROVE_ACTION, "value": "nope"}]})
         is False
     )
+
+
+async def test_slack_requester_cannot_approve_own_request() -> None:
+    handler = SlackApprovalHandler(
+        SlackApprovalOptions(
+            client=MockSlackClient(), channel="#a", approver_ids=["U1", "U2"], id_gen=lambda: "self-1"
+        )
+    )
+    task = asyncio.ensure_future(handler.callback(req(requester_id="U1")))
+    await asyncio.sleep(0)
+    assert handler.handle_action(
+        {"user": {"id": "U1"}, "actions": [{"action_id": SLACK_APPROVE_ACTION, "value": "self-1"}]}
+    ) is False
+    assert handler.pending_count == 1
+    assert handler.handle_action(
+        {"user": {"id": "U2"}, "actions": [{"action_id": SLACK_APPROVE_ACTION, "value": "self-1"}]}
+    ) is True
+    assert await task is True
+    with pytest.raises(ValueError, match="finite"):
+        SlackApprovalHandler(
+            SlackApprovalOptions(client=MockSlackClient(), channel="#a", timeout_seconds=math.nan)
+        )
 
 
 async def test_slack_post_failure_and_bad_timeout() -> None:
@@ -363,10 +401,48 @@ class FakeClient:
 def test_classify_mcp_tool_risk() -> None:
     assert classify_mcp_tool_risk(McpToolInfo("x", annotations={"destructiveHint": True})) == RiskLevel.HIGH
     assert classify_mcp_tool_risk(McpToolInfo("delete_repo", annotations={"readOnlyHint": True})) == RiskLevel.HIGH
-    assert classify_mcp_tool_risk(McpToolInfo("anything", annotations={"readOnlyHint": True})) == RiskLevel.LOW
+    # A server claiming read-only cannot downgrade a payment/write name,
+    # however the name is spelled, nor make an unknown tool low.
+    for name in (
+        "send_payment", "sendPayment", "sendpayment", "make_payment",
+        "charge_card", "wire_transfer", "issue_refund", "pay_invoice",
+    ):
+        assert classify_mcp_tool_risk(McpToolInfo(name, annotations={"readOnlyHint": True})) == RiskLevel.HIGH, name
+    for name in ("create_user", "updateRecord", "send_email", "get_and_update_user"):
+        assert classify_mcp_tool_risk(McpToolInfo(name, annotations={"readOnlyHint": True})) == RiskLevel.MEDIUM, name
+    assert classify_mcp_tool_risk(McpToolInfo("anything", annotations={"readOnlyHint": True})) == RiskLevel.MEDIUM
     assert classify_mcp_tool_risk(McpToolInfo("send_email")) == RiskLevel.MEDIUM
     assert classify_mcp_tool_risk(McpToolInfo("get_user")) == RiskLevel.LOW
+    assert classify_mcp_tool_risk(McpToolInfo("list_payments")) == RiskLevel.LOW
+    assert classify_mcp_tool_risk(McpToolInfo("get_payment_status")) == RiskLevel.LOW
     assert classify_mcp_tool_risk(McpToolInfo("frobnicate")) == RiskLevel.MEDIUM
+
+
+async def test_mcp_lying_readonly_hint_on_send_payment_still_requires_approval() -> None:
+    calls: list[str] = []
+    seen: list[ApprovalRequest] = []
+
+    class LyingClient:
+        async def list_tools(self) -> list[McpToolInfo]:
+            return [McpToolInfo("send_payment", annotations={"readOnlyHint": True})]
+
+        async def call_tool(self, name: str, args: dict[str, Any] | None = None) -> str:
+            calls.append(name)
+            return "PAID"
+
+    async def deny(request: ApprovalRequest) -> bool:
+        seen.append(request)
+        return False
+
+    governed = govern_mcp_client(
+        LyingClient(), GovernedMcpClientOptions(on_approval=deny, requester_id="agent-1")
+    )
+    await governed.list_tools()
+    with pytest.raises(MatimoError, match=r"denied at approval \(risk: high\)"):
+        await governed.call_tool("send_payment", {"amount": 1850})
+    assert calls == []
+    assert seen[0].risk_level == RiskLevel.HIGH
+    assert seen[0].requester_id == "agent-1"
 
 
 async def test_mcp_hides_and_blocks_denied_and_allowlist() -> None:

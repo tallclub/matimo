@@ -43,7 +43,7 @@ import type {
   GovernanceMode,
 } from './policy/types.js';
 import { DefaultPolicyEngine } from './policy/default-policy.js';
-import { classifyExecutionRisk } from './policy/risk-classifier.js';
+import { classifyExecutionRisk, maxRisk } from './policy/risk-classifier.js';
 import { loadPolicyFromFile } from './policy/policy-loader.js';
 import { ToolIntegrityTracker } from './policy/integrity-tracker.js';
 import { ApprovalManifest } from './policy/approval-manifest.js';
@@ -590,9 +590,26 @@ export class MatimoInstance {
         !skipApprovalPrompt
       ) {
         this.logger.debug(`Approval required for: ${toolName}`, { toolName });
+        // Approver routing matches on risk and drops the requester from
+        // every tier, so both must travel with the request: risk from the
+        // tool definition, raised (never lowered) by any policy-decision
+        // risk; requester from the call's policy context.
+        const decisionRisk = 'riskLevel' in decision ? decision.riskLevel : undefined;
+        const metadataRequester =
+          policyContext.metadata?.requesterId ?? policyContext.metadata?.requester_id;
         try {
           await this.approvalHandler.requestApproval(
-            { toolName, description: tool.description, params },
+            {
+              toolName,
+              description: tool.description,
+              params,
+              riskLevel: decisionRisk
+                ? maxRisk(classifyExecutionRisk(tool), decisionRisk)
+                : classifyExecutionRisk(tool),
+              requesterId:
+                policyContext.agentId ??
+                (typeof metadataRequester === 'string' ? metadataRequester : undefined),
+            },
             options?.onApproval ??
               this.#approvalCallback ??
               this.approvalHandler.getApprovalCallback()

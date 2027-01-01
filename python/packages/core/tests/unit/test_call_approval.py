@@ -374,3 +374,60 @@ class TestNeverPreApproved:
         with pytest.raises(MatimoError, match="rejected"):
             await matimo.execute("matimo_approve_tool", {})
         human.assert_awaited_once()
+
+
+class TestApprovalRequestCarriesRiskAndRequester:
+    """Routing matches on risk and drops the requester; execute() must send both."""
+
+    async def test_risk_and_requester_reach_callback(self) -> None:
+        seen: list[ApprovalRequest] = []
+
+        async def approve(request: ApprovalRequest) -> bool:
+            seen.append(request)
+            return True
+
+        matimo = _matimo(
+            _command_tool(requires_approval=True), handler=_handler(), on_approval=approve
+        )
+        await matimo.execute(
+            "run_shell", {"command": "echo hi"}, context=PolicyContext(agent_id="agent-7")
+        )
+        assert seen[0].risk_level is not None
+        assert seen[0].risk_level.value == "high"  # command tool
+        assert seen[0].requester_id == "agent-7"
+
+    async def test_routed_callback_cannot_self_approve(self) -> None:
+        from matimo.approval.routing import (
+            ApprovalRoute,
+            ApproverTier,
+            RoutedApprovalOptions,
+            create_routed_approval_callback,
+        )
+        from matimo.policy.types import RiskLevel
+
+        async def approver(request: ApprovalRequest, ctx: dict[str, Any]) -> bool:
+            return True
+
+        routed = create_routed_approval_callback(
+            RoutedApprovalOptions(
+                routes=[
+                    ApprovalRoute(
+                        name="r",
+                        min_risk_level=RiskLevel.HIGH,
+                        tiers=[ApproverTier(["agent-7"])],
+                    )
+                ],
+                approvers={"agent-7": approver},
+            )
+        )
+        matimo = _matimo(
+            _command_tool(requires_approval=True), handler=_handler(), on_approval=routed
+        )
+        with pytest.raises(MatimoError, match="rejected"):
+            await matimo.execute(
+                "run_shell", {"command": "echo hi"}, context=PolicyContext(agent_id="agent-7")
+            )
+        # A different requester is approved by that approver.
+        assert await matimo.execute(
+            "run_shell", {"command": "echo hi"}, context=PolicyContext(agent_id="agent-8")
+        ) == {"ok": True}

@@ -16,10 +16,11 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 import os
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any, Protocol, TypedDict
 
 import httpx
 
@@ -148,6 +149,21 @@ def build_slack_approval_blocks(
     ]
 
 
+class SlackActionPayload(TypedDict, total=False):
+    """The slice of a Slack interactivity payload the handler reads."""
+
+    user: dict[str, Any]
+    actions: list[dict[str, Any]]
+
+
+@dataclass
+class SlackWebClientOptions:
+    """Options for create_slack_web_client (mirrors the TS interface)."""
+
+    token: str | None = None
+    api_base_url: str = "https://slack.com/api"
+
+
 @dataclass
 class SlackApprovalOptions:
     client: SlackClient
@@ -162,10 +178,11 @@ class SlackApprovalHandler:
     """Posts approval requests to Slack and resolves them from button clicks."""
 
     def __init__(self, options: SlackApprovalOptions) -> None:
-        if options.timeout_seconds <= 0:
-            raise ValueError("SlackApprovalHandler timeout_seconds must be > 0")
+        if not math.isfinite(options.timeout_seconds) or options.timeout_seconds <= 0:
+            raise ValueError("SlackApprovalHandler timeout_seconds must be a finite number > 0")
         self._options = options
-        self._pending: dict[str, asyncio.Future[bool]] = {}
+        # request_id -> (future, requester_id); requester may deny, never approve.
+        self._pending: dict[str, tuple[asyncio.Future[bool], str | None]] = {}
         self._counter = 0
 
     @property
@@ -181,7 +198,7 @@ class SlackApprovalHandler:
         self._counter += 1
         request_id = self._options.id_gen() if self._options.id_gen else f"req-{self._counter}"
         future: asyncio.Future[bool] = asyncio.get_running_loop().create_future()
-        self._pending[request_id] = future
+        self._pending[request_id] = (future, request.requester_id)
         try:
             await self._options.client.post_message(
                 SlackPostMessage(
@@ -216,10 +233,17 @@ class SlackApprovalHandler:
         allowed = self._options.approver_ids
         if allowed and user_id not in allowed:
             return False
-        future = self._pending.get(request_id)
-        if future is None or future.done():
+        entry = self._pending.get(request_id)
+        if entry is None:
+            return False
+        future, requester_id = entry
+        if future.done():
             return False
         approved = action["action_id"] == SLACK_APPROVE_ACTION
+        # Two-person rule: the requester clicking Approve on their own
+        # request changes nothing; it stays pending for a real approver.
+        if approved and requester_id is not None and requester_id == user_id:
+            return False
         if self._options.on_decision is not None:
             self._options.on_decision({"request_id": request_id, "user_id": user_id, "approved": approved})
         future.set_result(approved)

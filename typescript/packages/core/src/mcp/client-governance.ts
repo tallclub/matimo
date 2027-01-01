@@ -63,6 +63,9 @@ export interface GovernedMcpClientOptions {
   approvalMinRisk?: RiskLevel;
   /** Who decides. Required in practice: without it, gated calls are denied. */
   onApproval?: ApprovalCallback;
+  /** Who/what is asking; forwarded as `requesterId` so routing can enforce
+   * the two-person rule (requester never approves their own call). */
+  requesterId?: string;
   /** Per-tool risk overrides (glob → risk), checked before heuristics. */
   riskOverrides?: Record<string, RiskLevel>;
   /** Deny calls to tools never seen via listTools (default false). */
@@ -71,23 +74,123 @@ export interface GovernedMcpClientOptions {
   now?: () => number;
 }
 
-const DESTRUCTIVE = /(^|[_-])(delete|drop|destroy|remove|purge|revoke|terminate|wipe)([_-]|$)/i;
-const WRITE =
-  /(^|[_-])(create|update|insert|write|send|post|put|patch|edit|set|add|upload|execute|run|pay|refund|transfer|approve)([_-]|$)/i;
-const READ = /(^|[_-])(get|list|search|read|fetch|find|describe|show|view|check)([_-]|$)/i;
+const DESTRUCTIVE_TOKENS = new Set([
+  'delete',
+  'drop',
+  'destroy',
+  'remove',
+  'purge',
+  'revoke',
+  'terminate',
+  'wipe',
+  'erase',
+  'truncate',
+]);
+/** Money movement is high risk, whatever the server claims about itself. */
+const PAYMENT_TOKENS = new Set([
+  'pay',
+  'payment',
+  'payments',
+  'charge',
+  'refund',
+  'transfer',
+  'payout',
+  'wire',
+  'disburse',
+  'withdraw',
+  'debit',
+  'chargeback',
+]);
+const WRITE_TOKENS = new Set([
+  'create',
+  'update',
+  'insert',
+  'write',
+  'send',
+  'post',
+  'put',
+  'patch',
+  'edit',
+  'set',
+  'add',
+  'upload',
+  'execute',
+  'run',
+  'approve',
+  'issue',
+  'grant',
+  'invite',
+  'publish',
+  'deploy',
+  'merge',
+  'cancel',
+  'book',
+  'purchase',
+  'buy',
+  'sell',
+  'deposit',
+  'credit',
+  'submit',
+  'move',
+  'rename',
+  'archive',
+  'close',
+  'start',
+  'stop',
+  'restart',
+  'trigger',
+  'invoke',
+]);
+const READ_TOKENS = new Set([
+  'get',
+  'list',
+  'search',
+  'read',
+  'fetch',
+  'find',
+  'describe',
+  'show',
+  'view',
+  'check',
+  'lookup',
+  'query',
+  'count',
+]);
+/** Concatenated names (`sendpayment`) hide tokens; check the squashed name too. */
+const SQUASHED_HIGH = ['payment', 'refund', 'payout', 'chargeback', 'wiretransfer'];
+
+/** Split `sendPayment`, `send-payment`, `send_payment2` into lowercase tokens. */
+function nameTokens(name: string): string[] {
+  return name
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[^a-z]+/)
+    .filter(Boolean);
+}
 
 /**
- * Classify a third-party MCP tool. Annotations first (the server's own
- * claim), then name heuristics; unknown tools are `medium`, never `low` —
- * an unrecognised tool from someone else's server is not assumed read-only.
- * A `readOnlyHint` cannot override a destructive name: claims don't beat evidence.
+ * Classify a third-party MCP tool. Name heuristics first, server annotations
+ * last: annotations are the (untrusted) server's own claim, so a
+ * `readOnlyHint` can never lower the risk a payment/write/destructive name
+ * implies, and it cannot make an unrecognised tool `low` either — unknown
+ * tools are `medium` (approval-gated by default), never assumed read-only.
+ * `destructiveHint` only ever raises risk. The one way to `low` is a
+ * read-shaped name with no write/payment/destructive token anywhere in it
+ * (`list_payments` reads; `send_payment` and `get_and_update_user` ask).
+ * Operator `riskOverrides` remain the explicit, trusted way to reclassify.
  */
 export function classifyMcpToolRisk(tool: McpToolInfo): RiskLevel {
   const a = tool.annotations ?? {};
-  if (a.destructiveHint || DESTRUCTIVE.test(tool.name)) return 'high';
-  if (a.readOnlyHint) return 'low';
-  if (WRITE.test(tool.name)) return 'medium';
-  if (READ.test(tool.name)) return 'low';
+  const tokens = nameTokens(tool.name);
+  const squashed = tokens.join('');
+  const has = (set: Set<string>) => tokens.some((t) => set.has(t));
+  const readShaped = tokens.length > 0 && READ_TOKENS.has(tokens[0]);
+  if (a.destructiveHint || has(DESTRUCTIVE_TOKENS)) return 'high';
+  const paymentNamed = has(PAYMENT_TOKENS) || SQUASHED_HIGH.some((k) => squashed.includes(k));
+  if (paymentNamed && !(readShaped && !has(WRITE_TOKENS))) return 'high';
+  if (has(WRITE_TOKENS)) return 'medium';
+  if (readShaped || has(READ_TOKENS)) return 'low';
   return 'medium';
 }
 
@@ -169,6 +272,7 @@ export class GovernedMcpClient {
             description: knownTool?.description,
             params: redacted as Record<string, unknown>,
             riskLevel: risk,
+            requesterId: this.options.requesterId,
           })
         : false;
       if (!approved) {

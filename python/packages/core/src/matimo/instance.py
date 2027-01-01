@@ -59,7 +59,7 @@ from matimo.logging import MatimoLogger, setup_logger
 from matimo.policy.approval_manifest import ApprovalManifest
 from matimo.policy.audit_sink import AuditSink
 from matimo.policy.default_policy import DefaultPolicyEngine, PolicyEngine
-from matimo.policy.risk_classifier import classify_execution_risk
+from matimo.policy.risk_classifier import classify_execution_risk, max_risk
 from matimo.policy.types import (
     GovernanceMode,
     HITLCallback,
@@ -436,7 +436,14 @@ class Matimo:
                 )
 
         await self._require_call_approval(
-            tool, params, context, skip_prompt=approved, on_approval=on_approval
+            tool,
+            params,
+            context,
+            skip_prompt=approved,
+            on_approval=on_approval,
+            decision_risk=decision.risk_level
+            if isinstance(decision, PolicyPendingApproval)
+            else None,
         )
 
         # Every gate (policy, quarantine, approval) has passed: from here on
@@ -1048,6 +1055,7 @@ class Matimo:
         *,
         skip_prompt: bool,
         on_approval: ApprovalCallback | None = None,
+        decision_risk: Any = None,  # noqa: ANN401 - RiskLevel | None
     ) -> None:
         """
         Per-call approval for tools that declare `requires_approval` or whose
@@ -1082,8 +1090,22 @@ class Matimo:
                         "pre-approve trusted tools with MATIMO_APPROVED_PATTERNS",
                     },
                 )
+            # Approver routing matches on risk and drops the requester from
+            # every tier, so both must travel with the request: risk from
+            # the tool definition, raised (never lowered) by any
+            # policy-decision risk; requester from the call's context.
+            risk = classify_execution_risk(tool)
+            if decision_risk is not None:
+                risk = max_risk(risk, decision_risk)
+            metadata = (context.metadata if context else None) or {}
+            metadata_requester = metadata.get("requester_id") or metadata.get("requesterId")
             request = ApprovalRequest(
-                tool_name=tool.name, description=tool.description, params=params
+                tool_name=tool.name,
+                description=tool.description,
+                params=params,
+                risk_level=risk,
+                requester_id=agent_id
+                or (metadata_requester if isinstance(metadata_requester, str) else None),
             )
             if not await handler.request_approval(request, callback):
                 raise MatimoError(

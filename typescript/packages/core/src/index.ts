@@ -181,6 +181,7 @@ export type {
   SlackActionPayload,
   SlackPostMessage,
   RecordedSlackMessage,
+  SlackWebClientOptions,
 } from './approval/slack-approval.js';
 export {
   GovernedMcpClient,
@@ -192,6 +193,7 @@ export type {
   McpToolInfo,
   GovernedMcpClientOptions,
   McpGovernanceEvent,
+  McpGovernanceEventType,
 } from './mcp/client-governance.js';
 
 // MCP Server - Model Context Protocol integration

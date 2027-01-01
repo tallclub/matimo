@@ -101,7 +101,10 @@ export function resolveRoute(
     if (route.minRiskLevel && RISK_RANK[risk] < RISK_RANK[route.minRiskLevel]) return false;
     if (route.amountParam !== undefined) {
       const amount = request.params?.[route.amountParam];
-      if (typeof amount !== 'number' || amount < (route.minAmount ?? 0)) return false;
+      // NaN/Infinity must not match: NaN comparisons are false, which would
+      // otherwise let a non-finite amount into any amount-gated route.
+      if (typeof amount !== 'number' || !Number.isFinite(amount)) return false;
+      if (amount < (route.minAmount ?? 0)) return false;
     }
     return true;
   });
@@ -110,8 +113,14 @@ export function resolveRoute(
 function validate(options: RoutedApprovalOptions): void {
   for (const route of options.routes) {
     if (!route.tiers.length) throw new Error(`Approval route '${route.name}' has no tiers`);
-    if (route.slaSeconds !== undefined && route.slaSeconds <= 0) {
-      throw new Error(`Approval route '${route.name}' slaSeconds must be > 0`);
+    if (
+      route.slaSeconds !== undefined &&
+      (!Number.isFinite(route.slaSeconds) || route.slaSeconds <= 0)
+    ) {
+      throw new Error(`Approval route '${route.name}' slaSeconds must be a finite number > 0`);
+    }
+    if (route.minAmount !== undefined && !Number.isFinite(route.minAmount)) {
+      throw new Error(`Approval route '${route.name}' minAmount must be a finite number`);
     }
     route.tiers.forEach((tier, i) => {
       if (!tier.approvers.length) {
@@ -126,8 +135,13 @@ function validate(options: RoutedApprovalOptions): void {
           `Approval route '${route.name}' tier ${i} quorum must be 1..${tier.approvers.length}`
         );
       }
-      if (tier.slaSeconds !== undefined && tier.slaSeconds <= 0) {
-        throw new Error(`Approval route '${route.name}' tier ${i} slaSeconds must be > 0`);
+      if (
+        tier.slaSeconds !== undefined &&
+        (!Number.isFinite(tier.slaSeconds) || tier.slaSeconds <= 0)
+      ) {
+        throw new Error(
+          `Approval route '${route.name}' tier ${i} slaSeconds must be a finite number > 0`
+        );
       }
       for (const id of tier.approvers) {
         if (!options.approvers[id]) {
