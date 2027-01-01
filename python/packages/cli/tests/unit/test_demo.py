@@ -15,6 +15,7 @@ import pytest
 from matimo_cli.commands.demo import DEMO_APPROVAL_LIMIT_USD, demo_command, run_demo
 
 
+@pytest.mark.asyncio
 async def test_read_unasked_denied_refund_approved_refund() -> None:
     result = await run_demo()
 
@@ -81,6 +82,7 @@ def test_unknown_option_exits_1(capsys: pytest.CaptureFixture[str]) -> None:
     assert "Unknown demo option: --bogus" in capsys.readouterr().err
 
 
+@pytest.mark.asyncio
 async def test_failure_path_reports_not_ok(monkeypatch: pytest.MonkeyPatch) -> None:
     """If the denied refund executed anyway, ok must be False, not success."""
     import matimo
