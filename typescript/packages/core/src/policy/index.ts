@@ -29,3 +29,15 @@ export {
   AUDIT_GENESIS_HASH,
 } from './audit-sink.js';
 export type { AuditSink, AuditLogEntry, AuditLogVerification } from './audit-sink.js';
+export { evaluatePreflight, checkPreflightParameters } from './preflight.js';
+export type {
+  PreflightDecision,
+  PreflightCode,
+  PreflightDiffEntry,
+  PreflightSafeAlternative,
+  PreflightParameterError,
+  PreflightLimitExceeded,
+  PreflightResult,
+  PreflightOptions,
+  PreflightInput,
+} from './preflight.js';
