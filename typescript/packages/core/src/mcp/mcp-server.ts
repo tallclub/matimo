@@ -22,6 +22,7 @@ import { getGlobalMatimoLogger, setGlobalMatimoLogger } from '../logging/index.j
 import { createLogger } from '../logging/winston-logger.js';
 import { toolToMcpRegistration, extractAuthPlaceholders } from './tool-converter.js';
 import { createElicitationApprovalCallback } from './approval-elicitation.js';
+import { TRUSTED_APPROVAL_OPTION } from '../approval/approval-handler.js';
 import { createResolverChain, SecretResolverChain } from './secrets/resolver-chain.js';
 import type { SecretResolverChainConfig } from './secrets/types.js';
 import type { ToolDefinition } from '../core/schema.js';
@@ -490,8 +491,14 @@ export class MCPServer {
               // client confirms calls with its user (trustClientApproval).
               const { _matimo_approved, ...cleanArgs } = args;
               const result = await matimo.execute(tool.name, cleanArgs, {
-                approved: this.options.trustClientApproval === true && _matimo_approved === true,
-                onApproval: createElicitationApprovalCallback(server.server, extra?.requestId),
+                // Internal trusted channel: elicitation asks the human
+                // behind this MCP session, and `_matimo_approved` counts
+                // only under the operator's trustClientApproval opt-in.
+                // Neither is a per-call waiver the model can mint.
+                [TRUSTED_APPROVAL_OPTION]: {
+                  approved: this.options.trustClientApproval === true && _matimo_approved === true,
+                  onApproval: createElicitationApprovalCallback(server.server, extra?.requestId),
+                },
                 credentials: this.resolvedSecrets,
                 ...(this.options.context ? { context: this.options.context } : {}),
               });

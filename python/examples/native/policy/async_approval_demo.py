@@ -10,6 +10,14 @@ approves/denies out-of-band; resume_async_approval() executes exactly
 once. Self-approval is refused, tokens are stored hashed, and snapshots
 survive restarts. No API keys, no network. Mirrors async-approval-demo.ts.
 
+LIMITS: the approver name is caller-supplied and NOT authenticated by
+Matimo — a real host must verify the approver's identity itself and
+keep approve/deny away from the requesting agent (who holds the
+token). Restoring a pre-resume snapshot into a fresh instance can
+replay a used approval if consumed state was never persisted;
+persist after every decision and resume, single-writer. See
+docs/api-reference/ASYNC_APPROVAL.md.
+
 USAGE:
   uv run python native/policy/async_approval_demo.py
 ============================================================================

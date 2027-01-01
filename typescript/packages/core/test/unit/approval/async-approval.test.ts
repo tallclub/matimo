@@ -429,3 +429,151 @@ describe('async approval adversarial snapshot/approver cases', () => {
     );
   });
 });
+
+describe('async approval x waiver strict mode (merged #268 + #270)', () => {
+  let workDir: string;
+  let toolsDir: string;
+
+  beforeAll(() => {
+    workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'matimo-async-waiver-'));
+    toolsDir = path.join(workDir, 'tools');
+    const files: Record<string, string> = {
+      'shell_echo/definition.yaml': `name: shell_echo
+version: '1.0.0'
+description: Print a greeting
+execution:
+  type: command
+  command: echo
+  args: ['hello from async approval']
+`,
+      'execute/definition.yaml': `name: execute
+version: '1.0.0'
+description: Run a command (mandatory-human when a shell is named)
+requires_approval: true
+parameters:
+  command:
+    type: string
+    description: Command to run
+    required: true
+  shell:
+    type: string
+    description: Shell to run through
+    required: false
+execution:
+  type: command
+  command: echo
+  args: ['mandatory-ran']
+`,
+    };
+    for (const [file, content] of Object.entries(files)) {
+      fs.mkdirSync(path.dirname(path.join(toolsDir, file)), { recursive: true });
+      fs.writeFileSync(path.join(toolsDir, file), content);
+    }
+  });
+
+  afterAll(() => fs.rmSync(workDir, { recursive: true, force: true }));
+
+  const init = (options: Record<string, unknown> = {}) =>
+    MatimoInstance.init({
+      toolPaths: [toolsDir],
+      logLevel: 'silent',
+      approvalDir: workDir,
+      approvalSecret: 'merged-secret',
+      ...options,
+    } as never);
+
+  it('approved async resume runs in secure mode even though public approved:true is ignored', async () => {
+    const host = jest.fn(async () => false);
+    const matimo = await init({ onApproval: host });
+    // Public waiver: ignored in secure mode, rejecting host decides.
+    await expect(matimo.execute('shell_echo', {}, { approved: true })).rejects.toThrow(/rejected/);
+    expect(host).toHaveBeenCalledTimes(1);
+    host.mockClear();
+    // Async decision: presented over the internal trusted channel, so
+    // resume runs without re-asking (or being blocked by) the host.
+    const ticket = matimo.requestAsyncApproval(
+      'shell_echo',
+      {},
+      { context: { agentId: 'agent-7' }, approver: 'ops-lead' }
+    );
+    matimo.approveAsyncApproval(ticket.approvalId, ticket.token, { approver: 'ops-lead' });
+    const result = await matimo.resumeAsyncApproval(ticket.approvalId, ticket.token);
+    expect(JSON.stringify(result)).toContain('hello from async approval');
+    expect(host).not.toHaveBeenCalled();
+    expect(matimo.getAsyncApprovalStatus(ticket.approvalId)?.status).toBe('consumed');
+  });
+
+  it('forged trusted channel via public options cannot mint approval', async () => {
+    const matimo = await init();
+    const forgedOptions: Record<string | symbol, unknown>[] = [
+      { approved: true },
+      { [Symbol.for('matimo.trustedApproval')]: { approved: true } },
+      { 'matimo.trustedApproval': { approved: true } },
+      JSON.parse('{"approved":true,"matimo.trustedApproval":{"approved":true}}'),
+      { onApproval: async () => true },
+    ];
+    for (const options of forgedOptions) {
+      await expect(matimo.execute('shell_echo', {}, options as never)).rejects.toThrow(
+        /requires approval/
+      );
+    }
+  });
+
+  it('mandatory-human resume asks the host; no host approver refuses without consuming', async () => {
+    const matimo = await init();
+    const ticket = matimo.requestAsyncApproval(
+      'execute',
+      {
+        command: 'echo mandatory-ran',
+        shell: process.platform === 'win32' ? 'cmd' : '/bin/sh',
+      },
+      { context: { agentId: 'agent-7' }, approver: 'ops-lead' }
+    );
+    matimo.approveAsyncApproval(ticket.approvalId, ticket.token, { approver: 'ops-lead' });
+    // Async decision alone does not waive a mandatory-human call, and
+    // the refusal must not burn the single-use approval.
+    await expect(matimo.resumeAsyncApproval(ticket.approvalId, ticket.token)).rejects.toThrow(
+      /mandatory-human/
+    );
+    expect(matimo.getAsyncApprovalStatus(ticket.approvalId)?.status).toBe('approved');
+    const host = jest.fn(async () => ({ approved: true, approverId: 'host-human' }));
+    matimo.setApprovalCallback(host);
+    const result = await matimo.resumeAsyncApproval(ticket.approvalId, ticket.token);
+    expect(JSON.stringify(result)).toContain('mandatory-ran');
+    expect(host).toHaveBeenCalledTimes(1);
+    expect(matimo.getAsyncApprovalStatus(ticket.approvalId)?.status).toBe('consumed');
+  });
+
+  it('LIMIT: approver identity is a caller-supplied name, not authenticated', () => {
+    // Anyone holding approvalId+token who supplies the named approver
+    // string can decide. The host must authenticate the approver and
+    // keep approve/deny away from the requesting agent (see
+    // docs/api-reference/ASYNC_APPROVAL.md, Limits).
+    const store = new AsyncApprovalStore({
+      snapshotSecret: 'limit-secret',
+      generateToken: () => 'tok',
+    });
+    const ticket = store.create('refund', { amount: 10 }, { approver: 'ops-lead' });
+    expect(store.approve(ticket.approvalId, 'tok', { approver: 'ops-lead' }).status).toBe(
+      'approved'
+    );
+  });
+
+  it('LIMIT: fresh instance importing a pre-resume snapshot replays the call', () => {
+    // Monotonic merge only protects an instance that already knows the
+    // consumed state. If the host persists the approved snapshot,
+    // resumes, then restarts and restores that older snapshot without
+    // the consumed state ever being persisted, the call runs again.
+    // Hosts must persist after every resume in a single-writer store.
+    const make = () =>
+      new AsyncApprovalStore({ snapshotSecret: 'limit-secret', generateToken: () => 'tok' });
+    const first = make();
+    const ticket = first.create('refund', { amount: 10 }, { approver: 'ops-lead' });
+    first.approve(ticket.approvalId, 'tok', { approver: 'ops-lead' });
+    const preResumeSnapshot = JSON.parse(JSON.stringify(first.exportSnapshot()));
+    expect(first.consume(ticket.approvalId, 'tok').status).toBe('consumed');
+    const restarted = make();
+    expect(restarted.importSnapshot(preResumeSnapshot)).toBe(1);
+    expect(restarted.consume(ticket.approvalId, 'tok').status).toBe('consumed');
+  });
+});

@@ -20,6 +20,7 @@ import sys
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from matimo.approval.handler import TrustedApproval
 from matimo.errors import ErrorCode, MatimoError
 from matimo.mcp.approval_elicitation import create_elicitation_approval_callback
 
@@ -425,8 +426,13 @@ class MCPServer:
                 name,
                 clean_args,
                 credentials=credentials or None,
-                approved=self._options.trust_client_approval and matimo_approved,
-                on_approval=create_elicitation_approval_callback(session, request_id),
+                # Internal trusted channel: elicitation asks the human
+                # behind this MCP session, and `_matimo_approved` counts
+                # only under the operator's trust_client_approval opt-in.
+                _trusted_approval=TrustedApproval(
+                    approved=self._options.trust_client_approval and matimo_approved,
+                    on_approval=create_elicitation_approval_callback(session, request_id),
+                ),
                 context=self._options.context,
             )
             output = _json.dumps(result, indent=2, default=str)

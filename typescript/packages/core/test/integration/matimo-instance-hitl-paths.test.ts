@@ -105,10 +105,11 @@ quarantineRiskLevels:
         },
       });
 
-      // approved: true answers the per-call prompt command tools get by
+      // The host approver answers the per-call prompt command tools get by
       // default; the HITL quarantine under test still runs
-      await matimo.execute('persisted-tool', {}, { approved: true });
-      await matimo.execute('persisted-tool', {}, { approved: true });
+      matimo.setApprovalCallback(async () => true);
+      await matimo.execute('persisted-tool', {});
+      await matimo.execute('persisted-tool', {});
       expect(calls).toBe(1);
     });
   });

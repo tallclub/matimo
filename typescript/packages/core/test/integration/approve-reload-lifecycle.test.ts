@@ -95,7 +95,8 @@ execution:
 
     // And the tool must actually be usable — not just present in the registry.
     mockedAxios.request.mockResolvedValue({ status: 200, data: { ok: true } });
-    const result = (await matimo.execute('my-tool', {}, { approved: true })) as {
+    matimo.setApprovalCallback(async () => true);
+    const result = (await matimo.execute('my-tool', {})) as {
       success: boolean;
     };
     expect(result).toBeDefined();

@@ -29,8 +29,11 @@ import {
 } from './logging/index.js';
 import {
   ApprovalHandler,
+  NEVER_PRE_APPROVED_TOOLS,
+  TRUSTED_APPROVAL_OPTION,
   definitionRequiresApproval,
   getGlobalApprovalHandler,
+  isWaiverStrictMode,
   requiresMandatoryHumanApproval,
   type ApprovalCallback,
 } from './approval/approval-handler.js';
@@ -129,7 +132,9 @@ export interface InitOptions extends LoggerConfig {
   /**
    * Default approval behaviour for tools that don't declare
    * `requires_approval`. 'secure' (default): HTTP DELETE and command tools ask
-   * before every call. 'legacy': the pre-0.2.0 defaults. Overrides
+   * before every call, and per-call approval waivers (`approved: true`,
+   * per-call `onApproval`) are ignored. 'legacy': the pre-0.2.0 defaults,
+   * including honouring those waivers outside production. Overrides
    * `governanceMode` in the policy config or policy file.
    */
   governanceMode?: GovernanceMode;
@@ -567,6 +572,21 @@ export class MatimoInstance {
    * a failed execution cannot be replayed. Policy is re-checked by
    * `execute()`; a quarantined tool's async approval is recorded in the
    * approval manifest, like a HITL approval.
+   *
+   * The recorded decision is presented to `execute()` over the internal
+   * trusted channel (waiver strict mode, B4) — never as the public
+   * `approved: true` waiver, which secure mode ignores. Mandatory-human
+   * calls (`execute` with a shell, `matimo_approve_tool`) are the
+   * exception: the async decision does not waive them, the
+   * host-configured approver is asked synchronously at resume, and if
+   * none is configured the resume is refused WITHOUT consuming the
+   * approval. A host approver's rejection at resume does consume it.
+   *
+   * Limits: the approver name is caller-supplied and not authenticated
+   * by Matimo (the host must verify identity and keep approve/deny away
+   * from the requesting agent), and restoring an older pre-resume
+   * snapshot into a fresh instance can replay a call whose consumed
+   * state was never persisted. See docs/api-reference/ASYNC_APPROVAL.md.
    */
   async resumeAsyncApproval(
     approvalId: string,
@@ -577,6 +597,27 @@ export class MatimoInstance {
       timeout?: number;
     }
   ): Promise<unknown> {
+    // Validate without consuming first: a mandatory-human call still
+    // needs the host approver at resume, and refusing here (no host
+    // approver configured) must not burn the single-use approval.
+    const peeked = this.#asyncApprovals.peekApproved(approvalId, token, options?.params);
+    const mandatoryHuman =
+      NEVER_PRE_APPROVED_TOOLS.has(peeked.tool) ||
+      requiresMandatoryHumanApproval(peeked.tool, peeked.params);
+    const hostApprover = this.#approvalCallback ?? this.approvalHandler.getApprovalCallback();
+    if (mandatoryHuman && !hostApprover) {
+      throw new MatimoError(
+        `Async approval ${approvalId} for '${peeked.tool}' needs a host-configured ` +
+          'approver at resume (mandatory-human call); the approval was not consumed. ' +
+          'Configure onApproval on the instance and resume again before it expires.',
+        ErrorCode.EXECUTION_FAILED,
+        {
+          toolName: peeked.tool,
+          approvalId,
+          approvalErrorCode: 'approval_mandatory_human_required',
+        }
+      );
+    }
     const record = this.#asyncApprovals.consume(approvalId, token, options?.params);
     const tool = this.registry.get(record.tool);
     if (tool && this.#approvalManifest) {
@@ -589,7 +630,11 @@ export class MatimoInstance {
       }
     }
     return this.execute(record.tool, record.params, {
-      approved: true,
+      // Internal trusted channel (B4): the human decision was recorded
+      // by approveAsyncApproval for these exact params. The public
+      // `approved: true` waiver is ignored in waiver strict mode and
+      // must never be how an async resume presents its decision.
+      [TRUSTED_APPROVAL_OPTION]: { approved: true },
       context: record.context,
       credentials: options?.credentials,
       timeout: options?.timeout,
@@ -719,7 +764,8 @@ export class MatimoInstance {
 
       // Some calls (execute with a shell) always need a human, whatever the YAML
       // or the pre-approval settings say.
-      const mandatoryHuman = requiresMandatoryHumanApproval(toolName, params);
+      const mandatoryHuman =
+        NEVER_PRE_APPROVED_TOOLS.has(toolName) || requiresMandatoryHumanApproval(toolName, params);
 
       const requiresApproval =
         mandatoryHuman ||
@@ -728,10 +774,39 @@ export class MatimoInstance {
           scanContent
         );
 
-      // Skip approval prompt if options.approved=true (e.g., MCP pre-confirmed approval).
-      // This avoids mutating global state in concurrent scenarios. Never honoured
-      // for a call that needs mandatory human approval.
-      const skipApprovalPrompt = options?.approved === true && !mandatoryHuman;
+      // Waiver strict mode (B4): in `secure` governance (the default) or
+      // production, per-call waivers cannot bypass the gate — neither
+      // `approved: true` nor a caller-supplied `onApproval` that could
+      // simply approve itself. Only the host-configured path decides:
+      // instance `onApproval`, the global handler, operator pre-approval,
+      // or a host integration's internal trusted channel (MCP elicitation
+      // / trustClientApproval, framework confirmation). The explicit
+      // escape is `legacy` governance outside production. Waivers are
+      // never honoured for mandatory-human calls either way.
+      const waiverStrict = isWaiverStrictMode(this.getGovernanceMode(), policyContext.environment);
+      // Only a well-formed trusted value counts; anything else under the
+      // symbol (forged shapes, truthy stand-ins) is ignored, fail-closed.
+      const rawTrusted = options?.[TRUSTED_APPROVAL_OPTION];
+      const trustedApproval =
+        rawTrusted !== null && typeof rawTrusted === 'object'
+          ? {
+              approved: rawTrusted.approved === true,
+              onApproval:
+                typeof rawTrusted.onApproval === 'function' ? rawTrusted.onApproval : undefined,
+            }
+          : undefined;
+      if (waiverStrict && (options?.approved === true || options?.onApproval)) {
+        this.logger.warn(
+          `Ignoring per-call approval waiver for '${toolName}': waiver strict mode ` +
+            `(${this.getGovernanceMode()} governance` +
+            `${policyContext.environment ? `, environment '${policyContext.environment}'` : ''}) ` +
+            'requires the host-configured approver',
+          { toolName }
+        );
+      }
+      const skipApprovalPrompt =
+        (trustedApproval?.approved === true || (!waiverStrict && options?.approved === true)) &&
+        !mandatoryHuman;
 
       if (
         requiresApproval &&
@@ -739,13 +814,22 @@ export class MatimoInstance {
         !skipApprovalPrompt
       ) {
         this.logger.debug(`Approval required for: ${toolName}`, { toolName });
+        let approverId: string | undefined;
         try {
-          await this.approvalHandler.requestApproval(
-            { toolName, description: tool.description, params },
-            options?.onApproval ??
+          const decision = await this.approvalHandler.requestApproval(
+            {
+              toolName,
+              description: tool.description,
+              params,
+              requesterId: policyContext.agentId,
+              environment: policyContext.environment,
+            },
+            trustedApproval?.onApproval ??
+              (waiverStrict ? undefined : options?.onApproval) ??
               this.#approvalCallback ??
               this.approvalHandler.getApprovalCallback()
           );
+          approverId = decision.approverId;
         } catch (approvalError) {
           this.#emitEvent({
             type: 'tool:approval_denied',
@@ -760,6 +844,7 @@ export class MatimoInstance {
           type: 'tool:approval_granted',
           toolName,
           agentId: options?.context?.agentId,
+          ...(approverId ? { approverId } : {}),
           timestamp: new Date().toISOString(),
         });
         this.logger.info(`Destructive operation approved: ${toolName}`, { toolName });

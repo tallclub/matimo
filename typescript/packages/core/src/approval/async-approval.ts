@@ -36,6 +36,19 @@
  * the instance, otherwise an ephemeral per-store secret is generated
  * and snapshots only verify within that store's lifetime.
  *
+ * LIMITS (host responsibilities, not enforced here):
+ * - The approver is a caller-supplied name string. Matimo does NOT
+ *   authenticate it: named-approver and self-approval checks are string
+ *   comparisons only, and the token is returned to the requester. The
+ *   host must verify the approver's authenticated identity itself and
+ *   must never expose approve/deny to the requesting agent.
+ * - Snapshot monotonicity protects only an instance that already knows
+ *   the consumed/denied/expired state. A fresh instance importing an
+ *   older (pre-resume) approved snapshot WILL replay the call if the
+ *   consumed state was never persisted. Persist the snapshot after
+ *   every decision and after every resume, in a single-writer durable
+ *   store, and discard superseded snapshots.
+ *
  * Mirrors: matimo/approval/async_approval.py
  */
 
@@ -57,7 +70,8 @@ export type AsyncApprovalErrorCode =
   | 'approval_self_approval_forbidden'
   | 'approval_approver_mismatch'
   | 'approval_invalid_ttl'
-  | 'approval_invalid_snapshot';
+  | 'approval_invalid_snapshot'
+  | 'approval_mandatory_human_required';
 
 export interface AsyncApprovalRequestOptions {
   context?: PolicyContext;
@@ -275,10 +289,37 @@ export class AsyncApprovalStore {
   }
 
   /**
+   * Validate that an approval is resumable (token, status, expiry,
+   * params, named approver) WITHOUT consuming it. Lets the instance
+   * refuse a resume it cannot execute (e.g. a mandatory-human call
+   * with no host approver configured) without burning the token.
+   * Callers must still consume() before executing; peek alone grants
+   * nothing.
+   */
+  peekApproved(
+    approvalId: string,
+    token: string,
+    params?: Record<string, unknown>
+  ): AsyncApprovalRecord {
+    return structuredClone(this.#verifiedApproved(approvalId, token, params));
+  }
+
+  /**
    * Verify and consume an approved approval for resume. Consumes before
    * the caller executes, so the token can never be replayed.
    */
   consume(
+    approvalId: string,
+    token: string,
+    params?: Record<string, unknown>
+  ): AsyncApprovalRecord {
+    const record = this.#verifiedApproved(approvalId, token, params);
+    record.status = 'consumed';
+    record.consumedAt = new Date(this.#now()).toISOString();
+    return structuredClone(record);
+  }
+
+  #verifiedApproved(
     approvalId: string,
     token: string,
     params?: Record<string, unknown>
@@ -321,9 +362,7 @@ export class AsyncApprovalStore {
         approvalId
       );
     }
-    record.status = 'consumed';
-    record.consumedAt = new Date(this.#now()).toISOString();
-    return structuredClone(record);
+    return record;
   }
 
   exportSnapshot(): AsyncApprovalSnapshot {

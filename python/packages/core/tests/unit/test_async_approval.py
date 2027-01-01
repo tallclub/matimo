@@ -134,6 +134,24 @@ execution:
   command: echo
   args: ['hello from async approval']
 """,
+    "execute/definition.yaml": """name: execute
+version: '1.0.0'
+description: Run a command (mandatory-human when a shell is named)
+requires_approval: true
+parameters:
+  command:
+    type: string
+    description: Command to run
+    required: true
+  shell:
+    type: string
+    description: Shell to run through
+    required: false
+execution:
+  type: command
+  command: echo
+  args: ['mandatory-ran']
+""",
     "old_tool/definition.yaml": """name: old_tool
 version: '1.0.0'
 description: Deprecated tool
@@ -351,3 +369,124 @@ def test_signed_but_malformed_records_rejected_field_by_field() -> None:
     pending = store.create("refund", {"amount": 1})
     with pytest.raises(MatimoError, match="must name its approver"):
         store.approve(pending.approval_id, "tok", approver="")
+
+
+# --- Async approval x waiver strict mode (merged #268 + #270) ---
+
+
+async def test_resume_runs_in_secure_mode_though_public_waiver_ignored(
+    tmp_path: Path,
+) -> None:
+    calls: list[Any] = []
+
+    async def rejecting_host(request: Any) -> bool:  # noqa: ANN401
+        calls.append(request)
+        return False
+
+    matimo = await _init(tmp_path, on_approval=rejecting_host)
+    # Public waiver: ignored in secure mode, rejecting host decides.
+    with pytest.raises(MatimoError, match="rejected"):
+        await matimo.execute("shell_echo", {}, approved=True)
+    assert len(calls) == 1
+    calls.clear()
+    # Async decision: presented over the internal trusted channel, so
+    # resume runs without re-asking (or being blocked by) the host.
+    ticket = matimo.request_async_approval(
+        "shell_echo",
+        {},
+        context=PolicyContext(agent_id="agent-7"),
+        approver="ops-lead",
+    )
+    matimo.approve_async_approval(ticket.approval_id, ticket.token, approver="ops-lead")
+    result = await matimo.resume_async_approval(ticket.approval_id, ticket.token)
+    assert "hello from async approval" in json.dumps(result, default=str)
+    assert calls == []
+    view = matimo.get_async_approval_status(ticket.approval_id)
+    assert view is not None and view.status == "consumed"
+
+
+async def test_forged_trusted_channel_via_public_options_refused(
+    tmp_path: Path,
+) -> None:
+    matimo = await _init(tmp_path)
+
+    class Duck:
+        approved = True
+        on_approval = None
+
+    forged: list[dict[str, Any]] = [
+        {"approved": True},
+        {"_trusted_approval": {"approved": True}},
+        {"_trusted_approval": Duck()},
+        {"_trusted_approval": "approved"},
+    ]
+    for kwargs in forged:
+        with pytest.raises(MatimoError, match="requires approval"):
+            await matimo.execute("shell_echo", {}, **kwargs)  # type: ignore[arg-type]
+
+
+async def test_mandatory_human_resume_asks_host_and_refusal_keeps_approval(
+    tmp_path: Path,
+) -> None:
+    import sys
+
+    matimo = await _init(tmp_path)
+    ticket = matimo.request_async_approval(
+        "execute",
+        {
+            "command": "echo mandatory-ran",
+            "shell": "cmd" if sys.platform == "win32" else "/bin/sh",
+        },
+        context=PolicyContext(agent_id="agent-7"),
+        approver="ops-lead",
+    )
+    matimo.approve_async_approval(ticket.approval_id, ticket.token, approver="ops-lead")
+    # Async decision alone does not waive a mandatory-human call, and
+    # the refusal must not burn the single-use approval.
+    with pytest.raises(MatimoError, match="mandatory-human"):
+        await matimo.resume_async_approval(ticket.approval_id, ticket.token)
+    view = matimo.get_async_approval_status(ticket.approval_id)
+    assert view is not None and view.status == "approved"
+
+    calls: list[Any] = []
+
+    async def host(request: Any) -> dict[str, Any]:  # noqa: ANN401
+        calls.append(request)
+        return {"approved": True, "approver_id": "host-human"}
+
+    matimo.set_approval_callback(host)
+    result = await matimo.resume_async_approval(ticket.approval_id, ticket.token)
+    assert "mandatory-ran" in json.dumps(result, default=str)
+    assert len(calls) == 1
+    view = matimo.get_async_approval_status(ticket.approval_id)
+    assert view is not None and view.status == "consumed"
+
+
+def test_limit_approver_identity_is_caller_supplied_name() -> None:
+    # Anyone holding approval_id+token who supplies the named approver
+    # string can decide. The host must authenticate the approver and
+    # keep approve/deny away from the requesting agent (see
+    # docs/api-reference/ASYNC_APPROVAL.md, Limits).
+    store = AsyncApprovalStore(snapshot_secret="limit-secret", generate_token=lambda: "tok")
+    ticket = store.create("refund", {"amount": 10}, approver="ops-lead")
+    assert store.approve(ticket.approval_id, "tok", approver="ops-lead").status == "approved"
+
+
+def test_limit_fresh_instance_importing_pre_resume_snapshot_replays() -> None:
+    # Monotonic merge only protects an instance that already knows the
+    # consumed state. Restoring an older approved snapshot into a
+    # fresh instance replays the call if consumed state was never
+    # persisted. Hosts must persist after every resume, single-writer.
+    def make() -> AsyncApprovalStore:
+        return AsyncApprovalStore(
+            snapshot_secret="limit-secret", generate_token=lambda: "tok"
+        )
+
+    first = make()
+    ticket = first.create("refund", {"amount": 10}, approver="ops-lead")
+    first.approve(ticket.approval_id, "tok", approver="ops-lead")
+    pre_resume = json.loads(json.dumps(first.export_snapshot()))
+    assert first.consume(ticket.approval_id, "tok").status == "consumed"
+    restarted = make()
+    assert restarted.import_snapshot(pre_resume) == 1
+    assert restarted.consume(ticket.approval_id, "tok").status == "consumed"

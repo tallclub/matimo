@@ -125,9 +125,12 @@ interface ExecuteOptions {
   credentials?: Record<string, string>;
   /** Who is calling: checked by the policy engine (environment, roles, agentId). */
   context?: PolicyContext;
-  /** Skip the approval prompt for this call only; policy denials and HITL still apply. */
+  /** Skip the approval prompt for this call only — honoured only in legacy
+   * governance outside production (waiver strict mode); policy denials and
+   * HITL still apply. */
   approved?: boolean;
-  /** Reviewer for this call only; takes precedence over the instance's onApproval. */
+  /** Reviewer for this call only — honoured only in legacy governance
+   * outside production; ignored in secure mode/production. */
   onApproval?: ApprovalCallback;
 }
 ```
@@ -139,8 +142,8 @@ interface ExecuteOptions {
 - `options.timeout` (number, optional) - Execution timeout in milliseconds
 - `options.credentials` (object, optional) - Per-call credential overrides (see Multi-tenant Usage below)
 - `options.context` (PolicyContext, optional) - The caller's identity, environment and roles, e.g. `{ agentId: 'agent-7', environment: 'production', roles: ['operator'] }`. Function tools receive it as `context.policyContext`
-- `options.approved` (boolean, optional) - The host already confirmed this call; skips only the approval prompt
-- `options.onApproval` (ApprovalCallback, optional) - Reviewer for this one call
+- `options.approved` (boolean, optional) - Skips only the approval prompt, and only in legacy governance outside production (waiver strict mode)
+- `options.onApproval` (ApprovalCallback, optional) - Reviewer for this one call, honoured only in legacy governance outside production; configure the instance `onApproval` instead
 
 **Returns:** `Promise<unknown>` - Tool result (validated against output schema). If the raw result exceeds the effective response-size cap (`output_schema.max_response_size`, else `defaultMaxResponseSize`, else a built-in 256 KB), it is truncated rather than rejected — see [Response Size Guardrail](../architecture/OVERVIEW.md#tool-execution-flow).
 

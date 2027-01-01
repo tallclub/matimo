@@ -155,6 +155,7 @@ jest.mock('child_process', () => ({
 }));
 
 import { MCPServer, createMCPServer } from '../../../src/mcp/mcp-server';
+import { TRUSTED_APPROVAL_OPTION } from '../../../src/approval/approval-handler';
 import type { ToolDefinition } from '../../../src/core/schema';
 import { ErrorCode } from '../../../src/errors/matimo-error';
 
@@ -394,7 +395,10 @@ describe('MCPServer', () => {
       expect(mockExecute).toHaveBeenCalledWith(
         'test_tool',
         { message: 'hi' },
-        { approved: false, onApproval: expect.any(Function), credentials: {} }
+        {
+          [TRUSTED_APPROVAL_OPTION]: { approved: false, onApproval: expect.any(Function) },
+          credentials: {},
+        }
       );
 
       await server.stop();
@@ -516,7 +520,7 @@ describe('MCPServer', () => {
       await callback({ message: 'delete all' }, { requestId: 7 });
 
       // execute() calls onApproval when the call needs approval; do it here
-      const { onApproval } = mockExecute.mock.calls[0][2];
+      const { onApproval } = mockExecute.mock.calls[0][2][TRUSTED_APPROVAL_OPTION];
       await expect(
         onApproval({ toolName: 'dangerous_delete', params: { message: 'delete all' } })
       ).resolves.toBe(true);
@@ -555,7 +559,7 @@ describe('MCPServer', () => {
 
       const callback = mockRegisterTool.mock.calls[0][2];
       await callback({ message: 'delete all' });
-      const { onApproval } = mockExecute.mock.calls[0][2];
+      const { onApproval } = mockExecute.mock.calls[0][2][TRUSTED_APPROVAL_OPTION];
 
       const failure = onApproval({ toolName: 'dangerous_delete', params: {} });
       await expect(failure).rejects.toThrow(/does not support elicitation/);
@@ -587,7 +591,10 @@ describe('MCPServer', () => {
         {
           message: 'delete all',
         },
-        { approved: false, onApproval: expect.any(Function), credentials: {} }
+        {
+          [TRUSTED_APPROVAL_OPTION]: { approved: false, onApproval: expect.any(Function) },
+          credentials: {},
+        }
       );
 
       await server.stop();
@@ -619,7 +626,10 @@ describe('MCPServer', () => {
         {
           message: 'delete all',
         },
-        { approved: true, onApproval: expect.any(Function), credentials: {} }
+        {
+          [TRUSTED_APPROVAL_OPTION]: { approved: true, onApproval: expect.any(Function) },
+          credentials: {},
+        }
       );
 
       await server.stop();

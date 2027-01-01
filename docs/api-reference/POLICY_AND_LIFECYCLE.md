@@ -993,10 +993,11 @@ matimo.execute('tool_name', params)
          │ no
          ▼
    ask, first one that is set:
-   1. execute(..., { onApproval })      per call
-   2. init({ onApproval })              per instance
-   3. getGlobalApprovalHandler()        process-wide (older code)
-   4. none                              → rejected
+   1. init({ onApproval })              per instance
+   2. getGlobalApprovalHandler()        process-wide (older code)
+   3. none                              → rejected
+   (per-call waivers — approved: true, execute({ onApproval }) — count
+    only in legacy governance outside production: waiver strict mode)
          │
     ┌────┴────┐
     │approved │rejected
@@ -1074,7 +1075,7 @@ request — a yes/no form the client shows its user:
 MCP Client → tools/call { name: 'tool_name', arguments: { ... } }
                 │
                 ▼
-          matimo.execute(..., { onApproval: <ask this session's user> })
+          matimo.execute(..., <internal trusted channel: ask this session's user>)
                 │  call needs approval? (requires_approval, DELETE/command,
                 │  destructive keyword — see APPROVAL-SYSTEM.md)
                 ▼ yes
@@ -1470,7 +1471,7 @@ MCP Client → POST /mcp (tools/call)
   │
   ▼ MCPServer handler
   │
-  ▼ matimo.execute(toolName, params, { onApproval: <elicitation for this session> })
+  ▼ matimo.execute(toolName, params, <internal trusted channel: elicitation>)
   │
   ├─ Policy check (canExecute): gates, HITL quarantine
   ├─ Approval, if the call needs it: elicitation prompt to the client's user
