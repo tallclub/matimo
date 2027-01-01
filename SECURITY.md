@@ -34,7 +34,7 @@ Every tool call — built-in, provider package, or agent-created — goes throug
 | **Risk classification** | Every tool is `low`, `medium`, `high` or `critical`, from its method, execution type and declared `risk` |
 | **Content rules** | Nine deterministic rules check agent-created and untrusted tools: no function or command execution, no SSRF targets, no unauthorized credential placeholders, no reserved `matimo_` namespace, forced approval, blocked HTTP methods, blocked domains, forced draft status |
 | **SSRF check at execution** | The fully resolved URL is checked against private, loopback, link-local, carrier-grade NAT, IPv4-mapped and unique-local IPv6 and metadata addresses before the request is sent. The connection is refused if the hostname resolves to one (`MATIMO_ALLOW_PRIVATE_DNS=true` opts out), and every redirect hop is re-checked |
-| **Approval** | HTTP `DELETE`, `type: command` and `requires_approval: true` tools, and SQL with destructive keywords, ask the instance's `onApproval` / `on_approval` callback before running. With no callback, the call is rejected |
+| **Approval** | HTTP `DELETE`, `type: command` and `requires_approval: true` tools, and SQL with destructive keywords, ask the instance's `onApproval` / `on_approval` callback before running. With no callback, the call is rejected. Per-call waivers (`approved: true` / `approved=True`, per-call `onApproval` / `on_approval`) are ignored in secure mode and in production — only explicit `legacy` governance outside production honours them — and a named approver who is the requester is refused as self-approval |
 | **HITL quarantine** | Tools at or above `hitlMinRiskLevel` can be held for a human decision (`onHITL`) |
 | **Draft gate** | Draft tools never run in an environment containing `prod`, and elsewhere only for an `admin` caller; `matimo_approve_tool` requires `admin` and refuses the tool's creator |
 | **Approval manifest** | Approvals are HMAC-signed with `MATIMO_APPROVAL_SECRET`; an edited tool file loses its approval |
@@ -67,7 +67,7 @@ Plan around these; they are tracked on the [roadmap](./docs/ROADMAP.md).
 
 - [ ] Secrets come from the environment, a secret manager, or per-call `credentials` — never from YAML, code or tool parameters
 - [ ] `MATIMO_APPROVAL_SECRET` is set to a stable random value
-- [ ] An `onApproval` / `on_approval` callback reaches a human; `MATIMO_AUTO_APPROVE` is not set
+- [ ] An `onApproval` / `on_approval` callback reaches a human who is not the requesting agent (return `ApprovalDecision` with the approver identity); `MATIMO_AUTO_APPROVE` is not set
 - [ ] Agent-created tool directories are listed in `untrustedPaths`
 - [ ] The policy's `environment` names production as such (it contains `prod`)
 - [ ] MCP over HTTP uses a bearer token and HTTPS

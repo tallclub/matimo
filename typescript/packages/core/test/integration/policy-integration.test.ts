@@ -114,7 +114,8 @@ execution:
 
     // Should not throw POLICY_DENIED
     // command tools need per-call approval by default; this test is not about that
-    const result = await matimo.execute('draft-tool', {}, { context, approved: true });
+    matimo.setApprovalCallback(async () => true);
+    const result = await matimo.execute('draft-tool', {}, { context });
     expect(result).toBeDefined();
   });
 
@@ -295,7 +296,8 @@ execution:
     // Non-draft, non-deprecated tools still execute fine without context —
     // the default engine doesn't require an explicit PolicyContext.
     // command tools need per-call approval by default; this test is not about that
-    const result = await matimo.execute('simple-tool', {}, { approved: true });
+    matimo.setApprovalCallback(async () => true);
+    const result = await matimo.execute('simple-tool', {});
     expect(result).toBeDefined();
   });
 

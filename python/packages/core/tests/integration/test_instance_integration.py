@@ -169,7 +169,11 @@ class TestApproveReloadLifecycle:
         respx.get("https://api.example.com/data").mock(
             return_value=httpx.Response(200, json={"ok": True})
         )
-        result = await matimo.execute("my_tool", {}, approved=True)
+        async def _approve(_request: object) -> bool:
+            return True
+
+        matimo.set_approval_callback(_approve)  # type: ignore[arg-type]
+        result = await matimo.execute("my_tool", {})
         assert result is not None
 
     @pytest.mark.asyncio

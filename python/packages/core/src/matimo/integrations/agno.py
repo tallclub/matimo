@@ -30,7 +30,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from matimo.approval.handler import definition_requires_approval
+from matimo.approval.handler import TrustedApproval, definition_requires_approval
 from matimo.integrations._async_bridge import run_coroutine_sync
 from matimo.integrations._pydantic_utils import is_secret_parameter
 from matimo.policy.risk_classifier import classify_execution_risk
@@ -178,7 +178,10 @@ def _make_sync_entrypoint(
                 _strip_reserved(kwargs),
                 credentials=credentials,
                 context=context,
-                approved=approved,
+                # Agno paused for a human before calling this entrypoint;
+                # that host-configured confirmation travels the internal
+                # trusted channel, not the per-call waiver.
+                _trusted_approval=TrustedApproval(approved=approved),
             )
         )
 
@@ -207,7 +210,7 @@ def _make_async_entrypoint(
             _strip_reserved(kwargs),
             credentials=credentials,
             context=context,
-            approved=approved,
+            _trusted_approval=TrustedApproval(approved=approved),
         )
 
     acall.__name__ = f"a{tool_name}"

@@ -425,7 +425,7 @@ class TestMCPServerCallTool:
         with patch.dict("sys.modules", _mcp_modules_patch(mock_mcp_types)):
             await server._call_tool("dangerous_tool", {}, session=session, request_id=7)
 
-        on_approval = matimo.execute.await_args.kwargs["on_approval"]
+        on_approval = matimo.execute.await_args.kwargs["_trusted_approval"].on_approval
         from matimo.approval.handler import ApprovalRequest
 
         assert await on_approval(ApprovalRequest("dangerous_tool", None, {})) is True
@@ -447,7 +447,7 @@ class TestMCPServerCallTool:
         with patch.dict("sys.modules", _mcp_modules_patch(mock_mcp_types)):
             await server._call_tool("dangerous_tool", {})
 
-        on_approval = matimo.execute.await_args.kwargs["on_approval"]
+        on_approval = matimo.execute.await_args.kwargs["_trusted_approval"].on_approval
         from matimo.approval.handler import ApprovalRequest
 
         with pytest.raises(MatimoError, match="does not support elicitation") as exc:
@@ -473,7 +473,7 @@ class TestMCPServerCallTool:
         assert len(result) == 1
         matimo.execute.assert_awaited_once()
         _, kwargs = matimo.execute.await_args
-        assert kwargs.get("approved") is False
+        assert kwargs["_trusted_approval"].approved is False
 
     async def test_call_tool_trusts_approval_flag_only_when_configured(self) -> None:
         """Servers can opt in to trusting transport-level approval confirmation."""
@@ -497,7 +497,7 @@ class TestMCPServerCallTool:
         assert len(result) == 1
         matimo.execute.assert_awaited_once()
         _, kwargs = matimo.execute.await_args
-        assert kwargs.get("approved") is True
+        assert kwargs["_trusted_approval"].approved is True
 
     async def test_call_tool_strips_matimo_approved_from_args(self) -> None:
         """_matimo_approved must be stripped before passing args to execute."""

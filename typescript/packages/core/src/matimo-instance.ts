@@ -29,8 +29,10 @@ import {
 } from './logging/index.js';
 import {
   ApprovalHandler,
+  TRUSTED_APPROVAL_OPTION,
   definitionRequiresApproval,
   getGlobalApprovalHandler,
+  isWaiverStrictMode,
   requiresMandatoryHumanApproval,
   type ApprovalCallback,
 } from './approval/approval-handler.js';
@@ -118,7 +120,9 @@ export interface InitOptions extends LoggerConfig {
   /**
    * Default approval behaviour for tools that don't declare
    * `requires_approval`. 'secure' (default): HTTP DELETE and command tools ask
-   * before every call. 'legacy': the pre-0.2.0 defaults. Overrides
+   * before every call, and per-call approval waivers (`approved: true`,
+   * per-call `onApproval`) are ignored. 'legacy': the pre-0.2.0 defaults,
+   * including honouring those waivers outside production. Overrides
    * `governanceMode` in the policy config or policy file.
    */
   governanceMode?: GovernanceMode;
@@ -579,10 +583,29 @@ export class MatimoInstance {
           scanContent
         );
 
-      // Skip approval prompt if options.approved=true (e.g., MCP pre-confirmed approval).
-      // This avoids mutating global state in concurrent scenarios. Never honoured
-      // for a call that needs mandatory human approval.
-      const skipApprovalPrompt = options?.approved === true && !mandatoryHuman;
+      // Waiver strict mode (B4): in `secure` governance (the default) or
+      // production, per-call waivers cannot bypass the gate — neither
+      // `approved: true` nor a caller-supplied `onApproval` that could
+      // simply approve itself. Only the host-configured path decides:
+      // instance `onApproval`, the global handler, operator pre-approval,
+      // or a host integration's internal trusted channel (MCP elicitation
+      // / trustClientApproval, framework confirmation). The explicit
+      // escape is `legacy` governance outside production. Waivers are
+      // never honoured for mandatory-human calls either way.
+      const waiverStrict = isWaiverStrictMode(this.getGovernanceMode(), policyContext.environment);
+      const trustedApproval = options?.[TRUSTED_APPROVAL_OPTION];
+      if (waiverStrict && (options?.approved === true || options?.onApproval)) {
+        this.logger.warn(
+          `Ignoring per-call approval waiver for '${toolName}': waiver strict mode ` +
+            `(${this.getGovernanceMode()} governance` +
+            `${policyContext.environment ? `, environment '${policyContext.environment}'` : ''}) ` +
+            'requires the host-configured approver',
+          { toolName }
+        );
+      }
+      const skipApprovalPrompt =
+        (trustedApproval?.approved === true || (!waiverStrict && options?.approved === true)) &&
+        !mandatoryHuman;
 
       if (
         requiresApproval &&
@@ -590,13 +613,22 @@ export class MatimoInstance {
         !skipApprovalPrompt
       ) {
         this.logger.debug(`Approval required for: ${toolName}`, { toolName });
+        let approverId: string | undefined;
         try {
-          await this.approvalHandler.requestApproval(
-            { toolName, description: tool.description, params },
-            options?.onApproval ??
+          const decision = await this.approvalHandler.requestApproval(
+            {
+              toolName,
+              description: tool.description,
+              params,
+              requesterId: policyContext.agentId,
+              environment: policyContext.environment,
+            },
+            trustedApproval?.onApproval ??
+              (waiverStrict ? undefined : options?.onApproval) ??
               this.#approvalCallback ??
               this.approvalHandler.getApprovalCallback()
           );
+          approverId = decision.approverId;
         } catch (approvalError) {
           this.#emitEvent({
             type: 'tool:approval_denied',
@@ -611,6 +643,7 @@ export class MatimoInstance {
           type: 'tool:approval_granted',
           toolName,
           agentId: options?.context?.agentId,
+          ...(approverId ? { approverId } : {}),
           timestamp: new Date().toISOString(),
         });
         this.logger.info(`Destructive operation approved: ${toolName}`, { toolName });

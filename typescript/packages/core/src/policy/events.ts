@@ -92,6 +92,8 @@ export type MatimoEvent =
       type: 'tool:approval_granted';
       toolName: string;
       agentId?: string;
+      /** Who approved, when the approval callback named an approver. */
+      approverId?: string;
       timestamp: string;
     }
   | {

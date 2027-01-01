@@ -156,8 +156,13 @@ export {
   ApprovalHandler,
   definitionRequiresApproval,
   getGlobalApprovalHandler,
+  isWaiverStrictMode,
 } from './approval/approval-handler.js';
-export type { ApprovalRequest, ApprovalCallback } from './approval/approval-handler.js';
+export type {
+  ApprovalRequest,
+  ApprovalCallback,
+  ApprovalDecision,
+} from './approval/approval-handler.js';
 
 // MCP Server - Model Context Protocol integration
 // Exposes all Matimo tools via MCP for Claude Desktop, Cursor, etc.

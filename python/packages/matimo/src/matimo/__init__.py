@@ -39,10 +39,12 @@ except Exception:
 # Approval
 from matimo.approval.handler import (  # noqa: E402
     ApprovalCallback,
+    ApprovalDecision,
     ApprovalHandler,
     ApprovalRequest,
     definition_requires_approval,
     get_global_approval_handler,
+    is_waiver_strict_mode,
     set_global_approval_handler,
 )
 
@@ -322,9 +324,9 @@ __all__ = [
     "OAuth2Handler", "OAuth2ProviderLoader",
     "OAuth2Config", "OAuth2Token", "AuthorizationOptions", "TokenResponse",
     # Approval
-    "ApprovalHandler", "ApprovalRequest", "ApprovalCallback",
+    "ApprovalHandler", "ApprovalRequest", "ApprovalCallback", "ApprovalDecision",
     "get_global_approval_handler", "set_global_approval_handler",
-    "definition_requires_approval",
+    "definition_requires_approval", "is_waiver_strict_mode",
     # Encodings
     "apply_parameter_encodings",
     # Policy

@@ -35,11 +35,18 @@ definition_requires_approval(tool, "secure")
 
 When a call needs approval, Matimo checks these in order and uses the first that applies:
 
-1. **Pre-approval** — the tool's name matches a pattern in `MATIMO_APPROVED_PATTERNS` (or `MATIMO_AUTO_APPROVE=true`). The call runs without asking.
-2. **`onApproval` passed to `execute()`** for this one call.
-3. **`onApproval` passed to `MatimoInstance.init()`** (or set later with `setApprovalCallback`).
-4. **The process-wide handler's callback** — `getGlobalApprovalHandler().setApprovalCallback()`, kept for older code.
-5. **Nobody** — the call is rejected.
+1. **Pre-approval** — the tool's name matches a pattern in `MATIMO_APPROVED_PATTERNS` (or `MATIMO_AUTO_APPROVE=true`). The call runs without asking. These are operator configuration, set outside the call.
+2. **`onApproval` passed to `MatimoInstance.init()`** (or set later with `setApprovalCallback`).
+3. **The process-wide handler's callback** — `getGlobalApprovalHandler().setApprovalCallback()`, kept for older code.
+4. **Nobody** — the call is rejected.
+
+### Waiver strict mode
+
+Per-call waivers — `execute(tool, params, { approved: true })` (`approved=True`) and an `onApproval`/`on_approval` callback passed to that one `execute()` call — **cannot bypass this gate in the default `secure` governance mode, or in production under any mode**. They are ignored (with a warning log), and the host-configured approver above decides; with none configured, the call is rejected. Production means a policy-context `environment` containing `prod`, or `NODE_ENV`/`MATIMO_ENV` set to `production`/`prod`.
+
+The only escape is explicit: `governanceMode: 'legacy'` (`governance_mode="legacy"`) **outside production** restores the old behaviour, where a per-call callback takes precedence and `approved: true` skips the prompt. Migrating is usually better: move the reviewer to `init({ onApproval })`, where agent-influenced call sites cannot replace it.
+
+Host integrations that obtain confirmation themselves are not waivers and keep working in strict mode: MCP elicitation, MCP `trustClientApproval` (an operator opt-in at server construction), and framework confirmation such as Agno's `requires_confirmation` travel an internal channel that public `execute()` options cannot mint.
 
 `matimo_approve_tool` is never pre-approved, whatever the patterns or `MATIMO_AUTO_APPROVE` say: approving a tool lets agent-written YAML run, so a person always sees it.
 
@@ -71,7 +78,7 @@ matimo = await Matimo.init(auto_discover=True, on_approval=on_approval)
 
 Each instance has its own reviewer, so two tenants in one process never share one. The callback can return `false`/`False` or throw to refuse.
 
-### Per-call callback
+### Per-call callback (legacy mode only)
 
 ```typescript
 await matimo.execute('delete_post', { id: 1 }, { onApproval: async () => userClickedConfirm });
@@ -81,7 +88,7 @@ await matimo.execute('delete_post', { id: 1 }, { onApproval: async () => userCli
 await matimo.execute("delete_post", {"id": 1}, on_approval=confirm_in_ui)
 ```
 
-Use it when the reviewer depends on the request — a web handler that already has the user's confirmation, for example.
+Honoured only under `governanceMode: 'legacy'` outside production (see waiver strict mode above). In secure mode or production it is ignored: a caller that can supply its own approver can approve itself. Configure the reviewer on the instance instead.
 
 ### Pre-approved patterns
 
@@ -97,7 +104,7 @@ Comma-separated globs (`*` matches anything), case-insensitive. A matching tool 
 
 ### Skipping the prompt for one call
 
-`execute(tool, params, { approved: true })` (`approved=True`) skips the approval prompt for that call, for a host that has already confirmed the call through its own UI. It skips **only** the prompt: policy denials, draft gates and HITL quarantine still apply. The one prompt it cannot skip is an `execute` call that passes a `shell`, which always asks.
+`execute(tool, params, { approved: true })` (`approved=True`) skips the approval prompt for that call **only in `legacy` governance outside production**; in secure mode or production it is ignored (waiver strict mode above). Where it applies, it skips **only** the prompt: policy denials, draft gates and HITL quarantine still apply, and an `execute` call that passes a `shell` always asks.
 
 ## What the reviewer sees
 
@@ -106,10 +113,16 @@ interface ApprovalRequest {
   toolName: string;                 // 'github-delete-repository'
   description?: string;             // the tool's description from its YAML
   params: Record<string, unknown>;  // the arguments of this call
+  requesterId?: string;             // PolicyContext.agentId, when supplied
+  environment?: string;             // PolicyContext.environment, when supplied
 }
 ```
 
-Python's `ApprovalRequest` dataclass has the same fields in snake_case: `tool_name`, `description`, `params`.
+Python's `ApprovalRequest` dataclass has the same fields in snake_case: `tool_name`, `description`, `params`, `requester_id`, `environment`.
+
+### Naming the approver: requester ≠ approver
+
+The callback may return a bare boolean, or a decision naming who decided — `{ approved: true, approverId: 'alice' }` in TypeScript, `ApprovalDecision(approved=True, approver_id="alice")` (or an equivalent dict) in Python. When both identities are known and the approver is the requester (compared trimmed and case-insensitively), the approval is refused as self-approval and the call does not run. Only an exact `true`/`True` approves; truthy stand-ins fail closed. A granted approval's `tool:approval_granted` event carries `approverId`/`approver_id` when named. A bare boolean carries no approver identity, so there is nothing to compare — wiring the callback to a real, different human remains the host's job.
 
 ## Outcomes
 
@@ -117,6 +130,7 @@ Python's `ApprovalRequest` dataclass has the same fields in snake_case: `tool_na
 |---------|--------|-------|
 | Approved | The call runs | `tool:approval_granted` |
 | Callback returns false | `MatimoError`: `Operation rejected by approval handler: <tool>` | `tool:approval_denied` |
+| Approver is the requester | `MatimoError`: `Self-approval refused for '<tool>': ...` (`approvalErrorCode: 'self_approval'`) | `tool:approval_denied` |
 | No one to ask | `MatimoError`: `Destructive operation requires approval: <tool>`, with a hint naming `onApproval` and `MATIMO_APPROVED_PATTERNS` | `tool:approval_denied` |
 
 Events reach `onEvent` and the audit sink; see [Types](TYPES.md) for their fields.

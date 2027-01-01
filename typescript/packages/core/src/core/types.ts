@@ -3,6 +3,10 @@
  */
 
 import { ParameterEncodingConfig } from '../encodings/parameter-encoding.js';
+import type {
+  TRUSTED_APPROVAL_OPTION,
+  TrustedApprovalOptions,
+} from '../approval/approval-handler.js';
 
 /**
  * Parameter definition for a tool
@@ -246,19 +250,29 @@ export interface ExecuteOptions {
    */
   context?: import('../policy/types.js').PolicyContext;
   /**
-   * Skip approval check for this execution. Use when the caller (e.g., MCP layer)
-   * has already confirmed approval out-of-band, to avoid re-prompting the user.
+   * Skip approval check for this execution. Use when the caller has already
+   * confirmed approval out-of-band, to avoid re-prompting the user.
    * Does not override policy-level quarantine checks (pending_approval state).
    * Default: false
+   *
+   * Waiver strict mode (B4): ignored in the default `secure` governance
+   * mode and in production — a per-call flag cannot waive the approval
+   * gate there. Honoured only under explicit `legacy` governance outside
+   * production. Host integrations that obtain confirmation themselves
+   * (MCP elicitation / trustClientApproval) use an internal channel.
    */
   approved?: boolean;
   /**
-   * Approval callback for this call only. Takes precedence over the
-   * instance's `onApproval` and the global approval handler's callback.
-   * Used where one instance serves many users, e.g. the MCP server asks the
-   * human behind the current MCP session.
+   * Approval callback for this call only. In `legacy` governance outside
+   * production it takes precedence over the instance's `onApproval` and
+   * the global approval handler's callback; in waiver strict mode
+   * (`secure` governance or production) it is ignored, so a caller cannot
+   * supply its own approver. Configure the approver on the instance
+   * (`InitOptions.onApproval`) instead.
    */
   onApproval?: import('../approval/approval-handler.js').ApprovalCallback;
+  /** Internal: host-integration approval channel. Not public API. */
+  [TRUSTED_APPROVAL_OPTION]?: TrustedApprovalOptions;
 }
 
 /**

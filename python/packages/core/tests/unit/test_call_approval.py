@@ -56,6 +56,7 @@ def _matimo(
     events: list[dict[str, Any]] | None = None,
     policy: PolicyConfig | None = None,
     on_approval: Any = None,  # noqa: ANN401
+    governance_mode: Any = None,  # noqa: ANN401
 ) -> Matimo:
     reg = ToolRegistry()
     for tool in tools:
@@ -70,6 +71,7 @@ def _matimo(
         matimo_logger=MagicMock(),
         approval_handler=handler,
         on_approval=on_approval,
+        governance_mode=governance_mode,
     )
     matimo._dispatch = AsyncMock(return_value={"ok": True})  # type: ignore[method-assign]
     return matimo
@@ -121,9 +123,15 @@ class TestRequiresApprovalFlag:
         assert (request.tool_name, request.params) == ("wipe", {"sql": "x"})
         assert "tool:approval_granted" in [e["type"] for e in events]
 
-    async def test_approved_true_skips_the_prompt(self) -> None:
+    async def test_approved_true_skips_the_prompt_in_legacy_mode(self) -> None:
+        # Waiver strict mode (secure default) ignores approved=True; see
+        # test_waiver_strict_mode.py. Legacy is the explicit escape.
         handler = _handler(False)
-        matimo = _matimo(_http_tool("wipe", requires_approval=True), handler=handler)
+        matimo = _matimo(
+            _http_tool("wipe", requires_approval=True),
+            handler=handler,
+            governance_mode="legacy",
+        )
         assert await matimo.execute("wipe", {}, approved=True) == {"ok": True}
 
     async def test_approved_pattern_skips_the_prompt_case_insensitively(self) -> None:
@@ -312,7 +320,9 @@ class TestApprovalRequiredByDefinition:
 
 
 class TestPerCallApprovalCallback:
-    """execute(on_approval=...) — mirrors ExecuteOptions.onApproval in TS."""
+    """execute(on_approval=...) in legacy governance — mirrors
+    ExecuteOptions.onApproval in TS. Waiver strict mode (secure default)
+    ignores per-call callbacks; see test_waiver_strict_mode.py."""
 
     async def test_per_call_callback_wins(self) -> None:
         instance_callback = AsyncMock(return_value=False)
@@ -321,6 +331,7 @@ class TestPerCallApprovalCallback:
             _http_tool("wipe", requires_approval=True),
             handler=_handler(False),
             on_approval=instance_callback,
+            governance_mode="legacy",
         )
         assert await matimo.execute("wipe", {}, on_approval=per_call) == {"ok": True}
         per_call.assert_awaited_once()
@@ -328,7 +339,7 @@ class TestPerCallApprovalCallback:
 
     async def test_execute_tool_passes_it_through(self) -> None:
         per_call = AsyncMock(return_value=False)
-        matimo = _matimo(_http_tool("wipe", requires_approval=True), handler=_handler(True))
+        matimo = _matimo(_http_tool("wipe", requires_approval=True), handler=_handler(True), governance_mode="legacy")
         with pytest.raises(MatimoError, match="rejected"):
             await matimo.execute_tool("wipe", {}, on_approval=per_call)
         per_call.assert_awaited_once()
@@ -339,7 +350,8 @@ class TestPerCallApprovalCallback:
         async def cannot_ask(_request: ApprovalRequest) -> bool:
             raise MatimoError("no one to ask", ErrorCode.EXECUTION_FAILED)
 
-        matimo = _matimo(_http_tool("wipe", requires_approval=True), handler=_handler(), events=events)
+        matimo = _matimo(_http_tool("wipe", requires_approval=True), handler=_handler(), events=events,
+            governance_mode="legacy")
         with pytest.raises(MatimoError, match="no one to ask"):
             await matimo.execute("wipe", {}, on_approval=cannot_ask)
         assert [e["type"] for e in events] == ["tool:approval_denied"]

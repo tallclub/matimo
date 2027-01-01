@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
+## [Unreleased]
+
+### 🔒 Security
+- Waiver strict mode (B4): per-call approval waivers — `approved: true` / `approved=True` and a per-call `onApproval` / `on_approval` callback — are ignored in the default `secure` governance mode and in production under any mode, in both SDKs. Only the host-configured approver decides. The explicit escape is `legacy` governance outside production. MCP elicitation, `trustClientApproval` and Agno framework confirmation keep working through an internal trusted channel.
+- Approval requests carry the requester identity (`requesterId` / `requester_id`, from the policy context) and environment. A callback may return a named decision (`{ approved, approverId }` / `ApprovalDecision`); an approver who is the requester is refused as self-approval. Only an exact `true`/`True` approves.
+
+### ⚠️ Behaviour changes
+- Code that relied on `execute(..., { approved: true })` or a per-call `onApproval` in secure mode must move the reviewer to `init({ onApproval })` (or explicitly choose `legacy` governance outside production). Calls that previously skipped the prompt now ask the host approver, and fail closed when none is configured.
+
+---
 ## [0.5.0] - 2026-12-07
 
 New tools for files and commands, and a `search` tool that matches files by the same rules in TypeScript and Python and works on Windows. Read the behaviour changes before upgrading. There is no 0.4.2.

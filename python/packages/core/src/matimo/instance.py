@@ -32,8 +32,10 @@ from matimo.approval.handler import (
     ApprovalCallback,
     ApprovalHandler,
     ApprovalRequest,
+    TrustedApproval,
     definition_requires_approval,
     get_global_approval_handler,
+    is_waiver_strict_mode,
     requires_mandatory_human_approval,
 )
 from matimo.auth.injection import inject_auth_parameters
@@ -376,6 +378,7 @@ class Matimo:
         context: PolicyContext | None = None,
         approved: bool = False,
         on_approval: ApprovalCallback | None = None,
+        _trusted_approval: TrustedApproval | None = None,
     ) -> Any:  # noqa: ANN401
         """
         Execute a tool by name.
@@ -388,11 +391,16 @@ class Matimo:
             context:     Policy context (agent ID, roles, environment).
             approved:    Skip the per-call approval prompt (use when a human already
                          confirmed this call out-of-band). Policy denials and HITL
-                         quarantine still apply.
-            on_approval: Approval callback for this call only. Takes precedence
-                         over the instance's on_approval and the global approval
-                         handler's callback (e.g. the MCP server asks the human
-                         behind the current session).
+                         quarantine still apply. Waiver strict mode (B4): ignored
+                         in the default "secure" governance mode and in
+                         production; honoured only under explicit "legacy"
+                         governance outside production.
+            on_approval: Approval callback for this call only. In "legacy"
+                         governance outside production it takes precedence over
+                         the instance's on_approval; in waiver strict mode it
+                         is ignored, so a caller cannot supply its own
+                         approver. Configure the approver on the instance
+                         (``Matimo.init(on_approval=...)``) instead.
 
         Returns:
             Tool execution result — arbitrary value (JSON, text, etc.).
@@ -436,7 +444,12 @@ class Matimo:
                 )
 
         await self._require_call_approval(
-            tool, params, context, skip_prompt=approved, on_approval=on_approval
+            tool,
+            params,
+            context,
+            skip_prompt=approved,
+            on_approval=on_approval,
+            trusted_approval=_trusted_approval,
         )
 
         # Every gate (policy, quarantine, approval) has passed: from here on
@@ -707,6 +720,7 @@ class Matimo:
         context: PolicyContext | None = None,
         approved: bool = False,
         on_approval: ApprovalCallback | None = None,
+        _trusted_approval: TrustedApproval | None = None,
     ) -> Any:  # noqa: ANN401
         """
         Execute a tool (alias for execute() with simpler params).
@@ -728,6 +742,7 @@ class Matimo:
             context=context,
             approved=approved,
             on_approval=on_approval,
+            _trusted_approval=_trusted_approval,
         )
 
 
@@ -1048,13 +1063,22 @@ class Matimo:
         *,
         skip_prompt: bool,
         on_approval: ApprovalCallback | None = None,
+        trusted_approval: TrustedApproval | None = None,
     ) -> None:
         """
         Per-call approval for tools that declare `requires_approval` or whose
         command/SQL contains a destructive keyword. Mirrors the approval step
-        in MatimoInstance.execute(): pre-approved patterns and an out-of-band
-        `approved=True` skip the prompt; otherwise the approval callback
-        decides, and with no callback the call fails closed.
+        in MatimoInstance.execute().
+
+        Waiver strict mode (B4): in "secure" governance (the default) or
+        production, per-call waivers cannot bypass the gate — neither
+        `approved=True` nor a caller-supplied `on_approval` that could
+        simply approve itself. Only the host-configured path decides:
+        instance `on_approval`, the global handler, operator pre-approval,
+        or a host integration's internal trusted channel (MCP elicitation /
+        trust_client_approval, framework confirmation). The explicit escape
+        is "legacy" governance outside production. With no approver the
+        call fails closed.
         """
         handler = self._approval_handler
         # Some calls (execute with a shell) always need a human, whatever the YAML,
@@ -1065,11 +1089,29 @@ class Matimo:
             _approval_scan_content(tool, params),
         ):
             return
-        if (skip_prompt and not mandatory_human) or handler.is_pre_approved(tool.name, params):
+        environment = context.environment if context else None
+        waiver_strict = is_waiver_strict_mode(self.get_governance_mode(), environment)
+        if waiver_strict and (skip_prompt or on_approval is not None):
+            self._logger.warn(
+                f"Ignoring per-call approval waiver for '{tool.name}': waiver "
+                f"strict mode ({self.get_governance_mode()} governance"
+                + (f", environment '{environment}'" if environment else "")
+                + ") requires the host-configured approver"
+            )
+        trusted_skip = bool(trusted_approval and trusted_approval.approved)
+        if (
+            (trusted_skip or (skip_prompt and not waiver_strict))
+            and not mandatory_human
+        ) or handler.is_pre_approved(tool.name, params):
             return
 
         agent_id = context.agent_id if context else None
-        callback = on_approval or self._on_approval or handler.get_approval_callback()
+        callback = (
+            (trusted_approval.on_approval if trusted_approval else None)
+            or (None if waiver_strict else on_approval)
+            or self._on_approval
+            or handler.get_approval_callback()
+        )
         try:
             if callback is None:
                 raise MatimoError(
@@ -1083,9 +1125,14 @@ class Matimo:
                     },
                 )
             request = ApprovalRequest(
-                tool_name=tool.name, description=tool.description, params=params
+                tool_name=tool.name,
+                description=tool.description,
+                params=params,
+                requester_id=agent_id,
+                environment=environment,
             )
-            if not await handler.request_approval(request, callback):
+            decision = await handler.request_approval_decision(request, callback)
+            if not decision:
                 raise MatimoError(
                     f"Operation rejected by approval handler: {tool.name}",
                     ErrorCode.EXECUTION_FAILED,
@@ -1103,12 +1150,15 @@ class Matimo:
             })
             raise
 
-        self._emit_event({
+        granted: dict[str, Any] = {
             "type": "tool:approval_granted",
             "tool_name": tool.name,
             "agent_id": agent_id,
             "timestamp": _now(),
-        })
+        }
+        if decision.approver_id:
+            granted["approver_id"] = decision.approver_id
+        self._emit_event(granted)
         self._logger.info(f"Destructive operation approved: {tool.name}")
 
     def _emit_event(self, event_dict: dict[str, Any]) -> None:

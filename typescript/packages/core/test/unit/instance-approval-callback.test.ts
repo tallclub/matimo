@@ -47,8 +47,11 @@ describe('MatimoInstance per-instance approval callback', () => {
     fs.rmSync(toolDir, { recursive: true, force: true });
   });
 
-  const init = (onApproval?: (r: ApprovalRequest) => Promise<boolean>) =>
-    MatimoInstance.init({ toolPaths: [toolDir], logLevel: 'silent', onApproval });
+  const init = (
+    onApproval?: (r: ApprovalRequest) => Promise<boolean>,
+    governanceMode?: 'secure' | 'legacy'
+  ) =>
+    MatimoInstance.init({ toolPaths: [toolDir], logLevel: 'silent', onApproval, governanceMode });
 
   it('asks onApproval with the call details and runs when approved', async () => {
     const requests: ApprovalRequest[] = [];
@@ -78,10 +81,12 @@ describe('MatimoInstance per-instance approval callback', () => {
     expect(globalCallback).not.toHaveBeenCalled();
   });
 
-  it('lets a per-call onApproval override the instance callback', async () => {
+  it('lets a per-call onApproval override the instance callback in legacy mode', async () => {
+    // Waiver strict mode (secure default) ignores per-call callbacks;
+    // see waiver-strict-mode.test.ts. Legacy is the explicit escape.
     const instanceCallback = jest.fn(async () => false);
     const perCall = jest.fn(async () => true);
-    const matimo = await init(instanceCallback);
+    const matimo = await init(instanceCallback, 'legacy');
 
     await expect(
       matimo.execute('guarded-echo', { text: 'hi' }, { onApproval: perCall })

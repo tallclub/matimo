@@ -11,6 +11,8 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from matimo.errors import ErrorCode, MatimoError
+
 if TYPE_CHECKING:
     from matimo.core.models import ToolDefinition
     from matimo.policy.types import GovernanceMode
@@ -74,14 +76,125 @@ def definition_requires_approval(tool: ToolDefinition, mode: GovernanceMode = "s
 
 @dataclass
 class ApprovalRequest:
-    """Represents a pending approval for a tool execution."""
+    """Represents a pending approval for a tool execution.
+
+    ``requester_id`` is the caller's identity (``PolicyContext.agent_id``)
+    when the host supplied one, so the approver can see who is asking and
+    Matimo can refuse a decision where approver and requester are the same
+    identity. ``environment`` mirrors the policy context.
+    """
 
     tool_name: str
     description: str | None
     params: dict[str, Any]
+    requester_id: str | None = None
+    environment: str | None = None
 
 
-ApprovalCallback = Callable[[ApprovalRequest], Awaitable[bool]]
+@dataclass
+class ApprovalDecision:
+    """An approval decision that also names who decided.
+
+    Returning this (or a dict with ``approved`` / ``approver_id``) instead
+    of a bare bool lets Matimo enforce requester != approver: a decision
+    whose ``approver_id`` matches the request's ``requester_id`` (compared
+    trimmed and case-insensitively) is refused as self-approval. A bare
+    bool carries no approver identity, so there is nothing to compare.
+    Truthiness is the decision itself, so ``if not await
+    handler.request_approval(...)`` keeps working.
+    """
+
+    approved: bool
+    approver_id: str | None = None
+
+    def __bool__(self) -> bool:
+        return self.approved
+
+
+ApprovalCallback = Callable[
+    [ApprovalRequest], Awaitable[bool | ApprovalDecision | dict[str, Any]]
+]
+
+
+def normalize_approval_decision(
+    decision: bool | ApprovalDecision | dict[str, Any],
+) -> ApprovalDecision:
+    """Normalise whatever an approval callback returned.
+
+    Only an exact ``True`` or ``approved=True`` approves — truthy stand-ins
+    (``"yes"``, ``1``, ``{"approved": "true"}``) fail closed.
+    ``approver_id`` counts only as a non-empty string. Mirrors
+    normalizeApprovalDecision() in TypeScript.
+    """
+    if decision is True:
+        return ApprovalDecision(approved=True)
+    approved = False
+    approver_id: str | None = None
+    if isinstance(decision, ApprovalDecision):
+        approved = decision.approved is True
+        approver_id = decision.approver_id
+    elif isinstance(decision, dict):
+        approved = decision.get("approved") is True
+        raw = decision.get("approver_id", decision.get("approverId"))
+        approver_id = raw if isinstance(raw, str) else None
+    if isinstance(approver_id, str) and approver_id.strip():
+        return ApprovalDecision(approved=approved, approver_id=approver_id.strip())
+    return ApprovalDecision(approved=approved)
+
+
+def identities_match(a: str | None, b: str | None) -> bool:
+    """Whether two identities name the same party (trimmed, case-insensitive)."""
+    if not a or not a.strip() or not b or not b.strip():
+        return False
+    return a.strip().casefold() == b.strip().casefold()
+
+
+def is_production_environment_name(environment: str | None) -> bool:
+    """Whether an environment name means production (substring, any case)."""
+    return "prod" in (environment or "").lower()
+
+
+def is_waiver_strict_mode(
+    mode: GovernanceMode,
+    environment: str | None = None,
+    process_env: dict[str, str | None] | None = None,
+) -> bool:
+    """Waiver strict mode (B4): whether per-call approval waivers are ignored.
+
+    When strict, ``approved=True`` and a per-call ``on_approval`` callback
+    supplied to ``execute()`` cannot bypass the approval gate; only the
+    host-configured path (instance ``on_approval``, global handler,
+    operator pre-approval, or a host integration's internal trusted
+    channel) can decide. Strict in the default ``"secure"`` governance
+    mode and whenever the call is in production (policy-context
+    environment, or ``NODE_ENV``/``MATIMO_ENV`` set to
+    ``production``/``prod``). The only escape is explicit: ``"legacy"``
+    governance outside production. Mirrors isWaiverStrictMode() in
+    TypeScript; both run conformance/approval/waiver-strict-mode.json.
+    """
+    if mode != "legacy":
+        return True
+    if is_production_environment_name(environment):
+        return True
+    env = process_env if process_env is not None else os.environ
+    return any(
+        (env.get(name) or "").strip().lower() in ("production", "prod")
+        for name in ("NODE_ENV", "MATIMO_ENV")
+    )
+
+
+@dataclass
+class TrustedApproval:
+    """Internal channel for approvals a host integration already obtained.
+
+    MCP elicitation / ``trust_client_approval`` and framework confirmation
+    (Agno) construct this; it is not part of the public ``execute()``
+    surface, so a caller cannot mint it the way it can pass
+    ``approved=True``. Not exported from the package index.
+    """
+
+    approved: bool = False
+    on_approval: ApprovalCallback | None = None
 
 
 class ApprovalHandler:
@@ -145,8 +258,19 @@ class ApprovalHandler:
         self, request: ApprovalRequest, callback: ApprovalCallback | None = None
     ) -> bool:
         """
-        Gate execution on approval.
-        Returns True if approved, False if denied.
+        Gate execution on approval. Returns True if approved, False if
+        denied. Raises MatimoError on self-approval (approver ==
+        requester, where both are known).
+        """
+        decision = await self.request_approval_decision(request, callback)
+        return decision.approved
+
+    async def request_approval_decision(
+        self, request: ApprovalRequest, callback: ApprovalCallback | None = None
+    ) -> ApprovalDecision:
+        """
+        Like request_approval(), but returns the full decision, carrying
+        the approver identity when the callback named one.
         `callback` overrides this handler's callback for this request (a Matimo
         instance passes its own `on_approval` here).
         """
@@ -158,23 +282,38 @@ class ApprovalHandler:
                 "Tool '%s' is pre-approved (MATIMO_AUTO_APPROVE or approved pattern)",
                 request.tool_name,
             )
-            return True
+            return ApprovalDecision(approved=True)
 
         # 3. HITL callback
         if callback is not None:
-            approved = await callback(request)
-            if not approved:
+            decision = normalize_approval_decision(await callback(request))
+            if decision.approved and identities_match(
+                request.requester_id, decision.approver_id
+            ):
+                raise MatimoError(
+                    f"Self-approval refused for '{request.tool_name}': approver "
+                    f"'{decision.approver_id}' is the requester "
+                    f"'{request.requester_id}'",
+                    ErrorCode.EXECUTION_FAILED,
+                    {
+                        "tool_name": request.tool_name,
+                        "requester_id": request.requester_id,
+                        "approver_id": decision.approver_id,
+                        "approval_error_code": "self_approval",
+                    },
+                )
+            if not decision.approved:
                 logger.info(
                     "Approval denied for tool '%s' by callback", request.tool_name
                 )
-            return approved
+            return decision
 
         # 4. No callback → default deny
         logger.warning(
             "Approval required for tool '%s' but no callback configured — denying",
             request.tool_name,
         )
-        return False
+        return ApprovalDecision(approved=False)
 
     def is_destructive(self, tool_name: str, params: dict[str, Any]) -> bool:
         """

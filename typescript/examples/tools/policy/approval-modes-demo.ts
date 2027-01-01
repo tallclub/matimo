@@ -8,10 +8,12 @@
  * tool that does not declare `requires_approval: false` (the 0.2.0 secure
  * default), or when its `sql`/`command` contains a destructive keyword.
  *
- * Who decides, in order: `execute(..., { onApproval })` for one call, then
- * the instance's `onApproval`, then the process-wide handler. With none of
- * them, the call is rejected. Tools matched by MATIMO_APPROVED_PATTERNS skip
- * the question.
+ * Who decides: the instance's `onApproval`, then the process-wide handler.
+ * With none of them, the call is rejected. Tools matched by
+ * MATIMO_APPROVED_PATTERNS skip the question. Per-call waivers
+ * (`approved: true`, per-call `onApproval`) are ignored in secure mode and
+ * production (waiver strict mode); they work only under explicit
+ * `governanceMode: 'legacy'` outside production — see waiver-strict-mode-demo.
  *
  * Separately, `enableHITL` quarantines every call whose risk is at or above
  * `hitlMinRiskLevel` until `onHITL` approves it, and function tools receive
@@ -129,7 +131,7 @@ async function main(): Promise<void> {
     await attempt(secure, 'shell_echo');
     await attempt(secure, 'delete_post');
 
-    console.info('\n4. A per-call onApproval overrides the instance callback');
+    console.info('\n4. Waiver strict mode: a per-call onApproval cannot override the host');
     await attempt(secure, 'delete_post', { onApproval: decline('per-call callback') });
 
     console.info('\n5. requires_approval: false opts a DELETE tool out');

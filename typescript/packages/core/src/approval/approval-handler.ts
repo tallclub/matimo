@@ -57,13 +57,115 @@ export interface ApprovalRequest {
   toolName: string;
   description?: string;
   params: Record<string, unknown>;
+  /**
+   * Identity of the caller asking for the call (`PolicyContext.agentId`),
+   * when the host supplied one. Lets the approver see who is asking, and
+   * lets Matimo refuse a decision where approver and requester are the
+   * same identity (see `ApprovalDecision.approverId`).
+   */
+  requesterId?: string;
+  /** Deployment environment from the policy context, when supplied. */
+  environment?: string;
 }
 
 /**
- * Generic approval callback - simple and scalable
- * Returns true if approved, false if rejected or user declines
+ * An approval decision that also names who decided. Returning this instead
+ * of a bare boolean lets Matimo enforce requester != approver: a decision
+ * whose `approverId` matches the request's `requesterId` (compared trimmed
+ * and case-insensitively) is refused as self-approval. A bare boolean
+ * carries no approver identity, so there is nothing to compare — the host
+ * wiring the callback remains responsible for who it asks.
  */
-export type ApprovalCallback = (request: ApprovalRequest) => Promise<boolean>;
+export interface ApprovalDecision {
+  approved: boolean;
+  approverId?: string;
+}
+
+/**
+ * Generic approval callback - simple and scalable.
+ * Returns true if approved, false if rejected or user declines, or an
+ * `ApprovalDecision` naming the approver.
+ */
+export type ApprovalCallback = (request: ApprovalRequest) => Promise<boolean | ApprovalDecision>;
+
+/**
+ * Normalise whatever an approval callback returned. Only an exact `true`
+ * or `{ approved: true }` approves — truthy stand-ins (`'yes'`, `1`,
+ * `{ approved: 'true' }`) fail closed. `approverId` counts only as a
+ * non-empty string. Mirrors normalize_approval_decision() in Python.
+ */
+export function normalizeApprovalDecision(decision: boolean | ApprovalDecision): ApprovalDecision {
+  if (decision === true) return { approved: true };
+  if (typeof decision === 'object' && decision !== null && decision.approved === true) {
+    const approverId =
+      typeof decision.approverId === 'string' && decision.approverId.trim()
+        ? decision.approverId.trim()
+        : undefined;
+    return approverId ? { approved: true, approverId } : { approved: true };
+  }
+  if (typeof decision === 'object' && decision !== null) {
+    const approverId =
+      typeof decision.approverId === 'string' && decision.approverId.trim()
+        ? decision.approverId.trim()
+        : undefined;
+    return approverId ? { approved: false, approverId } : { approved: false };
+  }
+  return { approved: false };
+}
+
+/** Whether two identities name the same party (trimmed, case-insensitive). */
+export function identitiesMatch(a?: string, b?: string): boolean {
+  if (!a?.trim() || !b?.trim()) return false;
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
+/**
+ * Whether an environment name means production. Substring/case-insensitive,
+ * mirroring the policy engine's production check (`prod`, `production`,
+ * `prod-eu` all count).
+ */
+export function isProductionEnvironmentName(environment?: string): boolean {
+  return (environment ?? '').toLowerCase().includes('prod');
+}
+
+/**
+ * Waiver strict mode (B4): whether per-call approval waivers — `approved:
+ * true` and a per-call `onApproval` callback supplied to `execute()` — are
+ * ignored, so only the host-configured approval path (instance
+ * `onApproval`, global handler, operator pre-approval) can decide.
+ *
+ * Strict in the default `secure` governance mode and whenever the call is
+ * in production (policy-context environment, or `NODE_ENV`/`MATIMO_ENV`
+ * set to `production`/`prod`). The only escape is explicit: `legacy`
+ * governance mode outside production. Mirrors is_waiver_strict_mode() in
+ * the Python SDK; both run conformance/approval/waiver-strict-mode.json.
+ */
+export function isWaiverStrictMode(
+  mode: GovernanceMode,
+  environment?: string,
+  processEnv: Record<string, string | undefined> = process.env
+): boolean {
+  if (mode !== 'legacy') return true;
+  if (isProductionEnvironmentName(environment)) return true;
+  return [processEnv.NODE_ENV, processEnv.MATIMO_ENV].some((value) =>
+    ['production', 'prod'].includes((value ?? '').trim().toLowerCase())
+  );
+}
+
+/**
+ * Internal channel for approvals a host integration has already obtained
+ * through its own human confirmation (MCP elicitation, MCP
+ * `trustClientApproval`, framework confirmation). Keyed by a symbol that
+ * is not exported from the package index, so code that only holds the
+ * public `execute()` options cannot mint it the way it can set
+ * `approved: true`. Not part of the public API.
+ */
+export const TRUSTED_APPROVAL_OPTION: unique symbol = Symbol('matimo.trustedApproval');
+
+export interface TrustedApprovalOptions {
+  approved?: boolean;
+  onApproval?: ApprovalCallback;
+}
 
 /**
  * Generic, simple approval handler for all tools
@@ -295,7 +397,7 @@ export class ApprovalHandler {
   async requestApproval(
     request: ApprovalRequest,
     callback: ApprovalCallback | null = this.approvalCallback
-  ): Promise<void> {
+  ): Promise<ApprovalDecision> {
     // If no callback set, fail safely
     if (!callback) {
       throw new MatimoError(
@@ -309,8 +411,21 @@ export class ApprovalHandler {
     }
 
     // Call callback to get approval
-    const approved = await callback(request);
-    if (!approved) {
+    const decision = normalizeApprovalDecision(await callback(request));
+    if (decision.approved && identitiesMatch(request.requesterId, decision.approverId)) {
+      throw new MatimoError(
+        `Self-approval refused for '${request.toolName}': approver '${decision.approverId}' ` +
+          `is the requester '${request.requesterId}'`,
+        ErrorCode.EXECUTION_FAILED,
+        {
+          toolName: request.toolName,
+          requesterId: request.requesterId,
+          approverId: decision.approverId,
+          approvalErrorCode: 'self_approval',
+        }
+      );
+    }
+    if (!decision.approved) {
       throw new MatimoError(
         `Operation rejected by approval handler: ${request.toolName}`,
         ErrorCode.EXECUTION_FAILED,
@@ -320,6 +435,7 @@ export class ApprovalHandler {
         }
       );
     }
+    return decision;
   }
 
   /**

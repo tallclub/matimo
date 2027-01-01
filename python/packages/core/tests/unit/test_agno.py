@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+from matimo.approval.handler import TrustedApproval
 from matimo.core.models import (
     CommandExecution,
     FunctionExecution,
@@ -370,7 +371,7 @@ class TestAgnoRiskConfirmationMapping:
         assert functions[0].requires_confirmation is False
         functions[0].entrypoint(query="x")
         matimo_mock.execute.assert_awaited_once_with(
-            "send", {"query": "x"}, credentials=None, context=None, approved=False
+            "send", {"query": "x"}, credentials=None, context=None, _trusted_approval=TrustedApproval(approved=False)
         )
 
     def test_legacy_mode_drops_the_delete_default_but_not_its_risk(self) -> None:
@@ -399,7 +400,7 @@ class TestAgnoConfirmationIsTheApproval:
         assert functions[0].requires_confirmation is True
         functions[0].entrypoint(query="x")
         matimo_mock.execute.assert_awaited_once_with(
-            "wipe", {"query": "x"}, credentials=None, context=None, approved=True
+            "wipe", {"query": "x"}, credentials=None, context=None, _trusted_approval=TrustedApproval(approved=True)
         )
 
     @pytest.mark.asyncio
@@ -411,7 +412,7 @@ class TestAgnoConfirmationIsTheApproval:
         toolkit = MatimoTools(matimo_mock, [_make_tool("wipe", method="DELETE")])
         await toolkit.async_functions["wipe"].entrypoint(query="x")
         matimo_mock.execute.assert_awaited_once_with(
-            "wipe", {"query": "x"}, credentials=None, context=None, approved=True
+            "wipe", {"query": "x"}, credentials=None, context=None, _trusted_approval=TrustedApproval(approved=True)
         )
 
     @pytest.mark.asyncio
@@ -456,7 +457,8 @@ class TestAgnoEntrypointExecution:
 
         assert functions[0].entrypoint(query="hello") == {"posted": True}
         matimo_mock.execute.assert_awaited_once_with(
-            "send", {"query": "hello"}, credentials=None, context=None, approved=False
+            "send", {"query": "hello"}, credentials=None, context=None, 
+                _trusted_approval=TrustedApproval(approved=False)
         )
 
     def test_entrypoint_forwards_credentials(self) -> None:
@@ -470,7 +472,8 @@ class TestAgnoEntrypointExecution:
         functions[0].entrypoint(query="test")
 
         matimo_mock.execute.assert_awaited_once_with(
-            "send", {"query": "test"}, credentials={"MY_TOKEN": "secret"}, context=None, approved=False
+            "send", {"query": "test"}, credentials={"MY_TOKEN": "secret"}, context=None, 
+                _trusted_approval=TrustedApproval(approved=False)
         )
 
     def test_entrypoint_forwards_policy_context(self) -> None:
@@ -483,7 +486,7 @@ class TestAgnoEntrypointExecution:
         functions[0].entrypoint(query="test")
 
         matimo_mock.execute.assert_awaited_once_with(
-            "send", {"query": "test"}, credentials=None, context=ctx, approved=False
+            "send", {"query": "test"}, credentials=None, context=ctx, _trusted_approval=TrustedApproval(approved=False)
         )
 
     def test_entrypoint_drops_agno_injected_params(self) -> None:
@@ -495,7 +498,7 @@ class TestAgnoEntrypointExecution:
         functions[0].entrypoint(query="hi", agent=object(), run_context=object())
 
         matimo_mock.execute.assert_awaited_once_with(
-            "send", {"query": "hi"}, credentials=None, context=None, approved=False
+            "send", {"query": "hi"}, credentials=None, context=None, _trusted_approval=TrustedApproval(approved=False)
         )
 
     def test_entrypoint_propagates_policy_denial(self) -> None:
@@ -579,7 +582,7 @@ class TestMatimoToolsToolkit:
 
         assert result == {"ok": 1}
         matimo_mock.execute.assert_awaited_once_with(
-            "send", {"query": "hi"}, credentials=None, context=None, approved=False
+            "send", {"query": "hi"}, credentials=None, context=None, _trusted_approval=TrustedApproval(approved=False)
         )
 
     def test_default_toolkit_name(self) -> None:

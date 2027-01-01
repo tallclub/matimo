@@ -75,6 +75,7 @@
     "policy:demo": "tsx policy/policy-demo.ts",
     "policy:audit": "tsx policy/audit-log-demo.ts",
     "policy:approval-modes": "tsx policy/approval-modes-demo.ts",
+    "policy:waiver-strict": "tsx policy/waiver-strict-mode-demo.ts",
     "policy:response-size": "tsx policy/response-size-demo.ts",
     "skills:demo": "tsx skills/skills-demo.ts",
     "skills:registry": "tsx skills/skills-registry-demo.ts",
