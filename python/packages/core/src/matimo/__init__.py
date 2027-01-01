@@ -162,6 +162,16 @@ from matimo.policy.audit_sink import (
 )
 from matimo.policy.content_validator import ContentViolation, validate_tool_content
 from matimo.policy.default_policy import DefaultPolicyEngine, PolicyEngine, get_tier_for_tool
+from matimo.policy.delegation import (
+    DelegatedAgent,
+    DelegationGrant,
+    attenuation_problems,
+    resolve_delegation,
+    risk_rank,
+    tool_pattern_is_subset,
+    tool_pattern_matches,
+)
+from matimo.policy.idempotency import IdempotencyStore, params_fingerprint
 from matimo.policy.integrity_tracker import IntegrityAction, ToolIntegrityTracker
 from matimo.policy.policy_loader import load_policy_from_file
 from matimo.policy.risk_classifier import (
@@ -339,6 +349,9 @@ __all__ = [
     "ApprovalManifest", "ApprovalRecord",
     "AuditSink", "JsonlFileSink", "AuditLogVerification", "verify_audit_log",
     "redact_secrets", "hash_audit_entry", "AUDIT_GENESIS_HASH",
+    "DelegatedAgent", "DelegationGrant", "resolve_delegation",
+    "attenuation_problems", "tool_pattern_matches", "tool_pattern_is_subset",
+    "risk_rank", "IdempotencyStore", "params_fingerprint",
     "load_policy_from_file",
     # MCP
     "MCPServer", "MCPServerOptions", "create_mcp_server",

@@ -113,4 +113,5 @@ Matimo ships a first-party MCP server (stdio and Streamable HTTP transports) exp
 - Don't add a provider without a matching risk classification per tool.
 - Don't let TS and Python SDKs drift.
 - Don't bypass the policy engine when generating code that calls Matimo — route through `matimo.execute(...)`, not raw provider SDKs, when Matimo is already a dependency.
+- Attenuated delegation (`matimo.delegate(...)`) only narrows: never widen a child grant, and never let caller-supplied context override the delegated identity. Idempotency-key replays skip approval because the first call already asked — say so when describing them.
 - Don't invent CLI subcommands that aren't listed above.

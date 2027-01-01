@@ -29,3 +29,18 @@ export {
   AUDIT_GENESIS_HASH,
 } from './audit-sink.js';
 export type { AuditSink, AuditLogEntry, AuditLogVerification } from './audit-sink.js';
+export {
+  DelegatedAgent,
+  resolveDelegation,
+  attenuationProblems,
+  toolPatternMatches,
+  toolPatternIsSubset,
+  riskRank,
+} from './delegation.js';
+export type {
+  DelegationRequest,
+  DelegationGrant,
+  DelegationChainState,
+  DelegatedExecutor,
+} from './delegation.js';
+export { IdempotencyStore, paramsFingerprint } from './idempotency.js';

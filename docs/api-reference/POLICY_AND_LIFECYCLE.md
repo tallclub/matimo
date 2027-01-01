@@ -1433,6 +1433,73 @@ interface PolicyContext {
 
 ---
 
+## Attenuated Delegation & Idempotency Keys
+
+### Delegation
+
+`matimo.delegate(...)` hands a sub-agent strictly narrower permissions; `child.delegate(...)`
+can only narrow further. Widening throws `DELEGATION_DENIED` naming every problem.
+
+```typescript
+const researcher = matimo.delegate({
+  agentId: 'researcher-1',
+  tools: ['search_*'],        // exact names, prefix*, or *
+  maxRisk: 'low',             // execution-risk ceiling
+  roles: ['reader'],          // must be a subset of the parent's
+  expiresInSeconds: 600,      // a child cannot outlive its parent
+  maxCalls: 50,               // shared budget across the chain
+});
+await researcher.execute('search_web', { query: 'matimo' });
+const helper = researcher.delegate({ agentId: 'researcher-1a', maxCalls: 5 });
+researcher.revoke();          // revokes descendants too
+```
+
+```python
+researcher = matimo.delegate(
+    agent_id="researcher-1", tools=["search_*"], max_risk="low",
+    roles=["reader"], max_calls=50)
+await researcher.execute("search_web", {"query": "matimo"})
+```
+
+- The host is the authority for root grants; only child delegations are
+  attenuation-checked. Tool patterns are exact names, `prefix*`, or `*` — the shapes
+  whose subset relation is decidable without enumerating tools.
+- Delegated calls still pass policy, quarantine and approval gates, under the
+  delegated identity: caller-supplied context cannot escalate agentId/roles/environment.
+- Every delegated call is re-checked (revoked, expiry, budget, pattern, risk ceiling)
+  before the instance gates. An admitted call consumes budget whether it succeeds or
+  fails; the budget is shared across the whole chain, so siblings cannot collectively
+  exceed the root grant.
+- `listTools()` / `list_tools()` shows what the grant allows. Events:
+  `delegation:created`, `delegation:revoked`, `tool:delegation_denied`.
+- Grants are in-memory; delegation does not survive a restart.
+
+### Idempotency keys
+
+```typescript
+await matimo.execute('charge_card', { amount: 42 }, { idempotencyKey: 'order-7' });
+await matimo.execute('charge_card', { amount: 42 }, { idempotencyKey: 'order-7' });
+// replay: first result returned, tool ran once, approval not re-asked
+```
+
+```python
+await matimo.execute("charge_card", {"amount": 42}, idempotency_key="order-7")
+```
+
+- Same key + same params replays; a concurrent duplicate shares the in-flight call
+  (one execution, one approval prompt). Same key + different params throws
+  `IDEMPOTENCY_CONFLICT` — never a silent second execution. Params are fingerprinted
+  by SHA-256 of canonical JSON, so key order does not matter.
+- Only successful results are cached: a call that throws or reports
+  `{ success: false }` frees its key for a genuine retry.
+- Records are in-memory with a TTL (`idempotencyTtlSeconds` /
+  `idempotency_ttl_seconds`, default 3600) and a size cap; idempotency does not
+  survive a restart. Event: `tool:idempotent_replay`.
+
+Examples: `typescript/examples/tools/policy/delegation-idempotency-demo.ts`,
+`python/examples/native/policy/delegation_idempotency_demo.py`, notebook
+`docs/notebooks/14_delegation_idempotency.ipynb`.
+
 ## Audit Events
 
 Every policy decision and every run emits a structured event to `onEvent` and to the `auditSink`. The execution events are described in [Execution Events](#execution-events); the full list with fields is in [TYPES.md](TYPES.md). `tool:created`, `tool:approved` and `tool:revoked` are declared in the type but not emitted yet.

@@ -76,6 +76,7 @@
     "policy:audit": "tsx policy/audit-log-demo.ts",
     "policy:approval-modes": "tsx policy/approval-modes-demo.ts",
     "policy:response-size": "tsx policy/response-size-demo.ts",
+    "policy:delegation-idempotency": "tsx policy/delegation-idempotency-demo.ts",
     "skills:demo": "tsx skills/skills-demo.ts",
     "skills:registry": "tsx skills/skills-registry-demo.ts",
     "meta:flow": "tsx meta-flow/meta-tools-integration.ts",

@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
+## [Unreleased]
+
+### ✨ Added
+- Attenuated delegation: `matimo.delegate(...)` creates sub-agents with strictly narrower permissions (tool patterns, risk ceiling, subset roles, expiry, shared call budget); widening is refused, revocation cascades to descendants, and delegated calls still pass every policy/approval gate under the delegated identity.
+- Idempotency keys: `execute(..., { idempotencyKey })` / `idempotency_key=...` replays the first successful result on retry instead of executing again, shares concurrent duplicates, and refuses same-key/different-params with `IDEMPOTENCY_CONFLICT`. In-memory with TTL.
+
 ## [0.5.0] - 2026-12-07
 
 New tools for files and commands, and a `search` tool that matches files by the same rules in TypeScript and Python and works on Windows. Read the behaviour changes before upgrading. There is no 0.4.2.

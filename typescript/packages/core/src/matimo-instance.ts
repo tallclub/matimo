@@ -51,6 +51,8 @@ import type { MatimoEvent, MatimoEventHandler } from './policy/events.js';
 import type { AuditSink } from './policy/audit-sink.js';
 import { applyResponseSizeGuardrail } from './core/response-size-guardrail.js';
 import { buildRelevantSkillPrompt } from './integrations/langchain.js';
+import { DelegatedAgent, resolveDelegation, type DelegationRequest } from './policy/delegation.js';
+import { IdempotencyStore } from './policy/idempotency.js';
 
 /**
  * Find the core skills directory by walking up from process.cwd().
@@ -165,6 +167,13 @@ export interface InitOptions extends LoggerConfig {
    * to pass `target_dir` correctly. Falls back to `./matimo-tools/skills`.
    */
   defaultSkillWriteDir?: string;
+  /**
+   * How long an idempotency key replays its first result, seconds.
+   * Default 3600. Records are in-memory only.
+   */
+  idempotencyTtlSeconds?: number;
+  /** Max idempotency records kept (FIFO eviction of settled ones). Default 10000. */
+  idempotencyMaxEntries?: number;
 }
 
 /**
@@ -200,6 +209,7 @@ export class MatimoInstance {
   #hitlTimeoutMs: number | null;
   #approvalCallback: ApprovalCallback | null;
   #governanceMode: GovernanceMode | null;
+  #idempotency: IdempotencyStore;
   #trustedPaths: string[];
   #untrustedPaths: string[];
   #policyFile: string | null;
@@ -221,6 +231,8 @@ export class MatimoInstance {
       onApproval?: ApprovalCallback;
       governanceMode?: GovernanceMode;
       hitlTimeoutMs?: number;
+      idempotencyTtlSeconds?: number;
+      idempotencyMaxEntries?: number;
       policyFile?: string;
       defaultMaxResponseSize?: number;
       defaultSkillWriteDir?: string;
@@ -257,6 +269,10 @@ export class MatimoInstance {
     this.#hitlTimeoutMs = policyOptions.hitlTimeoutMs ?? null;
     this.#approvalCallback = policyOptions.onApproval ?? null;
     this.#governanceMode = policyOptions.governanceMode ?? null;
+    this.#idempotency = new IdempotencyStore(
+      policyOptions.idempotencyTtlSeconds,
+      policyOptions.idempotencyMaxEntries
+    );
     this.#policyFile = policyOptions.policyFile ?? null;
 
     // Approval manifest
@@ -406,6 +422,8 @@ export class MatimoInstance {
       policyFile: finalOptions.policyFile,
       defaultMaxResponseSize: finalOptions.defaultMaxResponseSize,
       defaultSkillWriteDir: finalOptions.defaultSkillWriteDir,
+      idempotencyTtlSeconds: finalOptions.idempotencyTtlSeconds,
+      idempotencyMaxEntries: finalOptions.idempotencyMaxEntries,
     });
 
     // Load tools from all paths
@@ -475,6 +493,32 @@ export class MatimoInstance {
    * @returns Tool execution result
    */
   async execute(
+    toolName: string,
+    params: Record<string, unknown>,
+    options?: ExecuteOptions
+  ): Promise<unknown> {
+    if (options?.idempotencyKey !== undefined) {
+      const { result, replayed } = await this.#idempotency.run(
+        toolName,
+        options.idempotencyKey,
+        params,
+        () => this.#executeInternal(toolName, params, options)
+      );
+      if (replayed) {
+        this.#emitEvent({
+          type: 'tool:idempotent_replay',
+          toolName,
+          ...(options.context?.agentId !== undefined ? { agentId: options.context.agentId } : {}),
+          idempotencyKey: options.idempotencyKey,
+          timestamp: new Date().toISOString(),
+        });
+      }
+      return result;
+    }
+    return this.#executeInternal(toolName, params, options);
+  }
+
+  async #executeInternal(
     toolName: string,
     params: Record<string, unknown>,
     options?: ExecuteOptions
@@ -701,6 +745,65 @@ export class MatimoInstance {
       }
       throw error;
     }
+  }
+
+  /**
+   * Create a sub-agent with attenuated permissions: fewer tools, a risk
+   * ceiling, subset roles, expiry and a call budget. The host is the
+   * authority for root grants; `child.delegate(...)` can only narrow
+   * further. Delegated calls still pass policy, quarantine and approval
+   * gates, under the delegated identity (caller-supplied context cannot
+   * escalate it). See policy/delegation.ts.
+   */
+  delegate(request: DelegationRequest): DelegatedAgent {
+    const grant = resolveDelegation(undefined, request, undefined);
+    const agent = new DelegatedAgent(
+      grant,
+      {
+        execute: (toolName, params, options) => this.execute(toolName, params, options),
+        toolRisk: (toolName) => {
+          const tool = this.registry.get(toolName);
+          return tool ? classifyExecutionRisk(tool) : undefined;
+        },
+        listToolNames: () => this.registry.getAll().map((t) => t.name),
+        onCreated: (created) =>
+          this.#emitEvent({
+            type: 'delegation:created',
+            agentId: created.agentId,
+            ...(created.parentAgentId !== undefined
+              ? { parentAgentId: created.parentAgentId }
+              : {}),
+            tools: created.tools,
+            maxRisk: created.maxRisk,
+            timestamp: new Date().toISOString(),
+          }),
+        onRevoked: (revoked) =>
+          this.#emitEvent({
+            type: 'delegation:revoked',
+            agentId: revoked.agentId,
+            timestamp: new Date().toISOString(),
+          }),
+        onDenied: (denied, toolName, reason) =>
+          this.#emitEvent({
+            type: 'tool:delegation_denied',
+            toolName,
+            agentId: denied.agentId,
+            reason,
+            timestamp: new Date().toISOString(),
+          }),
+      },
+      {
+        budget: grant.maxCalls !== undefined ? { remaining: grant.maxCalls } : undefined,
+      }
+    );
+    this.#emitEvent({
+      type: 'delegation:created',
+      agentId: grant.agentId,
+      tools: grant.tools,
+      maxRisk: grant.maxRisk,
+      timestamp: new Date().toISOString(),
+    });
+    return agent;
   }
 
   /**

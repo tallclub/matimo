@@ -259,6 +259,15 @@ export interface ExecuteOptions {
    * human behind the current MCP session.
    */
   onApproval?: import('../approval/approval-handler.js').ApprovalCallback;
+  /**
+   * Idempotency key for this call. A retry with the same key and params
+   * replays the first result instead of executing again (and skips
+   * approval — the first call already asked); a concurrent duplicate
+   * shares the in-flight call. Same key, different params throws
+   * IDEMPOTENCY_CONFLICT. Only successes are cached; records are
+   * in-memory with a TTL (see InitOptions.idempotencyTtlSeconds).
+   */
+  idempotencyKey?: string;
 }
 
 /**

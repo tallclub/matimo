@@ -142,6 +142,21 @@ export {
   AUDIT_GENESIS_HASH,
 } from './policy/audit-sink.js';
 export type { AuditSink, AuditLogEntry, AuditLogVerification } from './policy/audit-sink.js';
+export {
+  DelegatedAgent,
+  resolveDelegation,
+  attenuationProblems,
+  toolPatternMatches,
+  toolPatternIsSubset,
+  riskRank,
+} from './policy/delegation.js';
+export type {
+  DelegationRequest,
+  DelegationGrant,
+  DelegationChainState,
+  DelegatedExecutor,
+} from './policy/delegation.js';
+export { IdempotencyStore, paramsFingerprint } from './policy/idempotency.js';
 
 // Schema validation
 export { ToolDefinitionSchema, validateToolDefinition } from './core/schema.js';
