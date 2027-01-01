@@ -22,7 +22,7 @@ Fold this into `docs/RELEASES.md` and `website/src/content/docs/docs/releases.md
 
 - Shadow/observe enforcement mode with redacted decision records (#257)
 - Policy simulator replay for recorded calls, never executing (#256)
-- Refunds/support/finance/exports policy packs (#258); diff preview and undo compensating actions (#259)
+- Refunds/support/finance/exports policy packs (#258); diff preview and undo compensating actions (#259); agent preflight can-I API (#260)
 - Approver routing/SLA/escalation, Slack approval handler (mock-verified, not live-tested) and MCP client governance (#252)
 - Stripe, Shopify, Zendesk and Salesforce governed write tools (mock-verified, not live-tested) (#254)
 - `matimo demo` zero-credential command (#250) and `matimo doctor` checks (#255, draft)

@@ -22,6 +22,7 @@ TypeScript and Python move in lockstep from `0.5.0` to `0.6.0`; Python provider 
 - Policy simulator: replay recorded calls against a candidate policy without executing anything, and diff the outcome against the recorded decision (#256)
 - Policy packs for refunds, support, finance and exports (#258)
 - Diff preview and undo compensating actions for governed writes (#259)
+- Agent preflight API: a can-I check that answers without executing (#260)
 - Approver routing with SLA/escalation, a Slack approval handler (mock-verified; not yet live-tested against a real Slack workspace), and MCP client governance for third-party MCP servers (#252)
 - Governed write tools for Stripe, Shopify, Zendesk and Salesforce (mock-verified; not yet live-tested against real accounts) (#254)
 - `matimo demo`: zero-credential demo command in TypeScript and Python (#250)
