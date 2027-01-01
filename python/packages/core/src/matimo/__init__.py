@@ -162,13 +162,6 @@ from matimo.policy.audit_sink import (
 )
 from matimo.policy.content_validator import ContentViolation, validate_tool_content
 from matimo.policy.default_policy import DefaultPolicyEngine, PolicyEngine, get_tier_for_tool
-from matimo.policy.integrity_tracker import IntegrityAction, ToolIntegrityTracker
-from matimo.policy.policy_loader import load_policy_from_file
-from matimo.policy.risk_classifier import (
-    classify_execution_risk,
-    classify_risk,
-    meets_risk_threshold,
-)
 from matimo.policy.denial import (
     DENIAL_CODES,
     DenialCode,
@@ -181,6 +174,13 @@ from matimo.policy.denial import (
     denial_details,
     get_denial,
     is_denial,
+)
+from matimo.policy.integrity_tracker import IntegrityAction, ToolIntegrityTracker
+from matimo.policy.policy_loader import load_policy_from_file
+from matimo.policy.risk_classifier import (
+    classify_execution_risk,
+    classify_risk,
+    meets_risk_threshold,
 )
 from matimo.policy.types import (
     GovernanceMode,
