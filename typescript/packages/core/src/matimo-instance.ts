@@ -50,6 +50,13 @@ import { ApprovalManifest } from './policy/approval-manifest.js';
 import type { MatimoEvent, MatimoEventHandler } from './policy/events.js';
 import type { AuditSink } from './policy/audit-sink.js';
 import { applyResponseSizeGuardrail } from './core/response-size-guardrail.js';
+import {
+  AsyncApprovalStore,
+  type AsyncApprovalRequestOptions,
+  type AsyncApprovalSnapshot,
+  type AsyncApprovalTicket,
+  type AsyncApprovalView,
+} from './approval/async-approval.js';
 import { buildRelevantSkillPrompt } from './integrations/langchain.js';
 
 /**
@@ -203,6 +210,7 @@ export class MatimoInstance {
   #trustedPaths: string[];
   #untrustedPaths: string[];
   #policyFile: string | null;
+  #asyncApprovals = new AsyncApprovalStore();
 
   private constructor(
     toolPaths: string[],
@@ -459,6 +467,131 @@ export class MatimoInstance {
    */
   getLogger(): MatimoLogger {
     return this.logger;
+  }
+
+  /**
+   * Async approval: submit a call for a human to decide later, without
+   * blocking the agent on the synchronous `onApproval` callback.
+   *
+   * Policy is checked now (a policy-denied call gets no token); the
+   * approval itself is bound to these exact params, expires after
+   * `ttlSeconds` (default 1h), and can be resumed exactly once with
+   * {@link resumeAsyncApproval}. The token is returned once — only its
+   * hash is stored.
+   */
+  requestAsyncApproval(
+    toolName: string,
+    params: Record<string, unknown>,
+    options?: AsyncApprovalRequestOptions
+  ): AsyncApprovalTicket {
+    const tool = this.registry.get(toolName);
+    if (!tool) {
+      const availableTools = this.registry.getAll().map((t) => t.name);
+      throw new MatimoError(`Tool '${toolName}' not found in registry`, ErrorCode.TOOL_NOT_FOUND, {
+        toolName,
+        availableTools,
+      });
+    }
+    const context: PolicyContext = options?.context ?? {};
+    const decision = this.#policy.canExecute(context, tool);
+    if (decision.allowed === false) {
+      throw new MatimoError(
+        `Policy denied execution of '${toolName}': ${decision.reason}`,
+        ErrorCode.POLICY_DENIED,
+        { toolName, reason: decision.reason, riskLevel: decision.riskLevel }
+      );
+    }
+    const ticket = this.#asyncApprovals.create(toolName, params, options);
+    this.#emitEvent({
+      type: 'tool:async_approval_requested',
+      toolName,
+      approvalId: ticket.approvalId,
+      agentId: context.agentId,
+      expiresAt: ticket.expiresAt,
+      timestamp: new Date().toISOString(),
+    });
+    return ticket;
+  }
+
+  /** Status of an async approval (params redacted), or null when unknown. */
+  getAsyncApprovalStatus(approvalId: string): AsyncApprovalView | null {
+    return this.#asyncApprovals.status(approvalId);
+  }
+
+  /** Record a human's approval. Refuses self-approval by the requester. */
+  approveAsyncApproval(
+    approvalId: string,
+    token: string,
+    decision: { approver: string; reason?: string }
+  ): AsyncApprovalView {
+    const view = this.#asyncApprovals.approve(approvalId, token, decision);
+    this.#emitEvent({
+      type: 'tool:approval_granted',
+      toolName: view.tool,
+      timestamp: new Date().toISOString(),
+    });
+    return view;
+  }
+
+  /** Record a human's denial. The call can never be resumed. */
+  denyAsyncApproval(
+    approvalId: string,
+    token: string,
+    decision: { approver: string; reason?: string }
+  ): AsyncApprovalView {
+    const view = this.#asyncApprovals.deny(approvalId, token, decision);
+    this.#emitEvent({
+      type: 'tool:approval_denied',
+      toolName: view.tool,
+      reason: decision.reason ?? `Async approval denied by ${decision.approver}`,
+      timestamp: new Date().toISOString(),
+    });
+    return view;
+  }
+
+  /**
+   * Execute an approved async approval exactly once, with the exact
+   * params that were approved. Consumes the token before executing, so
+   * a failed execution cannot be replayed. Policy is re-checked by
+   * `execute()`; a quarantined tool's async approval is recorded in the
+   * approval manifest, like a HITL approval.
+   */
+  async resumeAsyncApproval(
+    approvalId: string,
+    token: string,
+    options?: {
+      params?: Record<string, unknown>;
+      credentials?: Record<string, string>;
+      timeout?: number;
+    }
+  ): Promise<unknown> {
+    const record = this.#asyncApprovals.consume(approvalId, token, options?.params);
+    const tool = this.registry.get(record.tool);
+    if (tool && this.#approvalManifest) {
+      const decision = this.#policy.canExecute(record.context, tool);
+      if (decision.allowed === 'pending_approval') {
+        const yamlHash =
+          this.#integrityTracker.getHash(tool.name) ??
+          this.#approvalManifest.computeHash(JSON.stringify(tool));
+        this.#approvalManifest.approve(tool.name, yamlHash);
+      }
+    }
+    return this.execute(record.tool, record.params, {
+      approved: true,
+      context: record.context,
+      credentials: options?.credentials,
+      timeout: options?.timeout,
+    });
+  }
+
+  /** Snapshot pending/decided async approvals for host persistence. */
+  exportAsyncApprovals(): AsyncApprovalSnapshot {
+    return this.#asyncApprovals.exportSnapshot();
+  }
+
+  /** Restore a snapshot from {@link exportAsyncApprovals}. Returns count. */
+  importAsyncApprovals(snapshot: AsyncApprovalSnapshot): number {
+    return this.#asyncApprovals.importSnapshot(snapshot);
   }
 
   /**

@@ -201,6 +201,15 @@ class ToolQuarantineRejectedEvent(BaseModel):
     timestamp: str
 
 
+class ToolAsyncApprovalRequestedEvent(BaseModel):
+    type: Literal["tool:async_approval_requested"] = "tool:async_approval_requested"
+    tool_name: str
+    approval_id: str
+    agent_id: str | None = None
+    expires_at: str
+    timestamp: str
+
+
 class PolicyReloadedEvent(BaseModel):
     type: Literal["policy:reloaded"] = "policy:reloaded"
     timestamp: str
@@ -232,6 +241,7 @@ MatimoEvent = (
     | ToolQuarantinedEvent
     | ToolQuarantineApprovedEvent
     | ToolQuarantineRejectedEvent
+    | ToolAsyncApprovalRequestedEvent
     | PolicyReloadedEvent
     | ToolsReloadedEvent
     | SkillCreatedEvent

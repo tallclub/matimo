@@ -1,0 +1,128 @@
+{
+  "description": "Async approval lifecycle. Both SDKs drive the store with a fake clock and must produce identical statuses and approvalErrorCode values; params/token hashes must match so snapshots are portable across SDKs.",
+  "hashes": {
+    "tool": "refund_create",
+    "params": {
+      "customer_id": "cus_1",
+      "amount_usd": 42
+    },
+    "paramsHash": "f30e6f10c9675c2752450f4f1a6e9dab3fcff332f0a2646144e0b8e6b66872b2",
+    "token": "test-token",
+    "tokenHash": "4c5dc9b7708905f77f5e5d16316b5dfb425e68cb326dcd55a860e90a7707031e"
+  },
+  "scenarios": [
+    {
+      "name": "approve then consume once",
+      "steps": [
+        "create",
+        "approve",
+        "consume",
+        "consume"
+      ],
+      "expected": [
+        "pending",
+        "approved",
+        "consumed",
+        "approval_consumed"
+      ]
+    },
+    {
+      "name": "deny then consume refused",
+      "steps": [
+        "create",
+        "deny",
+        "consume"
+      ],
+      "expected": [
+        "pending",
+        "denied",
+        "approval_not_approved"
+      ]
+    },
+    {
+      "name": "expire before decision",
+      "steps": [
+        "create",
+        "advance_past_ttl",
+        "status",
+        "approve"
+      ],
+      "expected": [
+        "pending",
+        "expired",
+        "approval_expired"
+      ]
+    },
+    {
+      "name": "expire after approval before resume",
+      "steps": [
+        "create",
+        "approve",
+        "advance_past_ttl",
+        "consume"
+      ],
+      "expected": [
+        "pending",
+        "approved",
+        "approval_expired"
+      ]
+    },
+    {
+      "name": "wrong token",
+      "steps": [
+        "create",
+        "approve_wrong_token"
+      ],
+      "expected": [
+        "pending",
+        "approval_token_invalid"
+      ]
+    },
+    {
+      "name": "self approval refused",
+      "steps": [
+        "create_as_agent",
+        "approve_as_agent"
+      ],
+      "expected": [
+        "pending",
+        "approval_self_approval_forbidden"
+      ]
+    },
+    {
+      "name": "params mismatch on resume",
+      "steps": [
+        "create",
+        "approve",
+        "consume_other_params"
+      ],
+      "expected": [
+        "pending",
+        "approved",
+        "approval_params_mismatch"
+      ]
+    },
+    {
+      "name": "double decision refused",
+      "steps": [
+        "create",
+        "approve",
+        "deny"
+      ],
+      "expected": [
+        "pending",
+        "approved",
+        "approval_already_decided"
+      ]
+    },
+    {
+      "name": "unknown approval",
+      "steps": [
+        "approve_unknown"
+      ],
+      "expected": [
+        "approval_not_found"
+      ]
+    }
+  ]
+}

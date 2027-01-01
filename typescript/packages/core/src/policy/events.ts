@@ -89,6 +89,15 @@ export type MatimoEvent =
       timestamp: string;
     }
   | {
+      /** An async approval was requested; a human decides out-of-band. */
+      type: 'tool:async_approval_requested';
+      toolName: string;
+      approvalId: string;
+      agentId?: string;
+      expiresAt: string;
+      timestamp: string;
+    }
+  | {
       type: 'tool:approval_granted';
       toolName: string;
       agentId?: string;

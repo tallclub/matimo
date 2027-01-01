@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
+## [Unreleased]
+
+### ✨ Added
+- Async approval: `requestAsyncApproval()` / `getAsyncApprovalStatus()` / `approveAsyncApproval()` / `denyAsyncApproval()` / `resumeAsyncApproval()` (Python snake_case) — submit a call now, a human decides later, resume executes exactly once. Tokens are hashed at rest, bound to the exact params, expire (default 1h), refuse self-approval, and snapshot/restore across restarts; see `docs/api-reference/ASYNC_APPROVAL.md`
+
+---
 ## [0.5.0] - 2026-12-07
 
 New tools for files and commands, and a `search` tool that matches files by the same rules in TypeScript and Python and works on Windows. Read the behaviour changes before upgrading. There is no 0.4.2.

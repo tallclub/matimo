@@ -45,6 +45,17 @@ from matimo.approval.handler import (  # noqa: E402
     get_global_approval_handler,
     set_global_approval_handler,
 )
+from matimo.approval.async_approval import (  # noqa: E402
+    DEFAULT_ASYNC_APPROVAL_TTL_SECONDS,
+    MAX_ASYNC_APPROVAL_TTL_SECONDS,
+    AsyncApprovalRecord,
+    AsyncApprovalStatus,
+    AsyncApprovalStore,
+    AsyncApprovalTicket,
+    AsyncApprovalView,
+    hash_approval_params,
+    hash_approval_token,
+)
 
 # Auth
 from matimo.auth.injection import extract_parameter_placeholders, inject_auth_parameters  # noqa: E402
@@ -325,6 +336,10 @@ __all__ = [
     "ApprovalHandler", "ApprovalRequest", "ApprovalCallback",
     "get_global_approval_handler", "set_global_approval_handler",
     "definition_requires_approval",
+    "AsyncApprovalStore", "AsyncApprovalTicket", "AsyncApprovalView",
+    "AsyncApprovalRecord", "AsyncApprovalStatus",
+    "hash_approval_token", "hash_approval_params",
+    "DEFAULT_ASYNC_APPROVAL_TTL_SECONDS", "MAX_ASYNC_APPROVAL_TTL_SECONDS",
     # Encodings
     "apply_parameter_encodings",
     # Policy

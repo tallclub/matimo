@@ -158,6 +158,22 @@ export {
   getGlobalApprovalHandler,
 } from './approval/approval-handler.js';
 export type { ApprovalRequest, ApprovalCallback } from './approval/approval-handler.js';
+export {
+  AsyncApprovalStore,
+  hashApprovalToken,
+  hashApprovalParams,
+  DEFAULT_ASYNC_APPROVAL_TTL_SECONDS,
+  MAX_ASYNC_APPROVAL_TTL_SECONDS,
+} from './approval/async-approval.js';
+export type {
+  AsyncApprovalStatus,
+  AsyncApprovalErrorCode,
+  AsyncApprovalRequestOptions,
+  AsyncApprovalTicket,
+  AsyncApprovalView,
+  AsyncApprovalRecord,
+  AsyncApprovalSnapshot,
+} from './approval/async-approval.js';
 
 // MCP Server - Model Context Protocol integration
 // Exposes all Matimo tools via MCP for Claude Desktop, Cursor, etc.

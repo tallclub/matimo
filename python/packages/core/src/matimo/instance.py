@@ -28,6 +28,11 @@ from datetime import UTC
 from pathlib import Path
 from typing import Any
 
+from matimo.approval.async_approval import (
+    AsyncApprovalStore,
+    AsyncApprovalTicket,
+    AsyncApprovalView,
+)
 from matimo.approval.handler import (
     ApprovalCallback,
     ApprovalHandler,
@@ -192,6 +197,7 @@ class Matimo:
             approval_handler or get_global_approval_handler()
         )
         self._on_approval = on_approval
+        self._async_approvals = AsyncApprovalStore()
         if self._approval_handler.auto_approve:
             self._logger.warn(_AUTO_APPROVE_WARNING)
 
@@ -366,6 +372,139 @@ class Matimo:
     # ------------------------------------------------------------------
     # Execute
     # ------------------------------------------------------------------
+
+
+    def request_async_approval(
+        self,
+        tool_name: str,
+        params: dict[str, Any],
+        *,
+        context: PolicyContext | None = None,
+        ttl_seconds: float = 3600,
+        approver: str | None = None,
+        reason: str | None = None,
+    ) -> AsyncApprovalTicket:
+        """
+        Async approval: submit a call for a human to decide later,
+        without blocking the agent on the synchronous ``on_approval``
+        callback.
+
+        Policy is checked now (a policy-denied call gets no token); the
+        approval itself is bound to these exact params, expires after
+        ``ttl_seconds`` (default 1h), and can be resumed exactly once
+        with :meth:`resume_async_approval`. The token is returned once —
+        only its hash is stored.
+        """
+        tool = self._registry.get_or_raise(tool_name)
+        ctx = context or PolicyContext()
+        decision = self._policy.can_execute(ctx, tool)
+        if isinstance(decision, PolicyDenied):
+            raise MatimoError(
+                f"Policy denied execution of '{tool_name}': {decision.reason}",
+                ErrorCode.POLICY_DENIED,
+                {"tool_name": tool_name, "reason": decision.reason},
+            )
+        ticket = self._async_approvals.create(
+            tool_name,
+            params,
+            context=ctx,
+            ttl_seconds=ttl_seconds,
+            approver=approver,
+            reason=reason,
+        )
+        event: dict[str, Any] = {
+            "type": "tool:async_approval_requested",
+            "tool_name": tool_name,
+            "approval_id": ticket.approval_id,
+            "expires_at": ticket.expires_at,
+            "timestamp": _now(),
+        }
+        if ctx.agent_id is not None:
+            event["agent_id"] = ctx.agent_id
+        self._emit_event(event)
+        return ticket
+
+    def get_async_approval_status(self, approval_id: str) -> AsyncApprovalView | None:
+        """Status of an async approval (params redacted), or None when unknown."""
+        return self._async_approvals.status(approval_id)
+
+    def approve_async_approval(
+        self,
+        approval_id: str,
+        token: str,
+        *,
+        approver: str,
+        reason: str | None = None,
+    ) -> AsyncApprovalView:
+        """Record a human's approval. Refuses self-approval by the requester."""
+        view = self._async_approvals.approve(
+            approval_id, token, approver=approver, reason=reason
+        )
+        self._emit_event({
+            "type": "tool:approval_granted",
+            "tool_name": view.tool,
+            "timestamp": _now(),
+        })
+        return view
+
+    def deny_async_approval(
+        self,
+        approval_id: str,
+        token: str,
+        *,
+        approver: str,
+        reason: str | None = None,
+    ) -> AsyncApprovalView:
+        """Record a human's denial. The call can never be resumed."""
+        view = self._async_approvals.deny(
+            approval_id, token, approver=approver, reason=reason
+        )
+        self._emit_event({
+            "type": "tool:approval_denied",
+            "tool_name": view.tool,
+            "reason": reason or f"Async approval denied by {approver}",
+            "timestamp": _now(),
+        })
+        return view
+
+    async def resume_async_approval(
+        self,
+        approval_id: str,
+        token: str,
+        *,
+        params: dict[str, Any] | None = None,
+        credentials: dict[str, str] | None = None,
+    ) -> Any:  # noqa: ANN401
+        """
+        Execute an approved async approval exactly once, with the exact
+        params that were approved. Consumes the token before executing,
+        so a failed execution cannot be replayed. Policy is re-checked
+        by ``execute()``; a quarantined tool's async approval is recorded
+        in the approval manifest, like a HITL approval.
+        """
+        record = self._async_approvals.consume(approval_id, token, params)
+        tool = self._registry.get(record.tool)
+        if tool is not None and self._approval_manifest is not None:
+            decision = self._policy.can_execute(record.context, tool)
+            if isinstance(decision, PolicyPendingApproval):
+                self._approval_manifest.approve(
+                    tool.name, self._definition_hash(tool)
+                )
+        return await self.execute(
+            record.tool,
+            record.params,
+            credentials=credentials,
+            context=record.context,
+            approved=True,
+        )
+
+    def export_async_approvals(self) -> dict[str, Any]:
+        """Snapshot pending/decided async approvals for host persistence."""
+        return self._async_approvals.export_snapshot()
+
+    def import_async_approvals(self, snapshot: dict[str, Any]) -> int:
+        """Restore a snapshot from :meth:`export_async_approvals`. Returns count."""
+        return self._async_approvals.import_snapshot(snapshot)
 
     async def execute(
         self,
