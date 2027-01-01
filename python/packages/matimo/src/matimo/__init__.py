@@ -297,6 +297,19 @@ def get_core_tools_path() -> str:
     raise FileNotFoundError("Could not locate matimo bundled tools directory")
 
 
+from matimo.policy.simulator import (  # noqa: E402
+    simulate_policy,
+    parse_recorded_calls,
+    parse_tool_definitions,
+    format_simulation_report,
+    RecordedCall,
+    SimulationOutcome,
+    SimulationGate,
+    SimulationResult,
+    SimulationSummary,
+    SimulationReport,
+)
+
 __all__ = [
     # Core models
     "ToolDefinition", "Parameter", "ParameterType", "AuthConfig", "AuthType",
@@ -359,4 +372,6 @@ __all__ = [
     "Matimo", "MatimoSync", "matimo", "InitOptions", "ReloadResult",
     # Core tools path
     "get_core_tools_path",
+    # Re-exported (meta-package parity)
+    "simulate_policy", "parse_recorded_calls", "parse_tool_definitions", "format_simulation_report", "RecordedCall", "SimulationOutcome", "SimulationGate", "SimulationResult", "SimulationSummary", "SimulationReport",
 ]
