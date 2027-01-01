@@ -43,4 +43,4 @@ export type {
   DelegationChainState,
   DelegatedExecutor,
 } from './delegation.js';
-export { IdempotencyStore, paramsFingerprint } from './idempotency.js';
+export { IdempotencyStore, paramsFingerprint, idempotencyPrincipal } from './idempotency.js';

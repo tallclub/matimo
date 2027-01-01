@@ -171,7 +171,7 @@ from matimo.policy.delegation import (
     tool_pattern_is_subset,
     tool_pattern_matches,
 )
-from matimo.policy.idempotency import IdempotencyStore, params_fingerprint
+from matimo.policy.idempotency import IdempotencyStore, idempotency_principal, params_fingerprint
 from matimo.policy.integrity_tracker import IntegrityAction, ToolIntegrityTracker
 from matimo.policy.policy_loader import load_policy_from_file
 from matimo.policy.risk_classifier import (
@@ -351,7 +351,7 @@ __all__ = [
     "redact_secrets", "hash_audit_entry", "AUDIT_GENESIS_HASH",
     "DelegatedAgent", "DelegationGrant", "resolve_delegation",
     "attenuation_problems", "tool_pattern_matches", "tool_pattern_is_subset",
-    "risk_rank", "IdempotencyStore", "params_fingerprint",
+    "risk_rank", "IdempotencyStore", "params_fingerprint", "idempotency_principal",
     "load_policy_from_file",
     # MCP
     "MCPServer", "MCPServerOptions", "create_mcp_server",

@@ -156,7 +156,7 @@ export type {
   DelegationChainState,
   DelegatedExecutor,
 } from './policy/delegation.js';
-export { IdempotencyStore, paramsFingerprint } from './policy/idempotency.js';
+export { IdempotencyStore, paramsFingerprint, idempotencyPrincipal } from './policy/idempotency.js';
 
 // Schema validation
 export { ToolDefinitionSchema, validateToolDefinition } from './core/schema.js';

@@ -14,8 +14,12 @@ from typing import Any
 import pytest
 
 from matimo import Matimo
+from matimo.core.models import PolicyContext
 from matimo.errors import ErrorCode, MatimoError
 from matimo.policy.delegation import (
+    DelegatedAgent,
+    DelegatedExecutor,
+    DelegationChainState,
     DelegationGrant,
     attenuation_problems,
     resolve_delegation,
@@ -23,7 +27,7 @@ from matimo.policy.delegation import (
     tool_pattern_is_subset,
     tool_pattern_matches,
 )
-from matimo.policy.idempotency import IdempotencyStore, params_fingerprint
+from matimo.policy.idempotency import IdempotencyStore, idempotency_principal, params_fingerprint
 from matimo.policy.types import RiskLevel
 
 SPEC = json.loads(
@@ -64,6 +68,26 @@ def test_attenuation_problems(case: dict[str, Any]) -> None:
 @pytest.mark.parametrize("case", SPEC["paramsFingerprint"], ids=lambda c: c["name"])
 def test_params_fingerprint(case: dict[str, Any]) -> None:
     assert (params_fingerprint(case["a"]) == params_fingerprint(case["b"])) is case["equal"]
+
+
+def _principal(spec: dict[str, Any]) -> str:
+    ctx = spec.get("context")
+    context = (
+        PolicyContext(
+            agent_id=ctx.get("agentId"),
+            roles=ctx.get("roles"),
+            environment=ctx.get("environment"),
+            metadata=ctx.get("metadata"),
+        )
+        if ctx
+        else None
+    )
+    return idempotency_principal(context, spec.get("credentials"))
+
+
+@pytest.mark.parametrize("case", SPEC["idempotencyPrincipal"], ids=lambda c: c["name"])
+def test_idempotency_principal(case: dict[str, Any]) -> None:
+    assert (_principal(case["a"]) == _principal(case["b"])) is case["equal"]
 
 
 def _write_tool(root: Path, name: str, risk: str, body: str, extra: str = "") -> None:
@@ -210,6 +234,50 @@ async def test_budget_shared_across_chain(matimo: Any) -> None:  # noqa: ANN401
     assert parent.remaining_calls == 0
 
 
+async def test_mid_chain_budget_caps_all_descendants(matimo: Any) -> None:  # noqa: ANN401
+    # Regression: budget used to live only on the root chain, so a
+    # capped intermediate grant under an uncapped root gave every
+    # child its own 2 calls — 5 children made 10 calls.
+    root = matimo.delegate(agent_id="uncapped-root", tools=["search_*"], max_risk="low")
+    mid = root.delegate(agent_id="capped-mid", max_calls=2)
+    succeeded = 0
+    for i in range(5):
+        child = mid.delegate(agent_id=f"capped-child-{i}")
+        for _ in range(2):
+            try:
+                await child.execute("search_web", {"query": "x"})
+                succeeded += 1
+            except MatimoError:
+                pass  # budget exhausted — expected for 8 of 10 attempts
+    assert succeeded == 2
+    assert mid.remaining_calls == 0
+    with pytest.raises(MatimoError, match="budget exhausted"):
+        await mid.execute("search_web", {"query": "x"})
+
+
+async def test_concurrent_descendants_cannot_overrun_budget(matimo: Any) -> None:  # noqa: ANN401
+    root = matimo.delegate(agent_id="conc-root", tools=["search_*"], max_risk="low")
+    mid = root.delegate(agent_id="conc-mid", max_calls=2)
+    kids = [mid.delegate(agent_id=f"conc-kid-{i}") for i in range(5)]
+    results = await asyncio.gather(
+        *[kid.execute("search_web", {"query": q}) for kid in kids for q in ("a", "b")],
+        return_exceptions=True,
+    )
+    assert sum(1 for r in results if not isinstance(r, BaseException)) == 2
+    assert mid.remaining_calls == 0
+
+
+async def test_mutating_exposed_grant_does_not_widen(matimo: Any) -> None:  # noqa: ANN401
+    child = matimo.delegate(agent_id="mutator", tools=["search_*"], max_risk="low", max_calls=1)
+    child.grant.max_calls = 999
+    child.grant.tools.append("delete_record")
+    await child.execute("search_web", {"query": "a"})
+    with pytest.raises(MatimoError, match="budget exhausted"):
+        await child.execute("search_web", {"query": "b"})
+    with pytest.raises(MatimoError, match="outside"):
+        await child.execute("delete_record", {})
+
+
 async def test_revoke_parent_revokes_descendants_not_siblings(matimo: Any) -> None:  # noqa: ANN401
     parent = matimo.delegate(agent_id="rev-parent", tools=["search_*"])
     child = parent.delegate(agent_id="rev-child")
@@ -272,6 +340,87 @@ async def test_delegated_execution_composes_with_idempotency(matimo: Any) -> Non
     assert _count(matimo) == 1
     # Both admitted delegated calls consumed budget, replay included.
     assert child.calls_used == 2
+
+
+async def test_idempotency_keys_scoped_per_caller(matimo: Any) -> None:  # noqa: ANN401
+    alice_ctx = PolicyContext(agent_id="alice", roles=["reader"])
+    bob_ctx = PolicyContext(agent_id="bob", roles=["reader"])
+    alice = await matimo.execute("charge_card", {"amount": 42}, idempotency_key="shared-key", context=alice_ctx)
+    bob = await matimo.execute("charge_card", {"amount": 42}, idempotency_key="shared-key", context=bob_ctx)
+    # Bob executed on his own; he did not replay (or learn) Alice's result.
+    assert bob["charge"] == 2
+    assert _count(matimo) == 2
+    alice_retry = await matimo.execute("charge_card", {"amount": 42}, idempotency_key="shared-key", context=alice_ctx)
+    assert alice_retry == alice
+    assert _count(matimo) == 2
+    with pytest.raises(MatimoError) as excinfo:
+        await matimo.execute("charge_card", {"amount": 43}, idempotency_key="shared-key", context=bob_ctx)
+    assert excinfo.value.code == ErrorCode.IDEMPOTENCY_CONFLICT
+    host = await matimo.execute("charge_card", {"amount": 42}, idempotency_key="shared-key")
+    assert host["charge"] == 3
+
+
+async def test_delegated_approved_does_not_skip_human_gate(matimo: Any) -> None:  # noqa: ANN401
+    child = matimo.delegate(agent_id="self-approver", tools=["delete_record"], max_risk="high")
+    calls: list[Any] = []
+
+    async def self_approve(request: Any) -> bool:  # noqa: ANN401
+        calls.append(request)
+        return True
+
+    await child.execute("delete_record", {}, approved=True, on_approval=self_approve)
+    # Went through the instance approver, not the sub-agent's own flag/callback.
+    assert calls == []
+    granted = [e for e in matimo.events if e["type"] == "tool:approval_granted"]
+    assert len(granted) == 1
+
+
+async def test_delegated_execute_strips_approved_options() -> None:
+    seen: list[dict[str, Any]] = []
+
+    async def fake_execute(tool_name: str, params: dict[str, Any], **kw: Any) -> Any:  # noqa: ANN401
+        seen.append(kw)
+        return {"success": True}
+
+    grant = resolve_delegation(None, agent_id="unit-child", tools=["delete_record"], max_risk="high", max_calls=3)
+    agent = DelegatedAgent(
+        grant=grant,
+        _executor=DelegatedExecutor(
+            execute=fake_execute,
+            tool_risk=lambda _name: RiskLevel.HIGH,
+            list_tool_names=lambda: ["delete_record"],
+            on_created=lambda _g: None,
+            on_revoked=lambda _g: None,
+            on_denied=lambda _g, _t, _r: None,
+        ),
+        _chain=DelegationChainState(),
+    )
+    await agent.execute(
+        "delete_record",
+        {},
+        approved=True,
+        on_approval=lambda _r: True,
+        context=PolicyContext(agent_id="admin"),
+    )
+    assert "approved" not in seen[0]
+    assert "on_approval" not in seen[0]
+    assert seen[0]["context"].agent_id == "unit-child"
+
+
+async def test_idempotency_store_scopes_by_principal() -> None:
+    store = IdempotencyStore(ttl_seconds=60, max_entries=10)
+    calls = {"n": 0}
+
+    async def fn() -> int:
+        calls["n"] += 1
+        return calls["n"]
+
+    assert await store.run("t", "k", {"a": 1}, fn, principal="principal-a") == (1, False)
+    assert await store.run("t", "k", {"a": 1}, fn, principal="principal-b") == (2, False)
+    assert await store.run("t", "k", {"a": 1}, fn, principal="principal-a") == (1, True)
+    with pytest.raises(MatimoError) as excinfo:
+        await store.run("t", "k", {"a": 2}, fn, principal="principal-a")
+    assert excinfo.value.code == ErrorCode.IDEMPOTENCY_CONFLICT
 
 
 def test_invalid_delegation_requests() -> None:

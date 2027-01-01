@@ -52,7 +52,7 @@ import type { AuditSink } from './policy/audit-sink.js';
 import { applyResponseSizeGuardrail } from './core/response-size-guardrail.js';
 import { buildRelevantSkillPrompt } from './integrations/langchain.js';
 import { DelegatedAgent, resolveDelegation, type DelegationRequest } from './policy/delegation.js';
-import { IdempotencyStore } from './policy/idempotency.js';
+import { IdempotencyStore, idempotencyPrincipal } from './policy/idempotency.js';
 
 /**
  * Find the core skills directory by walking up from process.cwd().
@@ -502,7 +502,11 @@ export class MatimoInstance {
         toolName,
         options.idempotencyKey,
         params,
-        () => this.#executeInternal(toolName, params, options)
+        () => this.#executeInternal(toolName, params, options),
+        // Scope the key to the caller: another principal reusing the
+        // same key must execute (and be approved) on its own, never
+        // replay this caller's result.
+        idempotencyPrincipal(options.context, options.credentials)
       );
       if (replayed) {
         this.#emitEvent({
@@ -792,9 +796,9 @@ export class MatimoInstance {
             timestamp: new Date().toISOString(),
           }),
       },
-      {
-        budget: grant.maxCalls !== undefined ? { remaining: grant.maxCalls } : undefined,
-      }
+      // Budgets live on each agent node and cap its whole subtree;
+      // no separate chain budget is needed.
+      {}
     );
     this.#emitEvent({
       type: 'delegation:created',

@@ -178,7 +178,7 @@ from matimo.policy.delegation import (  # noqa: E402
     tool_pattern_is_subset,
     tool_pattern_matches,
 )
-from matimo.policy.idempotency import IdempotencyStore, params_fingerprint  # noqa: E402
+from matimo.policy.idempotency import IdempotencyStore, idempotency_principal, params_fingerprint  # noqa: E402
 from matimo.policy.integrity_tracker import IntegrityAction, ToolIntegrityTracker  # noqa: E402
 from matimo.policy.policy_loader import load_policy_from_file  # noqa: E402
 from matimo.policy.risk_classifier import (  # noqa: E402
@@ -349,7 +349,7 @@ __all__ = [
     "redact_secrets", "hash_audit_entry", "AUDIT_GENESIS_HASH",
     "DelegatedAgent", "DelegationGrant", "resolve_delegation",
     "attenuation_problems", "tool_pattern_matches", "tool_pattern_is_subset",
-    "risk_rank", "IdempotencyStore", "params_fingerprint",
+    "risk_rank", "IdempotencyStore", "params_fingerprint", "idempotency_principal",
     # MCP
     "MCPServer", "MCPServerOptions", "create_mcp_server",
     "convert_parameters_to_mcp_schema",

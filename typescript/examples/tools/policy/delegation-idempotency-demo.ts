@@ -82,6 +82,24 @@ async function main(): Promise<void> {
       console.log('widening refused:', (error as Error).message);
     }
 
+    // A capped grant caps its whole subtree: this 2-call grant makes at
+    // most 2 calls across all children combined, never 2 per child.
+    const team = matimo.delegate({ agentId: 'team', tools: ['search_*'], maxRisk: 'low' });
+    const capped = team.delegate({ agentId: 'capped', maxCalls: 2 });
+    let succeeded = 0;
+    for (let i = 0; i < 5; i++) {
+      const child = capped.delegate({ agentId: `worker-${i}` });
+      for (let j = 0; j < 2; j++) {
+        try {
+          await child.execute('search_web', { query: 'x' });
+          succeeded++;
+        } catch {
+          // budget exhausted
+        }
+      }
+    }
+    console.log('2-call grant, descendant calls succeeded:', succeeded);
+
     const first = await matimo.execute(
       'charge_card',
       { amount: 42 },
@@ -106,6 +124,15 @@ async function main(): Promise<void> {
     } catch (error) {
       console.log('conflict refused:', (error as Error).message);
     }
+
+    // Keys are scoped per caller: another agent with the same key
+    // executes on its own instead of replaying the first caller's result.
+    const other = await matimo.execute(
+      'charge_card',
+      { amount: 42 },
+      { idempotencyKey: 'order-7', context: { agentId: 'other-agent' } }
+    );
+    console.log('other caller, same key:', JSON.stringify(other));
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

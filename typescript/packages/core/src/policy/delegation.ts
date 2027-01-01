@@ -23,7 +23,15 @@
  * child delegations are attenuation-checked against their parent. The
  * delegated identity (agentId/roles/environment) always wins over any
  * context passed to a delegated execute() — a sub-agent cannot escalate
- * by supplying its own context.
+ * by supplying its own context. Caller-supplied `approved` / `onApproval`
+ * options are stripped for the same reason: a sub-agent cannot approve
+ * its own call.
+ *
+ * A `maxCalls` budget caps the whole subtree under that grant, wherever
+ * in the chain it was set: every admitted call reserves one unit from
+ * every finite ancestor budget (and its own) synchronously, before any
+ * await, so descendants and concurrent calls cannot collectively exceed
+ * any grant in the chain.
  *
  * Pure attenuation logic lives here; the instance supplies execution.
  * Mirrors policy/delegation.py; both assert
@@ -206,9 +214,13 @@ export function attenuationProblems(
   return problems;
 }
 
-/** Shared mutable state along a delegation chain. */
+/**
+ * Shared mutable state along a delegation chain. Budgets live on each
+ * agent node (a grant caps its whole subtree); `budget` is retained as
+ * an additional chain-wide cap for hosts that construct agents directly.
+ */
 export interface DelegationChainState {
-  /** Shared call budget across the chain; undefined means unbounded. */
+  /** Additional shared call budget across the chain; undefined = none. */
   budget?: { remaining: number };
 }
 
@@ -232,12 +244,14 @@ export interface DelegatedExecutor {
  * directly by hosts.
  */
 export class DelegatedAgent {
-  readonly grant: DelegationGrant;
+  readonly #grant: DelegationGrant;
   readonly #executor: DelegatedExecutor;
   readonly #chain: DelegationChainState;
   readonly #parent: DelegatedAgent | undefined;
   #callsUsed = 0;
   #revoked = false;
+  /** Units left under this grant for this agent AND all descendants. */
+  #subtreeRemaining: number | undefined;
 
   constructor(
     grant: DelegationGrant,
@@ -245,10 +259,22 @@ export class DelegatedAgent {
     chain: DelegationChainState,
     parent?: DelegatedAgent
   ) {
-    this.grant = grant;
+    // Snapshot + freeze: mutating the object a caller holds must not
+    // widen the grant this agent actually enforces.
+    this.#grant = Object.freeze({
+      ...grant,
+      tools: Object.freeze([...grant.tools]) as unknown as string[],
+      roles: Object.freeze([...grant.roles]) as unknown as string[],
+    });
     this.#executor = executor;
     this.#chain = chain;
     this.#parent = parent;
+    this.#subtreeRemaining = grant.maxCalls;
+  }
+
+  /** The frozen grant snapshot this agent enforces. */
+  get grant(): DelegationGrant {
+    return this.#grant;
   }
 
   get agentId(): string {
@@ -260,12 +286,50 @@ export class DelegatedAgent {
     return this.#callsUsed;
   }
 
-  /** Budget left for this agent; undefined when unbounded. */
+  /**
+   * Budget left for this agent's subtree: the tightest finite budget on
+   * the path to the root (each grant caps all its descendants), or
+   * undefined when no grant in the chain is capped.
+   */
   get remainingCalls(): number | undefined {
-    if (this.grant.maxCalls === undefined) return undefined;
-    const own = this.grant.maxCalls - this.#callsUsed;
-    const shared = this.#chain.budget?.remaining;
-    return shared === undefined ? own : Math.min(own, shared);
+    let remaining = this.#chain.budget?.remaining;
+    for (let node: DelegatedAgent | undefined = this; node; node = node.#parent) {
+      if (node.#subtreeRemaining !== undefined) {
+        remaining =
+          remaining === undefined
+            ? node.#subtreeRemaining
+            : Math.min(remaining, node.#subtreeRemaining);
+      }
+    }
+    return remaining;
+  }
+
+  /** True when this grant or any ancestor grant has expired. */
+  get #expired(): boolean {
+    const now = Date.now();
+    for (let node: DelegatedAgent | undefined = this; node; node = node.#parent) {
+      if (node.#grant.expiresAt !== undefined && now >= node.#grant.expiresAt) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Atomically reserve one call against every finite budget in the
+   * chain. Synchronous check-then-decrement with no await in between:
+   * concurrent calls and sibling subtrees cannot overrun any grant.
+   * Returns false (reserving nothing) when any budget is exhausted.
+   */
+  #reserveCall(): boolean {
+    if (this.#chain.budget && this.#chain.budget.remaining <= 0) return false;
+    for (let node: DelegatedAgent | undefined = this; node; node = node.#parent) {
+      if (node.#subtreeRemaining !== undefined && node.#subtreeRemaining <= 0) return false;
+    }
+    if (this.#chain.budget) this.#chain.budget.remaining -= 1;
+    for (let node: DelegatedAgent | undefined = this; node; node = node.#parent) {
+      if (node.#subtreeRemaining !== undefined) node.#subtreeRemaining -= 1;
+    }
+    this.#callsUsed += 1;
+    return true;
   }
 
   /** True when this grant or any ancestor grant was revoked. */
@@ -334,7 +398,7 @@ export class DelegatedAgent {
       );
     };
     if (this.revoked) deny('grant revoked');
-    if (this.grant.expiresAt !== undefined && Date.now() >= this.grant.expiresAt) {
+    if (this.#expired) {
       deny('grant expired');
     }
     if (!this.grant.tools.some((p) => toolPatternMatches(p, toolName))) {
@@ -344,14 +408,17 @@ export class DelegatedAgent {
     if (risk !== undefined && RISK_RANK[risk] > RISK_RANK[this.grant.maxRisk]) {
       deny(`tool risk '${risk}' exceeds delegated maxRisk '${this.grant.maxRisk}'`);
     }
-    const remaining = this.remainingCalls;
-    if (remaining !== undefined && remaining <= 0) {
+    // Reserve before executing (and before any await): an admitted call
+    // consumes budget from every capped ancestor whether it then
+    // succeeds, fails, or is refused by a later gate.
+    if (!this.#reserveCall()) {
       deny('call budget exhausted');
     }
-    this.#callsUsed += 1;
-    if (this.#chain.budget) this.#chain.budget.remaining -= 1;
+    // Strip self-approval: `approved` / `onApproval` supplied by the
+    // sub-agent must never skip or decide the human approval gate.
+    const { approved: _approved, onApproval: _onApproval, ...safeOptions } = options ?? {};
     return this.#executor.execute(toolName, params, {
-      ...options,
+      ...safeOptions,
       context: this.context,
     });
   }

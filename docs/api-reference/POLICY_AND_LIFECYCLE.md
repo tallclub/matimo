@@ -1465,11 +1465,15 @@ await researcher.execute("search_web", {"query": "matimo"})
   attenuation-checked. Tool patterns are exact names, `prefix*`, or `*` — the shapes
   whose subset relation is decidable without enumerating tools.
 - Delegated calls still pass policy, quarantine and approval gates, under the
-  delegated identity: caller-supplied context cannot escalate agentId/roles/environment.
+  delegated identity: caller-supplied context cannot escalate agentId/roles/environment,
+  and caller-supplied `approved` / `onApproval` (`approved` / `on_approval`) are
+  stripped — a sub-agent cannot approve its own call.
 - Every delegated call is re-checked (revoked, expiry, budget, pattern, risk ceiling)
-  before the instance gates. An admitted call consumes budget whether it succeeds or
-  fails; the budget is shared across the whole chain, so siblings cannot collectively
-  exceed the root grant.
+  before the instance gates. An admitted call reserves budget from every capped grant
+  in its chain before executing, whether it then succeeds or fails. A `maxCalls`
+  budget caps the **whole subtree** under that grant, wherever in the chain it was
+  set: a 2-call grant makes at most 2 calls in total across all its descendants and
+  concurrent calls, never 2 per child.
 - `listTools()` / `list_tools()` shows what the grant allows. Events:
   `delegation:created`, `delegation:revoked`, `tool:delegation_denied`.
 - Grants are in-memory; delegation does not survive a restart.
@@ -1492,6 +1496,10 @@ await matimo.execute("charge_card", {"amount": 42}, idempotency_key="order-7")
   by SHA-256 of canonical JSON, so key order does not matter.
 - Only successful results are cached: a call that throws or reports
   `{ success: false }` frees its key for a genuine retry.
+- Keys are scoped to the calling principal (agent, roles, environment, identity
+  metadata such as the delegation id, and a hash of per-call credentials): the same
+  key from a different caller is a different record that executes and is approved on
+  its own — one caller can never replay or learn another caller's result.
 - Records are in-memory with a TTL (`idempotencyTtlSeconds` /
   `idempotency_ttl_seconds`, default 3600) and a size cap; idempotency does not
   survive a restart. Event: `tool:idempotent_replay`.

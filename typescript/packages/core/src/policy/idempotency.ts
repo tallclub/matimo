@@ -17,6 +17,13 @@
  * A replay skips approval: the first call already asked. Records are
  * in-memory with a TTL; idempotency does not survive a restart.
  *
+ * Keys are scoped to the calling principal (see `idempotencyPrincipal`):
+ * the same key presented by a different agent / tenant / credential set
+ * is a different record, so one caller can never replay — or learn —
+ * another caller's result, and never inherits its approval. Within a
+ * principal's scope the params fingerprint still binds the key: same
+ * key + different params is a conflict, not a second execution.
+ *
  * Mirrors policy/idempotency.py; both assert
  * conformance/policy/delegation-idempotency.json.
  */
@@ -24,10 +31,58 @@
 import { createHash } from 'crypto';
 import { MatimoError, ErrorCode } from '../errors/matimo-error.js';
 import { canonicalJson } from './audit-sink.js';
+import type { PolicyContext } from './types.js';
 
 /** Stable fingerprint of call params: SHA-256 of canonical JSON. */
 export function paramsFingerprint(params: Record<string, unknown>): string {
   return createHash('sha256').update(canonicalJson(params)).digest('hex');
+}
+
+/** Metadata keys that identify a principal (stable across retries). */
+const PRINCIPAL_METADATA_KEYS = [
+  'delegationId',
+  'delegation_id',
+  'userId',
+  'user_id',
+  'tenantId',
+  'tenant_id',
+  'principalId',
+  'principal_id',
+  'accountId',
+  'account_id',
+  'subjectId',
+  'subject_id',
+] as const;
+
+/**
+ * Opaque scope for an idempotency key: SHA-256 over the caller's
+ * identity (agent, roles, environment, identity metadata such as the
+ * delegation id) and a hash of any per-call credentials. Two callers
+ * that differ in any of these never share a record; credential values
+ * themselves are never stored, only their hash inside this scope.
+ * A context-less host call scopes to a fixed anonymous principal,
+ * distinct from every named caller.
+ */
+export function idempotencyPrincipal(
+  context?: PolicyContext,
+  credentials?: Record<string, string>
+): string {
+  const metadata: Record<string, unknown> = {};
+  for (const key of PRINCIPAL_METADATA_KEYS) {
+    const value = context?.metadata?.[key];
+    if (value !== undefined) metadata[key] = value;
+  }
+  const identity = {
+    agentId: context?.agentId ?? null,
+    roles: [...(context?.roles ?? [])].sort(),
+    environment: context?.environment ?? null,
+    metadata,
+    credentialsHash:
+      credentials && Object.keys(credentials).length > 0
+        ? createHash('sha256').update(canonicalJson(credentials)).digest('hex')
+        : null,
+  };
+  return createHash('sha256').update(canonicalJson(identity)).digest('hex');
 }
 
 interface IdempotencyEntry {
@@ -56,22 +111,24 @@ export class IdempotencyStore {
   }
 
   /**
-   * Run `fn` once for (toolName, key). Returns the result and whether it
-   * was a replay/share of an earlier call. Throws IDEMPOTENCY_CONFLICT
-   * when the key was already used with different params.
+   * Run `fn` once for (principal, toolName, key). Returns the result and
+   * whether it was a replay/share of an earlier call by the SAME
+   * principal. Throws IDEMPOTENCY_CONFLICT when that principal already
+   * used the key with different params (params-hash mismatch).
    */
   async run(
     toolName: string,
     key: string,
     params: Record<string, unknown>,
-    fn: () => Promise<unknown>
+    fn: () => Promise<unknown>,
+    principal: string = idempotencyPrincipal()
   ): Promise<{ result: unknown; replayed: boolean }> {
     if (!key) {
       throw new MatimoError('idempotencyKey must be non-empty', ErrorCode.INVALID_PARAMETER, {
         toolName,
       });
     }
-    const storeKey = `${toolName}\0${key}`;
+    const storeKey = `${principal}\0${toolName}\0${key}`;
     const fingerprint = paramsFingerprint(params);
     const now = Date.now();
     const existing = this.#entries.get(storeKey);

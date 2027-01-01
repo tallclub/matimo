@@ -8,8 +8,12 @@ import {
   toolPatternMatches,
   type DelegationGrant,
 } from '../../src/policy/delegation';
-import { IdempotencyStore, paramsFingerprint } from '../../src/policy/idempotency';
-import { resolveDelegation, riskRank } from '../../src/policy/delegation';
+import {
+  IdempotencyStore,
+  idempotencyPrincipal,
+  paramsFingerprint,
+} from '../../src/policy/idempotency';
+import { DelegatedAgent, resolveDelegation, riskRank } from '../../src/policy/delegation';
 import type { MatimoEvent } from '../../src/policy/events';
 
 /**
@@ -62,6 +66,18 @@ describe('delegation + idempotency conformance', () => {
   it.each(spec.paramsFingerprint)('paramsFingerprint: $name', (c: never) => {
     const tc = c as { a: never; b: never; equal: boolean };
     expect(paramsFingerprint(tc.a) === paramsFingerprint(tc.b)).toBe(tc.equal);
+  });
+
+  it.each(spec.idempotencyPrincipal)('idempotencyPrincipal: $name', (c: never) => {
+    const tc = c as {
+      a: { context?: never; credentials?: Record<string, string> };
+      b: { context?: never; credentials?: Record<string, string> };
+      equal: boolean;
+    };
+    expect(
+      idempotencyPrincipal(tc.a.context, tc.a.credentials) ===
+        idempotencyPrincipal(tc.b.context, tc.b.credentials)
+    ).toBe(tc.equal);
   });
 });
 
@@ -204,6 +220,61 @@ describe('delegation + idempotency instance behaviour', () => {
     expect(parent.remainingCalls).toBe(0);
   });
 
+  it('a mid-chain 2-call grant caps ALL descendants (not 2 per child)', async () => {
+    // Regression: budget used to live only on the root chain, so a
+    // capped intermediate grant under an uncapped root gave every
+    // child its own 2 calls — 5 children made 10 calls.
+    const root = matimo.delegate({ agentId: 'uncapped-root', tools: ['search_*'], maxRisk: 'low' });
+    const mid = root.delegate({ agentId: 'capped-mid', maxCalls: 2 });
+    let succeeded = 0;
+    for (let i = 0; i < 5; i++) {
+      const child = mid.delegate({ agentId: `capped-child-${i}` });
+      for (let j = 0; j < 2; j++) {
+        try {
+          await child.execute('search_web', { query: 'x' });
+          succeeded++;
+        } catch {
+          // budget exhausted — expected for 8 of the 10 attempts
+        }
+      }
+    }
+    expect(succeeded).toBe(2);
+    expect(mid.remainingCalls).toBe(0);
+    await expect(mid.execute('search_web', { query: 'x' })).rejects.toThrow(/budget exhausted/);
+  });
+
+  it('concurrent descendant calls cannot overrun a capped grant', async () => {
+    const root = matimo.delegate({ agentId: 'conc-root', tools: ['search_*'], maxRisk: 'low' });
+    const mid = root.delegate({ agentId: 'conc-mid', maxCalls: 2 });
+    const kids = [0, 1, 2, 3, 4].map((i) => mid.delegate({ agentId: `conc-kid-${i}` }));
+    const results = await Promise.allSettled(
+      kids.flatMap((k) => [
+        k.execute('search_web', { query: 'a' }),
+        k.execute('search_web', { query: 'b' }),
+      ])
+    );
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(2);
+    expect(mid.remainingCalls).toBe(0);
+  });
+
+  it('mutating the exposed grant does not widen the enforced grant', async () => {
+    const child = matimo.delegate({
+      agentId: 'mutator',
+      tools: ['search_*'],
+      maxRisk: 'low',
+      maxCalls: 1,
+    });
+    try {
+      (child.grant as { maxCalls: number }).maxCalls = 999;
+      (child.grant.tools as string[]).push('delete_record');
+    } catch {
+      // frozen grant — mutation refused outright is fine too
+    }
+    await child.execute('search_web', { query: 'a' });
+    await expect(child.execute('search_web', { query: 'b' })).rejects.toThrow(/budget exhausted/);
+    await expect(child.execute('delete_record', {})).rejects.toThrow(/DELEGATION_DENIED|outside/);
+  });
+
   it('revoking a parent revokes descendants, not siblings', async () => {
     const parent = matimo.delegate({ agentId: 'rev-parent', tools: ['search_*'] });
     const child = parent.delegate({ agentId: 'rev-child' });
@@ -290,9 +361,115 @@ describe('delegation + idempotency instance behaviour', () => {
     // Both admitted delegated calls consumed budget, replay included.
     expect(child.callsUsed).toBe(2);
   });
+
+  it('idempotency keys are scoped per caller — no cross-caller replay', async () => {
+    const alice = await matimo.execute(
+      'charge_card',
+      { amount: 42 },
+      { idempotencyKey: 'shared-key', context: { agentId: 'alice', roles: ['reader'] } }
+    );
+    const bob = (await matimo.execute(
+      'charge_card',
+      { amount: 42 },
+      { idempotencyKey: 'shared-key', context: { agentId: 'bob', roles: ['reader'] } }
+    )) as { charge: number };
+    // Bob executed on his own; he did not replay (or learn) Alice's result.
+    expect(bob.charge).toBe(2);
+    expect(count()).toBe(2);
+    // Alice's own retry still replays Alice's record.
+    const aliceRetry = await matimo.execute(
+      'charge_card',
+      { amount: 42 },
+      { idempotencyKey: 'shared-key', context: { agentId: 'alice', roles: ['reader'] } }
+    );
+    expect(aliceRetry).toEqual(alice);
+    expect(count()).toBe(2);
+    // Bob reusing his key with different params conflicts in HIS scope.
+    await expect(
+      matimo.execute(
+        'charge_card',
+        { amount: 43 },
+        { idempotencyKey: 'shared-key', context: { agentId: 'bob', roles: ['reader'] } }
+      )
+    ).rejects.toMatchObject({ code: 'IDEMPOTENCY_CONFLICT' });
+    // Anonymous host call is yet another scope.
+    const host = (await matimo.execute(
+      'charge_card',
+      { amount: 42 },
+      { idempotencyKey: 'shared-key' }
+    )) as { charge: number };
+    expect(host.charge).toBe(3);
+  });
+
+  it('delegated approved:true does not skip the human approval gate', async () => {
+    const child = matimo.delegate({
+      agentId: 'self-approver',
+      tools: ['delete_record'],
+      maxRisk: 'high',
+    });
+    const selfApprove = jest.fn(async () => true);
+    await child.execute('delete_record', {}, { approved: true, onApproval: selfApprove });
+    // The call went through the instance approver, not the sub-agent's
+    // own approved flag / callback.
+    expect(selfApprove).not.toHaveBeenCalled();
+    expect(events.filter((e) => e.type === 'tool:approval_granted')).toHaveLength(1);
+  });
 });
 
 describe('delegation + idempotency edges', () => {
+  it('delegated execute strips approved/onApproval before the executor', async () => {
+    const seen: Record<string, unknown>[] = [];
+    const grant = resolveDelegation(
+      undefined,
+      { agentId: 'unit-child', tools: ['delete_record'], maxRisk: 'high', maxCalls: 3 },
+      undefined
+    );
+    const agent = new DelegatedAgent(
+      grant,
+      {
+        execute: async (_tool, _params, options) => {
+          seen.push(options as Record<string, unknown>);
+          return { success: true };
+        },
+        toolRisk: () => 'high',
+        listToolNames: () => ['delete_record'],
+        onCreated: () => undefined,
+        onRevoked: () => undefined,
+        onDenied: () => undefined,
+      },
+      {}
+    );
+    await agent.execute(
+      'delete_record',
+      {},
+      { approved: true, onApproval: async () => true, context: { agentId: 'admin' } }
+    );
+    expect(seen[0].approved).toBeUndefined();
+    expect(seen[0].onApproval).toBeUndefined();
+    expect((seen[0].context as { agentId: string }).agentId).toBe('unit-child');
+  });
+
+  it('idempotency store scopes records by principal', async () => {
+    const store = new IdempotencyStore(60, 10);
+    let calls = 0;
+    const fn = async () => ++calls;
+    expect(await store.run('t', 'k', { a: 1 }, fn, 'principal-a')).toEqual({
+      result: 1,
+      replayed: false,
+    });
+    expect(await store.run('t', 'k', { a: 1 }, fn, 'principal-b')).toEqual({
+      result: 2,
+      replayed: false,
+    });
+    expect(await store.run('t', 'k', { a: 1 }, fn, 'principal-a')).toEqual({
+      result: 1,
+      replayed: true,
+    });
+    await expect(store.run('t', 'k', { a: 2 }, fn, 'principal-a')).rejects.toMatchObject({
+      code: 'IDEMPOTENCY_CONFLICT',
+    });
+  });
+
   it('rejects invalid delegation requests', () => {
     expect(() => resolveDelegation(undefined, { agentId: '' }, undefined)).toThrow(/agentId/);
     expect(() => resolveDelegation(undefined, { agentId: 'x', maxCalls: -1 }, undefined)).toThrow(

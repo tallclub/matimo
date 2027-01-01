@@ -27,6 +27,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
 
+from matimo.core.models import PolicyContext
 from matimo.errors import ErrorCode, MatimoError
 from matimo.policy.audit_sink import canonical_json
 
@@ -34,6 +35,51 @@ from matimo.policy.audit_sink import canonical_json
 def params_fingerprint(params: dict[str, Any]) -> str:
     """Stable fingerprint of call params: SHA-256 of canonical JSON."""
     return hashlib.sha256(canonical_json(params).encode()).hexdigest()
+
+
+# Metadata keys that identify a principal (stable across retries).
+_PRINCIPAL_METADATA_KEYS = (
+    "delegationId",
+    "delegation_id",
+    "userId",
+    "user_id",
+    "tenantId",
+    "tenant_id",
+    "principalId",
+    "principal_id",
+    "accountId",
+    "account_id",
+    "subjectId",
+    "subject_id",
+)
+
+
+def idempotency_principal(
+    context: PolicyContext | None = None,
+    credentials: dict[str, str] | None = None,
+) -> str:
+    """
+    Opaque scope for an idempotency key: SHA-256 over the caller's
+    identity (agent, roles, environment, identity metadata such as the
+    delegation id) and a hash of any per-call credentials. Two callers
+    that differ in any of these never share a record; credential values
+    themselves are never stored, only their hash inside this scope.
+    A context-less host call scopes to a fixed anonymous principal,
+    distinct from every named caller. Mirrors idempotencyPrincipal().
+    """
+    metadata: dict[str, Any] = {}
+    if context is not None and context.metadata:
+        for key in _PRINCIPAL_METADATA_KEYS:
+            if key in context.metadata and context.metadata[key] is not None:
+                metadata[key] = context.metadata[key]
+    identity = {
+        "agentId": context.agent_id if context is not None else None,
+        "roles": sorted(context.roles or []) if context is not None else [],
+        "environment": context.environment if context is not None else None,
+        "metadata": metadata,
+        "credentialsHash": (hashlib.sha256(canonical_json(credentials).encode()).hexdigest() if credentials else None),
+    }
+    return hashlib.sha256(canonical_json(identity).encode()).hexdigest()
 
 
 @dataclass
@@ -65,10 +111,13 @@ class IdempotencyStore:
         key: str,
         params: dict[str, Any],
         fn: Callable[[], Awaitable[Any]],
+        principal: str | None = None,
     ) -> tuple[Any, bool]:
         """
-        Run ``fn`` once for (tool_name, key). Returns (result, replayed).
-        Raises IDEMPOTENCY_CONFLICT when the key was used with other params.
+        Run ``fn`` once for (principal, tool_name, key). Returns
+        (result, replayed) — replayed only for the SAME principal.
+        Raises IDEMPOTENCY_CONFLICT when that principal used the key
+        with other params (params-hash mismatch).
         """
         if not key:
             raise MatimoError(
@@ -76,7 +125,7 @@ class IdempotencyStore:
                 ErrorCode.INVALID_PARAMETER,
                 {"tool_name": tool_name},
             )
-        store_key = f"{tool_name}\0{key}"
+        store_key = f"{principal or idempotency_principal()}\0{tool_name}\0{key}"
         fingerprint = params_fingerprint(params)
         now = time.time()
         existing = self._entries.get(store_key)

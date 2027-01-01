@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Attenuated delegation: `matimo.delegate(...)` creates sub-agents with strictly narrower permissions (tool patterns, risk ceiling, subset roles, expiry, shared call budget); widening is refused, revocation cascades to descendants, and delegated calls still pass every policy/approval gate under the delegated identity.
 - Idempotency keys: `execute(..., { idempotencyKey })` / `idempotency_key=...` replays the first successful result on retry instead of executing again, shares concurrent duplicates, and refuses same-key/different-params with `IDEMPOTENCY_CONFLICT`. In-memory with TTL.
 
+### 🔒 Security
+- Delegation budgets now cap the whole subtree under any capped grant (reserved atomically from every capped ancestor before execution): a mid-chain 2-call grant previously let each child spend 2 calls (5 children = 10 calls). Delegated `approved`/`onApproval` options are stripped so a sub-agent cannot approve its own call.
+- Idempotency keys are scoped to the calling principal: another caller reusing a key previously replayed the first caller's result (and inherited its approval); it now executes on its own.
+
 ## [0.5.0] - 2026-12-07
 
 New tools for files and commands, and a `search` tool that matches files by the same rules in TypeScript and Python and works on Windows. Read the behaviour changes before upgrading. There is no 0.4.2.

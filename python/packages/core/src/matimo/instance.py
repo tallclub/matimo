@@ -67,7 +67,7 @@ from matimo.policy.delegation import (
     DelegationGrant,
     resolve_delegation,
 )
-from matimo.policy.idempotency import IdempotencyStore
+from matimo.policy.idempotency import IdempotencyStore, idempotency_principal
 from matimo.policy.risk_classifier import classify_execution_risk
 from matimo.policy.types import (
     GovernanceMode,
@@ -429,6 +429,10 @@ class Matimo:
                     approved=approved,
                     on_approval=on_approval,
                 ),
+                # Scope the key to the caller: another principal reusing
+                # the same key must execute (and be approved) on its
+                # own, never replay this caller's result.
+                principal=idempotency_principal(context, credentials),
             )
             if replayed:
                 event: dict[str, Any] = {
@@ -568,7 +572,8 @@ class Matimo:
                     }
                 ),
             ),
-            _chain=DelegationChainState(budget={"remaining": grant.max_calls} if grant.max_calls is not None else None),
+            # Budgets live on each agent node and cap its whole subtree.
+            _chain=DelegationChainState(),
         )
         emit_created(grant)
         return agent

@@ -21,7 +21,15 @@ The host creates root delegations and is the authority for them; only
 child delegations are attenuation-checked against their parent. The
 delegated identity (agent_id/roles/environment) always wins over any
 context passed to a delegated execute() — a sub-agent cannot escalate
-by supplying its own context.
+by supplying its own context. Caller-supplied ``approved`` /
+``on_approval`` options are stripped for the same reason: a sub-agent
+cannot approve its own call.
+
+A ``max_calls`` budget caps the whole subtree under that grant,
+wherever in the chain it was set: every admitted call reserves one
+unit from every finite ancestor budget (and its own) under the chain
+lock, before any await, so descendants and concurrent calls cannot
+collectively exceed any grant in the chain.
 
 Pure attenuation logic lives here; the instance supplies execution.
 Mirrors policy/delegation.ts; both assert
@@ -30,10 +38,11 @@ conformance/policy/delegation-idempotency.json.
 
 from __future__ import annotations
 
+import threading
 import time
 import uuid
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from matimo.core.models import PolicyContext
@@ -200,9 +209,15 @@ def resolve_delegation(
 
 @dataclass
 class DelegationChainState:
-    """Shared mutable state along a delegation chain (call budget)."""
+    """
+    Shared mutable state along a delegation chain. Budgets live on each
+    agent node (a grant caps its whole subtree); ``budget`` is retained
+    as an additional chain-wide cap for direct construction. ``lock``
+    makes budget reservation atomic across threads/tasks.
+    """
 
-    budget: dict[str, int] | None = None  # {"remaining": n}; None = unbounded
+    budget: dict[str, int] | None = None  # {"remaining": n}; None = no extra cap
+    lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
 
 @dataclass
@@ -230,10 +245,20 @@ class DelegatedAgent:
     _parent: DelegatedAgent | None = field(default=None, repr=False)
     _calls_used: int = field(default=0, repr=False)
     _revoked: bool = field(default=False, repr=False)
+    # Snapshot actually enforced; mutating the exposed ``grant`` object
+    # must not widen it. ``_subtree_remaining`` is the budget left under
+    # this grant for this agent AND all descendants.
+    _snapshot: DelegationGrant = field(default=None, repr=False)  # type: ignore[assignment]
+    _subtree_remaining: int | None = field(default=None, repr=False)
+
+    def __post_init__(self) -> None:
+        self._snapshot = replace(self.grant, tools=list(self.grant.tools), roles=list(self.grant.roles))
+        self.grant = replace(self.grant, tools=list(self.grant.tools), roles=list(self.grant.roles))
+        self._subtree_remaining = self._snapshot.max_calls
 
     @property
     def agent_id(self) -> str:
-        return self.grant.agent_id
+        return self._snapshot.agent_id
 
     @property
     def calls_used(self) -> int:
@@ -242,13 +267,56 @@ class DelegatedAgent:
 
     @property
     def remaining_calls(self) -> int | None:
-        """Budget left for this agent; None when unbounded."""
-        if self.grant.max_calls is None:
-            return None
-        own = self.grant.max_calls - self._calls_used
-        if self._chain.budget is None:
-            return own
-        return min(own, self._chain.budget["remaining"])
+        """
+        Budget left for this agent's subtree: the tightest finite budget
+        on the path to the root (each grant caps all its descendants),
+        or None when no grant in the chain is capped.
+        """
+        with self._chain.lock:
+            remaining: int | None = self._chain.budget["remaining"] if self._chain.budget is not None else None
+            node: DelegatedAgent | None = self
+            while node is not None:
+                if node._subtree_remaining is not None:
+                    remaining = (
+                        node._subtree_remaining if remaining is None else min(remaining, node._subtree_remaining)
+                    )
+                node = node._parent
+            return remaining
+
+    @property
+    def _expired(self) -> bool:
+        """True when this grant or any ancestor grant has expired."""
+        now = time.time()
+        node: DelegatedAgent | None = self
+        while node is not None:
+            if node._snapshot.expires_at is not None and now >= node._snapshot.expires_at:
+                return True
+            node = node._parent
+        return False
+
+    def _reserve_call(self) -> bool:
+        """
+        Atomically reserve one call against every finite budget in the
+        chain, under the chain lock and before any await. Returns False
+        (reserving nothing) when any budget is exhausted.
+        """
+        with self._chain.lock:
+            if self._chain.budget is not None and self._chain.budget["remaining"] <= 0:
+                return False
+            node: DelegatedAgent | None = self
+            while node is not None:
+                if node._subtree_remaining is not None and node._subtree_remaining <= 0:
+                    return False
+                node = node._parent
+            if self._chain.budget is not None:
+                self._chain.budget["remaining"] -= 1
+            node = self
+            while node is not None:
+                if node._subtree_remaining is not None:
+                    node._subtree_remaining -= 1
+                node = node._parent
+            self._calls_used += 1
+            return True
 
     @property
     def revoked(self) -> bool:
@@ -258,13 +326,13 @@ class DelegatedAgent:
     @property
     def context(self) -> PolicyContext:
         """The policy context this agent's calls carry. Identity wins."""
-        metadata: dict[str, Any] = {"delegation_id": self.grant.id}
-        if self.grant.parent_agent_id is not None:
-            metadata["parent_agent_id"] = self.grant.parent_agent_id
+        metadata: dict[str, Any] = {"delegation_id": self._snapshot.id}
+        if self._snapshot.parent_agent_id is not None:
+            metadata["parent_agent_id"] = self._snapshot.parent_agent_id
         return PolicyContext(
-            agent_id=self.grant.agent_id,
-            roles=list(self.grant.roles),
-            environment=self.grant.environment,
+            agent_id=self._snapshot.agent_id,
+            roles=list(self._snapshot.roles),
+            environment=self._snapshot.environment,
             metadata=metadata,
         )
 
@@ -273,19 +341,19 @@ class DelegatedAgent:
         names = [
             name
             for name in self._executor.list_tool_names()
-            if any(tool_pattern_matches(p, name) for p in self.grant.tools)
+            if any(tool_pattern_matches(p, name) for p in self._snapshot.tools)
         ]
         return [
             name
             for name in names
             if (risk := self._executor.tool_risk(name)) is not None
-            and risk_rank(risk) <= risk_rank(self.grant.max_risk)
+            and risk_rank(risk) <= risk_rank(self._snapshot.max_risk)
         ]
 
     def delegate(self, **request: Any) -> DelegatedAgent:  # noqa: ANN401
         """Delegate further — narrower only. Widening raises DELEGATION_DENIED."""
         grant = resolve_delegation(
-            self.grant,
+            self._snapshot,
             parent_remaining_calls=self.remaining_calls,
             **request,
         )
@@ -298,7 +366,7 @@ class DelegatedAgent:
         if self._revoked:
             return
         self._revoked = True
-        self._executor.on_revoked(self.grant)
+        self._executor.on_revoked(self._snapshot)
 
     async def execute(
         self,
@@ -314,27 +382,30 @@ class DelegatedAgent:
         """
 
         def deny(reason: str) -> MatimoError:
-            self._executor.on_denied(self.grant, tool_name, reason)
+            self._executor.on_denied(self._snapshot, tool_name, reason)
             return MatimoError(
-                f"Delegation denied '{tool_name}' for agent '{self.grant.agent_id}': {reason}",
+                f"Delegation denied '{tool_name}' for agent '{self._snapshot.agent_id}': {reason}",
                 ErrorCode.DELEGATION_DENIED,
-                {"agent_id": self.grant.agent_id, "tool_name": tool_name, "reason": reason},
+                {"agent_id": self._snapshot.agent_id, "tool_name": tool_name, "reason": reason},
             )
 
         if self.revoked:
             raise deny("grant revoked")
-        if self.grant.expires_at is not None and time.time() >= self.grant.expires_at:
+        if self._expired:
             raise deny("grant expired")
-        if not any(tool_pattern_matches(p, tool_name) for p in self.grant.tools):
+        if not any(tool_pattern_matches(p, tool_name) for p in self._snapshot.tools):
             raise deny("tool is outside the delegated tool patterns")
         risk = self._executor.tool_risk(tool_name)
-        if risk is not None and risk_rank(risk) > risk_rank(self.grant.max_risk):
-            raise deny(f"tool risk '{risk.value}' exceeds delegated maxRisk '{self.grant.max_risk.value}'")
-        remaining = self.remaining_calls
-        if remaining is not None and remaining <= 0:
+        if risk is not None and risk_rank(risk) > risk_rank(self._snapshot.max_risk):
+            raise deny(f"tool risk '{risk.value}' exceeds delegated maxRisk '{self._snapshot.max_risk.value}'")
+        # Reserve before executing (and before any await): an admitted
+        # call consumes budget from every capped ancestor whether it
+        # then succeeds, fails, or is refused by a later gate.
+        if not self._reserve_call():
             raise deny("call budget exhausted")
-        self._calls_used += 1
-        if self._chain.budget is not None:
-            self._chain.budget["remaining"] -= 1
+        # Strip self-approval: ``approved`` / ``on_approval`` supplied by
+        # the sub-agent must never skip or decide the human gate.
+        options.pop("approved", None)
+        options.pop("on_approval", None)
         options["context"] = self.context
         return await self._executor.execute(tool_name, params, **options)
