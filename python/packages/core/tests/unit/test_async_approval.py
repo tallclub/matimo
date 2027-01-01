@@ -17,6 +17,7 @@ from matimo.approval.async_approval import (
     AsyncApprovalStore,
     hash_approval_params,
     hash_approval_token,
+    sign_approval_snapshot,
 )
 from matimo.core.models import PolicyContext
 from matimo.errors import MatimoError
@@ -51,6 +52,20 @@ def _run_scenario(scenario: dict[str, Any]) -> list[str]:
                 )
                 approval_id, token = ticket.approval_id, ticket.token
                 outcomes.append(ticket.status)
+            elif step == "create_named_approver":
+                ticket = store.create(
+                    "refund_create",
+                    params,
+                    ttl_seconds=60,
+                    context=PolicyContext(agent_id="agent-7"),
+                    approver="ops-lead",
+                )
+                approval_id, token = ticket.approval_id, ticket.token
+                outcomes.append(ticket.status)
+            elif step == "approve_as_other":
+                outcomes.append(store.approve(approval_id, token, approver="mallory").status)
+            elif step == "deny_as_other":
+                outcomes.append(store.deny(approval_id, token, approver="mallory").status)
             elif step == "approve":
                 outcomes.append(store.approve(approval_id, token, approver="ops-lead").status)
             elif step == "deny":
@@ -81,6 +96,7 @@ def test_hashes_match_typescript() -> None:
     hashes = _FIXTURE["hashes"]
     assert hash_approval_params(hashes["tool"], hashes["params"]) == hashes["paramsHash"]
     assert hash_approval_token(hashes["token"]) == hashes["tokenHash"]
+    assert sign_approval_snapshot(hashes["snapshotSecret"], hashes["snapshotRecords"]) == hashes["snapshotSignature"]
 
 
 @pytest.mark.parametrize("scenario", _FIXTURE["scenarios"], ids=[s["name"] for s in _FIXTURE["scenarios"]])
@@ -89,7 +105,7 @@ def test_async_approval_conformance(scenario: dict[str, Any]) -> None:
 
 
 def test_ttl_snapshot_and_redaction() -> None:
-    store = AsyncApprovalStore(generate_token=lambda: "raw-token")
+    store = AsyncApprovalStore(generate_token=lambda: "raw-token", snapshot_secret="test-secret")
     with pytest.raises(MatimoError, match="ttlSeconds"):
         store.create("x", {}, ttl_seconds=0)
     with pytest.raises(MatimoError, match="ttlSeconds"):
@@ -100,12 +116,12 @@ def test_ttl_snapshot_and_redaction() -> None:
     assert store.status("unknown") is None
     snapshot = store.export_snapshot()
     assert "raw-token" not in json.dumps(snapshot)
-    restored = AsyncApprovalStore()
+    restored = AsyncApprovalStore(snapshot_secret="test-secret")
     assert restored.import_snapshot(snapshot) == 1
     assert restored.approve(ticket.approval_id, "raw-token", approver="ops").status == "approved"
     with pytest.raises(MatimoError, match="snapshot"):
         restored.import_snapshot({"version": 2, "records": []})
-    with pytest.raises(MatimoError, match="record"):
+    with pytest.raises(MatimoError, match="snapshot"):
         restored.import_snapshot({"version": 1, "records": [{"approvalId": 1}]})
 
 
@@ -166,7 +182,7 @@ async def test_request_approve_resume_executes_exactly_once(tmp_path: Path) -> N
 
 
 async def test_policy_denied_unknown_and_denial_final(tmp_path: Path) -> None:
-    matimo = await _init(tmp_path)
+    matimo = await _init(tmp_path, approval_secret="instance-secret")
     with pytest.raises(MatimoError, match="Policy denied"):
         matimo.request_async_approval("old_tool", {})
     with pytest.raises(MatimoError, match="not found"):
@@ -176,7 +192,162 @@ async def test_policy_denied_unknown_and_denial_final(tmp_path: Path) -> None:
     with pytest.raises(MatimoError, match="not approved"):
         await matimo.resume_async_approval(ticket.approval_id, ticket.token)
     snapshot = matimo.export_async_approvals()
-    other = await _init(tmp_path)
+    other = await _init(tmp_path, approval_secret="instance-secret")
     assert other.import_async_approvals(snapshot) == 1
     view = other.get_async_approval_status(ticket.approval_id)
     assert view is not None and view.status == "denied"
+    stranger = await _init(tmp_path, approval_secret="other-secret")
+    with pytest.raises(MatimoError, match="signature"):
+        stranger.import_async_approvals(snapshot)
+
+
+_SECRET = "adversarial-secret"
+
+
+def _make_store(**kwargs: Any) -> AsyncApprovalStore:  # noqa: ANN401
+    return AsyncApprovalStore(snapshot_secret=_SECRET, generate_token=lambda: "tok", **kwargs)
+
+
+def test_named_approver_enforced_for_approve_and_deny() -> None:
+    store = _make_store()
+    ticket = store.create("refund", {"amount": 10}, context=PolicyContext(agent_id="agent-1"), approver="ops-lead")
+    with pytest.raises(MatimoError, match="must be decided by 'ops-lead'"):
+        store.approve(ticket.approval_id, "tok", approver="mallory")
+    with pytest.raises(MatimoError, match="must be decided by 'ops-lead'"):
+        store.deny(ticket.approval_id, "tok", approver="mallory")
+    view = store.status(ticket.approval_id)
+    assert view is not None and view.status == "pending"
+    assert store.approve(ticket.approval_id, "tok", approver="ops-lead").status == "approved"
+
+
+def test_reimport_never_revives_consumed_approval() -> None:
+    store = _make_store()
+    ticket = store.create("refund", {"amount": 10}, approver="ops-lead")
+    store.approve(ticket.approval_id, "tok", approver="ops-lead")
+    approved_snapshot = json.loads(json.dumps(store.export_snapshot()))
+    assert store.consume(ticket.approval_id, "tok").params["amount"] == 10
+    assert store.import_snapshot(approved_snapshot) == 0
+    view = store.status(ticket.approval_id)
+    assert view is not None and view.status == "consumed"
+    with pytest.raises(MatimoError, match="already used"):
+        store.consume(ticket.approval_id, "tok")
+    consumed_snapshot = store.export_snapshot()
+    restored = _make_store()
+    assert restored.import_snapshot(approved_snapshot) == 1
+    assert restored.import_snapshot(consumed_snapshot) == 1
+    assert restored.import_snapshot(approved_snapshot) == 0
+    view = restored.status(ticket.approval_id)
+    assert view is not None and view.status == "consumed"
+
+
+def test_edited_unsigned_legacy_and_forged_snapshots_rejected() -> None:
+    store = _make_store()
+    ticket = store.create("refund", {"amount": 10}, approver="ops-lead")
+    store.approve(ticket.approval_id, "tok", approver="ops-lead")
+    snapshot = json.loads(json.dumps(store.export_snapshot()))
+
+    edited = json.loads(json.dumps(snapshot))
+    edited["records"][0]["params"]["amount"] = 99999
+    with pytest.raises(MatimoError, match="signature"):
+        _make_store().import_snapshot(edited)
+
+    with pytest.raises(MatimoError, match="signed version 2"):
+        _make_store().import_snapshot({"version": 2, "records": snapshot["records"]})
+    with pytest.raises(MatimoError, match="signed version 2"):
+        _make_store().import_snapshot({"version": 1, "records": snapshot["records"]})
+
+    resigned = json.loads(json.dumps(snapshot))
+    resigned["records"][0]["params"]["amount"] = 99999
+    resigned["signature"] = sign_approval_snapshot(_SECRET, resigned["records"])
+    with pytest.raises(MatimoError, match="edited params"):
+        _make_store().import_snapshot(resigned)
+
+    wrong_decider = json.loads(json.dumps(snapshot))
+    wrong_decider["records"][0]["decidedBy"] = "mallory"
+    wrong_decider["signature"] = sign_approval_snapshot(_SECRET, wrong_decider["records"])
+    with pytest.raises(MatimoError, match="named approver"):
+        _make_store().import_snapshot(wrong_decider)
+
+    stranger = AsyncApprovalStore(snapshot_secret="wrong")
+    with pytest.raises(MatimoError, match="signature"):
+        stranger.import_snapshot(snapshot)
+
+
+def test_expired_stays_expired_across_import() -> None:
+    clock = {"now": 1_700_000_000_000.0}
+    store = _make_store(now=lambda: clock["now"])
+    ticket = store.create("refund", {"amount": 10}, ttl_seconds=60)
+    pending_snapshot = store.export_snapshot()
+    clock["now"] += 61_000
+    view = store.status(ticket.approval_id)
+    assert view is not None and view.status == "expired"
+    assert store.import_snapshot(pending_snapshot) == 0
+    view = store.status(ticket.approval_id)
+    assert view is not None and view.status == "expired"
+    restored = _make_store(now=lambda: clock["now"])
+    restored.import_snapshot(pending_snapshot)
+    view = restored.status(ticket.approval_id)
+    assert view is not None and view.status == "expired"
+    with pytest.raises(MatimoError, match="expired"):
+        restored.approve(ticket.approval_id, "tok", approver="ops")
+
+
+def test_conflicting_record_rejects_whole_import() -> None:
+    store = _make_store()
+    ticket = store.create("refund", {"amount": 10}, approver="ops-lead")
+    snapshot = json.loads(json.dumps(store.export_snapshot()))
+    snapshot["records"][0]["approver"] = "mallory"
+    snapshot["signature"] = sign_approval_snapshot(_SECRET, snapshot["records"])
+    with pytest.raises(MatimoError, match="Conflicting record"):
+        store.import_snapshot(snapshot)
+    view = store.status(ticket.approval_id)
+    assert view is not None and view.approver == "ops-lead"
+
+
+def test_signed_but_malformed_records_rejected_field_by_field() -> None:
+    store = _make_store()
+    ticket = store.create("refund", {"amount": 10}, approver="ops-lead")
+    store.approve(ticket.approval_id, "tok", approver="ops-lead")
+    base = json.loads(json.dumps(store.export_snapshot()))
+
+    def set_field(key: str, value: Any) -> Any:  # noqa: ANN401
+        def mutate(record: dict[str, Any]) -> None:
+            record[key] = value
+
+        return mutate
+
+    def consumed_without_at(record: dict[str, Any]) -> None:
+        record["status"] = "consumed"
+        record["consumedAt"] = None
+
+    mutations = [
+        ("approvalId", set_field("approvalId", "")),
+        ("tokenHash", set_field("tokenHash", "not-hex")),
+        ("tool", set_field("tool", "")),
+        ("params", set_field("params", [])),
+        ("paramsHash", set_field("paramsHash", 42)),
+        ("status", set_field("status", "whatever")),
+        ("context", set_field("context", None)),
+        ("createdAt/expiresAt", set_field("expiresAt", "not-a-date")),
+        ("expiry beyond max TTL", set_field("expiresAt", "2999-01-01T00:00:00.000Z")),
+        ("approver", set_field("approver", 42)),
+        ("decidedBy", set_field("decidedBy", None)),
+        ("consumedAt", consumed_without_at),
+    ]
+    for why, mutate in mutations:
+        snapshot = json.loads(json.dumps(base))
+        mutate(snapshot["records"][0])
+        if why == "createdAt/expiresAt":
+            pass
+        snapshot["signature"] = sign_approval_snapshot(_SECRET, snapshot["records"])
+        with pytest.raises(MatimoError, match=why.replace("/", r"\/")):
+            _make_store().import_snapshot(snapshot)
+    not_object = {"version": 2, "records": ["nope"], "signature": ""}
+    not_object["signature"] = sign_approval_snapshot(_SECRET, not_object["records"])  # type: ignore[arg-type]
+    with pytest.raises(MatimoError, match="not an object"):
+        _make_store().import_snapshot(not_object)
+    with pytest.raises(MatimoError, match="non-empty"):
+        store.create("refund", {}, approver="")
+    pending = store.create("refund", {"amount": 1})
+    with pytest.raises(MatimoError, match="must name its approver"):
+        store.approve(pending.approval_id, "tok", approver="")

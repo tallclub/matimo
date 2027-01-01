@@ -170,6 +170,7 @@ class Matimo:
         on_approval: ApprovalCallback | None = None,
         audit_sink: AuditSink | None = None,
         governance_mode: GovernanceMode | None = None,
+        approval_secret: str | None = None,
     ) -> None:
         self._registry = registry
         self._policy = policy_engine
@@ -197,7 +198,12 @@ class Matimo:
             approval_handler or get_global_approval_handler()
         )
         self._on_approval = on_approval
-        self._async_approvals = AsyncApprovalStore()
+        # Snapshots are HMAC-signed with the approval secret (stable
+        # across restarts when configured); without one the store
+        # generates an ephemeral secret for this instance only.
+        self._async_approvals = AsyncApprovalStore(
+            snapshot_secret=approval_secret or os.environ.get("MATIMO_APPROVAL_SECRET")
+        )
         if self._approval_handler.auto_approve:
             self._logger.warn(_AUTO_APPROVE_WARNING)
 
@@ -367,6 +373,7 @@ class Matimo:
             skill_loader=skill_loader,
             default_max_response_size=default_max_response_size,
             default_skill_write_dir=default_skill_write_dir,
+            approval_secret=approval_secret,
         )
 
     # ------------------------------------------------------------------

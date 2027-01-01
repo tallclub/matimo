@@ -47,7 +47,11 @@ async def main() -> None:
 
     try:
         matimo = await Matimo.init(
-            str(tools_dir), log_level="silent", approval_dir=str(work_dir)
+            str(tools_dir),
+            log_level="silent",
+            approval_dir=str(work_dir),
+            # Stable secret: snapshots are HMAC-signed, restore after restart.
+            approval_secret="demo-secret-change-me",
         )
 
         print("\n1. Agent submits the call and parks (no blocking callback)")
@@ -72,10 +76,17 @@ async def main() -> None:
         except Exception as error:  # noqa: BLE001
             print(f"   ⛔ {error}")
 
-        print("\n3. A human approves out-of-band; status is pollable")
+        print("\n3. Only the named approver may decide")
+        try:
+            matimo.approve_async_approval(
+                ticket.approval_id, ticket.token, approver="mallory"
+            )
+        except Exception as error:  # noqa: BLE001
+            print(f"   ⛔ {error}")
         matimo.approve_async_approval(
             ticket.approval_id, ticket.token, approver="ops-lead"
         )
+        approved_snapshot = matimo.export_async_approvals()
         view = matimo.get_async_approval_status(ticket.approval_id)
         print(
             f"   status={view.status if view else None} decided_by={view.decided_by if view else None}"
@@ -88,6 +99,12 @@ async def main() -> None:
             await matimo.resume_async_approval(ticket.approval_id, ticket.token)
         except Exception as error:  # noqa: BLE001
             print(f"   ⛔ replay refused: {error}")
+        print("\n5. Re-importing the pre-resume snapshot cannot revive it")
+        applied = matimo.import_async_approvals(approved_snapshot)
+        view = matimo.get_async_approval_status(ticket.approval_id)
+        print(
+            f"   applied={applied} (0 = no revival) status={view.status if view else None}"
+        )
         print("\n✅ Async approval complete.\n")
     finally:
         shutil.rmtree(work_dir, ignore_errors=True)

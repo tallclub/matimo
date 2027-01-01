@@ -5,6 +5,8 @@ import {
   AsyncApprovalStore,
   hashApprovalParams,
   hashApprovalToken,
+  signApprovalSnapshot,
+  type AsyncApprovalRecord,
 } from '../../../src/approval/async-approval';
 import { MatimoInstance } from '../../../src/matimo-instance';
 import type { MatimoError } from '../../../src/errors/matimo-error';
@@ -32,6 +34,9 @@ const fixture = JSON.parse(
     paramsHash: string;
     token: string;
     tokenHash: string;
+    snapshotSecret: string;
+    snapshotRecords: AsyncApprovalRecord[];
+    snapshotSignature: string;
   };
   scenarios: Scenario[];
 };
@@ -68,6 +73,23 @@ function runScenario(scenario: Scenario): string[] {
           outcomes.push(ticket.status);
           break;
         }
+        case 'create_named_approver': {
+          const ticket = store.create('refund_create', params, {
+            ttlSeconds: 60,
+            context: { agentId: 'agent-7' },
+            approver: 'ops-lead',
+          });
+          approvalId = ticket.approvalId;
+          token = ticket.token;
+          outcomes.push(ticket.status);
+          break;
+        }
+        case 'approve_as_other':
+          outcomes.push(store.approve(approvalId, token, { approver: 'mallory' }).status);
+          break;
+        case 'deny_as_other':
+          outcomes.push(store.deny(approvalId, token, { approver: 'mallory' }).status);
+          break;
         case 'approve':
           outcomes.push(store.approve(approvalId, token, { approver: 'ops-lead' }).status);
           break;
@@ -113,6 +135,9 @@ describe('async approval conformance', () => {
       fixture.hashes.paramsHash
     );
     expect(hashApprovalToken(fixture.hashes.token)).toBe(fixture.hashes.tokenHash);
+    expect(
+      signApprovalSnapshot(fixture.hashes.snapshotSecret, fixture.hashes.snapshotRecords)
+    ).toBe(fixture.hashes.snapshotSignature);
   });
 
   it.each(fixture.scenarios.map((s) => [s.name, s] as const))('%s', (_n, scenario) => {
@@ -120,7 +145,10 @@ describe('async approval conformance', () => {
   });
 
   it('validates TTL and snapshot shape; snapshot round-trips without raw tokens', () => {
-    const store = new AsyncApprovalStore({ generateToken: () => 'raw-token' });
+    const store = new AsyncApprovalStore({
+      generateToken: () => 'raw-token',
+      snapshotSecret: 'test-secret',
+    });
     expect(() => store.create('x', {}, { ttlSeconds: 0 })).toThrow(/ttlSeconds/);
     expect(() => store.create('x', {}, { ttlSeconds: 99999999 })).toThrow(/ttlSeconds/);
     const ticket = store.create('refund_create', { api_token: 'sk-secret', amount_usd: 1 });
@@ -128,7 +156,7 @@ describe('async approval conformance', () => {
     expect(store.status('unknown')).toBeNull();
     const snapshot = store.exportSnapshot();
     expect(JSON.stringify(snapshot)).not.toContain('raw-token');
-    const restored = new AsyncApprovalStore();
+    const restored = new AsyncApprovalStore({ snapshotSecret: 'test-secret' });
     expect(restored.importSnapshot(snapshot)).toBe(1);
     expect(restored.approve(ticket.approvalId, 'raw-token', { approver: 'ops' }).status).toBe(
       'approved'
@@ -136,7 +164,7 @@ describe('async approval conformance', () => {
     expect(() => restored.importSnapshot({ version: 2, records: [] } as never)).toThrow(/snapshot/);
     expect(() =>
       restored.importSnapshot({ version: 1, records: [{ approvalId: 1 }] } as never)
-    ).toThrow(/record/);
+    ).toThrow(/snapshot/);
   });
 });
 
@@ -211,6 +239,7 @@ execution:
       toolPaths: [toolsDir],
       logLevel: 'silent',
       approvalDir: workDir,
+      approvalSecret: 'instance-secret',
     });
     expect(() => matimo.requestAsyncApproval('old_tool', {})).toThrow(/Policy denied/);
     expect(() => matimo.requestAsyncApproval('nope', {})).toThrow(/not found/);
@@ -227,8 +256,176 @@ execution:
       toolPaths: [toolsDir],
       logLevel: 'silent',
       approvalDir: workDir,
+      approvalSecret: 'instance-secret',
     });
     expect(other.importAsyncApprovals(snapshot)).toBe(1);
+    // A different secret cannot verify the snapshot at all.
+    const stranger = await MatimoInstance.init({
+      toolPaths: [toolsDir],
+      logLevel: 'silent',
+      approvalDir: workDir,
+      approvalSecret: 'other-secret',
+    });
+    expect(() => stranger.importAsyncApprovals(snapshot)).toThrow(/signature/);
     expect(other.getAsyncApprovalStatus(ticket.approvalId)?.status).toBe('denied');
+  });
+});
+
+describe('async approval adversarial snapshot/approver cases', () => {
+  const secret = 'adversarial-secret';
+  const makeStore = () =>
+    new AsyncApprovalStore({ snapshotSecret: secret, generateToken: () => 'tok' });
+
+  it('named approver is enforced for approve and deny', () => {
+    const store = makeStore();
+    const ticket = store.create(
+      'refund',
+      { amount: 10 },
+      {
+        context: { agentId: 'agent-1' },
+        approver: 'ops-lead',
+      }
+    );
+    expect(() => store.approve(ticket.approvalId, 'tok', { approver: 'mallory' })).toThrow(
+      /must be decided by 'ops-lead'/
+    );
+    expect(() => store.deny(ticket.approvalId, 'tok', { approver: 'mallory' })).toThrow(
+      /must be decided by 'ops-lead'/
+    );
+    expect(store.status(ticket.approvalId)?.status).toBe('pending');
+    expect(store.approve(ticket.approvalId, 'tok', { approver: 'ops-lead' }).status).toBe(
+      'approved'
+    );
+  });
+
+  it('re-importing an older snapshot never revives a consumed approval', () => {
+    const store = makeStore();
+    const ticket = store.create('refund', { amount: 10 }, { approver: 'ops-lead' });
+    store.approve(ticket.approvalId, 'tok', { approver: 'ops-lead' });
+    const approvedSnapshot = JSON.parse(JSON.stringify(store.exportSnapshot()));
+    expect(store.consume(ticket.approvalId, 'tok').params.amount).toBe(10);
+    expect(store.importSnapshot(approvedSnapshot)).toBe(0);
+    expect(store.status(ticket.approvalId)?.status).toBe('consumed');
+    expect(() => store.consume(ticket.approvalId, 'tok')).toThrow(/already used/);
+    // Also across stores sharing the secret: consumed wins over approved.
+    const consumedSnapshot = store.exportSnapshot();
+    const restored = makeStore();
+    expect(restored.importSnapshot(approvedSnapshot)).toBe(1);
+    expect(restored.importSnapshot(consumedSnapshot)).toBe(1);
+    expect(restored.importSnapshot(approvedSnapshot)).toBe(0);
+    expect(restored.status(ticket.approvalId)?.status).toBe('consumed');
+  });
+
+  it('edited params, unsigned, legacy and forged snapshots are rejected', () => {
+    const store = makeStore();
+    const ticket = store.create('refund', { amount: 10 }, { approver: 'ops-lead' });
+    store.approve(ticket.approvalId, 'tok', { approver: 'ops-lead' });
+    const snapshot = JSON.parse(JSON.stringify(store.exportSnapshot()));
+
+    const edited = JSON.parse(JSON.stringify(snapshot));
+    edited.records[0].params.amount = 99999;
+    expect(() => makeStore().importSnapshot(edited)).toThrow(/signature/);
+
+    const unsigned = { version: 2, records: snapshot.records };
+    expect(() => makeStore().importSnapshot(unsigned as never)).toThrow(/signed version 2/);
+    const legacy = { version: 1, records: snapshot.records };
+    expect(() => makeStore().importSnapshot(legacy as never)).toThrow(/signed version 2/);
+
+    // Even correctly signed (secret holder), params that no longer hash
+    // to the approved fingerprint are refused.
+    const resigned = JSON.parse(JSON.stringify(snapshot));
+    resigned.records[0].params.amount = 99999;
+    resigned.signature = signApprovalSnapshot(secret, resigned.records);
+    expect(() => makeStore().importSnapshot(resigned)).toThrow(/edited params/);
+
+    // Signed but decided by someone other than the named approver.
+    const wrongDecider = JSON.parse(JSON.stringify(snapshot));
+    wrongDecider.records[0].decidedBy = 'mallory';
+    wrongDecider.signature = signApprovalSnapshot(secret, wrongDecider.records);
+    expect(() => makeStore().importSnapshot(wrongDecider)).toThrow(/named approver/);
+
+    // Wrong secret cannot import a genuine snapshot.
+    const stranger = new AsyncApprovalStore({ snapshotSecret: 'wrong' });
+    expect(() => stranger.importSnapshot(snapshot)).toThrow(/signature/);
+  });
+
+  it('expired approvals stay expired across snapshot import', () => {
+    let now = 1_700_000_000_000;
+    const store = new AsyncApprovalStore({
+      snapshotSecret: secret,
+      generateToken: () => 'tok',
+      now: () => now,
+    });
+    const ticket = store.create('refund', { amount: 10 }, { ttlSeconds: 60 });
+    const pendingSnapshot = store.exportSnapshot();
+    now += 61_000;
+    expect(store.status(ticket.approvalId)?.status).toBe('expired');
+    expect(store.importSnapshot(pendingSnapshot)).toBe(0);
+    expect(store.status(ticket.approvalId)?.status).toBe('expired');
+    // A fresh store importing the stale snapshot sees it expired, and
+    // deciding/resuming is refused.
+    const restored = new AsyncApprovalStore({
+      snapshotSecret: secret,
+      now: () => now,
+    });
+    restored.importSnapshot(pendingSnapshot);
+    expect(restored.status(ticket.approvalId)?.status).toBe('expired');
+    expect(() => restored.approve(ticket.approvalId, 'tok', { approver: 'ops' })).toThrow(
+      /expired/
+    );
+  });
+
+  it('conflicting record for a known approval rejects the whole import', () => {
+    const store = makeStore();
+    const ticket = store.create('refund', { amount: 10 }, { approver: 'ops-lead' });
+    const snapshot = JSON.parse(JSON.stringify(store.exportSnapshot()));
+    snapshot.records[0].approver = 'mallory';
+    snapshot.signature = signApprovalSnapshot(secret, snapshot.records);
+    expect(() => store.importSnapshot(snapshot)).toThrow(/Conflicting record/);
+    expect(store.status(ticket.approvalId)?.approver).toBe('ops-lead');
+  });
+
+  it('signed but malformed records are rejected field by field', () => {
+    const store = makeStore();
+    const ticket = store.create('refund', { amount: 10 }, { approver: 'ops-lead' });
+    store.approve(ticket.approvalId, 'tok', { approver: 'ops-lead' });
+    const base = JSON.parse(JSON.stringify(store.exportSnapshot()));
+    const mutations: [string, (r: Record<string, unknown>) => void][] = [
+      ['approvalId', (r) => (r.approvalId = '')],
+      ['tokenHash', (r) => (r.tokenHash = 'not-hex')],
+      ['tool', (r) => (r.tool = '')],
+      ['params', (r) => (r.params = [])],
+      ['paramsHash', (r) => (r.paramsHash = 42)],
+      ['status', (r) => (r.status = 'whatever')],
+      ['context', (r) => (r.context = null)],
+      ['createdAt/expiresAt', (r) => (r.expiresAt = r.createdAt)],
+      ['expiry beyond max TTL', (r) => (r.expiresAt = '2999-01-01T00:00:00.000Z')],
+      ['approver', (r) => (r.approver = 42)],
+      ['decidedBy', (r) => (r.decidedBy = null)],
+      [
+        'consumedAt',
+        (r) => {
+          r.status = 'consumed';
+          r.consumedAt = null;
+        },
+      ],
+    ];
+    for (const [why, mutate] of mutations) {
+      const snapshot = JSON.parse(JSON.stringify(base));
+      mutate(snapshot.records[0]);
+      snapshot.signature = signApprovalSnapshot(secret, snapshot.records);
+      expect(() => makeStore().importSnapshot(snapshot)).toThrow(
+        new RegExp(why.replace('/', '\\/'))
+      );
+    }
+    const notObject = { version: 2, records: ['nope'], signature: '' };
+    notObject.signature = signApprovalSnapshot(secret, notObject.records as never);
+    expect(() => makeStore().importSnapshot(notObject as never)).toThrow(/not an object/);
+    // Empty approver identities are refused at create and decide time.
+    expect(() => store.create('refund', {}, { approver: '' })).toThrow(/non-empty/);
+    const pending = store.create('refund', { amount: 1 });
+    expect(() => store.approve(pending.approvalId, 'tok', { approver: '' })).toThrow(
+      /must name its approver/
+    );
   });
 });

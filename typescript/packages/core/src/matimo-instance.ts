@@ -113,7 +113,11 @@ export interface InitOptions extends LoggerConfig {
   trustedPaths?: string[];
   /** Paths containing untrusted (agent-created) tools. These tools undergo content validation. */
   untrustedPaths?: string[];
-  /** HMAC secret for approval manifest. Overrides MATIMO_APPROVAL_SECRET env. */
+  /**
+   * HMAC secret for the approval manifest and for signing async-approval
+   * snapshots. Overrides MATIMO_APPROVAL_SECRET env. Set a stable value
+   * to restore async-approval snapshots after a restart.
+   */
   approvalSecret?: string;
   /** Directory for .matimo-approvals.json. Defaults to process.cwd(). */
   approvalDir?: string;
@@ -210,7 +214,7 @@ export class MatimoInstance {
   #trustedPaths: string[];
   #untrustedPaths: string[];
   #policyFile: string | null;
-  #asyncApprovals = new AsyncApprovalStore();
+  #asyncApprovals: AsyncApprovalStore;
 
   private constructor(
     toolPaths: string[],
@@ -266,6 +270,14 @@ export class MatimoInstance {
     this.#approvalCallback = policyOptions.onApproval ?? null;
     this.#governanceMode = policyOptions.governanceMode ?? null;
     this.#policyFile = policyOptions.policyFile ?? null;
+
+    // Async approvals: snapshots are HMAC-signed with the approval
+    // secret (stable across restarts when configured); without one the
+    // store generates an ephemeral secret and snapshots verify only
+    // within this instance.
+    this.#asyncApprovals = new AsyncApprovalStore({
+      snapshotSecret: policyOptions.approvalSecret ?? process.env.MATIMO_APPROVAL_SECRET,
+    });
 
     // Approval manifest
     const approvalDir = policyOptions.approvalDir ?? process.cwd();
@@ -584,7 +596,11 @@ export class MatimoInstance {
     });
   }
 
-  /** Snapshot pending/decided async approvals for host persistence. */
+  /**
+   * Snapshot pending/decided async approvals for host persistence.
+   * The snapshot is HMAC-signed; unsigned/tampered snapshots and
+   * re-imports that would revive a consumed approval are rejected.
+   */
   exportAsyncApprovals(): AsyncApprovalSnapshot {
     return this.#asyncApprovals.exportSnapshot();
   }

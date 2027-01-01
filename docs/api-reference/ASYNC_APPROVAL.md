@@ -43,13 +43,18 @@ bounds both the decision and the resume.
   Token comparison is constant-time.
 - **Bound to exact params.** The approval records a canonical-JSON hash
   of `{tool, params}`; resuming with different params is refused
-  (`approval_params_mismatch`). Resume always executes the approved
-  params, never caller-supplied substitutes.
+  (`approval_params_mismatch`), and the stored params are re-hashed on
+  consume/import so edited snapshot params never execute. Resume always
+  executes the approved params, never caller-supplied substitutes.
 - **Single-use.** Resume consumes the approval *before* executing, so a
-  failed execution cannot be replayed with the same token.
-- **No self-approval.** When `context.agentId` is set, the same
-  identity cannot approve or deny the request
-  (`approval_self_approval_forbidden`).
+  failed execution cannot be replayed with the same token. Snapshot
+  import merges monotonically: re-importing an older snapshot can never
+  revive a consumed, denied, or expired approval.
+- **No self-approval, named approver enforced.** When `context.agentId`
+  is set, the same identity cannot approve or deny the request
+  (`approval_self_approval_forbidden`). When `approver` names who must
+  decide, only that exact identity may approve or deny
+  (`approval_approver_mismatch`).
 - **Policy still applies.** A policy-denied call gets no token at
   request time, and `execute()` re-checks policy at resume. A
   quarantined tool's async approval is recorded in the approval
@@ -61,7 +66,8 @@ Errors are `MatimoError`s with a machine-readable
 `approval_token_invalid`, `approval_expired`,
 `approval_already_decided`, `approval_not_approved`,
 `approval_consumed`, `approval_params_mismatch`,
-`approval_self_approval_forbidden`, `approval_invalid_ttl`,
+`approval_self_approval_forbidden`, `approval_approver_mismatch`,
+`approval_invalid_ttl`,
 `approval_invalid_snapshot`.
 
 ## Persistence
@@ -69,10 +75,17 @@ Errors are `MatimoError`s with a machine-readable
 The store is in-memory per instance. To survive restarts, persist
 `exportAsyncApprovals()` / `export_async_approvals()` and restore with
 `importAsyncApprovals()` / `import_async_approvals()` on the new
-instance. Snapshots contain the approved params (store them like the
-call itself) but only token hashes. Hashes are identical across the
-TypeScript and Python SDKs, so a snapshot written by one can be resumed
-by the other.
+instance. Snapshots are version 2 and **HMAC-SHA256 signed** with the
+approval secret (`approvalSecret` / `approval_secret`, or
+`MATIMO_APPROVAL_SECRET`): unsigned, legacy (v1), tampered, or
+wrong-secret snapshots are rejected on import, as are records whose
+params were edited or whose decision was not made by the named
+approver. Set a stable secret to restore after a restart — without one
+an ephemeral per-instance secret is generated and snapshots verify only
+within that instance. Snapshots contain the approved params (store them
+like the call itself) but only token hashes. Hashes and signatures are
+identical across the TypeScript and Python SDKs, so a signed snapshot
+written by one (same secret) can be resumed by the other.
 
 ## Events
 

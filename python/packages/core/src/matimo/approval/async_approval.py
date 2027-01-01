@@ -13,17 +13,27 @@ Security properties:
 - The token is returned once; only its SHA-256 hash is stored, so a
   leaked snapshot does not leak usable tokens.
 - The approval is bound to the exact params (canonical-JSON hash);
-  resuming with different params is refused.
+  resuming with different params is refused, and the stored params
+  are re-hashed on consume/import so edited params never execute.
 - Single-use: resume consumes the approval before executing, so a
-  failed execution cannot be replayed with the same token.
+  failed execution cannot be replayed with the same token. Snapshot
+  import merges monotonically — re-importing an older snapshot can
+  never revive a consumed/denied/expired approval.
 - Expiry bounds both the decision and the resume.
 - Self-approval is refused when the requester (``context.agent_id``) and
-  the approver are the same identity.
+  the approver are the same identity. When a named approver was
+  requested, only that exact identity may decide.
+- Snapshots are tamper-evident: version 2, HMAC-SHA256 signed with
+  the store's snapshot secret. Unsigned, legacy (v1), or tampered
+  snapshots are rejected on import.
 
 The store is in-memory per instance. Hosts that need approvals to
 survive a restart can persist ``export_snapshot()`` and restore it with
 ``import_snapshot()`` — snapshots contain params, so store them like the
-call itself; tokens are hashes only.
+call itself; tokens are hashes only. Restart restore requires a
+stable secret: set ``approval_secret`` (or ``MATIMO_APPROVAL_SECRET``)
+on the instance, otherwise an ephemeral per-store secret is generated
+and snapshots only verify within that store's lifetime.
 
 Mirrors: typescript/packages/core/src/approval/async-approval.ts
 """
@@ -34,6 +44,7 @@ import copy
 import hashlib
 import hmac
 import math
+import re
 import secrets
 import time
 import uuid
@@ -59,6 +70,32 @@ def hash_approval_token(token: str) -> str:
 def hash_approval_params(tool: str, params: dict[str, Any]) -> str:
     payload = canonical_json({"tool": tool, "params": params})
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def sign_approval_snapshot(secret: str, records: list[dict[str, Any]]) -> str:
+    """HMAC-SHA256 (hex) over canonical JSON of {version, records}.
+
+    Exported for cross-SDK conformance vectors; mirrors
+    signApprovalSnapshot() in TypeScript.
+    """
+    payload = canonical_json({"version": 2, "records": records})
+    return hmac.new(secret.encode("utf-8"), payload.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+_TERMINAL_STATUSES = {"denied", "expired", "consumed"}
+
+
+def _is_forward_transition(existing: str, incoming: str) -> bool:
+    """True when importing ``incoming`` over ``existing`` moves forward.
+
+    pending -> decided/expired/consumed, approved -> consumed/expired.
+    Terminal states never move; nothing revives.
+    """
+    if existing == incoming or existing in _TERMINAL_STATUSES:
+        return False
+    if existing == "pending":
+        return True
+    return incoming in ("consumed", "expired")
 
 
 def _approval_error(code: str, message: str, approval_id: str | None = None) -> MatimoError:
@@ -208,12 +245,16 @@ class AsyncApprovalStore:
         *,
         now: Callable[[], float] | None = None,
         generate_id: Callable[[], str] | None = None,
+        snapshot_secret: str | None = None,
         generate_token: Callable[[], str] | None = None,
     ) -> None:
         # Injectable clock/id/token generators for tests. now() is epoch ms.
         self._now = now or (lambda: time.time() * 1000)
         self._generate_id = generate_id or (lambda: str(uuid.uuid4()))
         self._generate_token = generate_token or (lambda: secrets.token_hex(32))
+        # Stable secret => snapshots restore after restart; ephemeral
+        # secret => snapshots verify only within this store.
+        self._snapshot_secret = snapshot_secret or secrets.token_hex(32)
         self._records: dict[str, AsyncApprovalRecord] = {}
 
     def create(
@@ -230,6 +271,11 @@ class AsyncApprovalStore:
             raise _approval_error(
                 "approval_invalid_ttl",
                 f"ttlSeconds must be between 1 and {MAX_ASYNC_APPROVAL_TTL_SECONDS}, got {ttl_seconds}",
+            )
+        if approver is not None and not approver:
+            raise _approval_error(
+                "approval_approver_mismatch",
+                "approver, when set, must be a non-empty identity",
             )
         created = self._now()
         token = self._generate_token()
@@ -292,6 +338,20 @@ class AsyncApprovalStore:
                 f"Approval {approval_id} is {record.status}, not approved",
                 approval_id,
             )
+        # Stored params must still hash to the approved fingerprint —
+        # edited snapshot params never execute.
+        if hash_approval_params(record.tool, record.params) != record.params_hash:
+            raise _approval_error(
+                "approval_params_mismatch",
+                f"Stored params do not match the approved params for '{record.tool}'",
+                approval_id,
+            )
+        if record.approver is not None and record.decided_by != record.approver:
+            raise _approval_error(
+                "approval_approver_mismatch",
+                f"Approval {approval_id} was not decided by its named approver '{record.approver}'",
+                approval_id,
+            )
         if params is not None and hash_approval_params(record.tool, params) != record.params_hash:
             raise _approval_error(
                 "approval_params_mismatch",
@@ -303,33 +363,117 @@ class AsyncApprovalStore:
         return copy.deepcopy(record)
 
     def export_snapshot(self) -> dict[str, Any]:
+        records = [record.to_dict() for record in self._records.values()]
         return {
-            "version": 1,
-            "records": [record.to_dict() for record in self._records.values()],
+            "version": 2,
+            "records": records,
+            "signature": sign_approval_snapshot(self._snapshot_secret, records),
         }
 
     def import_snapshot(self, snapshot: dict[str, Any]) -> int:
+        """
+        Restore a signed snapshot. Unsigned/legacy/tampered snapshots
+        are rejected, as are records whose params no longer hash to
+        the approved fingerprint or whose decision was not made by the
+        named approver. Merging is monotonic: an older snapshot can
+        never revive a consumed/denied/expired approval, and a
+        conflicting record for a known approvalId rejects the whole
+        import (nothing is applied). Returns records applied.
+        """
         if (
             not isinstance(snapshot, dict)
-            or snapshot.get("version") != 1
+            or snapshot.get("version") != 2
             or not isinstance(snapshot.get("records"), list)
+            or not isinstance(snapshot.get("signature"), str)
         ):
-            raise _approval_error("approval_invalid_snapshot", "Invalid async approval snapshot")
+            raise _approval_error(
+                "approval_invalid_snapshot",
+                "Invalid async approval snapshot: expected a signed version 2 snapshot",
+            )
+        expected = sign_approval_snapshot(self._snapshot_secret, snapshot["records"])
+        if not hmac.compare_digest(expected, snapshot["signature"]):
+            raise _approval_error(
+                "approval_invalid_snapshot",
+                "Async approval snapshot signature verification failed",
+            )
+        # Validate everything before applying anything (atomic import).
+        validated = [self._validate_record(data) for data in snapshot["records"]]
+        seen: dict[str, AsyncApprovalRecord] = {}
+        for record in validated:
+            prior = seen.get(record.approval_id) or self._records.get(record.approval_id)
+            if prior is not None and not self._same_identity(prior, record):
+                raise _approval_error(
+                    "approval_invalid_snapshot",
+                    f"Conflicting record for approval {record.approval_id} in snapshot",
+                )
+            seen[record.approval_id] = record
         imported = 0
-        for data in snapshot["records"]:
-            if (
-                not isinstance(data, dict)
-                or not isinstance(data.get("approvalId"), str)
-                or not isinstance(data.get("tokenHash"), str)
-                or not isinstance(data.get("tool"), str)
-                or not isinstance(data.get("paramsHash"), str)
-                or not isinstance(data.get("params"), dict)
-            ):
-                raise _approval_error("approval_invalid_snapshot", "Invalid async approval record")
-            record = AsyncApprovalRecord.from_dict(data)
-            self._records[record.approval_id] = record
-            imported += 1
+        for record in validated:
+            existing = self._records.get(record.approval_id)
+            if existing is None or _is_forward_transition(existing.status, record.status):
+                restored = copy.deepcopy(record)
+                self._expire_if_needed(restored)
+                self._records[restored.approval_id] = restored
+                imported += 1
+            # Otherwise the existing (further-along) state wins: no revival.
         return imported
+
+    def _validate_record(self, data: Any) -> AsyncApprovalRecord:  # noqa: ANN401
+        def invalid(why: str) -> MatimoError:
+            return _approval_error("approval_invalid_snapshot", f"Invalid async approval record: {why}")
+
+        if not isinstance(data, dict):
+            raise invalid("not an object")
+        if not isinstance(data.get("approvalId"), str) or not data["approvalId"]:
+            raise invalid("approvalId")
+        if not isinstance(data.get("tokenHash"), str) or not re.fullmatch(r"[0-9a-f]{64}", data["tokenHash"]):
+            raise invalid("tokenHash")
+        if not isinstance(data.get("tool"), str) or not data["tool"]:
+            raise invalid("tool")
+        if not isinstance(data.get("params"), dict):
+            raise invalid("params")
+        if not isinstance(data.get("paramsHash"), str):
+            raise invalid("paramsHash")
+        if hash_approval_params(data["tool"], data["params"]) != data["paramsHash"]:
+            raise invalid("params do not match paramsHash (edited params)")
+        if data.get("status") not in ("pending", "approved", "denied", "expired", "consumed"):
+            raise invalid("status")
+        if not isinstance(data.get("context"), dict):
+            raise invalid("context")
+        try:
+            created = datetime.fromisoformat(str(data.get("createdAt")).replace("Z", "+00:00"))
+            expires = datetime.fromisoformat(str(data.get("expiresAt")).replace("Z", "+00:00"))
+        except ValueError:
+            raise invalid("createdAt/expiresAt") from None
+        if expires <= created:
+            raise invalid("createdAt/expiresAt")
+        if (expires - created).total_seconds() > MAX_ASYNC_APPROVAL_TTL_SECONDS:
+            raise invalid("expiry beyond max TTL")
+        approver = data.get("approver")
+        if approver is not None and not isinstance(approver, str):
+            raise invalid("approver")
+        if data["status"] in ("approved", "denied", "consumed"):
+            decided_by = data.get("decidedBy")
+            if not isinstance(decided_by, str) or not decided_by:
+                raise invalid("decidedBy")
+            if approver is not None and decided_by != approver:
+                raise invalid("decidedBy is not the named approver")
+        if data["status"] == "consumed" and not isinstance(data.get("consumedAt"), str):
+            raise invalid("consumedAt")
+        return AsyncApprovalRecord.from_dict(data)
+
+    @staticmethod
+    def _same_identity(a: AsyncApprovalRecord, b: AsyncApprovalRecord) -> bool:
+        """Identity fields that must agree for two records of one approval."""
+        return (
+            a.token_hash == b.token_hash
+            and a.tool == b.tool
+            and a.params_hash == b.params_hash
+            and a.approver == b.approver
+            and a.created_at == b.created_at
+            and a.expires_at == b.expires_at
+            and a.context.agent_id == b.context.agent_id
+        )
 
     # -- internals ---------------------------------------------------------
 
@@ -347,6 +491,18 @@ class AsyncApprovalStore:
             raise _approval_error(
                 "approval_already_decided",
                 f"Approval {approval_id} is already {record.status}",
+                approval_id,
+            )
+        if not approver:
+            raise _approval_error(
+                "approval_approver_mismatch",
+                "A decision must name its approver",
+                approval_id,
+            )
+        if record.approver is not None and approver != record.approver:
+            raise _approval_error(
+                "approval_approver_mismatch",
+                f"Approval {approval_id} must be decided by '{record.approver}', not '{approver}'",
                 approval_id,
             )
         if record.context.agent_id and approver == record.context.agent_id:
@@ -415,4 +571,5 @@ __all__ = [
     "MAX_ASYNC_APPROVAL_TTL_SECONDS",
     "hash_approval_params",
     "hash_approval_token",
+    "sign_approval_snapshot",
 ]

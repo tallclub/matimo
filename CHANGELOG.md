@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### ✨ Added
 - Async approval: `requestAsyncApproval()` / `getAsyncApprovalStatus()` / `approveAsyncApproval()` / `denyAsyncApproval()` / `resumeAsyncApproval()` (Python snake_case) — submit a call now, a human decides later, resume executes exactly once. Tokens are hashed at rest, bound to the exact params, expire (default 1h), refuse self-approval, and snapshot/restore across restarts; see `docs/api-reference/ASYNC_APPROVAL.md`
 
+### 🔒 Security
+- Async approval: a named approver is now enforced (only that identity may decide); snapshots are HMAC-signed (v2) and unsigned/legacy/tampered snapshots are rejected; snapshot import merges monotonically so re-importing an older snapshot cannot revive a consumed approval, and edited snapshot params are refused. Restart restore needs a stable `approvalSecret` / `MATIMO_APPROVAL_SECRET`.
+
 ---
 ## [0.5.0] - 2026-12-07
 

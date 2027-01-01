@@ -162,6 +162,7 @@ export {
   AsyncApprovalStore,
   hashApprovalToken,
   hashApprovalParams,
+  signApprovalSnapshot,
   DEFAULT_ASYNC_APPROVAL_TTL_SECONDS,
   MAX_ASYNC_APPROVAL_TTL_SECONDS,
 } from './approval/async-approval.js';

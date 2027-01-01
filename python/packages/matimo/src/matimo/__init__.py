@@ -55,6 +55,7 @@ from matimo.approval.async_approval import (  # noqa: E402
     AsyncApprovalView,
     hash_approval_params,
     hash_approval_token,
+    sign_approval_snapshot,
 )
 
 # Auth
@@ -338,7 +339,7 @@ __all__ = [
     "definition_requires_approval",
     "AsyncApprovalStore", "AsyncApprovalTicket", "AsyncApprovalView",
     "AsyncApprovalRecord", "AsyncApprovalStatus",
-    "hash_approval_token", "hash_approval_params",
+    "hash_approval_token", "hash_approval_params", "sign_approval_snapshot",
     "DEFAULT_ASYNC_APPROVAL_TTL_SECONDS", "MAX_ASYNC_APPROVAL_TTL_SECONDS",
     # Encodings
     "apply_parameter_encodings",

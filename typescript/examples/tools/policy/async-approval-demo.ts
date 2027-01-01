@@ -42,6 +42,8 @@ async function main(): Promise<void> {
       toolPaths: [toolsDir],
       logLevel: 'silent',
       approvalDir: workDir,
+      // Stable secret: snapshots are HMAC-signed and restore after restart.
+      approvalSecret: 'demo-secret-change-me',
     });
 
     console.info('\n1. Agent submits the call and parks (no blocking callback)');
@@ -66,8 +68,14 @@ async function main(): Promise<void> {
       console.info(`   ⛔ ${error instanceof Error ? error.message : error}`);
     }
 
-    console.info('\n3. A human approves out-of-band; status is pollable');
+    console.info('\n3. Only the named approver may decide');
+    try {
+      matimo.approveAsyncApproval(ticket.approvalId, ticket.token, { approver: 'mallory' });
+    } catch (error) {
+      console.info(`   ⛔ ${error instanceof Error ? error.message : error}`);
+    }
     matimo.approveAsyncApproval(ticket.approvalId, ticket.token, { approver: 'ops-lead' });
+    const approvedSnapshot = matimo.exportAsyncApprovals();
     const view = matimo.getAsyncApprovalStatus(ticket.approvalId);
     console.info(`   status=${view?.status} decided_by=${view?.decidedBy}`);
 
@@ -79,6 +87,9 @@ async function main(): Promise<void> {
     } catch (error) {
       console.info(`   ⛔ replay refused: ${error instanceof Error ? error.message : error}`);
     }
+    console.info('\n5. Re-importing the pre-resume snapshot cannot revive it');
+    console.info(`   applied=${matimo.importAsyncApprovals(approvedSnapshot)} (0 = no revival)`);
+    console.info(`   status=${matimo.getAsyncApprovalStatus(ticket.approvalId)?.status}`);
     console.info('\n✅ Async approval complete.\n');
   } finally {
     fs.rmSync(workDir, { recursive: true, force: true });
