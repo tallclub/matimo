@@ -25,6 +25,7 @@ from matimo_cli.commands.list_cmd import list_command
 from matimo_cli.commands.mcp import mcp_command
 from matimo_cli.commands.review import review_command
 from matimo_cli.commands.search import search_command
+from matimo_cli.commands.simulate import simulate_command
 
 try:
     _VERSION = _pkg_version("matimo-cli")
@@ -44,6 +45,7 @@ Commands:
   mcp setup             Generate config for Claude Desktop / Cursor
   doctor                Diagnose your Matimo setup
   review                Review agent-created tools awaiting approval
+  simulate              Replay recorded calls against a candidate policy
   help                  Show this help message
   version               Show version information
 
@@ -57,6 +59,7 @@ Examples:
   matimo doctor
   matimo review list
   matimo review approve my_tool
+  matimo simulate --calls calls.jsonl --policy policy.yaml
 
 Documentation: https://github.com/tallclub/matimo#readme
 """
@@ -95,6 +98,10 @@ def main(cli_args: list[str] | None = None) -> None:
                 doctor_command()
             case "review":
                 review_command(params)
+            case "simulate":
+                exit_code = simulate_command(params)
+                if exit_code != 0:
+                    sys.exit(exit_code)
             case "help" | "-h" | "--help":
                 print(_HELP)
             case "version" | "-v" | "--version":

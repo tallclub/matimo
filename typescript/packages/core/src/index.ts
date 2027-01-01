@@ -142,6 +142,22 @@ export {
   AUDIT_GENESIS_HASH,
 } from './policy/audit-sink.js';
 export type { AuditSink, AuditLogEntry, AuditLogVerification } from './policy/audit-sink.js';
+export {
+  simulatePolicy,
+  parseRecordedCalls,
+  parseToolDefinitions,
+  serializeSimulationReport,
+  formatSimulationReport,
+} from './policy/simulator.js';
+export type {
+  SimulationOutcome,
+  SimulationGate,
+  RecordedCall,
+  SimulationOptions,
+  SimulationResult,
+  SimulationSummary,
+  SimulationReport,
+} from './policy/simulator.js';
 
 // Schema validation
 export { ToolDefinitionSchema, validateToolDefinition } from './core/schema.js';
@@ -154,6 +170,7 @@ export type { ReloadResult } from './matimo-instance.js';
 // Single approval callback handles all tools - no per-provider logic needed
 export {
   ApprovalHandler,
+  DEFAULT_DESTRUCTIVE_KEYWORDS,
   definitionRequiresApproval,
   getGlobalApprovalHandler,
 } from './approval/approval-handler.js';

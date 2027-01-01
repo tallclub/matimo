@@ -29,3 +29,19 @@ export {
   AUDIT_GENESIS_HASH,
 } from './audit-sink.js';
 export type { AuditSink, AuditLogEntry, AuditLogVerification } from './audit-sink.js';
+export {
+  simulatePolicy,
+  parseRecordedCalls,
+  parseToolDefinitions,
+  serializeSimulationReport,
+  formatSimulationReport,
+} from './simulator.js';
+export type {
+  SimulationOutcome,
+  SimulationGate,
+  RecordedCall,
+  SimulationOptions,
+  SimulationResult,
+  SimulationSummary,
+  SimulationReport,
+} from './simulator.js';

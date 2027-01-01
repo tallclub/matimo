@@ -65,6 +65,20 @@ matimo mcp --transport http --port 3000   # start as HTTP server
 matimo doctor                             # check config, installed providers, connectivity
 ```
 
+### `matimo simulate` - Replay recorded calls against a candidate policy
+
+Replay recorded tool calls (JSON/JSONL) or an audit log against a candidate
+`policy.yaml` and see what it would have done per call —
+`would_allow` / `would_require_approval` / `would_block` — and where that
+differs from the recorded decision. Nothing is executed. Audit logs need
+`--tools <tools.json>` (events carry no tool definitions).
+
+```bash
+matimo simulate --calls calls.jsonl --policy policy.yaml
+matimo simulate --calls audit.jsonl --tools tools.json --json
+matimo simulate --calls calls.jsonl --policy policy.yaml --fail-on-change  # exit 2 if any decision changes
+```
+
 ### `matimo review` - Review agent-created tool definitions
 
 Operates on the current directory (or `$MATIMO_TOOL_DIR`), not an arbitrary path argument:

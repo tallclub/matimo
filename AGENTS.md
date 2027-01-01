@@ -60,6 +60,7 @@ matimo doctor              # diagnose setup issues (missing packages, bad config
 matimo review list         # show tools awaiting HITL approval
 matimo review approve <name>   # approve a pending agent-created tool (needs MATIMO_APPROVAL_SECRET)
 matimo review reject <name>    # reject/revoke a tool's approval
+matimo simulate --calls <file> [--policy <policy.yaml>] [--tools <tools.json>] [--json] [--fail-on-change]  # replay recorded calls/audit log against a candidate policy; never executes
 matimo mcp                 # start the MCP server (stdio by default)
 matimo mcp --transport http --port 3000    # HTTP mode for remote/Docker
 matimo mcp setup           # interactive wizard that writes MCP client config (Claude Desktop, Cursor, Windsurf)

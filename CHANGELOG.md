@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
+## [Unreleased]
+
+### ✨ Added
+- Policy simulator / replay: `simulatePolicy` / `simulate_policy` replay recorded calls or an audit log against a candidate policy and report `would_allow` / `would_require_approval` / `would_block` per call, the diff against the recorded decision, and summary counts. It never executes a tool. CLI: `matimo simulate --calls <file> [--policy <policy.yaml>] [--tools <tools.json>] [--json] [--fail-on-change]`. Examples and Colab notebook `12_policy_simulator.ipynb` included; both SDKs assert the shared `conformance/policy/policy-simulator.json` fixture
+- TypeScript: `DEFAULT_DESTRUCTIVE_KEYWORDS` is exported, and now includes `DESTROY` and `PURGE`, matching the Python list (calls whose scanned command/SQL contains those words now ask for approval in TypeScript too)
+
 ## [0.5.0] - 2026-12-07
 
 New tools for files and commands, and a `search` tool that matches files by the same rules in TypeScript and Python and works on Windows. Read the behaviour changes before upgrading. There is no 0.4.2.

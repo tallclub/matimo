@@ -61,7 +61,8 @@
     "validate:skills": "tsx tools/validate-implementation.ts --skip-policy --skip-meta-tools",
     "validate:meta": "tsx tools/validate-implementation.ts --skip-policy --skip-skills",
     "build": "tsc -p tools/",
-    "clean": "rm -rf tools/dist"
+    "clean": "rm -rf tools/dist",
+    "policy:simulate": "tsx tools/policy/policy-simulator-demo.ts"
   },
   "dependencies": {
     "@langchain/core": "^1.1.18",

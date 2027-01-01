@@ -16,7 +16,7 @@
   extract-from-file-factory extract-from-file-decorator extract-from-file-langchain extract-from-file-crewai \
   convert-to-file-factory convert-to-file-decorator convert-to-file-langchain convert-to-file-crewai \
   web-scraper-factory web-scraper-decorator web-scraper-langchain web-scraper-crewai \
-  credentials policy approval-modes audit-log response-size skills skills-registry skills-crewai meta-flow logger-example \
+  credentials policy approval-modes audit-log policy-simulator response-size skills skills-registry skills-crewai meta-flow logger-example \
   mcp-server-stdio mcp-server-http \
   mcp-agent-stdio mcp-agent-http mcp-agent mcp-agent-http-mode mcp-agent-multi mcp-diagnose mcp-test \
   agent-langchain agent-crewai multi-agent-crewai agent-langchain-skills-policy \
@@ -371,6 +371,8 @@ approval-modes:
 	$(PYTHON) native/policy/approval_modes_demo.py
 audit-log:
 	$(PYTHON) native/policy/audit_log_demo.py
+policy-simulator:
+	$(PYTHON) native/policy/policy_simulator_demo.py
 response-size:
 	$(PYTHON) native/policy/response_size_demo.py
 skills:

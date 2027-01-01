@@ -55,6 +55,7 @@
   - [SHA-256 Integrity Tracking](#sha-256-integrity-tracking)
   - [HMAC Approval Manifest](#hmac-approval-manifest)
 - [RBAC & Access Control](#rbac--access-control)
+- [Policy Simulator / Replay](#policy-simulator--replay)
 - [Audit Events](#audit-events)
 - [MCP Integration](#mcp-integration)
   - [MCP + Policy Engine](#mcp--policy-engine)
@@ -1432,6 +1433,53 @@ interface PolicyContext {
 ```
 
 ---
+
+## Policy Simulator / Replay
+
+Before tightening a policy, replay what already happened through it. `simulatePolicy` (TypeScript) / `simulate_policy` (Python) takes recorded calls plus a candidate policy and reports, per call, what the candidate policy **would** have done — `would_allow`, `would_require_approval`, or `would_block` — plus the diff against the decision recorded at the time and summary counts. It **never executes a tool**, never asks a human, and reads no environment variables: the same input always produces the same report in both SDKs (asserted by `conformance/policy/policy-simulator.json`).
+
+Gates are evaluated in `execute()` order: unknown tool → policy deny (draft/deprecated/production role rules) → HITL quarantine → per-call approval (mandatory human approval, `requires_approval` / secure-mode default, destructive keyword in the scanned `command`/`sql` content) → allow. Each result names the gate that decided it (`unknown_tool`, `policy`, `hitl`, `approval`, `none`).
+
+```typescript
+import { parseRecordedCalls, simulatePolicy, formatSimulationReport } from '@matimo/core';
+
+const calls = parseRecordedCalls(callsJsonlText); // recorded calls or an audit log
+const report = simulatePolicy(calls, {
+  policy: { enableHITL: true, quarantineRiskLevels: ['medium'] },
+  tools, // definitions for calls that only name their tool
+});
+console.log(formatSimulationReport(report));
+console.log(report.summary); // { total, wouldAllow, wouldRequireApproval, wouldBlock, changed, ... }
+```
+
+```python
+from matimo import PolicyConfig, format_simulation_report, parse_recorded_calls, simulate_policy
+
+calls = parse_recorded_calls(calls_jsonl_text)
+report = simulate_policy(
+    calls,
+    policy=PolicyConfig(enable_hitl=True, quarantine_risk_levels=["medium"]),
+    tools=tools,
+)
+print(format_simulation_report(report))
+print(report.summary.to_dict())
+```
+
+**Input formats.** Recorded calls as a JSON array, a `{"calls": [...]}` object, one object, or JSONL. Each call embeds its tool definition (`tool`) or names one (`toolName`/`tool_name`) to resolve against the supplied tools, and may carry `params`, a caller `context` (`agentId`, `environment`, `roles`), `timestamp`, and `recordedDecision`. Audit logs replay too — `JsonlFileSink` lines or bare events, camelCase or snake_case — but events carry no params or tool definitions, so tools must be supplied and keyword scanning cannot run for them. Approval/quarantine marker events annotate the next terminal event for the same tool instead of becoming calls of their own, so a call that ran after approval records `would_require_approval`, not `would_allow`.
+
+**Not modelled**, because they are runtime state rather than policy: `MATIMO_AUTO_APPROVE` / `MATIMO_APPROVED_PATTERNS` pre-approvals, the approval manifest, human answers, and `MATIMO_APPROVAL_SCAN_ALL_PARAMS` (pass `scanAllParams: true` / `scan_all_params=True` instead). `would_require_approval` means "a human decision or a pre-approval would be needed", not "a human would say no".
+
+**CLI**, for gating policy changes in CI:
+
+```bash
+matimo simulate --calls calls.jsonl --policy policy.yaml [--tools tools.json]
+                [--json] [--fail-on-change] [--scan-all-params]
+# exit 0: simulated (nothing changed, with --fail-on-change)
+# exit 1: usage / file / parse error
+# exit 2: --fail-on-change and at least one call would be decided differently
+```
+
+Runnable examples: `typescript/examples/tools/policy/policy-simulator-demo.ts` (`pnpm policy:simulate`), `python/examples/native/policy/policy_simulator_demo.py` (`make policy-simulator`), and the Colab notebook `docs/notebooks/12_policy_simulator.ipynb`.
 
 ## Audit Events
 

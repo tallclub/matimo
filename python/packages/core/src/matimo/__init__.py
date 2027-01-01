@@ -169,6 +169,18 @@ from matimo.policy.risk_classifier import (
     classify_risk,
     meets_risk_threshold,
 )
+from matimo.policy.simulator import (
+    RecordedCall,
+    SimulationGate,
+    SimulationOutcome,
+    SimulationReport,
+    SimulationResult,
+    SimulationSummary,
+    format_simulation_report,
+    parse_recorded_calls,
+    parse_tool_definitions,
+    simulate_policy,
+)
 from matimo.policy.types import (
     GovernanceMode,
     HITLCallback,
@@ -340,6 +352,9 @@ __all__ = [
     "AuditSink", "JsonlFileSink", "AuditLogVerification", "verify_audit_log",
     "redact_secrets", "hash_audit_entry", "AUDIT_GENESIS_HASH",
     "load_policy_from_file",
+    "simulate_policy", "parse_recorded_calls", "parse_tool_definitions",
+    "format_simulation_report", "RecordedCall", "SimulationOutcome",
+    "SimulationGate", "SimulationResult", "SimulationSummary", "SimulationReport",
     # MCP
     "MCPServer", "MCPServerOptions", "create_mcp_server",
     "convert_parameters_to_mcp_schema",

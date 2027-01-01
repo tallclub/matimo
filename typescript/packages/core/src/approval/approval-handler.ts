@@ -51,6 +51,55 @@ export function definitionRequiresApproval(
 }
 
 /**
+ * Destructive keywords that trigger an approval prompt when found in scanned
+ * content (a command tool's `command` param, or a `sql` param). Mirrors
+ * DEFAULT_DESTRUCTIVE_KEYWORDS in the Python SDK — keep the two lists equal,
+ * the policy simulator's cross-SDK conformance fixture relies on it.
+ */
+export const DEFAULT_DESTRUCTIVE_KEYWORDS: readonly string[] = [
+  'CREATE',
+  'DELETE',
+  'DESTROY',
+  'DROP',
+  'ALTER',
+  'TRUNCATE',
+  'UPDATE',
+  'INSERT',
+  'UPSERT',
+  'REPLACE',
+  'MERGE',
+  'GRANT',
+  'REVOKE',
+  'EDIT',
+  'WRITE',
+  'APPEND',
+  'REMOVE',
+  'PURGE',
+  'RENAME',
+  'SHUTDOWN',
+  'EXECUTE',
+  'EXEC',
+  // SQL escape hatches: file/OS/remote access and session control, even inside a SELECT
+  'COPY',
+  'PROGRAM',
+  'CALL',
+  'DO $$',
+  'DO LANGUAGE',
+  'VACUUM',
+  'REINDEX',
+  'PG_READ_FILE',
+  'PG_READ_BINARY_FILE',
+  'PG_LS_DIR',
+  'PG_STAT_FILE',
+  'LO_IMPORT',
+  'LO_EXPORT',
+  'DBLINK',
+  'SET_CONFIG',
+  'PG_TERMINATE_BACKEND',
+  'PG_CANCEL_BACKEND',
+];
+
+/**
  * Approval request for any tool operation
  */
 export interface ApprovalRequest {
@@ -165,45 +214,7 @@ export class ApprovalHandler {
    * Set default destructive keywords
    */
   private useDefaultKeywords(): void {
-    this.destructiveKeywords = [
-      'CREATE',
-      'DELETE',
-      'DROP',
-      'ALTER',
-      'TRUNCATE',
-      'UPDATE',
-      'INSERT',
-      'UPSERT',
-      'REPLACE',
-      'MERGE',
-      'GRANT',
-      'REVOKE',
-      'COPY',
-      'PROGRAM',
-      'CALL',
-      'DO $$',
-      'DO LANGUAGE',
-      'VACUUM',
-      'REINDEX',
-      'PG_READ_FILE',
-      'PG_READ_BINARY_FILE',
-      'PG_LS_DIR',
-      'PG_STAT_FILE',
-      'LO_IMPORT',
-      'LO_EXPORT',
-      'DBLINK',
-      'SET_CONFIG',
-      'PG_TERMINATE_BACKEND',
-      'PG_CANCEL_BACKEND',
-      'EDIT',
-      'WRITE',
-      'APPEND',
-      'REMOVE',
-      'RENAME',
-      'SHUTDOWN',
-      'EXECUTE',
-      'EXEC',
-    ];
+    this.destructiveKeywords = [...DEFAULT_DESTRUCTIVE_KEYWORDS];
   }
 
   /**

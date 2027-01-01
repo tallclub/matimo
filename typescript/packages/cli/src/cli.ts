@@ -5,6 +5,7 @@ import { searchCommand } from './commands/search.js';
 import { mcpCommand } from './commands/mcp.js';
 import { doctorCommand } from './commands/doctor.js';
 import { reviewCommand } from './commands/review.js';
+import { simulateCommand } from './commands/simulate.js';
 import { getPackageVersion } from './version.js';
 
 export function showHelp(): void {
@@ -37,6 +38,9 @@ Commands:
                        Example: matimo review list
                        Example: matimo review approve my_tool
                        Example: matimo review reject my_tool
+
+  simulate             Replay recorded calls against a candidate policy
+                       Example: matimo simulate --calls calls.jsonl --policy policy.yaml
   
   help                  Show this help message
   
@@ -110,6 +114,11 @@ export async function main(cliArgs?: string[]): Promise<void> {
       case 'review':
         await reviewCommand(params);
         break;
+      case 'simulate': {
+        const exitCode = await simulateCommand(params);
+        if (exitCode !== 0) process.exit(exitCode);
+        break;
+      }
       case 'help':
       case '-h':
       case '--help':
