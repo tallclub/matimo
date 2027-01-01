@@ -163,6 +163,16 @@ from matimo.policy.audit_sink import (
 from matimo.policy.content_validator import ContentViolation, validate_tool_content
 from matimo.policy.default_policy import DefaultPolicyEngine, PolicyEngine, get_tier_for_tool
 from matimo.policy.integrity_tracker import IntegrityAction, ToolIntegrityTracker
+from matimo.policy.packs import (
+    PolicyPack,
+    PolicyPackEvaluation,
+    PolicyPackRule,
+    create_policy_pack,
+    evaluate_policy_pack,
+    evaluate_policy_packs,
+    get_policy_pack,
+    list_policy_packs,
+)
 from matimo.policy.policy_loader import load_policy_from_file
 from matimo.policy.risk_classifier import (
     classify_execution_risk,
@@ -340,6 +350,9 @@ __all__ = [
     "AuditSink", "JsonlFileSink", "AuditLogVerification", "verify_audit_log",
     "redact_secrets", "hash_audit_entry", "AUDIT_GENESIS_HASH",
     "load_policy_from_file",
+    "PolicyPack", "PolicyPackRule", "PolicyPackEvaluation",
+    "list_policy_packs", "get_policy_pack", "create_policy_pack",
+    "evaluate_policy_pack", "evaluate_policy_packs",
     # MCP
     "MCPServer", "MCPServerOptions", "create_mcp_server",
     "convert_parameters_to_mcp_schema",

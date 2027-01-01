@@ -133,6 +133,20 @@ export {
 export { ToolIntegrityTracker } from './policy/integrity-tracker.js';
 export { ApprovalManifest } from './policy/approval-manifest.js';
 export { loadPolicyFromFile, parsePolicyFile } from './policy/policy-loader.js';
+export {
+  listPolicyPacks,
+  getPolicyPack,
+  createPolicyPack,
+  evaluatePolicyPack,
+  evaluatePolicyPacks,
+} from './policy/packs.js';
+export type {
+  PackDecision,
+  PackRiskLevel,
+  PolicyPack,
+  PolicyPackRule,
+  PolicyPackEvaluation,
+} from './policy/packs.js';
 export type { MatimoEvent, MatimoEventHandler } from './policy/events.js';
 export {
   JsonlFileSink,

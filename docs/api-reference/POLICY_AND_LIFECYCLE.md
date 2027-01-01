@@ -1966,6 +1966,36 @@ the old default, and nothing else. Both SDKs assert the same table,
 
 ---
 
+## Policy Packs
+
+Built-in, ready-made rule sets for common workflows: `refunds`, `support`,
+`finance`, and `exports`. A pack is ordered data; the first rule whose
+tool-name glob matches and whose optional parameter condition (numeric
+threshold or equality) holds decides the call as `allow`,
+`require_approval`, or `block`. No match falls back to the pack default
+(`allow` for built-ins, so a pack only adds gates). Evaluate several packs
+together and the most restrictive decision wins. Thresholds are starting
+points: build a tuned copy with `createPolicyPack` / `create_policy_pack`.
+Packs advise your gate; they do not replace the policy engine.
+
+```typescript
+import { evaluatePolicyPacks } from '@matimo/core';
+const d = evaluatePolicyPacks(['refunds', 'exports'], 'stripe_create_refund', { amount: 750 });
+// d.decision === 'require_approval', d.ruleId === 'refunds.approve-over-500'
+```
+
+```python
+from matimo import evaluate_policy_packs
+d = evaluate_policy_packs(["refunds", "exports"], "stripe_create_refund", {"amount": 750})
+# d.decision == "require_approval", d.rule_id == "refunds.approve-over-500"
+```
+
+Examples: `typescript/examples/tools/policy/policy-packs-demo.ts`,
+`python/examples/native/policy/policy_packs_demo.py`, notebook
+`docs/notebooks/13_policy_packs.ipynb`.
+
+---
+
 ## See Also
 
 - [Meta-Tools Reference](META_TOOLS.md) — Built-in tool lifecycle management tools

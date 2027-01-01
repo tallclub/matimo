@@ -29,3 +29,17 @@ export {
   AUDIT_GENESIS_HASH,
 } from './audit-sink.js';
 export type { AuditSink, AuditLogEntry, AuditLogVerification } from './audit-sink.js';
+export {
+  listPolicyPacks,
+  getPolicyPack,
+  createPolicyPack,
+  evaluatePolicyPack,
+  evaluatePolicyPacks,
+} from './packs.js';
+export type {
+  PackDecision,
+  PackRiskLevel,
+  PolicyPack,
+  PolicyPackRule,
+  PolicyPackEvaluation,
+} from './packs.js';

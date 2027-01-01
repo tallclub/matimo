@@ -1,0 +1,366 @@
+{
+  "cases": [
+    {
+      "name": "refund status read",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "get_refund_status",
+        "params": {}
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "get_refund_status",
+        "decision": "allow",
+        "rule_id": "refunds.read",
+        "risk_level": "low"
+      }
+    },
+    {
+      "name": "small refund approval",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "stripe_create_refund",
+        "params": {
+          "amount": 42
+        }
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "stripe_create_refund",
+        "decision": "require_approval",
+        "rule_id": "refunds.approve-any",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "refund over 500",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "create_refund",
+        "params": {
+          "amount": 750
+        }
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "create_refund",
+        "decision": "require_approval",
+        "rule_id": "refunds.approve-over-500",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "refund over 10000 blocked",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "create_refund",
+        "params": {
+          "refund_amount": 20000
+        }
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "create_refund",
+        "decision": "block",
+        "rule_id": "refunds.block-over-10000",
+        "risk_level": "critical"
+      }
+    },
+    {
+      "name": "negative refund blocked",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "create_refund",
+        "params": {
+          "amount": -5
+        }
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "create_refund",
+        "decision": "block",
+        "rule_id": "refunds.negative-amount",
+        "risk_level": "critical"
+      }
+    },
+    {
+      "name": "bool amount ignored",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "create_refund",
+        "params": {
+          "amount": true
+        }
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "create_refund",
+        "decision": "require_approval",
+        "rule_id": "refunds.approve-any",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "support read",
+      "input": {
+        "pack": "support",
+        "tool_name": "get_ticket",
+        "params": {
+          "id": "1"
+        }
+      },
+      "expected": {
+        "pack": "support",
+        "tool_name": "get_ticket",
+        "decision": "allow",
+        "rule_id": "support.read",
+        "risk_level": "low"
+      }
+    },
+    {
+      "name": "support reply",
+      "input": {
+        "pack": "support",
+        "tool_name": "zendesk_reply_ticket",
+        "params": {}
+      },
+      "expected": {
+        "pack": "support",
+        "tool_name": "zendesk_reply_ticket",
+        "decision": "require_approval",
+        "rule_id": "support.approve-outbound",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "support bulk 50",
+      "input": {
+        "pack": "support",
+        "tool_name": "send_email",
+        "params": {
+          "recipient_count": 50
+        }
+      },
+      "expected": {
+        "pack": "support",
+        "tool_name": "send_email",
+        "decision": "require_approval",
+        "rule_id": "support.approve-bulk-over-10",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "support bulk 500 blocked",
+      "input": {
+        "pack": "support",
+        "tool_name": "send_message",
+        "params": {
+          "recipient_count": 500
+        }
+      },
+      "expected": {
+        "pack": "support",
+        "tool_name": "send_message",
+        "decision": "block",
+        "rule_id": "support.block-bulk-over-100",
+        "risk_level": "critical"
+      }
+    },
+    {
+      "name": "support delete ticket",
+      "input": {
+        "pack": "support",
+        "tool_name": "delete_ticket",
+        "params": {}
+      },
+      "expected": {
+        "pack": "support",
+        "tool_name": "delete_ticket",
+        "decision": "require_approval",
+        "rule_id": "support.approve-destructive",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "finance balance read",
+      "input": {
+        "pack": "finance",
+        "tool_name": "get_balance",
+        "params": {}
+      },
+      "expected": {
+        "pack": "finance",
+        "tool_name": "get_balance",
+        "decision": "allow",
+        "rule_id": "finance.read",
+        "risk_level": "low"
+      }
+    },
+    {
+      "name": "finance payment 2000",
+      "input": {
+        "pack": "finance",
+        "tool_name": "create_payment",
+        "params": {
+          "amount": 2000
+        }
+      },
+      "expected": {
+        "pack": "finance",
+        "tool_name": "create_payment",
+        "decision": "require_approval",
+        "rule_id": "finance.approve-over-1000",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "finance payment 60000 blocked",
+      "input": {
+        "pack": "finance",
+        "tool_name": "create_payout",
+        "params": {
+          "amount": 60000
+        }
+      },
+      "expected": {
+        "pack": "finance",
+        "tool_name": "create_payout",
+        "decision": "block",
+        "rule_id": "finance.block-over-50000",
+        "risk_level": "critical"
+      }
+    },
+    {
+      "name": "finance delete ledger blocked",
+      "input": {
+        "pack": "finance",
+        "tool_name": "delete_ledger_entry",
+        "params": {}
+      },
+      "expected": {
+        "pack": "finance",
+        "tool_name": "delete_ledger_entry",
+        "decision": "block",
+        "rule_id": "finance.block-delete-ledger",
+        "risk_level": "critical"
+      }
+    },
+    {
+      "name": "finance send invoice",
+      "input": {
+        "pack": "finance",
+        "tool_name": "send_invoice",
+        "params": {}
+      },
+      "expected": {
+        "pack": "finance",
+        "tool_name": "send_invoice",
+        "decision": "require_approval",
+        "rule_id": "finance.approve-any",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "exports small",
+      "input": {
+        "pack": "exports",
+        "tool_name": "export_customers",
+        "params": {
+          "row_count": 10
+        }
+      },
+      "expected": {
+        "pack": "exports",
+        "tool_name": "export_customers",
+        "decision": "require_approval",
+        "rule_id": "exports.approve-any",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "exports 5000 rows",
+      "input": {
+        "pack": "exports",
+        "tool_name": "export_customers",
+        "params": {
+          "row_count": 5000
+        }
+      },
+      "expected": {
+        "pack": "exports",
+        "tool_name": "export_customers",
+        "decision": "require_approval",
+        "rule_id": "exports.approve-over-1000-rows",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "exports 200k rows blocked",
+      "input": {
+        "pack": "exports",
+        "tool_name": "export_customers",
+        "params": {
+          "rows": 200000
+        }
+      },
+      "expected": {
+        "pack": "exports",
+        "tool_name": "export_customers",
+        "decision": "block",
+        "rule_id": "exports.block-over-100000-rows",
+        "risk_level": "critical"
+      }
+    },
+    {
+      "name": "exports secrets blocked",
+      "input": {
+        "pack": "exports",
+        "tool_name": "export_data",
+        "params": {
+          "include_secrets": true
+        }
+      },
+      "expected": {
+        "pack": "exports",
+        "tool_name": "export_data",
+        "decision": "block",
+        "rule_id": "exports.block-secrets",
+        "risk_level": "critical"
+      }
+    },
+    {
+      "name": "exports pii approval",
+      "input": {
+        "pack": "exports",
+        "tool_name": "download_report",
+        "params": {
+          "include_pii": true
+        }
+      },
+      "expected": {
+        "pack": "exports",
+        "tool_name": "download_report",
+        "decision": "require_approval",
+        "rule_id": "exports.approve-pii",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "unrelated tool default allow",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "calculator_add",
+        "params": {
+          "a": 1
+        }
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "calculator_add",
+        "decision": "allow",
+        "rule_id": null,
+        "risk_level": "low"
+      }
+    }
+  ]
+}
