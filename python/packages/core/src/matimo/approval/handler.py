@@ -79,6 +79,10 @@ class ApprovalRequest:
     tool_name: str
     description: str | None
     params: dict[str, Any]
+    # Diff preview of what this call will change, when the tool declares a
+    # ``preview:`` block. Secret-named values are already redacted.
+    # Approvers should decide on this, not on raw params alone.
+    preview: Any = None
 
 
 ApprovalCallback = Callable[[ApprovalRequest], Awaitable[bool]]

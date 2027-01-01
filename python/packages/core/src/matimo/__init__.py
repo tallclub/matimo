@@ -164,6 +164,19 @@ from matimo.policy.content_validator import ContentViolation, validate_tool_cont
 from matimo.policy.default_policy import DefaultPolicyEngine, PolicyEngine, get_tier_for_tool
 from matimo.policy.integrity_tracker import IntegrityAction, ToolIntegrityTracker
 from matimo.policy.policy_loader import load_policy_from_file
+from matimo.policy.preview import (
+    ChangeKind,
+    DiffPreview,
+    ExecutionReceipt,
+    PreviewChange,
+    PreviewDeclaration,
+    UndoDeclaration,
+    build_preview,
+    normalize_change,
+    render_template,
+    resolve_undo_params,
+    validate_preview_undo,
+)
 from matimo.policy.risk_classifier import (
     classify_execution_risk,
     classify_risk,
@@ -339,6 +352,9 @@ __all__ = [
     "ApprovalManifest", "ApprovalRecord",
     "AuditSink", "JsonlFileSink", "AuditLogVerification", "verify_audit_log",
     "redact_secrets", "hash_audit_entry", "AUDIT_GENESIS_HASH",
+    "PreviewDeclaration", "UndoDeclaration", "DiffPreview", "PreviewChange",
+    "ChangeKind", "ExecutionReceipt", "build_preview", "normalize_change",
+    "render_template", "resolve_undo_params", "validate_preview_undo",
     "load_policy_from_file",
     # MCP
     "MCPServer", "MCPServerOptions", "create_mcp_server",

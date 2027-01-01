@@ -59,6 +59,7 @@ Matimo is open source (MIT). It is designed for agent-driven use under human ove
 - [SDK API Reference](./docs/api-reference/SDK.md): full SDK surface
 - [File and Code Tools](./docs/api-reference/FILE_AND_CODE_TOOLS.md): find, read, write and edit files and notebooks, and run commands, with approval and optional folder limits
 - [Policy Engine & Tool Lifecycle](./docs/api-reference/POLICY_AND_LIFECYCLE.md): risk classification, HITL, security rules, audit log, hot-reload
+- [Diff Preview & Undo](./docs/api-reference/POLICY_AND_LIFECYCLE.md#diff-preview--undo): tools declare `preview:`/`undo:` in YAML; approvers see the diff, `preview()` computes it without executing, `undo(executionId)` runs the compensating action through the same gates (in-memory records only)
 - [Meta-Tools](./docs/api-reference/META_TOOLS.md): `matimo_create_tool`, `matimo_create_skill`, `matimo_reload_tools`, and the rest
 - [Approval System](./docs/api-reference/APPROVAL-SYSTEM.md): which calls need a human, who answers, MATIMO_APPROVED_PATTERNS
 - [Upgrading to 0.2.0](./docs/api-reference/POLICY_AND_LIFECYCLE.md#upgrading-to-020): behaviour changes (DELETE/command tools now ask for approval) and `governanceMode: 'legacy'`

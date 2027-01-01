@@ -171,6 +171,19 @@ from matimo.policy.content_validator import ContentViolation, validate_tool_cont
 from matimo.policy.default_policy import DefaultPolicyEngine, PolicyEngine, get_tier_for_tool  # noqa: E402
 from matimo.policy.integrity_tracker import IntegrityAction, ToolIntegrityTracker  # noqa: E402
 from matimo.policy.policy_loader import load_policy_from_file  # noqa: E402
+from matimo.policy.preview import (  # noqa: E402
+    ChangeKind,
+    DiffPreview,
+    ExecutionReceipt,
+    PreviewChange,
+    PreviewDeclaration,
+    UndoDeclaration,
+    build_preview,
+    normalize_change,
+    render_template,
+    resolve_undo_params,
+    validate_preview_undo,
+)
 from matimo.policy.risk_classifier import (  # noqa: E402
     classify_execution_risk,
     classify_risk,
@@ -337,6 +350,9 @@ __all__ = [
     "ApprovalManifest", "ApprovalRecord", "load_policy_from_file",
     "AuditSink", "JsonlFileSink", "AuditLogVerification", "verify_audit_log",
     "redact_secrets", "hash_audit_entry", "AUDIT_GENESIS_HASH",
+    "PreviewDeclaration", "UndoDeclaration", "DiffPreview", "PreviewChange",
+    "ChangeKind", "ExecutionReceipt", "build_preview", "normalize_change",
+    "render_template", "resolve_undo_params", "validate_preview_undo",
     # MCP
     "MCPServer", "MCPServerOptions", "create_mcp_server",
     "convert_parameters_to_mcp_schema",

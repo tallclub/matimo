@@ -102,6 +102,35 @@ export type MatimoEvent =
       timestamp: string;
     }
   | {
+      /** A diff preview was computed for a call (see policy/preview.ts). */
+      type: 'tool:previewed';
+      toolName: string;
+      agentId?: string;
+      summary: string;
+      changeCount: number;
+      reversible: boolean;
+      timestamp: string;
+    }
+  | {
+      /** A compensating action undid an earlier execution. */
+      type: 'tool:undone';
+      toolName: string;
+      agentId?: string;
+      /** traceId of the original execution that was undone. */
+      executionId: string;
+      /** Compensating tool that ran, when undo declared one. */
+      undoTool?: string;
+      timestamp: string;
+    }
+  | {
+      type: 'tool:undo_failed';
+      toolName: string;
+      agentId?: string;
+      executionId: string;
+      error: string;
+      timestamp: string;
+    }
+  | {
       type: 'policy:reloaded';
       timestamp: string;
     }

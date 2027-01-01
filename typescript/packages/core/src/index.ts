@@ -142,6 +142,21 @@ export {
   AUDIT_GENESIS_HASH,
 } from './policy/audit-sink.js';
 export type { AuditSink, AuditLogEntry, AuditLogVerification } from './policy/audit-sink.js';
+export {
+  buildPreview,
+  normalizeChange,
+  renderTemplate,
+  resolveUndoParams,
+  validatePreviewUndo,
+} from './policy/preview.js';
+export type {
+  PreviewDeclaration,
+  UndoDeclaration,
+  DiffPreview,
+  PreviewChange,
+  ChangeKind,
+  ExecutionReceipt,
+} from './policy/preview.js';
 
 // Schema validation
 export { ToolDefinitionSchema, validateToolDefinition } from './core/schema.js';

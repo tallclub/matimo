@@ -1433,6 +1433,50 @@ interface PolicyContext {
 
 ---
 
+## Diff Preview & Undo
+
+A tool can declare what a call will change, and how to take it back, in its YAML:
+
+```yaml
+preview:
+  summary: "Set {id} to {value}"   # {param} templates, secrets redacted
+  code: "./preview.js"             # optional hook: async (params) => ({ summary, changes })
+undo:
+  tool: set_status                 # compensating tool, OR code: "./undo.js"
+  description: Restore the previous status
+  params:                          # templates from the original call
+    id: "{params.id}"
+    value: "{result.previous}"     # whole-placeholder templates keep types
+```
+
+- `matimo.preview(tool, params)` / `await matimo.preview(tool, params)` computes the
+  diff without executing: summary, `changes` (`path`, `kind`, `before`, `after`),
+  and whether the call is reversible. Policy still applies — a denied context gets
+  no preview. Tools without a `preview:` block preview generically (redacted params,
+  no claimed before-state).
+- When a call needs approval and the tool declares a preview, the approval request
+  carries it (`request.preview`), so the human decides on the diff, not raw params.
+  A declared preview that fails to compute blocks the call — approving blind is
+  worse than not approving.
+- `executeTracked()` / `execute_tracked()` returns a receipt whose `executionId` /
+  `execution_id` is the audit trace id. Plain `execute()` records undoable calls too.
+- `matimo.undo(executionId)` runs the compensating action. A compensating tool goes
+  through `execute()`, so policy, quarantine and approval gates all apply to the undo
+  itself — undo is not a bypass. Each execution can be undone once
+  (`UNDO_NOT_AVAILABLE` afterwards); a failed undo leaves it undoable.
+  `listUndoable()` / `list_undoable()` lists what can still be undone.
+- Execution records are in-memory only (bounded FIFO, `maxExecutionRecords` /
+  `max_execution_records`, default 1000; only tools declaring `undo:` are recorded,
+  with their params and result). Undo does not survive a restart.
+- `preview.code` / `undo.code` hooks are arbitrary code, like `type: function` tools:
+  the content validator blocks them on agent-created tools unless function tools are
+  allowed. A compensating-tool undo and a summary-only preview are safe to declare.
+- Events: `tool:previewed`, `tool:undone`, `tool:undo_failed`.
+
+Examples: `typescript/examples/tools/policy/diff-preview-undo-demo.ts`,
+`python/examples/native/policy/diff_preview_undo_demo.py`, notebook
+`docs/notebooks/13_diff_preview_undo.ipynb`.
+
 ## Audit Events
 
 Every policy decision and every run emits a structured event to `onEvent` and to the `auditSink`. The execution events are described in [Execution Events](#execution-events); the full list with fields is in [TYPES.md](TYPES.md). `tool:created`, `tool:approved` and `tool:revoked` are declared in the type but not emitted yet.

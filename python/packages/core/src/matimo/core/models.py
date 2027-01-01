@@ -12,6 +12,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from matimo.policy.preview import PreviewDeclaration, UndoDeclaration
+
 # ---------------------------------------------------------------------------
 # Parameter
 # ---------------------------------------------------------------------------
@@ -270,6 +272,10 @@ class ToolDefinition(BaseModel):
     deprecation_message: str | None = None
     tags: list[str] = Field(default_factory=list)
     status: ToolStatus = ToolStatus.STABLE
+    # Diff-preview declaration (summary template and/or code hook) and
+    # undo/compensating-action declaration. See policy/preview.py.
+    preview: PreviewDeclaration | None = None
+    undo: UndoDeclaration | None = None
 
     # Injected programmatically after loading — not from YAML
     _definition_path: str | None = None

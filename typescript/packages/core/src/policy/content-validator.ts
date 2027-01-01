@@ -42,6 +42,16 @@ export function validateToolContent(
     }
   }
 
+  // Rule 1b: preview/undo code hooks are arbitrary code, same as function tools
+  if ((tool.preview?.code || tool.undo?.code) && !config.allowFunctionTools) {
+    violations.push({
+      rule: 'no-function-execution',
+      severity: 'critical',
+      message:
+        'Agent-created tools cannot declare preview.code or undo.code hooks (arbitrary code execution)',
+    });
+  }
+
   // Rule 2: Block execution type: command (shell injection)
   if (tool.execution.type === 'command') {
     if (!config.allowCommandTools) {

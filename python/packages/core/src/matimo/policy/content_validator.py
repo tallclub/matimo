@@ -58,6 +58,20 @@ def validate_tool_content(
             message="Function execution tools are not permitted for untrusted sources",
         ))
 
+    # 1b. preview/undo code hooks are arbitrary code, same as function tools
+    if (
+        (tool.preview is not None and tool.preview.code)
+        or (tool.undo is not None and tool.undo.code)
+    ) and not policy.allow_function_tools:
+        violations.append(ContentViolation(
+            rule="no-function-execution",
+            severity=RiskLevel.CRITICAL,
+            message=(
+                "Agent-created tools cannot declare preview.code or undo.code "
+                "hooks (arbitrary code execution)"
+            ),
+        ))
+
     # 2. No command execution
     if tool.execution.type == "command" and not policy.allow_command_tools:
         violations.append(ContentViolation(

@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
+## [Unreleased]
+
+### ✨ Added
+- Diff preview + undo: tools declare `preview:` (summary template and/or code hook) and `undo:` (compensating tool or code hook) in YAML; approvers see the diff in the approval request, `preview()` computes it without executing, `executeTracked()`/`execute_tracked()` returns a receipt, and `undo(executionId)` runs the compensating action through the same policy and approval gates. In-memory records only; undo does not survive a restart.
+
 ## [0.5.0] - 2026-12-07
 
 New tools for files and commands, and a `search` tool that matches files by the same rules in TypeScript and Python and works on Windows. Read the behaviour changes before upgrading. There is no 0.4.2.

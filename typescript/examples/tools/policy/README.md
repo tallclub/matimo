@@ -11,6 +11,7 @@ A **real LangChain ReAct agent** (gpt-4o-mini) that **autonomously discovers** t
 | `pnpm policy:approval-modes` | `approval-modes-demo.ts` | Which calls ask (`requires_approval`, the DELETE/command default, `requires_approval: false`), fail-closed with no callback, instance vs per-call `onApproval`, `governanceMode: 'legacy'`, `hitlMinRiskLevel` quarantine with `onHITL`, and the `policyContext` a function tool receives |
 | `pnpm policy:audit` | `audit-log-demo.ts` | `tool:executed` / `tool:execution_failed` / approval events, a hash-chained `JsonlFileSink`, `verifyAuditLog()` catching an edited line, a reopened log continuing its chain, `redactSecrets()` |
 | `pnpm policy:response-size` | `response-size-demo.ts` | The response-size guardrail: `output_schema.max_response_size`, `defaultMaxResponseSize`, and the `_truncated` marker |
+| `pnpm policy:diff-preview-undo` | `diff-preview-undo-demo.ts` | `preview:`/`undo:` declarations, the diff in the approval request, `preview()`, `executeTracked()`, gated once-only `undo()` |
 
 ## What It Proves
 

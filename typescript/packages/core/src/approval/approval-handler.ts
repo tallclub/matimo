@@ -57,6 +57,12 @@ export interface ApprovalRequest {
   toolName: string;
   description?: string;
   params: Record<string, unknown>;
+  /**
+   * Diff preview of what this call will change, when the tool declares a
+   * `preview:` block. Secret-named values are already redacted. Approvers
+   * should decide on this, not on raw params alone.
+   */
+  preview?: import('../policy/preview.js').DiffPreview;
 }
 
 /**

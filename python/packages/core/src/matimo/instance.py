@@ -15,6 +15,7 @@ Usage:
     from matimo.integrations.langchain import convert_tools_to_langchain
     lc_tools = convert_tools_to_langchain(matimo.list_tools(), matimo)
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -39,6 +40,7 @@ from matimo.approval.handler import (
 from matimo.auth.injection import inject_auth_parameters
 from matimo.core.loader import ToolLoader
 from matimo.core.models import (
+    FunctionExecution,
     PolicyContext,
     SkillContentOptions,
     SkillDefinition,
@@ -59,6 +61,12 @@ from matimo.logging import MatimoLogger, setup_logger
 from matimo.policy.approval_manifest import ApprovalManifest
 from matimo.policy.audit_sink import AuditSink
 from matimo.policy.default_policy import DefaultPolicyEngine, PolicyEngine
+from matimo.policy.preview import (
+    DiffPreview,
+    ExecutionReceipt,
+    build_preview,
+    resolve_undo_params,
+)
 from matimo.policy.risk_classifier import classify_execution_risk
 from matimo.policy.types import (
     GovernanceMode,
@@ -125,6 +133,10 @@ class InitOptions:
 
     # Skills
     default_skill_write_dir: str | None = None
+
+    # Undo: max undoable executions kept in memory (FIFO eviction).
+    # Only tools declaring ``undo:`` are recorded.
+    max_execution_records: int = 1000
     """Default directory matimo_create_skill writes new skills to when the
     caller doesn't pass target_dir explicitly. Falls back to
     ./matimo-tools/skills."""
@@ -165,6 +177,7 @@ class Matimo:
         on_approval: ApprovalCallback | None = None,
         audit_sink: AuditSink | None = None,
         governance_mode: GovernanceMode | None = None,
+        max_execution_records: int = 1000,
     ) -> None:
         self._registry = registry
         self._policy = policy_engine
@@ -188,10 +201,10 @@ class Matimo:
         self._command_executor = CommandExecutor()
         self._function_executor = FunctionExecutor()
         self._instance_id = str(uuid.uuid4())
-        self._approval_handler: ApprovalHandler = (
-            approval_handler or get_global_approval_handler()
-        )
+        self._approval_handler: ApprovalHandler = approval_handler or get_global_approval_handler()
         self._on_approval = on_approval
+        self._max_execution_records = max_execution_records
+        self._execution_records: dict[str, dict[str, Any]] = {}
         if self._approval_handler.auto_approve:
             self._logger.warn(_AUTO_APPROVE_WARNING)
 
@@ -224,6 +237,7 @@ class Matimo:
         log_format: str | None = None,
         default_max_response_size: int | None = None,
         default_skill_write_dir: str | None = None,
+        max_execution_records: int = 1000,
     ) -> Matimo:
         """
         Initialise Matimo by loading tool definitions and configuring the policy engine.
@@ -288,9 +302,7 @@ class Matimo:
             paths.extend(p for p in discovered if p not in paths)
 
         # Build policy engine
-        engine = cls._build_policy_engine(
-            policy, policy_config, policy_file, trusted_paths, untrusted_paths
-        )
+        engine = cls._build_policy_engine(policy, policy_config, policy_file, trusted_paths, untrusted_paths)
 
         # Approval manifest — used by reload() to distinguish an already-legitimately-
         # approved tool (via matimo_approve_tool) from a brand-new/never-approved one.
@@ -307,13 +319,9 @@ class Matimo:
             try:
                 registry.register(tool)
             except MatimoError as exc:
-                matimo_logger.warn(
-                    f"Failed to register tool '{tool.name}': {exc}"
-                )
+                matimo_logger.warn(f"Failed to register tool '{tool.name}': {exc}")
 
-        matimo_logger.info(
-            f"Matimo initialised — {registry.count()} tool(s) loaded from {len(paths)} path(s)"
-        )
+        matimo_logger.info(f"Matimo initialised — {registry.count()} tool(s) loaded from {len(paths)} path(s)")
 
         # Load skills (optional)
         skill_reg = SkillRegistry()
@@ -361,6 +369,7 @@ class Matimo:
             skill_loader=skill_loader,
             default_max_response_size=default_max_response_size,
             default_skill_write_dir=default_skill_write_dir,
+            max_execution_records=max_execution_records,
         )
 
     # ------------------------------------------------------------------
@@ -402,7 +411,29 @@ class Matimo:
             MatimoError(POLICY_DENIED)     if the policy engine blocks execution.
             MatimoError(EXECUTION_FAILED)  on runtime errors.
         """
+        return await self._execute_impl(
+            tool_name,
+            params,
+            credentials=credentials,
+            context=context,
+            approved=approved,
+            on_approval=on_approval,
+        )
+
+    async def _execute_impl(
+        self,
+        tool_name: str,
+        params: dict[str, Any],
+        *,
+        credentials: dict[str, str] | None = None,
+        context: PolicyContext | None = None,
+        approved: bool = False,
+        on_approval: ApprovalCallback | None = None,
+        trace_sink: list[str] | None = None,
+    ) -> Any:  # noqa: ANN401
         trace_id = str(uuid.uuid4())
+        if trace_sink is not None:
+            trace_sink.append(trace_id)
 
         tool = self._registry.get_or_raise(tool_name)
 
@@ -413,13 +444,15 @@ class Matimo:
         decision = self._policy.can_execute(ctx, tool)
 
         if isinstance(decision, PolicyDenied):
-            self._emit_event({
-                "type": "tool:execution_denied",
-                "tool_name": tool_name,
-                "reason": decision.reason,
-                "agent_id": ctx.agent_id,
-                "timestamp": _now(),
-            })
+            self._emit_event(
+                {
+                    "type": "tool:execution_denied",
+                    "tool_name": tool_name,
+                    "reason": decision.reason,
+                    "agent_id": ctx.agent_id,
+                    "timestamp": _now(),
+                }
+            )
             raise MatimoError(
                 f"Policy denied execution of '{tool_name}': {decision.reason}",
                 ErrorCode.POLICY_DENIED,
@@ -436,7 +469,12 @@ class Matimo:
                 )
 
         await self._require_call_approval(
-            tool, params, context, skip_prompt=approved, on_approval=on_approval
+            tool,
+            params,
+            context,
+            skip_prompt=approved,
+            on_approval=on_approval,
+            credentials=credentials,
         )
 
         # Every gate (policy, quarantine, approval) has passed: from here on
@@ -449,7 +487,233 @@ class Matimo:
             self._emit_run_outcome(tool, context, trace_id, run_started, error=exc)
             raise
         self._emit_run_outcome(tool, context, trace_id, run_started, result=result)
+        self._record_execution(tool, params, result, trace_id)
         return result
+
+    async def preview(
+        self,
+        tool_name: str,
+        params: dict[str, Any],
+        *,
+        context: PolicyContext | None = None,
+        credentials: dict[str, str] | None = None,
+    ) -> DiffPreview:
+        """
+        Compute the diff preview for a call without executing it: what will
+        change, and whether it can be undone. Runs the tool's declared
+        ``preview.code`` hook when present (developer-authored code, same
+        trust as a function tool); otherwise renders the declared summary
+        template, or a generic param listing. Secret-named values are
+        redacted. Policy still applies: a denied context gets no preview.
+        Mirrors MatimoInstance.preview() in TypeScript.
+        """
+        tool = self._registry.get_or_raise(tool_name)
+        decision = self._policy.can_execute(context or PolicyContext(), tool)
+        if isinstance(decision, PolicyDenied):
+            raise MatimoError(
+                f"Policy denied preview of '{tool_name}': {decision.reason}",
+                ErrorCode.POLICY_DENIED,
+                {"tool_name": tool_name, "reason": decision.reason},
+            )
+        hook_result: Any = None
+        if tool.preview is not None and tool.preview.code:
+            hook_result = await self._run_hook(tool, tool.preview.code, params, context, credentials)
+        preview = build_preview(tool, params, hook_result)
+        event: dict[str, Any] = {"type": "tool:previewed", "tool_name": tool_name}
+        if context is not None and context.agent_id is not None:
+            event["agent_id"] = context.agent_id
+        event.update(
+            {
+                "summary": preview.summary,
+                "change_count": len(preview.changes),
+                "reversible": preview.reversible,
+                "timestamp": _now(),
+            }
+        )
+        self._emit_event(event)
+        return preview
+
+    async def execute_tracked(
+        self,
+        tool_name: str,
+        params: dict[str, Any],
+        *,
+        credentials: dict[str, str] | None = None,
+        context: PolicyContext | None = None,
+        approved: bool = False,
+        on_approval: ApprovalCallback | None = None,
+    ) -> ExecutionReceipt:
+        """
+        execute() plus a receipt: the execution_id (the audit trace_id) a
+        caller later passes to undo(). Plain execute() records undoable
+        calls too; this surfaces the id without subscribing to events.
+        Mirrors MatimoInstance.executeTracked() in TypeScript.
+        """
+        trace_ids: list[str] = []
+        result = await self._execute_impl(
+            tool_name,
+            params,
+            credentials=credentials,
+            context=context,
+            approved=approved,
+            on_approval=on_approval,
+            trace_sink=trace_ids,
+        )
+        execution_id = trace_ids[-1] if trace_ids else ""
+        tool = self._registry.get(tool_name)
+        return ExecutionReceipt(
+            execution_id=execution_id,
+            tool_name=tool_name,
+            result=result,
+            undoable=bool(tool is not None and tool.undo is not None and execution_id in self._execution_records),
+            timestamp=_now(),
+        )
+
+    def list_undoable(self) -> list[ExecutionReceipt]:
+        """Executions still available to undo(), oldest first."""
+        return [
+            ExecutionReceipt(
+                execution_id=execution_id,
+                tool_name=record["tool_name"],
+                result=record["result"],
+                undoable=True,
+                timestamp=record["timestamp"],
+            )
+            for execution_id, record in self._execution_records.items()
+            if not record["undone"]
+        ]
+
+    async def undo(
+        self,
+        execution_id: str,
+        *,
+        credentials: dict[str, str] | None = None,
+        context: PolicyContext | None = None,
+        approved: bool = False,
+        on_approval: ApprovalCallback | None = None,
+    ) -> Any:  # noqa: ANN401
+        """
+        Undo an earlier execution by running its declared compensating
+        action. A compensating tool goes through execute(), so policy,
+        quarantine and approval gates all apply to the undo itself — undo
+        is not a bypass. Each execution can be undone once; a failed undo
+        leaves it undoable. Records are in-memory only: undo does not
+        survive a restart. Mirrors MatimoInstance.undo() in TypeScript.
+        """
+        record = self._execution_records.get(execution_id)
+        if record is None:
+            raise MatimoError(
+                f"No undoable execution '{execution_id}' (unknown, evicted, or the tool declares no undo)",
+                ErrorCode.UNDO_NOT_AVAILABLE,
+                {"execution_id": execution_id},
+            )
+        if record["undone"] or record["undoing"]:
+            raise MatimoError(
+                f"Execution '{execution_id}' was already undone",
+                ErrorCode.UNDO_NOT_AVAILABLE,
+                {"execution_id": execution_id, "tool_name": record["tool_name"]},
+            )
+        tool = self._registry.get(record["tool_name"])
+        undo = tool.undo if tool is not None else None
+        if tool is None or undo is None:
+            raise MatimoError(
+                f"Tool '{record['tool_name']}' no longer declares an undo action",
+                ErrorCode.UNDO_NOT_AVAILABLE,
+                {"execution_id": execution_id, "tool_name": record["tool_name"]},
+            )
+        record["undoing"] = True
+        try:
+            if undo.tool:
+                undo_params = resolve_undo_params(undo.params, record["params"], record["result"])
+                result = await self.execute(
+                    undo.tool,
+                    undo_params,
+                    credentials=credentials,
+                    context=context,
+                    approved=approved,
+                    on_approval=on_approval,
+                )
+            else:
+                result = await self._run_hook(
+                    tool,
+                    str(undo.code),
+                    {"params": record["params"], "result": record["result"]},
+                    context,
+                    credentials,
+                )
+            record["undone"] = True
+            event: dict[str, Any] = {
+                "type": "tool:undone",
+                "tool_name": record["tool_name"],
+            }
+            if context is not None and context.agent_id is not None:
+                event["agent_id"] = context.agent_id
+            event["execution_id"] = execution_id
+            if undo.tool is not None:
+                event["undo_tool"] = undo.tool
+            event["timestamp"] = _now()
+            self._emit_event(event)
+            return result
+        except Exception as exc:
+            event = {"type": "tool:undo_failed", "tool_name": record["tool_name"]}
+            if context is not None and context.agent_id is not None:
+                event["agent_id"] = context.agent_id
+            event.update(
+                {
+                    "execution_id": execution_id,
+                    "error": str(exc),
+                    "timestamp": _now(),
+                }
+            )
+            self._emit_event(event)
+            raise
+        finally:
+            record["undoing"] = False
+
+    async def _run_hook(
+        self,
+        tool: ToolDefinition,
+        code: str,
+        payload: dict[str, Any],
+        context: PolicyContext | None,
+        credentials: dict[str, str] | None,
+    ) -> Any:  # noqa: ANN401
+        """Run a preview/undo code hook colocated with the tool definition."""
+        hook_tool = tool.model_copy(update={"execution": FunctionExecution(type="function", code=code)})
+        if tool.definition_path is not None:
+            hook_tool.set_definition_path(tool.definition_path)
+        result = await self._function_executor.execute(hook_tool, payload, credentials, context, self._instance_id)
+        if isinstance(result, dict) and result.get("success") is False and isinstance(result.get("error"), str):
+            raise MatimoError(
+                f"Hook for '{tool.name}' failed: {result['error']}",
+                ErrorCode.EXECUTION_FAILED,
+                {"tool_name": tool.name},
+            )
+        return result
+
+    def _record_execution(
+        self,
+        tool: ToolDefinition,
+        params: dict[str, Any],
+        result: Any,  # noqa: ANN401
+        trace_id: str,
+    ) -> None:
+        """Keep an undoable execution for undo(); bounded FIFO, in-memory."""
+        if tool.undo is None:
+            return
+        if isinstance(result, dict) and result.get("success") is False:
+            return
+        self._execution_records[trace_id] = {
+            "tool_name": tool.name,
+            "params": params,
+            "result": result,
+            "timestamp": _now(),
+            "undone": False,
+            "undoing": False,
+        }
+        while len(self._execution_records) > self._max_execution_records:
+            oldest = next(iter(self._execution_records))
+            del self._execution_records[oldest]
 
     async def _run_tool(
         self,
@@ -505,9 +769,7 @@ class Matimo:
         # (direct SDK, LangChain, CrewAI, MCP) funnels through — so an
         # oversized page doesn't silently consume the caller's whole
         # context budget regardless of which entry point they used.
-        result = apply_response_size_guardrail(
-            tool, raw_result, self._default_max_response_size
-        )
+        result = apply_response_size_guardrail(tool, raw_result, self._default_max_response_size)
 
         return result
 
@@ -530,20 +792,24 @@ class Matimo:
         event: dict[str, Any] = {"tool_name": tool.name}
         if context is not None and context.agent_id is not None:
             event["agent_id"] = context.agent_id
-        event.update({
-            "trace_id": trace_id,
-            "duration_ms": round((time.monotonic() - started) * 1000),
-            "risk_level": classify_execution_risk(tool).value,
-            "timestamp": _now(),
-        })
+        event.update(
+            {
+                "trace_id": trace_id,
+                "duration_ms": round((time.monotonic() - started) * 1000),
+                "risk_level": classify_execution_risk(tool).value,
+                "timestamp": _now(),
+            }
+        )
         if error is not None:
             code = error.code if isinstance(error, MatimoError) else ErrorCode.UNKNOWN_ERROR
-            self._emit_event({
-                "type": "tool:execution_failed",
-                **event,
-                "error_code": code.value,
-                "error": str(error),
-            })
+            self._emit_event(
+                {
+                    "type": "tool:execution_failed",
+                    **event,
+                    "error_code": code.value,
+                    "error": str(error),
+                }
+            )
             return
         reported_failure = isinstance(result, dict) and result.get("success") is False
         self._emit_event({"type": "tool:executed", **event, "success": not reported_failure})
@@ -571,9 +837,7 @@ class Matimo:
         """Return a tool by exact name, or None."""
         return self._registry.get(name)
 
-    def get_tools_for_agent(
-        self, context: PolicyContext
-    ) -> list[ToolDefinition]:
+    def get_tools_for_agent(self, context: PolicyContext) -> list[ToolDefinition]:
         """Return only the tools this agent context is permitted to use."""
         return self._policy.filter_for_agent(context, self._registry.get_all())
 
@@ -672,12 +936,14 @@ class Matimo:
         new skill to disk, so a host can observe an agent's skill creation in
         real time and mirror it into its own storage.
         """
-        self._emit_event({
-            "type": "skill:created",
-            "skill_name": skill_name,
-            "source": source,
-            "timestamp": _now(),
-        })
+        self._emit_event(
+            {
+                "type": "skill:created",
+                "skill_name": skill_name,
+                "source": source,
+                "timestamp": _now(),
+            }
+        )
 
     async def build_skill_prompt_context(
         self,
@@ -694,9 +960,7 @@ class Matimo:
         `Matimo` instance and would rather call a method than import a free function.
         Both call styles do the same thing; see `docs/skills/SKILLS.md`.
         """
-        return await build_relevant_skill_prompt(
-            self, query, top_k=top_k, min_score=min_score, header=header
-        )
+        return await build_relevant_skill_prompt(self, query, top_k=top_k, min_score=min_score, header=header)
 
     async def execute_tool(
         self,
@@ -710,14 +974,14 @@ class Matimo:
     ) -> Any:  # noqa: ANN401
         """
         Execute a tool (alias for execute() with simpler params).
-        
+
         Args:
             tool_name: Name of the tool to execute
             params: Tool parameters (defaults to empty dict)
             credentials: Per-call credential overrides
             context: Policy context
             approved: Whether tool is pre-approved
-            
+
         Returns:
             Tool execution result
         """
@@ -729,7 +993,6 @@ class Matimo:
             approved=approved,
             on_approval=on_approval,
         )
-
 
     async def semantic_search_skills(
         self,
@@ -785,24 +1048,26 @@ class Matimo:
                     if self._registry.get(name) is not None:
                         self._registry.remove(name)
                         result.removed += 1
-                    self._emit_event({
-                        "type": "tool:rejected",
-                        "tool_name": name,
-                        "violations": [
-                            {"rule": "policy-denied", "severity": "high", "message": decision.reason}
-                        ],
-                        "timestamp": _now(),
-                    })
+                    self._emit_event(
+                        {
+                            "type": "tool:rejected",
+                            "tool_name": name,
+                            "violations": [{"rule": "policy-denied", "severity": "high", "message": decision.reason}],
+                            "timestamp": _now(),
+                        }
+                    )
                     logger.warning("Reload: rejected '%s': %s", name, decision.reason)
                     continue
                 if isinstance(decision, PolicyPendingApproval):
-                    self._emit_event({
-                        "type": "tool:quarantined",
-                        "tool_name": name,
-                        "risk_level": decision.risk_level.value,
-                        "reason": decision.reason,
-                        "timestamp": _now(),
-                    })
+                    self._emit_event(
+                        {
+                            "type": "tool:quarantined",
+                            "tool_name": name,
+                            "risk_level": decision.risk_level.value,
+                            "reason": decision.reason,
+                            "timestamp": _now(),
+                        }
+                    )
                     logger.info(
                         "Reload: quarantined '%s' (risk=%s): %s",
                         name,
@@ -827,13 +1092,15 @@ class Matimo:
                     result.rejected.append(name)
                     logger.warning("Reload: failed to register '%s': %s", name, exc)
 
-        self._emit_event({
-            "type": "tools:reloaded",
-            "loaded": result.loaded,
-            "removed": result.removed,
-            "rejected": result.rejected,
-            "timestamp": _now(),
-        })
+        self._emit_event(
+            {
+                "type": "tools:reloaded",
+                "loaded": result.loaded,
+                "removed": result.removed,
+                "rejected": result.rejected,
+                "timestamp": _now(),
+            }
+        )
 
         return result
 
@@ -853,20 +1120,20 @@ class Matimo:
                 skills = self._skill_loader.load_skills_from_directory(skill_path)
                 self._skill_registry.register_all(skills)
             except Exception as exc:
-                self._logger.warn(
-                    f"reload_skills: failed to load skills from path: {skill_path}: {exc}"
-                )
+                self._logger.warn(f"reload_skills: failed to load skills from path: {skill_path}: {exc}")
 
         current_names = {s.name for s in self._skill_registry.list()}
         loaded = len(current_names - previous_names)
         removed = len(previous_names - current_names)
 
-        self._emit_event({
-            "type": "skills:reloaded",
-            "loaded": loaded,
-            "removed": removed,
-            "timestamp": _now(),
-        })
+        self._emit_event(
+            {
+                "type": "skills:reloaded",
+                "loaded": loaded,
+                "removed": removed,
+                "timestamp": _now(),
+            }
+        )
 
         return {"loaded": loaded, "removed": removed}
 
@@ -896,9 +1163,7 @@ class Matimo:
 
             token = _executing_instance.set(self)
             try:
-                return await self._function_executor.execute(
-                    tool, params, credentials, context, self._instance_id
-                )
+                return await self._function_executor.execute(tool, params, credentials, context, self._instance_id)
             finally:
                 _executing_instance.reset(token)
         raise MatimoError(
@@ -980,16 +1245,12 @@ class Matimo:
         from matimo.policy.types import HITLRequest
 
         approval_hash = self._definition_hash(tool)
-        if self._approval_manifest is not None and self._approval_manifest.is_approved(
-            tool.name, approval_hash
-        ):
+        if self._approval_manifest is not None and self._approval_manifest.is_approved(tool.name, approval_hash):
             self._emit_quarantine_outcome(tool.name, approved=True)
             return True
 
         if self._on_hitl is None:
-            self._logger.warn(
-                f"Tool '{tool.name}' requires HITL approval but no on_hitl callback is set — denying"
-            )
+            self._logger.warn(f"Tool '{tool.name}' requires HITL approval but no on_hitl callback is set — denying")
             self._emit_quarantine_outcome(tool.name, approved=False)
             return False
 
@@ -1019,8 +1280,7 @@ class Matimo:
                 approved = await asyncio.wait_for(self._on_hitl(request), timeout=timeout_s)
             except TimeoutError:
                 self._logger.warn(
-                    f"HITL callback timed out after {self._hitl_timeout_ms}ms for tool "
-                    f"'{tool.name}' — auto-rejecting"
+                    f"HITL callback timed out after {self._hitl_timeout_ms}ms for tool '{tool.name}' — auto-rejecting"
                 )
                 approved = False
         else:
@@ -1034,11 +1294,13 @@ class Matimo:
 
     def _emit_quarantine_outcome(self, tool_name: str, *, approved: bool) -> None:
         """Every quarantine ends in one of these events, as in TypeScript's execute()."""
-        self._emit_event({
-            "type": "tool:quarantine_approved" if approved else "tool:quarantine_rejected",
-            "tool_name": tool_name,
-            "timestamp": _now(),
-        })
+        self._emit_event(
+            {
+                "type": "tool:quarantine_approved" if approved else "tool:quarantine_rejected",
+                "tool_name": tool_name,
+                "timestamp": _now(),
+            }
+        )
 
     async def _require_call_approval(
         self,
@@ -1048,6 +1310,7 @@ class Matimo:
         *,
         skip_prompt: bool,
         on_approval: ApprovalCallback | None = None,
+        credentials: dict[str, str] | None = None,
     ) -> None:
         """
         Per-call approval for tools that declare `requires_approval` or whose
@@ -1082,8 +1345,19 @@ class Matimo:
                         "pre-approve trusted tools with MATIMO_APPROVED_PATTERNS",
                     },
                 )
+            # Approvers decide on the diff, not raw params. A declared
+            # preview that fails to compute blocks the call: approving
+            # blind is worse than not approving.
+            preview = (
+                await self.preview(tool.name, params, context=context, credentials=credentials)
+                if tool.preview is not None
+                else None
+            )
             request = ApprovalRequest(
-                tool_name=tool.name, description=tool.description, params=params
+                tool_name=tool.name,
+                description=tool.description,
+                params=params,
+                preview=preview,
             )
             if not await handler.request_approval(request, callback):
                 raise MatimoError(
@@ -1094,21 +1368,25 @@ class Matimo:
         except MatimoError as error:
             # Includes a callback that cannot ask anyone (e.g. an MCP client
             # without elicitation) — audited as a denial, as in TS.
-            self._emit_event({
-                "type": "tool:approval_denied",
-                "tool_name": tool.name,
-                "reason": str(error),
-                "agent_id": agent_id,
-                "timestamp": _now(),
-            })
+            self._emit_event(
+                {
+                    "type": "tool:approval_denied",
+                    "tool_name": tool.name,
+                    "reason": str(error),
+                    "agent_id": agent_id,
+                    "timestamp": _now(),
+                }
+            )
             raise
 
-        self._emit_event({
-            "type": "tool:approval_granted",
-            "tool_name": tool.name,
-            "agent_id": agent_id,
-            "timestamp": _now(),
-        })
+        self._emit_event(
+            {
+                "type": "tool:approval_granted",
+                "tool_name": tool.name,
+                "agent_id": agent_id,
+                "timestamp": _now(),
+            }
+        )
         self._logger.info(f"Destructive operation approved: {tool.name}")
 
     def _emit_event(self, event_dict: dict[str, Any]) -> None:
@@ -1122,9 +1400,7 @@ class Matimo:
             try:
                 self._audit_sink.write(event_dict)
             except Exception as exc:
-                self._logger.warn(
-                    f"Audit sink failed to record {event_dict.get('type')}: {exc}"
-                )
+                self._logger.warn(f"Audit sink failed to record {event_dict.get('type')}: {exc}")
 
     @staticmethod
     def _build_policy_engine(
@@ -1138,6 +1414,7 @@ class Matimo:
             return policy
         if policy_file is not None:
             from matimo.policy.policy_loader import load_policy_from_file
+
             return load_policy_from_file(
                 policy_file,
                 trusted_paths=trusted_paths,
@@ -1172,6 +1449,7 @@ def _approval_scan_content(tool: ToolDefinition, params: dict[str, Any]) -> str 
 # Module-level convenience namespace (mirrors `export const matimo = { init }`)
 # ---------------------------------------------------------------------------
 
+
 class _MatimoNamespace:
     """Mirrors the `matimo` export from TypeScript: `matimo.init()`."""
 
@@ -1193,4 +1471,5 @@ matimo = _MatimoNamespace()
 
 def _now() -> str:
     from datetime import datetime
+
     return datetime.now(UTC).isoformat()

@@ -29,3 +29,18 @@ export {
   AUDIT_GENESIS_HASH,
 } from './audit-sink.js';
 export type { AuditSink, AuditLogEntry, AuditLogVerification } from './audit-sink.js';
+export {
+  buildPreview,
+  normalizeChange,
+  renderTemplate,
+  resolveUndoParams,
+  validatePreviewUndo,
+} from './preview.js';
+export type {
+  PreviewDeclaration,
+  UndoDeclaration,
+  DiffPreview,
+  PreviewChange,
+  ChangeKind,
+  ExecutionReceipt,
+} from './preview.js';

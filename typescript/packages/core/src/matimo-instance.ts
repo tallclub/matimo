@@ -51,6 +51,12 @@ import type { MatimoEvent, MatimoEventHandler } from './policy/events.js';
 import type { AuditSink } from './policy/audit-sink.js';
 import { applyResponseSizeGuardrail } from './core/response-size-guardrail.js';
 import { buildRelevantSkillPrompt } from './integrations/langchain.js';
+import {
+  buildPreview,
+  resolveUndoParams,
+  type DiffPreview,
+  type ExecutionReceipt,
+} from './policy/preview.js';
 
 /**
  * Find the core skills directory by walking up from process.cwd().
@@ -165,6 +171,11 @@ export interface InitOptions extends LoggerConfig {
    * to pass `target_dir` correctly. Falls back to `./matimo-tools/skills`.
    */
   defaultSkillWriteDir?: string;
+  /**
+   * Max undoable executions kept in memory for undo() (FIFO eviction).
+   * Only tools declaring `undo:` are recorded. Default 1000.
+   */
+  maxExecutionRecords?: number;
 }
 
 /**
@@ -200,6 +211,18 @@ export class MatimoInstance {
   #hitlTimeoutMs: number | null;
   #approvalCallback: ApprovalCallback | null;
   #governanceMode: GovernanceMode | null;
+  #executionRecords = new Map<
+    string,
+    {
+      toolName: string;
+      params: Record<string, unknown>;
+      result: unknown;
+      timestamp: string;
+      undone: boolean;
+      undoing: boolean;
+    }
+  >();
+  #maxExecutionRecords: number;
   #trustedPaths: string[];
   #untrustedPaths: string[];
   #policyFile: string | null;
@@ -221,6 +244,7 @@ export class MatimoInstance {
       onApproval?: ApprovalCallback;
       governanceMode?: GovernanceMode;
       hitlTimeoutMs?: number;
+      maxExecutionRecords?: number;
       policyFile?: string;
       defaultMaxResponseSize?: number;
       defaultSkillWriteDir?: string;
@@ -257,6 +281,7 @@ export class MatimoInstance {
     this.#hitlTimeoutMs = policyOptions.hitlTimeoutMs ?? null;
     this.#approvalCallback = policyOptions.onApproval ?? null;
     this.#governanceMode = policyOptions.governanceMode ?? null;
+    this.#maxExecutionRecords = policyOptions.maxExecutionRecords ?? 1000;
     this.#policyFile = policyOptions.policyFile ?? null;
 
     // Approval manifest
@@ -406,6 +431,7 @@ export class MatimoInstance {
       policyFile: finalOptions.policyFile,
       defaultMaxResponseSize: finalOptions.defaultMaxResponseSize,
       defaultSkillWriteDir: finalOptions.defaultSkillWriteDir,
+      maxExecutionRecords: finalOptions.maxExecutionRecords,
     });
 
     // Load tools from all paths
@@ -478,6 +504,15 @@ export class MatimoInstance {
     toolName: string,
     params: Record<string, unknown>,
     options?: ExecuteOptions
+  ): Promise<unknown> {
+    return this.#executeInternal(toolName, params, options);
+  }
+
+  async #executeInternal(
+    toolName: string,
+    params: Record<string, unknown>,
+    options?: ExecuteOptions,
+    onTraceId?: (traceId: string) => void
   ): Promise<unknown> {
     const tool = this.registry.get(toolName);
     if (!tool) {
@@ -590,9 +625,13 @@ export class MatimoInstance {
         !skipApprovalPrompt
       ) {
         this.logger.debug(`Approval required for: ${toolName}`, { toolName });
+        // Approvers decide on the diff, not raw params. A declared preview
+        // that fails to compute blocks the call: approving blind is worse
+        // than not approving.
+        const preview = tool.preview ? await this.preview(toolName, params, options) : undefined;
         try {
           await this.approvalHandler.requestApproval(
-            { toolName, description: tool.description, params },
+            { toolName, description: tool.description, params, preview },
             options?.onApproval ??
               this.#approvalCallback ??
               this.approvalHandler.getApprovalCallback()
@@ -617,6 +656,7 @@ export class MatimoInstance {
       }
 
       run = { traceId: randomUUID(), startedAt: Date.now() };
+      onTraceId?.(run.traceId);
       const credentials = options?.credentials;
       const timeoutOverride = options?.timeout;
 
@@ -651,6 +691,7 @@ export class MatimoInstance {
           message: `Reload complete. ${reloadResult.loaded} tools loaded, ${reloadResult.removed} removed, ${reloadResult.rejected.length} rejected.`,
         };
         this.#emitRunOutcome(tool, options?.context, run, { result: reloadSummary });
+        this.#recordExecution(tool, params, reloadSummary, run.traceId);
         return reloadSummary;
       }
 
@@ -690,6 +731,7 @@ export class MatimoInstance {
       });
 
       this.#emitRunOutcome(tool, options?.context, run, { result });
+      this.#recordExecution(tool, params, result, run.traceId);
       return result;
     } catch (error) {
       this.logger.error(`Tool execution failed: ${toolName}`, {
@@ -700,6 +742,217 @@ export class MatimoInstance {
         this.#emitRunOutcome(tool, options?.context, run, { error });
       }
       throw error;
+    }
+  }
+
+  /**
+   * Compute the diff preview for a call without executing it: what will
+   * change, and whether it can be undone. Runs the tool's declared
+   * `preview.code` hook when present (developer-authored code, same trust
+   * as a function tool); otherwise renders the declared summary template,
+   * or a generic param listing. Secret-named values are redacted.
+   * Policy still applies: a context the policy denies gets no preview.
+   */
+  async preview(
+    toolName: string,
+    params: Record<string, unknown>,
+    options?: ExecuteOptions
+  ): Promise<DiffPreview> {
+    const tool = this.registry.get(toolName);
+    if (!tool) {
+      throw new MatimoError(`Tool '${toolName}' not found in registry`, ErrorCode.TOOL_NOT_FOUND, {
+        toolName,
+      });
+    }
+    const decision = this.#policy.canExecute(options?.context ?? {}, tool);
+    if (decision.allowed === false) {
+      throw new MatimoError(
+        `Policy denied preview of '${toolName}': ${decision.reason}`,
+        ErrorCode.POLICY_DENIED,
+        { toolName, reason: decision.reason }
+      );
+    }
+    let hookResult: unknown;
+    if (tool.preview?.code) {
+      hookResult = await this.#runHook(tool, tool.preview.code, params, options);
+    }
+    const preview = buildPreview(tool, params, hookResult);
+    this.#emitEvent({
+      type: 'tool:previewed',
+      toolName,
+      ...(options?.context?.agentId !== undefined ? { agentId: options.context.agentId } : {}),
+      summary: preview.summary,
+      changeCount: preview.changes.length,
+      reversible: preview.reversible,
+      timestamp: new Date().toISOString(),
+    });
+    return preview;
+  }
+
+  /**
+   * execute() plus a receipt: the executionId (the audit traceId) a caller
+   * later passes to undo(). Plain execute() records undoable calls too;
+   * this just surfaces the id without subscribing to events.
+   */
+  async executeTracked(
+    toolName: string,
+    params: Record<string, unknown>,
+    options?: ExecuteOptions
+  ): Promise<ExecutionReceipt> {
+    let traceId: string | undefined;
+    const result = await this.#executeInternal(toolName, params, options, (id) => {
+      traceId = id;
+    });
+    const tool = this.registry.get(toolName);
+    const recorded = traceId !== undefined && this.#executionRecords.has(traceId);
+    return {
+      executionId: traceId ?? '',
+      toolName,
+      result,
+      undoable: tool?.undo !== undefined && recorded,
+      timestamp: new Date().toISOString(),
+    };
+  }
+
+  /** Executions still available to undo(), oldest first. */
+  listUndoable(): ExecutionReceipt[] {
+    return [...this.#executionRecords.entries()]
+      .filter(([, record]) => !record.undone)
+      .map(([executionId, record]) => ({
+        executionId,
+        toolName: record.toolName,
+        result: record.result,
+        undoable: true,
+        timestamp: record.timestamp,
+      }));
+  }
+
+  /**
+   * Undo an earlier execution by running its declared compensating action.
+   * A compensating tool goes through execute(), so policy, quarantine and
+   * approval gates all apply to the undo itself — undo is not a bypass.
+   * Each execution can be undone once; a failed undo leaves it undoable.
+   * Records are in-memory only: undo does not survive a restart.
+   */
+  async undo(executionId: string, options?: ExecuteOptions): Promise<unknown> {
+    const record = this.#executionRecords.get(executionId);
+    if (!record) {
+      throw new MatimoError(
+        `No undoable execution '${executionId}' (unknown, evicted, or the tool declares no undo)`,
+        ErrorCode.UNDO_NOT_AVAILABLE,
+        { executionId }
+      );
+    }
+    if (record.undone || record.undoing) {
+      throw new MatimoError(
+        `Execution '${executionId}' was already undone`,
+        ErrorCode.UNDO_NOT_AVAILABLE,
+        { executionId, toolName: record.toolName }
+      );
+    }
+    const tool = this.registry.get(record.toolName);
+    const undo = tool?.undo;
+    if (!tool || !undo) {
+      throw new MatimoError(
+        `Tool '${record.toolName}' no longer declares an undo action`,
+        ErrorCode.UNDO_NOT_AVAILABLE,
+        { executionId, toolName: record.toolName }
+      );
+    }
+    record.undoing = true;
+    try {
+      let result: unknown;
+      if (undo.tool) {
+        const undoParams = resolveUndoParams(undo.params, record.params, record.result);
+        result = await this.execute(undo.tool, undoParams, options);
+      } else {
+        result = await this.#runHook(
+          tool,
+          undo.code as string,
+          { params: record.params, result: record.result },
+          options
+        );
+      }
+      record.undone = true;
+      this.#emitEvent({
+        type: 'tool:undone',
+        toolName: record.toolName,
+        ...(options?.context?.agentId !== undefined ? { agentId: options.context.agentId } : {}),
+        executionId,
+        ...(undo.tool !== undefined ? { undoTool: undo.tool } : {}),
+        timestamp: new Date().toISOString(),
+      });
+      return result;
+    } catch (error) {
+      this.#emitEvent({
+        type: 'tool:undo_failed',
+        toolName: record.toolName,
+        ...(options?.context?.agentId !== undefined ? { agentId: options.context.agentId } : {}),
+        executionId,
+        error: error instanceof Error ? error.message : String(error),
+        timestamp: new Date().toISOString(),
+      });
+      throw error;
+    } finally {
+      record.undoing = false;
+    }
+  }
+
+  /** Run a preview/undo code hook colocated with the tool definition. */
+  async #runHook(
+    tool: ToolDefinition,
+    code: string,
+    input: Record<string, unknown>,
+    options?: ExecuteOptions
+  ): Promise<unknown> {
+    const hookTool: ToolDefinition = {
+      ...tool,
+      execution: { type: 'function', code },
+    };
+    const result = await runAsInstance(this.instanceId, () =>
+      this.functionExecutor.execute(hookTool, input, options?.credentials, options?.context)
+    );
+    if (
+      typeof result === 'object' &&
+      result !== null &&
+      (result as { success?: unknown }).success === false &&
+      typeof (result as { error?: unknown }).error === 'string'
+    ) {
+      throw new MatimoError(
+        `Hook for '${tool.name}' failed: ${(result as { error: string }).error}`,
+        ErrorCode.EXECUTION_FAILED,
+        { toolName: tool.name }
+      );
+    }
+    return result;
+  }
+
+  /** Keep an undoable execution for undo(); bounded FIFO, in-memory only. */
+  #recordExecution(
+    tool: ToolDefinition,
+    params: Record<string, unknown>,
+    result: unknown,
+    traceId: string
+  ): void {
+    if (!tool.undo) return;
+    if (
+      typeof result === 'object' &&
+      result !== null &&
+      (result as { success?: unknown }).success === false
+    ) {
+      return;
+    }
+    this.#executionRecords.set(traceId, {
+      toolName: tool.name,
+      params,
+      result,
+      timestamp: new Date().toISOString(),
+      undone: false,
+      undoing: false,
+    });
+    while (this.#executionRecords.size > this.#maxExecutionRecords) {
+      const oldest = this.#executionRecords.keys().next().value as string;
+      this.#executionRecords.delete(oldest);
     }
   }
 

@@ -156,6 +156,16 @@ export interface ToolDefinition {
    */
   status?: 'draft' | 'approved' | 'deprecated';
   /**
+   * Diff-preview declaration: summary template and/or code hook shown to
+   * approvers and returned by `preview()`. See policy/preview.ts.
+   */
+  preview?: import('../policy/preview.js').PreviewDeclaration;
+  /**
+   * Undo/compensating-action declaration: a compensating tool (run through
+   * every execute() gate) or a code hook. See policy/preview.ts.
+   */
+  undo?: import('../policy/preview.js').UndoDeclaration;
+  /**
    * Internal: Path to the tool definition file (set by ToolLoader)
    * Used to resolve relative paths for function executors
    */
