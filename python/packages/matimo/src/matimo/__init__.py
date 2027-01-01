@@ -121,11 +121,16 @@ from matimo.encodings.parameter_encoding import apply_parameter_encodings  # noq
 
 # Errors
 from matimo.errors import (  # noqa: E402
+    ERROR_REDACTED,
     ErrorCode,
     MatimoError,
+    SanitizedCauseError,
     create_execution_error,
     create_validation_error,
     from_http_error,
+    redact_sensitive_text,
+    sanitize_error_cause,
+    sanitize_error_value,
 )
 
 # Executors
@@ -157,7 +162,13 @@ from matimo.mcp.server import MCPServer, MCPServerOptions, create_mcp_server  # 
 from matimo.mcp.tool_converter import convert_parameters_to_mcp_schema  # noqa: E402
 
 # Policy
-from matimo.policy.approval_manifest import ApprovalManifest, ApprovalRecord  # noqa: E402
+from matimo.policy.approval_manifest import (  # noqa: E402
+    MIN_APPROVAL_SECRET_LENGTH,
+    ApprovalManifest,
+    ApprovalRecord,
+    approval_secret_problem,
+    timing_safe_equal_strings,
+)
 from matimo.policy.audit_sink import (  # noqa: E402
     AUDIT_GENESIS_HASH,
     AuditLogVerification,
@@ -334,7 +345,8 @@ __all__ = [
     "HITLCallback", "HITLRequest", "ContentViolation", "validate_tool_content",
     "classify_risk", "classify_execution_risk", "meets_risk_threshold",
     "get_tier_for_tool", "ToolIntegrityTracker", "IntegrityAction",
-    "ApprovalManifest", "ApprovalRecord", "load_policy_from_file",
+    "ApprovalManifest", "ApprovalRecord", "approval_secret_problem",
+    "timing_safe_equal_strings", "MIN_APPROVAL_SECRET_LENGTH", "load_policy_from_file",
     "AuditSink", "JsonlFileSink", "AuditLogVerification", "verify_audit_log",
     "redact_secrets", "hash_audit_entry", "AUDIT_GENESIS_HASH",
     # MCP
@@ -355,6 +367,8 @@ __all__ = [
     # Errors
     "MatimoError", "ErrorCode",
     "create_execution_error", "create_validation_error", "from_http_error",
+    "redact_sensitive_text", "sanitize_error_value", "sanitize_error_cause",
+    "SanitizedCauseError", "ERROR_REDACTED",
     # Instance
     "Matimo", "MatimoSync", "matimo", "InitOptions", "ReloadResult",
     # Core tools path

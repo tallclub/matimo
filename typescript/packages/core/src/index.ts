@@ -66,6 +66,11 @@ export {
   ErrorCode,
   createValidationError,
   createExecutionError,
+  fromHttpError,
+  redactSensitiveText,
+  sanitizeErrorValue,
+  sanitizeErrorCause,
+  ERROR_REDACTED,
 } from './errors/matimo-error.js';
 
 // Logging
@@ -131,7 +136,13 @@ export {
   meetsRiskThreshold,
 } from './policy/risk-classifier.js';
 export { ToolIntegrityTracker } from './policy/integrity-tracker.js';
-export { ApprovalManifest } from './policy/approval-manifest.js';
+export {
+  ApprovalManifest,
+  approvalSecretProblem,
+  timingSafeEqualStrings,
+  MIN_APPROVAL_SECRET_LENGTH,
+} from './policy/approval-manifest.js';
+export type { ApprovalManifestOptions } from './policy/approval-manifest.js';
 export { loadPolicyFromFile, parsePolicyFile } from './policy/policy-loader.js';
 export type { MatimoEvent, MatimoEventHandler } from './policy/events.js';
 export {

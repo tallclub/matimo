@@ -1,0 +1,133 @@
+{
+  "description": "Credential redaction for MatimoError message/details/cause (redactSensitiveText / redact_sensitive_text and sanitizeErrorValue / sanitize_error_value). Both SDKs' test suites run every case; expected output must match exactly.",
+  "text_cases": [
+    {
+      "name": "url_userinfo",
+      "input": "connect https://alice:s3cr3t-pw@api.example.com/v1 failed",
+      "expected": "connect https://[REDACTED]@api.example.com/v1 failed"
+    },
+    {
+      "name": "query_api_key",
+      "input": "GET https://api.example.com/v1?api_key=abc123xyz&page=2",
+      "expected": "GET https://api.example.com/v1?api_key=[REDACTED]&page=2"
+    },
+    {
+      "name": "query_token_and_key",
+      "input": "https://x.test/cb?token=tok123&key=key456&ok=1",
+      "expected": "https://x.test/cb?token=[REDACTED]&key=[REDACTED]&ok=1"
+    },
+    {
+      "name": "bearer",
+      "input": "Authorization: Bearer abc.def-123_456 rejected",
+      "expected": "Authorization: Bearer [REDACTED] rejected"
+    },
+    {
+      "name": "basic",
+      "input": "sent Basic dXNlcjpwYXNz to proxy",
+      "expected": "sent Basic [REDACTED] to proxy"
+    },
+    {
+      "name": "key_value",
+      "input": "login failed password=hunter2 user=ada",
+      "expected": "login failed password=[REDACTED] user=ada"
+    },
+    {
+      "name": "json_pair",
+      "input": "{\"client_secret\": \"shhh-do-not-log\", \"grant_type\": \"x\"}",
+      "expected": "{\"client_secret\": [REDACTED], \"grant_type\": \"x\"}"
+    },
+    {
+      "name": "jwt",
+      "input": "token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.signaturepart expired",
+      "expected": "token [REDACTED] expired"
+    },
+    {
+      "name": "openai_key",
+      "input": "key sk-live-1234567890abcdef was rejected",
+      "expected": "key [REDACTED] was rejected"
+    },
+    {
+      "name": "github_token",
+      "input": "ghp_1234567890abcdefghij1234 leaked",
+      "expected": "[REDACTED] leaked"
+    },
+    {
+      "name": "plain_text_unchanged",
+      "input": "tool refund failed with status 404 for order 1234",
+      "expected": "tool refund failed with status 404 for order 1234"
+    }
+  ],
+  "value_cases": [
+    {
+      "name": "axios_config_shape",
+      "input": {
+        "config": {
+          "url": "https://api.example.com",
+          "headers": {
+            "Authorization": "Bearer abc",
+            "X-Api-Key": "k"
+          },
+          "auth": {
+            "username": "u",
+            "password": "p"
+          },
+          "proxy": {
+            "host": "proxy.local",
+            "auth": {
+              "username": "pu",
+              "password": "pp"
+            }
+          }
+        },
+        "status": 401
+      },
+      "expected": {
+        "config": {
+          "url": "https://api.example.com",
+          "headers": "[REDACTED]",
+          "auth": "[REDACTED]",
+          "proxy": "[REDACTED]"
+        },
+        "status": 401
+      }
+    },
+    {
+      "name": "nested_secret_keys",
+      "input": {
+        "user": "ada",
+        "apiKey": "sk-x",
+        "nested": [
+          {
+            "refresh_token": "r"
+          },
+          {
+            "note": "password=hunter2"
+          }
+        ]
+      },
+      "expected": {
+        "user": "ada",
+        "apiKey": "[REDACTED]",
+        "nested": [
+          {
+            "refresh_token": "[REDACTED]"
+          },
+          {
+            "note": "password=[REDACTED]"
+          }
+        ]
+      }
+    },
+    {
+      "name": "author_not_redacted",
+      "input": {
+        "author": "ada",
+        "authority": "admin"
+      },
+      "expected": {
+        "author": "ada",
+        "authority": "admin"
+      }
+    }
+  ]
+}

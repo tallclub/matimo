@@ -23,10 +23,12 @@ describe('MatimoError', () => {
       expect(error.details).toEqual(details);
     });
 
-    it('should create error with cause Error object', () => {
+    it('should create error with a sanitised copy of the cause Error object', () => {
       const cause = new Error('Original error');
       const error = new MatimoError('Wrapped error', ErrorCode.EXECUTION_FAILED, {}, cause);
-      expect(error.cause).toBe(cause);
+      // Never the original object: it may carry credentials (AxiosError.config).
+      expect(error.cause).not.toBe(cause);
+      expect((error.cause as Error).message).toBe('Original error');
     });
 
     it('should create error with cause non-Error object', () => {
@@ -236,10 +238,11 @@ describe('MatimoError', () => {
       });
     });
 
-    it('should preserve original error as cause', () => {
+    it('should keep a sanitised copy of the original error as cause', () => {
       const originalError = new Error('Original HTTP error');
       const error = fromHttpError(originalError);
-      expect(error.cause).toBe(originalError);
+      expect(error.cause).not.toBe(originalError);
+      expect((error.cause as Error).message).toBe('Original HTTP error');
     });
   });
 

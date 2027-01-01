@@ -143,8 +143,9 @@ An MCP server asks the person behind the client through an MCP elicitation reque
 | `MATIMO_AUTO_APPROVE` | `true` approves everything except `matimo_approve_tool` and `execute` calls with a `shell`, with a warning, test environments only |
 | `MATIMO_APPROVAL_SCAN_ALL_PARAMS` | `true` scans every string argument for destructive keywords |
 
-| `MATIMO_APPROVAL_SECRET` | HMAC secret that signs approvals. Without it each process makes a temporary one and approvals do not persist. Required when `NODE_ENV` or `MATIMO_ENV` is `production` |
-| `MATIMO_ENV` | Set to `production` to make `MATIMO_APPROVAL_SECRET` mandatory (both SDKs also read `NODE_ENV`) |
+| `MATIMO_APPROVAL_SECRET` | HMAC secret that signs approvals. Without it each process makes a temporary one and approvals do not persist. Required — and must be strong (at least 32 characters, not a known weak/default value) — when `NODE_ENV` or `MATIMO_ENV` contains `prod` |
+| `MATIMO_APPROVAL_SECRET_STRICT` | `true` applies the production secret rules in any environment: missing, weak, default or short secrets are rejected instead of warned about |
+| `MATIMO_ENV` | Set to a value containing `prod` (e.g. `production`, `prod-eu`) to make a strong `MATIMO_APPROVAL_SECRET` mandatory (both SDKs also read `NODE_ENV`) |
 | `MATIMO_APPROVAL_DIR` | Python only. Directory that holds `.matimo-approvals.json`; defaults to the working directory. In TypeScript use the `approvalDir` option |
 | `MATIMO_TOOL_DIR` | Folder `matimo review` reads and writes; defaults to the working directory |
 

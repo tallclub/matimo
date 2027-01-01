@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
+
+## [Unreleased]
+
+### 🔒 Security
+- Errors no longer leak credentials: `MatimoError` sanitises its message, `details` and `cause` in both SDKs. A failed HTTP call previously kept the raw AxiosError/httpx exception as the cause, whose request config/headers held Authorization, API-key, basic-auth and proxy credentials for any logger or `inspect` to print
+- Approval-manifest HMAC signatures are verified in constant time in both SDKs (TypeScript used `===`); the Python MCP bearer-token check now hashes both sides before comparing, matching TypeScript
+- The approval-secret guard is wider: production is `NODE_ENV`/`MATIMO_ENV` containing `prod` (was exact `production`), and in production — or with `MATIMO_APPROVAL_SECRET_STRICT=true` — a weak, default or short (<32 characters) secret is rejected, not just a missing one. Development warns instead. The ephemeral fallback secret is now 32 random bytes and is never logged, not even a fingerprint
+
+### ⚠️ Behaviour changes
+- `error.cause` / `error.__cause__` is a sanitised copy, never the original thrown object, and `error.details` is a redacted copy. Code reaching into `cause.config`/`cause.request` or relying on cause identity will break — that access was the leak
+- Deployments that set a short or default `MATIMO_APPROVAL_SECRET` in production will now fail at startup until the secret is rotated to a strong value; approvals signed with the old secret must be re-approved
+
 ## [0.5.0] - 2026-12-07
 
 New tools for files and commands, and a `search` tool that matches files by the same rules in TypeScript and Python and works on Windows. Read the behaviour changes before upgrading. There is no 0.4.2.

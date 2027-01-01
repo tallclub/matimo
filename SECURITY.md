@@ -37,7 +37,8 @@ Every tool call — built-in, provider package, or agent-created — goes throug
 | **Approval** | HTTP `DELETE`, `type: command` and `requires_approval: true` tools, and SQL with destructive keywords, ask the instance's `onApproval` / `on_approval` callback before running. With no callback, the call is rejected |
 | **HITL quarantine** | Tools at or above `hitlMinRiskLevel` can be held for a human decision (`onHITL`) |
 | **Draft gate** | Draft tools never run in an environment containing `prod`, and elsewhere only for an `admin` caller; `matimo_approve_tool` requires `admin` and refuses the tool's creator |
-| **Approval manifest** | Approvals are HMAC-signed with `MATIMO_APPROVAL_SECRET`; an edited tool file loses its approval |
+| **Approval manifest** | Approvals are HMAC-signed with `MATIMO_APPROVAL_SECRET` and verified in constant time; an edited tool file loses its approval. In production (`NODE_ENV`/`MATIMO_ENV` containing `prod`) or with `MATIMO_APPROVAL_SECRET_STRICT=true`, a missing, weak, default or short (<32 chars) secret is rejected at startup instead of signing with a guessable key |
+| **Error redaction** | `MatimoError` sanitises its message, details and cause in both SDKs, so a failed HTTP call cannot leak request headers, basic-auth/proxy credentials or API keys into logs, JSON or a model's context. The raw Axios/httpx exception is never retained |
 | **Credentials outside parameters** | Secrets come from `credentials` or the environment and are filled into credential placeholders at call time; they never reach the model, approval callbacks or events |
 | **Audit trail** | Every call emits events; `JsonlFileSink` writes a hash-chained log with secret-looking fields redacted, and `verifyAuditLog` finds the first altered line |
 | **MCP** | HTTP servers require a bearer token (`MATIMO_MCP_TOKEN`, or a generated one) compared in constant time, and bind `127.0.0.1` unless you set `--host`; approvals are asked of the client's user through elicitation, and the model cannot approve its own call |
@@ -66,7 +67,7 @@ Plan around these; they are tracked on the [roadmap](./docs/ROADMAP.md).
 ## Deployment Checklist
 
 - [ ] Secrets come from the environment, a secret manager, or per-call `credentials` — never from YAML, code or tool parameters
-- [ ] `MATIMO_APPROVAL_SECRET` is set to a stable random value
+- [ ] `MATIMO_APPROVAL_SECRET` is set to a stable random value of at least 32 characters (enforced in production; `MATIMO_APPROVAL_SECRET_STRICT=true` enforces it everywhere)
 - [ ] An `onApproval` / `on_approval` callback reaches a human; `MATIMO_AUTO_APPROVE` is not set
 - [ ] Agent-created tool directories are listed in `untrustedPaths`
 - [ ] The policy's `environment` names production as such (it contains `prod`)

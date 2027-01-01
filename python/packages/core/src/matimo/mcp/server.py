@@ -11,6 +11,7 @@ Uses the mcp 2.x constructor-callback Server API (see _build_server() below).
 from __future__ import annotations
 
 import fnmatch
+import hashlib
 import hmac
 import json as _json
 import logging
@@ -33,9 +34,15 @@ def bearer_token_matches(auth_header: str, token: str) -> bool:
     """
     Check an Authorization header against the server's bearer token in
     constant time, so response timing reveals nothing about how much of a
-    guessed token was right. Mirrors bearerTokenMatches() in mcp-server.ts.
+    guessed token was right. Both sides are hashed first because
+    compare_digest timing can reveal length for unequal-length inputs.
+    Mirrors bearerTokenMatches() in mcp-server.ts.
     """
-    return hmac.compare_digest(auth_header.encode("utf-8"), f"Bearer {token}".encode())
+    if not auth_header:
+        return False
+    digest_header = hashlib.sha256(auth_header.encode("utf-8")).digest()
+    digest_expected = hashlib.sha256(f"Bearer {token}".encode()).digest()
+    return hmac.compare_digest(digest_header, digest_expected)
 
 
 @dataclass

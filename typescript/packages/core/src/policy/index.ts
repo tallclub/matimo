@@ -18,8 +18,13 @@ export { validateToolContent, isSSRFTarget } from './content-validator.js';
 export { classifyRisk, classifyExecutionRisk, meetsRiskThreshold } from './risk-classifier.js';
 export { ToolIntegrityTracker } from './integrity-tracker.js';
 export type { IntegrityRecord, IntegrityAction } from './integrity-tracker.js';
-export { ApprovalManifest } from './approval-manifest.js';
-export type { ApprovalRecord } from './approval-manifest.js';
+export {
+  ApprovalManifest,
+  approvalSecretProblem,
+  timingSafeEqualStrings,
+  MIN_APPROVAL_SECRET_LENGTH,
+} from './approval-manifest.js';
+export type { ApprovalRecord, ApprovalManifestOptions } from './approval-manifest.js';
 export type { MatimoEvent, MatimoEventHandler } from './events.js';
 export {
   JsonlFileSink,

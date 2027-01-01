@@ -74,6 +74,35 @@ const authErr = new MatimoError('Missing API token', ErrorCode.AUTH_FAILED, {
 });
 ```
 
+### Errors never carry credentials
+
+`MatimoError` sanitises its message, `details` and `cause` in the
+constructor, in both SDKs. This matters most for HTTP failures: the raw
+AxiosError (TypeScript) or httpx exception (Python) carries the request —
+`Authorization` and `X-Api-Key` headers, basic-auth and proxy credentials,
+cookies, and URLs with embedded passwords or `?api_key=…`. None of that is
+retained. The cause becomes a plain error holding only the original name,
+a redacted message, and safe scalar fields (`code`, `status`/`status_code`,
+`retryable`); `details` is a deep copy with secret-named keys (`headers`,
+`auth`, `proxy`, `token`, `password`, …) replaced by `[REDACTED]` and
+credential-shaped text (Bearer/Basic values, URL userinfo, JWTs, known
+API-key shapes) redacted in strings.
+
+Two consequences to code against:
+
+- `error.cause` / `error.__cause__` is **never the original thrown
+  object**. Do not reach into `cause.config` or `cause.request`; they are
+  gone by design. In Python, do not re-attach the raw exception with
+  `raise … from exc` — that overwrites the sanitised cause.
+- `error.details` is a redacted copy, not the object you passed in.
+
+The helpers are exported for reuse: `redactSensitiveText`,
+`sanitizeErrorValue`, `sanitizeErrorCause` (TypeScript) and
+`redact_sensitive_text`, `sanitize_error_value`, `sanitize_error_cause`
+(Python). Redaction is defence in depth, not a licence to put secrets in
+error messages: it covers known shapes and key names, not arbitrary
+secret values.
+
 ---
 
 ## Error Structure

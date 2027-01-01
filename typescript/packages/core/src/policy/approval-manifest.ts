@@ -5,7 +5,7 @@
  * Prevents agent forgery of approvals via cryptographic verification.
  */
 
-import { createHmac, randomUUID, createHash } from 'crypto';
+import { createHmac, randomBytes, createHash, timingSafeEqual } from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { MatimoError, ErrorCode } from '../errors/matimo-error.js';
@@ -25,6 +25,126 @@ interface ManifestData {
   pending?: string[];
 }
 
+/** Minimum length for an approval secret outside development. */
+export const MIN_APPROVAL_SECRET_LENGTH = 32;
+
+/** Known weak/default values, compared lower-cased. Mirrors approval_manifest.py. */
+const WEAK_APPROVAL_SECRETS = new Set([
+  'secret',
+  'password',
+  'passwd',
+  'changeme',
+  'change-me',
+  'change_me',
+  'default',
+  'matimo',
+  'matimo-secret',
+  'test',
+  'test-secret',
+  'testing',
+  'example',
+  'placeholder',
+  'letmein',
+  'admin',
+  'administrator',
+  'root',
+  'approval',
+  'approval-secret',
+  'your-secret',
+  'your-secret-here',
+  'replace-me',
+  'replace_me',
+  'supersecret',
+  'super-secret',
+  'secret123',
+  'password123',
+  '123456',
+  '12345678',
+  '123456789',
+  '1234567890',
+  'qwerty',
+  'abc123',
+  'dev',
+  'development',
+  'local',
+  'demo',
+  'sample',
+  'none',
+  'null',
+  'undefined',
+  'todo',
+  'xxx',
+  'secretkey',
+  'secret-key',
+  'mysecret',
+  'my-secret',
+  'hmac-secret',
+  'signing-secret',
+]);
+
+/**
+ * Why an approval secret is unacceptable, or null when it is strong enough.
+ * The returned text never contains the secret itself. Mirrors
+ * `approval_secret_problem` in approval_manifest.py; the shared cases live
+ * in conformance/security/approval-secret.json.
+ */
+export function approvalSecretProblem(secret: string | undefined): string | null {
+  if (!secret || secret.trim() === '') return 'is missing or empty';
+  if (secret !== secret.trim()) return 'has leading or trailing whitespace';
+  if (WEAK_APPROVAL_SECRETS.has(secret.toLowerCase())) {
+    return 'is a known weak or default value';
+  }
+  if (/^(.)\1+$/.test(secret)) return 'is a single repeated character';
+  const codes = Array.from(secret, (c) => c.charCodeAt(0));
+  if (codes.length >= 4 && codes.every((code, i) => i === 0 || code === codes[i - 1] + 1)) {
+    return 'is a simple ascending sequence';
+  }
+  if (secret.length < MIN_APPROVAL_SECRET_LENGTH) {
+    return `is shorter than ${MIN_APPROVAL_SECRET_LENGTH} characters`;
+  }
+  return null;
+}
+
+/**
+ * Constant-time string comparison. Both sides are hashed first because
+ * timingSafeEqual requires equal-length inputs and a length check would
+ * leak the expected value's length. Non-strings (a tampered manifest can
+ * hold any JSON type) compare unequal instead of throwing.
+ * Mirrors `timing_safe_equal_strings` in approval_manifest.py.
+ */
+export function timingSafeEqualStrings(a: unknown, b: unknown): boolean {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const digest = (value: string) => createHash('sha256').update(value, 'utf8').digest();
+  return timingSafeEqual(digest(a), digest(b));
+}
+
+/**
+ * Production detection for the secret guard: `MATIMO_ENV` or `NODE_ENV`
+ * containing `prod` (case-insensitive), matching the default policy's
+ * environment check, so `prod`, `production` and `PRODUCTION-us-east`
+ * all count — an exact `=== 'production'` match silently missed them.
+ */
+function isProductionEnv(): boolean {
+  return [process.env.MATIMO_ENV, process.env.NODE_ENV].some((value) =>
+    (value ?? '').toLowerCase().includes('prod')
+  );
+}
+
+function strictSecretEnv(): boolean {
+  return ['1', 'true', 'yes'].includes(
+    (process.env.MATIMO_APPROVAL_SECRET_STRICT ?? '').toLowerCase()
+  );
+}
+
+export interface ApprovalManifestOptions {
+  /**
+   * Require a strong, explicitly provided secret even outside production
+   * (same rules as production). Defaults to the
+   * `MATIMO_APPROVAL_SECRET_STRICT` environment variable.
+   */
+  strictSecret?: boolean;
+}
+
 export class ApprovalManifest {
   private readonly secret: string;
   private readonly manifestPath: string;
@@ -35,34 +155,57 @@ export class ApprovalManifest {
   /**
    * @param approvalDir - Directory where `.matimo-approvals.json` lives
    * @param secret - HMAC secret. If not provided, reads `MATIMO_APPROVAL_SECRET`
-   *   from env. If that's also missing, generates one and logs it.
+   *   from env. In production (or with `strictSecret`) a missing, weak,
+   *   default or short secret is rejected; elsewhere a weak secret warns
+   *   and a missing one falls back to an ephemeral secret.
    * @param ttlSeconds - Optional TTL in seconds. Approvals older than this are treated as expired.
+   * @param options - See ApprovalManifestOptions.
    */
-  constructor(approvalDir: string, secret?: string, ttlSeconds?: number) {
+  constructor(
+    approvalDir: string,
+    secret?: string,
+    ttlSeconds?: number,
+    options?: ApprovalManifestOptions
+  ) {
     this.ttlSeconds = ttlSeconds;
     this.manifestPath = path.join(approvalDir, '.matimo-approvals.json');
 
-    if (secret) {
-      this.secret = secret;
-    } else if (process.env.MATIMO_APPROVAL_SECRET) {
-      this.secret = process.env.MATIMO_APPROVAL_SECRET;
-    } else {
-      if (process.env.NODE_ENV === 'production' || process.env.MATIMO_ENV === 'production') {
+    const provided = secret || process.env.MATIMO_APPROVAL_SECRET;
+    const strict = options?.strictSecret ?? strictSecretEnv();
+    const production = isProductionEnv();
+    const problem = approvalSecretProblem(provided);
+    if (production || strict) {
+      if (!provided) {
         throw new MatimoError(
           'MATIMO_APPROVAL_SECRET is required in production environments. ' +
-            'Set it to a stable, securely generated value (e.g. from a secrets manager).',
+            'Set it to a stable, securely generated value of at least ' +
+            `${MIN_APPROVAL_SECRET_LENGTH} characters (e.g. from a secrets manager).`,
           ErrorCode.AUTH_FAILED
         );
       }
-      this.secret = randomUUID();
-      const logger = getGlobalMatimoLogger();
-      // Create a non-sensitive fingerprint for debugging (first 4 chars only)
-      const fingerprint = this.secret.substring(0, 4);
-      logger.warn(
+      if (problem) {
+        throw new MatimoError(
+          `MATIMO_APPROVAL_SECRET ${problem}. ` +
+            'Set it to a stable, securely generated value of at least ' +
+            `${MIN_APPROVAL_SECRET_LENGTH} characters (e.g. from a secrets manager).`,
+          ErrorCode.AUTH_FAILED
+        );
+      }
+      this.secret = provided;
+    } else if (provided) {
+      this.secret = provided;
+      if (problem) {
+        getGlobalMatimoLogger().warn(
+          `MATIMO_APPROVAL_SECRET ${problem}. Approvals signed with it are ` +
+            'forgeable by anyone who guesses it; use a stable, securely ' +
+            `generated value of at least ${MIN_APPROVAL_SECRET_LENGTH} characters. ` +
+            'This is rejected in production.'
+        );
+      }
+    } else {
+      this.secret = randomBytes(32).toString('hex');
+      getGlobalMatimoLogger().warn(
         'No MATIMO_APPROVAL_SECRET set. An ephemeral secret was auto-generated ' +
-          '(fingerprint: ' +
-          fingerprint +
-          '...) ' +
           'for this process. Approvals may not persist across restarts. ' +
           'To persist approvals, set MATIMO_APPROVAL_SECRET to a stable, securely ' +
           'generated value in the environment.'
@@ -95,7 +238,7 @@ export class ApprovalManifest {
     if (!record) return false;
 
     // Hash mismatch = YAML was modified after approval → revoked
-    if (record.hash !== currentYamlHash) return false;
+    if (!timingSafeEqualStrings(record.hash, currentYamlHash)) return false;
 
     // TTL check — if configured, reject approvals older than ttlSeconds
     if (this.ttlSeconds !== undefined) {
@@ -107,9 +250,10 @@ export class ApprovalManifest {
       if (ageMs > this.ttlSeconds * 1000) return false;
     }
 
-    // Verify HMAC to detect manifest tampering
+    // Verify HMAC to detect manifest tampering, in constant time so
+    // response timing reveals nothing about a forged signature.
     const expectedSig = this.sign(toolName, record.hash);
-    return record.signature === expectedSig;
+    return timingSafeEqualStrings(record.signature, expectedSig);
   }
 
   /**
@@ -195,7 +339,11 @@ export class ApprovalManifest {
 
       this.cache.clear();
       for (const record of data.approvals) {
-        if (record.name && record.hash && record.signature) {
+        if (
+          typeof record.name === 'string' &&
+          typeof record.hash === 'string' &&
+          typeof record.signature === 'string'
+        ) {
           this.cache.set(record.name, record);
         }
       }
