@@ -23,7 +23,7 @@ function mockSender(decision: string): ApprovalSender {
 
 const request: ApprovalChannelRequest = {
   toolName: 'stripe_create_refund',
-  params: { amount: 750, api_key: 'sk-secret' },
+  params: { amount: 75000, headers: { Authorization: 'Bearer sk-secret' } }, // nested secret, deep-redacted
   requestId: 'req-1',
   approveUrl: 'https://example.com/approve/req-1',
   denyUrl: 'https://example.com/deny/req-1',

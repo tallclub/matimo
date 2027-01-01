@@ -10,6 +10,12 @@
  * Every channel fails closed: a sender error, a timeout in your sender, or
  * a response with no recognisable decision all mean "not approved".
  *
+ * Params are deep-redacted before they enter any payload: secret-named
+ * keys (password/token/authorization/…, case-insensitive, including
+ * nested objects, arrays and header maps) and credential-looking string
+ * values (Bearer tokens, `password=…`, secret query params) never reach
+ * the approver channel.
+ *
  * Wire a channel into the approval handler:
  *
  *   const channel = new TelegramApprovalChannel({ chatId: '123', sender });
@@ -26,7 +32,35 @@ import { randomUUID } from 'crypto';
  */
 export type ApprovalSender = (payload: Record<string, unknown>) => Promise<unknown>;
 
-const SECRET_KEY_PARTS = ['secret', 'password', 'token', 'api_key', 'apikey', 'authorization'];
+const SECRET_KEY_SEGMENTS = new Set([
+  'secret',
+  'password',
+  'passwd',
+  'pwd',
+  'token',
+  'authorization',
+  'auth',
+  'credential',
+  'credentials',
+  'cookie',
+  'session',
+  'bearer',
+  'otp',
+]);
+const SECRET_KEY_SUBSTRINGS = [
+  'secret',
+  'password',
+  'passwd',
+  'token',
+  'apikey',
+  'authorization',
+  'credential',
+  'privatekey',
+  'accesskey',
+  'secretkey',
+  'cookie',
+];
+const MAX_REDACT_DEPTH = 10;
 const APPROVE_WORDS = new Set(['approved', 'approve', 'yes', 'true']);
 const DENY_WORDS = new Set(['denied', 'deny', 'rejected', 'reject', 'no', 'false']);
 
@@ -40,19 +74,68 @@ export interface ApprovalChannelRequest {
   denyUrl?: string;
 }
 
-/** Copy params with secret-named values redacted and long values cut. */
-export function redactParams(params: Record<string, unknown>): Record<string, unknown> {
-  const redacted: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(params)) {
-    if (SECRET_KEY_PARTS.some((part) => key.toLowerCase().includes(part))) {
-      redacted[key] = '[REDACTED]';
-    } else if (typeof value === 'string' && value.length > 200) {
-      redacted[key] = value.slice(0, 200) + '…';
-    } else {
-      redacted[key] = value;
-    }
+/** True when a key names a credential, in any casing or separator style. */
+function isSecretKey(key: string): boolean {
+  const segments = key
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+  if (segments.some((segment) => SECRET_KEY_SEGMENTS.has(segment))) {
+    return true;
   }
-  return redacted;
+  const joined = segments.join('');
+  return SECRET_KEY_SUBSTRINGS.some((part) => joined.includes(part));
+}
+
+/** Scrub credential-looking fragments out of a free-text string value. */
+function scrubString(value: string): string {
+  const scrubbed = value
+    .replace(/\bBearer\s+\S+/gi, 'Bearer [REDACTED]')
+    .replace(
+      /\b(password|passwd|pwd|token|secret|api[-_]?key|authorization|credential)\s*[:=]\s*[^\s&,;]+/gi,
+      '$1=[REDACTED]'
+    )
+    .replace(
+      /([?&](?:password|passwd|token|secret|api[-_]?key|authorization|credential)=)[^&#\s]+/gi,
+      '$1[REDACTED]'
+    );
+  return scrubbed.length > 200 ? scrubbed.slice(0, 200) + '…' : scrubbed;
+}
+
+function redactValue(value: unknown, depth: number, seen: WeakSet<object>): unknown {
+  if (typeof value === 'string') {
+    return scrubString(value);
+  }
+  if (Array.isArray(value)) {
+    if (depth >= MAX_REDACT_DEPTH) return '[Truncated]';
+    if (seen.has(value)) return '[Circular]';
+    seen.add(value);
+    const out = value.map((item) => redactValue(item, depth + 1, seen));
+    seen.delete(value);
+    return out;
+  }
+  if (value !== null && typeof value === 'object') {
+    if (depth >= MAX_REDACT_DEPTH) return '[Truncated]';
+    if (seen.has(value)) return '[Circular]';
+    seen.add(value);
+    const out: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+      out[key] = isSecretKey(key) ? '[REDACTED]' : redactValue(item, depth + 1, seen);
+    }
+    seen.delete(value);
+    return out;
+  }
+  return value;
+}
+
+/**
+ * Deep-copy params with secret-named values redacted at any depth
+ * (nested objects, arrays, header maps), credential-looking string
+ * fragments scrubbed, and long strings cut.
+ */
+export function redactParams(params: Record<string, unknown>): Record<string, unknown> {
+  return redactValue(params, 0, new WeakSet()) as Record<string, unknown>;
 }
 
 /** Extract an approve/deny decision from a sender response, else null. */

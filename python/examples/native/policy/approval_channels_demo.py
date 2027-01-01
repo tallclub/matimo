@@ -31,7 +31,7 @@ def mock_sender(decision: str):
 async def main() -> None:
     request = ApprovalChannelRequest(
         tool_name="stripe_create_refund",
-        params={"amount": 750, "api_key": "sk-secret"},
+        params={"amount": 75000, "headers": {"Authorization": "Bearer sk-secret"}},  # nested, deep-redacted
         request_id="req-1",
         approve_url="https://example.com/approve/req-1",
         deny_url="https://example.com/deny/req-1",

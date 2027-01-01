@@ -10,6 +10,12 @@ delivery needs your credentials and your sender (see each class).
 Every channel fails closed: a sender error, a timeout in your sender, or a
 response with no recognisable decision all mean "not approved".
 
+Params are deep-redacted before they enter any payload: secret-named keys
+(password/token/authorization/…, case-insensitive, including nested
+objects, arrays and header maps) and credential-looking string values
+(Bearer tokens, ``password=…``, secret query params) never reach the
+approver channel.
+
 Wire a channel into the approval handler::
 
     channel = TelegramApprovalChannel(chat_id="123", sender=my_sender)
@@ -21,6 +27,7 @@ Mirrors: typescript/packages/core/src/approval/channels.ts
 from __future__ import annotations
 
 import json
+import re
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -30,7 +37,18 @@ from typing import Any
 # (bool, or a dict carrying a decision). Raising means delivery failed.
 ApprovalSender = Callable[[dict[str, Any]], Awaitable[Any]]
 
-_SECRET_KEY_PARTS = ("secret", "password", "token", "api_key", "apikey", "authorization")
+_SECRET_KEY_SEGMENTS = frozenset(
+    {
+        "secret", "password", "passwd", "pwd", "token", "authorization",
+        "auth", "credential", "credentials", "cookie", "session", "bearer",
+        "otp",
+    }
+)
+_SECRET_KEY_SUBSTRINGS = (
+    "secret", "password", "passwd", "token", "apikey", "authorization",
+    "credential", "privatekey", "accesskey", "secretkey", "cookie",
+)
+_MAX_REDACT_DEPTH = 10
 _APPROVE_WORDS = frozenset({"approved", "approve", "yes", "true"})
 _DENY_WORDS = frozenset({"denied", "deny", "rejected", "reject", "no", "false"})
 
@@ -50,17 +68,69 @@ class ApprovalChannelRequest:
         return self.request_id or uuid.uuid4().hex
 
 
+def _is_secret_key(key: str) -> bool:
+    """True when a key names a credential, in any casing or separator style."""
+    spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", key)
+    segments = [seg for seg in re.split(r"[^a-z0-9]+", spaced.lower()) if seg]
+    if any(segment in _SECRET_KEY_SEGMENTS for segment in segments):
+        return True
+    joined = "".join(segments)
+    return any(part in joined for part in _SECRET_KEY_SUBSTRINGS)
+
+
+def _scrub_string(value: str) -> str:
+    """Scrub credential-looking fragments out of a free-text string value."""
+    scrubbed = re.sub(r"\bBearer\s+\S+", "Bearer [REDACTED]", value, flags=re.IGNORECASE)
+    scrubbed = re.sub(
+        r"\b(password|passwd|pwd|token|secret|api[-_]?key|authorization|credential)"
+        r"\s*[:=]\s*[^\s&,;]+",
+        r"\1=[REDACTED]",
+        scrubbed,
+        flags=re.IGNORECASE,
+    )
+    scrubbed = re.sub(
+        r"([?&](?:password|passwd|token|secret|api[-_]?key|authorization|credential)=)"
+        r"[^&#\s]+",
+        r"\1[REDACTED]",
+        scrubbed,
+        flags=re.IGNORECASE,
+    )
+    return scrubbed[:200] + "…" if len(scrubbed) > 200 else scrubbed
+
+
+def _redact_value(value: Any, depth: int, seen: set[int]) -> Any:  # noqa: ANN401
+    if isinstance(value, str):
+        return _scrub_string(value)
+    if isinstance(value, (list, tuple)):
+        if depth >= _MAX_REDACT_DEPTH:
+            return "[Truncated]"
+        if id(value) in seen:
+            return "[Circular]"
+        seen.add(id(value))
+        out = [_redact_value(item, depth + 1, seen) for item in value]
+        seen.discard(id(value))
+        return out
+    if isinstance(value, dict):
+        if depth >= _MAX_REDACT_DEPTH:
+            return "[Truncated]"
+        if id(value) in seen:
+            return "[Circular]"
+        seen.add(id(value))
+        out_dict = {
+            key: "[REDACTED]" if _is_secret_key(str(key)) else _redact_value(item, depth + 1, seen)
+            for key, item in value.items()
+        }
+        seen.discard(id(value))
+        return out_dict
+    return value
+
+
 def redact_params(params: dict[str, Any]) -> dict[str, Any]:
-    """Copy params with secret-named values redacted and long values cut."""
-    redacted: dict[str, Any] = {}
-    for key, value in params.items():
-        if any(part in key.lower() for part in _SECRET_KEY_PARTS):
-            redacted[key] = "[REDACTED]"
-        elif isinstance(value, str) and len(value) > 200:
-            redacted[key] = value[:200] + "…"
-        else:
-            redacted[key] = value
-    return redacted
+    """Deep-copy params with secret-named values redacted at any depth
+    (nested objects, arrays, header maps), credential-looking string
+    fragments scrubbed, and long strings cut."""
+    result: dict[str, Any] = _redact_value(params, 0, set())
+    return result
 
 
 def parse_approval_decision(response: Any) -> bool | None:  # noqa: ANN401

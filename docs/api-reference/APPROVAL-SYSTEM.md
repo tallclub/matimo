@@ -216,7 +216,9 @@ webhook POST, bot client, or push service. Matimo never holds provider
 credentials and never calls a provider itself: live delivery needs your
 credentials (mail account, Teams incoming webhook URL, Telegram bot token
 + chat id, push device tokens) and your sender. Secret-named params are
-redacted in every payload, and every channel **fails closed**: sender
+deep-redacted in every payload — nested objects, arrays and header maps
+(`headers.Authorization`, `user.password`) included, case-insensitively,
+plus credential-looking string fragments (Bearer tokens, `password=…`) — and every channel **fails closed**: sender
 error or an unrecognisable response means not approved.
 `MultiChannelApprovalChannel` asks several channels (`any` / `all`), and
 `createApprovalCallback` / `create_approval_callback` adapts a channel to

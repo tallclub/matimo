@@ -258,4 +258,40 @@ describe('approval channels', () => {
         )
     ).toThrow(/Invalid multi-channel mode/);
   });
+
+  it('deep redaction: nested secrets never reach the payload', async () => {
+    const sender = new FakeSender(true);
+    const channel = new EmailApprovalChannel({ to: 'ops@example.com', sender: sender.send });
+    await expect(
+      channel.requestApproval({
+        toolName: 'update_user',
+        params: {
+          user: { name: 'Ada', password: 'hunter2' },
+          headers: { Authorization: 'Bearer abc123' },
+          items: [{ api_key: 'key-1' }],
+        },
+      })
+    ).resolves.toBe(true);
+    const body = sender.payloads[0].body as string;
+    expect(body).not.toContain('hunter2');
+    expect(body).not.toContain('abc123');
+    expect(body).not.toContain('key-1');
+    expect(body).toContain('[REDACTED]');
+    expect(body).toContain('Ada');
+  });
+
+  it('deep redaction: circular and over-deep params are bounded', () => {
+    const circular: Record<string, unknown> = { name: 'x' };
+    circular.self = circular;
+    expect(redactParams(circular)).toEqual({ name: 'x', self: '[Circular]' });
+    const circularArray: unknown[] = [];
+    circularArray.push(circularArray);
+    expect(redactParams({ list: circularArray })).toEqual({ list: ['[Circular]'] });
+    let deep: Record<string, unknown> = { leaf: 1 };
+    for (let i = 0; i < 12; i++) deep = { next: deep };
+    expect(JSON.stringify(redactParams(deep))).toContain('[Truncated]');
+    let deepArray: unknown = 1;
+    for (let i = 0; i < 12; i++) deepArray = [deepArray];
+    expect(JSON.stringify(redactParams({ deepArray }))).toContain('[Truncated]');
+  });
 });

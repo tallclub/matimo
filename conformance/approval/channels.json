@@ -108,6 +108,112 @@
       "expected": {
         "a": 1
       }
+    },
+    {
+      "name": "nested password and headers",
+      "params": {
+        "user": {
+          "name": "Ada",
+          "password": "hunter2",
+          "profile": {
+            "apiToken": "tok-1"
+          }
+        },
+        "headers": {
+          "Authorization": "Bearer abc123",
+          "X-Api-Key": "key-1",
+          "Content-Type": "application/json"
+        },
+        "amount": 42
+      },
+      "expected": {
+        "user": {
+          "name": "Ada",
+          "password": "[REDACTED]",
+          "profile": {
+            "apiToken": "[REDACTED]"
+          }
+        },
+        "headers": {
+          "Authorization": "[REDACTED]",
+          "X-Api-Key": "[REDACTED]",
+          "Content-Type": "application/json"
+        },
+        "amount": 42
+      }
+    },
+    {
+      "name": "array of objects and casing variants",
+      "params": {
+        "items": [
+          {
+            "PASSWORD": "p1"
+          },
+          {
+            "Passwd": "p2"
+          },
+          {
+            "client_secret": "s1"
+          },
+          {
+            "author": "Ada"
+          },
+          {
+            "note": "ok"
+          }
+        ],
+        "AUTHORIZATION": "Bearer xyz",
+        "auth_token": "t1",
+        "cookie": "session=abc"
+      },
+      "expected": {
+        "items": [
+          {
+            "PASSWORD": "[REDACTED]"
+          },
+          {
+            "Passwd": "[REDACTED]"
+          },
+          {
+            "client_secret": "[REDACTED]"
+          },
+          {
+            "author": "Ada"
+          },
+          {
+            "note": "ok"
+          }
+        ],
+        "AUTHORIZATION": "[REDACTED]",
+        "auth_token": "[REDACTED]",
+        "cookie": "[REDACTED]"
+      }
+    },
+    {
+      "name": "credential fragments in strings",
+      "params": {
+        "note": "call with Bearer abc123 please",
+        "debug": "password=hunter2&x=1",
+        "url": "https://example.com/cb?token=abc123&next=/home"
+      },
+      "expected": {
+        "note": "call with Bearer [REDACTED] please",
+        "debug": "password=[REDACTED]&x=1",
+        "url": "https://example.com/cb?token=[REDACTED]&next=/home"
+      }
+    },
+    {
+      "name": "nested long string cut",
+      "params": {
+        "outer": {
+          "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      "expected": {
+        "outer": {
+          "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u2026"
+        }
+      }
     }
   ]
 }

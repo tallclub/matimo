@@ -168,3 +168,42 @@ async def test_bare_request_all_channels() -> None:
     push = MobilePushApprovalChannel(device_tokens=["t"], sender=push_sender)
     assert await push.request_approval(bare) is True
     assert push_sender.payloads[0]["data"]["approve_url"] is None
+
+
+async def test_deep_redaction_nested_secrets_never_reach_payload() -> None:
+    sender = FakeSender(True)
+    channel = EmailApprovalChannel(to="ops@example.com", sender=sender)
+    result = await channel.request_approval(
+        ApprovalChannelRequest(
+            tool_name="update_user",
+            params={
+                "user": {"name": "Ada", "password": "hunter2"},
+                "headers": {"Authorization": "Bearer abc123"},
+                "items": [{"api_key": "key-1"}],
+            },
+        )
+    )
+    assert result is True
+    body = sender.payloads[0]["body"]
+    assert "hunter2" not in body
+    assert "abc123" not in body
+    assert "key-1" not in body
+    assert "[REDACTED]" in body
+    assert "Ada" in body
+
+
+def test_deep_redaction_circular_and_over_deep_bounded() -> None:
+    circular: dict = {"name": "x"}
+    circular["self"] = circular
+    assert redact_params(circular) == {"name": "x", "self": "[Circular]"}
+    circular_list: list = []
+    circular_list.append(circular_list)
+    assert redact_params({"list": circular_list}) == {"list": ["[Circular]"]}
+    deep: dict = {"leaf": 1}
+    for _ in range(12):
+        deep = {"next": deep}
+    assert "[Truncated]" in str(redact_params(deep))
+    deep_list: object = 1
+    for _ in range(12):
+        deep_list = [deep_list]
+    assert "[Truncated]" in str(redact_params({"deep_list": deep_list}))
