@@ -176,6 +176,18 @@ from matimo.policy.risk_classifier import (  # noqa: E402
     classify_risk,
     meets_risk_threshold,
 )
+from matimo.policy.simulator import (  # noqa: E402
+    RecordedCall,
+    SimulationGate,
+    SimulationOutcome,
+    SimulationReport,
+    SimulationResult,
+    SimulationSummary,
+    format_simulation_report,
+    parse_recorded_calls,
+    parse_tool_definitions,
+    simulate_policy,
+)
 from matimo.policy.types import (  # noqa: E402
     GovernanceMode,
     HITLCallback,
@@ -297,19 +309,6 @@ def get_core_tools_path() -> str:
     raise FileNotFoundError("Could not locate matimo bundled tools directory")
 
 
-from matimo.policy.simulator import (  # noqa: E402
-    simulate_policy,
-    parse_recorded_calls,
-    parse_tool_definitions,
-    format_simulation_report,
-    RecordedCall,
-    SimulationOutcome,
-    SimulationGate,
-    SimulationResult,
-    SimulationSummary,
-    SimulationReport,
-)
-
 __all__ = [
     # Core models
     "ToolDefinition", "Parameter", "ParameterType", "AuthConfig", "AuthType",
@@ -348,6 +347,9 @@ __all__ = [
     "classify_risk", "classify_execution_risk", "meets_risk_threshold",
     "get_tier_for_tool", "ToolIntegrityTracker", "IntegrityAction",
     "ApprovalManifest", "ApprovalRecord", "load_policy_from_file",
+    "simulate_policy", "parse_recorded_calls", "parse_tool_definitions",
+    "format_simulation_report", "RecordedCall", "SimulationOutcome",
+    "SimulationGate", "SimulationResult", "SimulationSummary", "SimulationReport",
     "AuditSink", "JsonlFileSink", "AuditLogVerification", "verify_audit_log",
     "redact_secrets", "hash_audit_entry", "AUDIT_GENESIS_HASH",
     # MCP
@@ -372,6 +374,4 @@ __all__ = [
     "Matimo", "MatimoSync", "matimo", "InitOptions", "ReloadResult",
     # Core tools path
     "get_core_tools_path",
-    # Re-exported (meta-package parity)
-    "simulate_policy", "parse_recorded_calls", "parse_tool_definitions", "format_simulation_report", "RecordedCall", "SimulationOutcome", "SimulationGate", "SimulationResult", "SimulationSummary", "SimulationReport",
 ]

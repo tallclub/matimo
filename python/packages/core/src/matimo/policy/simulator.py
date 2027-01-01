@@ -410,8 +410,10 @@ def _parse_items(text: str, label: str) -> list[Any]:
         return items
     if isinstance(parsed, list):
         return parsed
-    if isinstance(parsed, dict) and isinstance(parsed.get("calls"), list):
-        return parsed["calls"]
+    if isinstance(parsed, dict):
+        calls = parsed.get("calls")
+        if isinstance(calls, list):
+            return calls
     if isinstance(parsed, dict):
         return [parsed]
     raise ValueError(f"{label} must be a JSON array, object, or JSONL")
