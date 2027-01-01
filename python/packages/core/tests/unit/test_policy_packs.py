@@ -145,3 +145,17 @@ def test_create_pack_validation() -> None:
                 )
             ],
         )
+    with pytest.raises(ValueError, match="exclude patterns must not be empty"):
+        create_policy_pack(
+            "p",
+            "d",
+            [
+                PolicyPackRule(
+                    id="b",
+                    description="d",
+                    decision="allow",
+                    tool_patterns=["x"],
+                    exclude_tool_patterns=(" ",),
+                )
+            ],
+        )

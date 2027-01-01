@@ -168,5 +168,8 @@ describe('policy packs', () => {
         { ...rule, id: 'b', amountOp: 'gt' as const, amountThreshold: 1 },
       ])
     ).toThrow(/needs amountParams/);
+    expect(() =>
+      createPolicyPack('p', 'd', [{ ...rule, id: 'b', excludeToolPatterns: [' '] }])
+    ).toThrow(/exclude patterns must not be empty/);
   });
 });

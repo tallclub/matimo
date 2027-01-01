@@ -6,9 +6,12 @@ import { evaluatePolicyPacks, listPolicyPacks } from '@matimo/core';
 
 const CALLS: Array<[string, Record<string, unknown>]> = [
   ['get_refund_status', {}],
-  ['stripe_create_refund', { amount: 42 }],
-  ['stripe_create_refund', { amount: 750 }],
-  ['stripe_create_refund', { amount: 20000 }],
+  ['update_refund_status', {}],
+  // Stripe amounts are minor units (cents): 15000 = $150, not blocked.
+  ['stripe_create_refund', { amount: 4200 }],
+  ['stripe_create_refund', { amount: 15000 }],
+  ['stripe_create_refund', { amount: 75000 }],
+  ['stripe_create_refund', { amount: 2000000 }],
   ['zendesk_reply_ticket', {}],
   ['send_email', { recipient_count: 500 }],
   ['create_payment', { amount: 2000 }],

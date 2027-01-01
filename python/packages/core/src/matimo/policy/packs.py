@@ -13,6 +13,16 @@ engine: wire the decision into your approval flow, e.g. treat
 Thresholds are starting points — copy a pack with ``create_policy_pack`` and
 tune the numbers to your business.
 
+Money units: thresholds are in *major* currency units (e.g. dollars),
+except the ``stripe_*`` rules, whose ``amount`` is in *minor* units (cents
+for USD-style currencies) and whose thresholds are scaled accordingly — a
+$150 Stripe refund is ``amount=15000`` and must not trip a "over 10000"
+block. Params named ``*_cents`` / ``*_minor`` / ``*_paise`` are converted
+from minor units before comparison. For zero-decimal currencies (e.g. JPY)
+Stripe amounts are already major units; copy the pack and retune. Read
+rules carry write-verb exclusions so a write named like a read
+(``update_refund_status``) is never classified ``allow``.
+
 Mirrors: typescript/packages/core/src/policy/packs.ts
 """
 
@@ -42,6 +52,10 @@ class PolicyPackRule:
     description: str
     decision: PackDecision
     tool_patterns: tuple[str, ...]
+    # Optional exclusions: a tool name matching any of these never matches
+    # the rule, however well it matches tool_patterns. Read rules use this
+    # to keep writes named like reads (update_refund_status) out.
+    exclude_tool_patterns: tuple[str, ...] = ()
     # Optional numeric condition: first present numeric param among
     # amount_params is compared with amount_threshold using amount_op.
     amount_params: tuple[str, ...] = ()
@@ -91,8 +105,43 @@ def _rule(
     )
 
 
-_AMOUNT = ("amount", "refund_amount", "value", "total")
-_PAYMENT_AMOUNT = ("amount", "payment_amount", "value", "total")
+# Minor-unit param names first: an explicit amount_cents wins over a bare
+# amount, and is converted to major units before comparison.
+_AMOUNT = (
+    "amount_cents",
+    "refund_amount_cents",
+    "amount_minor",
+    "amount_paise",
+    "amount",
+    "refund_amount",
+    "value",
+    "total",
+)
+_PAYMENT_AMOUNT = (
+    "amount_cents",
+    "payment_amount_cents",
+    "amount_minor",
+    "amount_paise",
+    "amount",
+    "payment_amount",
+    "value",
+    "total",
+)
+# Stripe amount is already minor units, so stripe rules read the raw
+# params (no *_cents conversion) against minor-unit thresholds.
+_STRIPE_AMOUNT = ("amount", "refund_amount", "value", "total")
+_STRIPE_PAYMENT_AMOUNT = ("amount", "payment_amount", "value", "total")
+_MINOR_UNIT_SUFFIXES = ("_cents", "_minor", "_paise")
+# Write verbs as name segments, used to exclude writes from read rules.
+_WRITE_EXCLUDES = (
+    "update_*", "*_update*", "set_*", "*_set_*", "create_*", "*_create*",
+    "delete_*", "*_delete*", "modify_*", "*_modify*", "edit_*", "*_edit*",
+    "change_*", "*_change*", "close_*", "*_close*", "cancel_*", "*_cancel*",
+    "send_*", "*_send*", "write_*", "*_write*", "approve_*", "*_approve*",
+    "reject_*", "*_reject*", "process_*", "*_process*", "merge_*", "*_merge*",
+    "purge_*", "*_purge*", "remove_*", "*_remove*", "adjust_*", "*_adjust*",
+    "void_*", "*_void*",
+)
 _ROWS = ("row_count", "rows", "record_count", "limit")
 _RECIPIENTS = ("recipient_count", "recipients_count", "audience_size")
 
@@ -106,6 +155,7 @@ _REFUNDS = PolicyPack(
             "Reading refund status is safe.",
             "allow",
             ["*refund*status*", "get_*refund*", "list_*refund*", "*chargeback*status*"],
+            exclude_tool_patterns=_WRITE_EXCLUDES,
         ),
         _rule(
             "refunds.negative-amount",
@@ -117,8 +167,37 @@ _REFUNDS = PolicyPack(
             amount_threshold=0,
         ),
         _rule(
+            "refunds.block-stripe-over-10000",
+            "Stripe refunds over 1000000 minor units (10000 major units, "
+            "e.g. $10,000) are blocked outright. Stripe amounts are in "
+            "cents, not dollars.",
+            "block",
+            ["stripe_*refund*", "stripe_*chargeback*"],
+            amount_params=_STRIPE_AMOUNT,
+            amount_op="gt",
+            amount_threshold=1000000,
+        ),
+        _rule(
+            "refunds.approve-stripe-over-500",
+            "Stripe refunds over 50000 minor units (500 major units, "
+            "e.g. $500) need human approval. Stripe amounts are in cents, "
+            "not dollars.",
+            "require_approval",
+            ["stripe_*refund*", "stripe_*chargeback*"],
+            amount_params=_STRIPE_AMOUNT,
+            amount_op="gt",
+            amount_threshold=50000,
+        ),
+        _rule(
+            "refunds.approve-stripe-any",
+            "Any other Stripe refund or chargeback needs approval.",
+            "require_approval",
+            ["stripe_*refund*", "stripe_*chargeback*"],
+        ),
+        _rule(
             "refunds.block-over-10000",
-            "Refunds over 10000 are blocked outright.",
+            "Refunds over 10000 major currency units (e.g. dollars) are "
+            "blocked outright. *_cents/*_minor params are converted first.",
             "block",
             ["*refund*", "*chargeback*"],
             amount_params=_AMOUNT,
@@ -127,7 +206,8 @@ _REFUNDS = PolicyPack(
         ),
         _rule(
             "refunds.approve-over-500",
-            "Refunds over 500 need human approval.",
+            "Refunds over 500 major currency units (e.g. dollars) need human "
+            "approval. *_cents/*_minor params are converted first.",
             "require_approval",
             ["*refund*", "*chargeback*"],
             amount_params=_AMOUNT,
@@ -160,6 +240,7 @@ _SUPPORT = PolicyPack(
                 "search_*customer*",
                 "*ticket*status*",
             ],
+            exclude_tool_patterns=_WRITE_EXCLUDES,
         ),
         _rule(
             "support.block-bulk-over-100",
@@ -187,9 +268,18 @@ _SUPPORT = PolicyPack(
         ),
         _rule(
             "support.approve-destructive",
-            "Closing or deleting tickets/customers needs approval.",
+            "Closing, deleting or updating tickets/customers needs approval.",
             "require_approval",
-            ["*delete*ticket*", "*close*ticket*", "*delete*customer*", "*merge*ticket*"],
+            [
+                "*delete*ticket*",
+                "*close*ticket*",
+                "*delete*customer*",
+                "*merge*ticket*",
+                "*update*ticket*",
+                "*update*customer*",
+                "*set*ticket*status*",
+                "*set*customer*status*",
+            ],
         ),
     ),
 )
@@ -203,6 +293,7 @@ _FINANCE = PolicyPack(
             "Reading balances and reports is safe.",
             "allow",
             ["get_*balance*", "list_*transaction*", "get_*invoice*", "list_*invoice*", "*report*view*", "get_*report*"],
+            exclude_tool_patterns=_WRITE_EXCLUDES,
         ),
         _rule(
             "finance.block-delete-ledger",
@@ -220,8 +311,37 @@ _FINANCE = PolicyPack(
             amount_threshold=0,
         ),
         _rule(
+            "finance.block-stripe-over-50000",
+            "Stripe payments over 5000000 minor units (50000 major units, "
+            "e.g. $50,000) are blocked outright. Stripe amounts are in "
+            "cents, not dollars.",
+            "block",
+            ["stripe_*payment*", "stripe_*payout*", "stripe_*transfer*"],
+            amount_params=_STRIPE_PAYMENT_AMOUNT,
+            amount_op="gt",
+            amount_threshold=5000000,
+        ),
+        _rule(
+            "finance.approve-stripe-over-1000",
+            "Stripe payments over 100000 minor units (1000 major units, "
+            "e.g. $1,000) need human approval. Stripe amounts are in "
+            "cents, not dollars.",
+            "require_approval",
+            ["stripe_*payment*", "stripe_*payout*", "stripe_*transfer*"],
+            amount_params=_STRIPE_PAYMENT_AMOUNT,
+            amount_op="gt",
+            amount_threshold=100000,
+        ),
+        _rule(
+            "finance.approve-stripe-any",
+            "Any other Stripe payment, payout or transfer needs approval.",
+            "require_approval",
+            ["stripe_*payment*", "stripe_*payout*", "stripe_*transfer*"],
+        ),
+        _rule(
             "finance.block-over-50000",
-            "Payments over 50000 are blocked outright.",
+            "Payments over 50000 major currency units (e.g. dollars) are "
+            "blocked outright. *_cents/*_minor params are converted first.",
             "block",
             ["*payment*", "*payout*", "*transfer*"],
             amount_params=_PAYMENT_AMOUNT,
@@ -230,7 +350,8 @@ _FINANCE = PolicyPack(
         ),
         _rule(
             "finance.approve-over-1000",
-            "Payments over 1000 need human approval.",
+            "Payments over 1000 major currency units (e.g. dollars) need human "
+            "approval. *_cents/*_minor params are converted first.",
             "require_approval",
             ["*payment*", "*payout*", "*transfer*"],
             amount_params=_PAYMENT_AMOUNT,
@@ -241,7 +362,15 @@ _FINANCE = PolicyPack(
             "finance.approve-any",
             "Any payment, payout, transfer or sent invoice needs approval.",
             "require_approval",
-            ["*payment*", "*payout*", "*transfer*", "*send*invoice*"],
+            [
+                "*payment*",
+                "*payout*",
+                "*transfer*",
+                "*send*invoice*",
+                "*update*balance*",
+                "*set*balance*",
+                "*adjust*balance*",
+            ],
         ),
     ),
 )
@@ -329,6 +458,8 @@ def create_policy_pack(
             raise ValueError(f"Invalid decision for rule {rule.id!r}: {rule.decision!r}")
         if not rule.tool_patterns or any(not p.strip() for p in rule.tool_patterns):
             raise ValueError(f"Rule {rule.id!r} needs at least one tool pattern")
+        if any(not p.strip() for p in rule.exclude_tool_patterns):
+            raise ValueError(f"Rule {rule.id!r} exclude patterns must not be empty")
         if (rule.amount_op is None) != (rule.amount_threshold is None):
             raise ValueError(f"Rule {rule.id!r}: amount_op and amount_threshold go together")
         if rule.amount_op is not None and not rule.amount_params:
@@ -343,11 +474,25 @@ def create_policy_pack(
 
 def _numeric_param(params: dict[str, Any], names: tuple[str, ...]) -> float | None:
     for name in names:
-        value = params.get(name)
-        if isinstance(value, bool):
+        raw = params.get(name)
+        if isinstance(raw, bool):
             continue
-        if isinstance(value, (int, float)):
-            return float(value)
+        # Numeric strings count too: an amount sent as "20000" must not
+        # slip past a threshold that the number 20000 would trip.
+        value: float | None = None
+        if isinstance(raw, (int, float)):
+            value = float(raw)
+        elif isinstance(raw, str) and raw.strip():
+            try:
+                value = float(raw)
+            except ValueError:
+                value = None
+        if value is not None and value == value and abs(value) != float("inf"):
+            # Minor-unit params (amount_cents, *_minor, *_paise) are
+            # converted to major units so thresholds compare like with like.
+            if name.endswith(_MINOR_UNIT_SUFFIXES):
+                return value / 100
+            return value
     return None
 
 
@@ -394,6 +539,10 @@ def evaluate_policy_pack(
     lowered = tool_name.lower()
     for rule in resolved.rules:
         if not any(fnmatch.fnmatchcase(lowered, p.lower()) for p in rule.tool_patterns):
+            continue
+        if any(
+            fnmatch.fnmatchcase(lowered, p.lower()) for p in rule.exclude_tool_patterns
+        ):
             continue
         if not _amount_matches(rule, values):
             continue

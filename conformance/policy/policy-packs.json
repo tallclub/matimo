@@ -16,19 +16,19 @@
       }
     },
     {
-      "name": "small refund approval",
+      "name": "small stripe refund approval (cents)",
       "input": {
         "pack": "refunds",
         "tool_name": "stripe_create_refund",
         "params": {
-          "amount": 42
+          "amount": 4200
         }
       },
       "expected": {
         "pack": "refunds",
         "tool_name": "stripe_create_refund",
         "decision": "require_approval",
-        "rule_id": "refunds.approve-any",
+        "rule_id": "refunds.approve-stripe-any",
         "risk_level": "high"
       }
     },
@@ -360,6 +360,253 @@
         "decision": "allow",
         "rule_id": null,
         "risk_level": "low"
+      }
+    },
+    {
+      "name": "update refund status is a write, not a read",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "update_refund_status",
+        "params": {}
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "update_refund_status",
+        "decision": "require_approval",
+        "rule_id": "refunds.approve-any",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "set refund status is a write",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "set_refund_status",
+        "params": {
+          "amount": 10
+        }
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "set_refund_status",
+        "decision": "require_approval",
+        "rule_id": "refunds.approve-any",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "refund status update suffix is a write",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "refund_status_update",
+        "params": {}
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "refund_status_update",
+        "decision": "require_approval",
+        "rule_id": "refunds.approve-any",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "stripe 150 dollar refund is 15000 cents, not blocked",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "stripe_create_refund",
+        "params": {
+          "amount": 15000
+        }
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "stripe_create_refund",
+        "decision": "require_approval",
+        "rule_id": "refunds.approve-stripe-any",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "stripe 750 dollar refund approves over 500",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "stripe_create_refund",
+        "params": {
+          "amount": 75000
+        }
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "stripe_create_refund",
+        "decision": "require_approval",
+        "rule_id": "refunds.approve-stripe-over-500",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "stripe 20000 dollar refund blocked",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "stripe_create_refund",
+        "params": {
+          "amount": 2000000
+        }
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "stripe_create_refund",
+        "decision": "block",
+        "rule_id": "refunds.block-stripe-over-10000",
+        "risk_level": "critical"
+      }
+    },
+    {
+      "name": "amount_cents converted to major units",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "create_refund",
+        "params": {
+          "amount_cents": 15000
+        }
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "create_refund",
+        "decision": "require_approval",
+        "rule_id": "refunds.approve-any",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "amount_cents over 10000 dollars blocked",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "create_refund",
+        "params": {
+          "amount_cents": 2000000
+        }
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "create_refund",
+        "decision": "block",
+        "rule_id": "refunds.block-over-10000",
+        "risk_level": "critical"
+      }
+    },
+    {
+      "name": "string amount does not bypass block",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "create_refund",
+        "params": {
+          "amount": "20000"
+        }
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "create_refund",
+        "decision": "block",
+        "rule_id": "refunds.block-over-10000",
+        "risk_level": "critical"
+      }
+    },
+    {
+      "name": "update ticket status is a write",
+      "input": {
+        "pack": "support",
+        "tool_name": "update_ticket_status",
+        "params": {}
+      },
+      "expected": {
+        "pack": "support",
+        "tool_name": "update_ticket_status",
+        "decision": "require_approval",
+        "rule_id": "support.approve-destructive",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "get ticket status is a read",
+      "input": {
+        "pack": "support",
+        "tool_name": "get_ticket_status",
+        "params": {}
+      },
+      "expected": {
+        "pack": "support",
+        "tool_name": "get_ticket_status",
+        "decision": "allow",
+        "rule_id": "support.read",
+        "risk_level": "low"
+      }
+    },
+    {
+      "name": "stripe 1500 dollar payment approves over 1000",
+      "input": {
+        "pack": "finance",
+        "tool_name": "stripe_create_payment",
+        "params": {
+          "amount": 150000
+        }
+      },
+      "expected": {
+        "pack": "finance",
+        "tool_name": "stripe_create_payment",
+        "decision": "require_approval",
+        "rule_id": "finance.approve-stripe-over-1000",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "stripe 150 dollar payment not blocked",
+      "input": {
+        "pack": "finance",
+        "tool_name": "stripe_create_payment",
+        "params": {
+          "amount": 15000
+        }
+      },
+      "expected": {
+        "pack": "finance",
+        "tool_name": "stripe_create_payment",
+        "decision": "require_approval",
+        "rule_id": "finance.approve-stripe-any",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "update balance needs approval",
+      "input": {
+        "pack": "finance",
+        "tool_name": "update_balance",
+        "params": {
+          "amount": 10
+        }
+      },
+      "expected": {
+        "pack": "finance",
+        "tool_name": "update_balance",
+        "decision": "require_approval",
+        "rule_id": "finance.approve-any",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "non-numeric string amount ignored",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "create_refund",
+        "params": {
+          "amount": "lots"
+        }
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "create_refund",
+        "decision": "require_approval",
+        "rule_id": "refunds.approve-any",
+        "risk_level": "high"
       }
     }
   ]

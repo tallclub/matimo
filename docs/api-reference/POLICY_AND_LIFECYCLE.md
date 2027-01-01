@@ -1978,16 +1978,28 @@ together and the most restrictive decision wins. Thresholds are starting
 points: build a tuned copy with `createPolicyPack` / `create_policy_pack`.
 Packs advise your gate; they do not replace the policy engine.
 
+Money units: thresholds are in major currency units (e.g. dollars), except
+the `stripe_*` rules, whose `amount` is in minor units (cents for
+USD-style currencies) with thresholds scaled to match — a $150 Stripe
+refund is `amount: 15000` and is not blocked by the "over 10000" rule.
+Params named `*_cents` / `*_minor` / `*_paise` are converted from minor
+units before comparison. For zero-decimal currencies (e.g. JPY) Stripe
+amounts are already major units; copy the pack and retune. Read rules
+exclude write verbs, so `update_refund_status` requires approval instead
+of matching the refund-status read rule.
+
 ```typescript
 import { evaluatePolicyPacks } from '@matimo/core';
-const d = evaluatePolicyPacks(['refunds', 'exports'], 'stripe_create_refund', { amount: 750 });
-// d.decision === 'require_approval', d.ruleId === 'refunds.approve-over-500'
+// Stripe amount is in cents: 75000 = $750.
+const d = evaluatePolicyPacks(['refunds', 'exports'], 'stripe_create_refund', { amount: 75000 });
+// d.decision === 'require_approval', d.ruleId === 'refunds.approve-stripe-over-500'
 ```
 
 ```python
 from matimo import evaluate_policy_packs
-d = evaluate_policy_packs(["refunds", "exports"], "stripe_create_refund", {"amount": 750})
-# d.decision == "require_approval", d.rule_id == "refunds.approve-over-500"
+# Stripe amount is in cents: 75000 = $750.
+d = evaluate_policy_packs(["refunds", "exports"], "stripe_create_refund", {"amount": 75000})
+# d.decision == "require_approval", d.rule_id == "refunds.approve-stripe-over-500"
 ```
 
 Examples: `typescript/examples/tools/policy/policy-packs-demo.ts`,

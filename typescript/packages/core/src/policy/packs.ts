@@ -14,6 +14,16 @@
  * Thresholds are starting points — copy a pack with `createPolicyPack`
  * and tune the numbers to your business.
  *
+ * Money units: thresholds are in *major* currency units (e.g. dollars),
+ * except the `stripe_*` rules, whose `amount` is in *minor* units (cents
+ * for USD-style currencies) and whose thresholds are scaled accordingly —
+ * a $150 Stripe refund is `amount: 15000` and must not trip a
+ * "over 10000" block. Params named `*_cents` / `*_minor` / `*_paise` are
+ * converted from minor units before comparison. For zero-decimal
+ * currencies (e.g. JPY) Stripe amounts are already major units; copy the
+ * pack and retune. Read rules carry write-verb exclusions so a write
+ * named like a read (`update_refund_status`) is never classified `allow`.
+ *
  * Mirrors: python/packages/core/src/matimo/policy/packs.py
  */
 
@@ -38,6 +48,10 @@ export interface PolicyPackRule {
   description: string;
   decision: PackDecision;
   toolPatterns: string[];
+  /** Optional exclusions: a tool name matching any of these never matches
+   * the rule, however well it matches toolPatterns. Read rules use this
+   * to keep writes named like reads (`update_refund_status`) out. */
+  excludeToolPatterns?: string[];
   /** Optional numeric condition: first present numeric param among
    * amountParams is compared with amountThreshold using amountOp. */
   amountParams?: string[];
@@ -67,8 +81,74 @@ export interface PolicyPackEvaluation {
   riskLevel: PackRiskLevel;
 }
 
-const AMOUNT = ['amount', 'refund_amount', 'value', 'total'];
-const PAYMENT_AMOUNT = ['amount', 'payment_amount', 'value', 'total'];
+// Minor-unit param names first: an explicit `amount_cents` wins over a
+// bare `amount`, and is converted to major units before comparison.
+const AMOUNT = [
+  'amount_cents',
+  'refund_amount_cents',
+  'amount_minor',
+  'amount_paise',
+  'amount',
+  'refund_amount',
+  'value',
+  'total',
+];
+const PAYMENT_AMOUNT = [
+  'amount_cents',
+  'payment_amount_cents',
+  'amount_minor',
+  'amount_paise',
+  'amount',
+  'payment_amount',
+  'value',
+  'total',
+];
+// Stripe `amount` is already minor units, so stripe rules read the raw
+// params (no *_cents conversion) against minor-unit thresholds.
+const STRIPE_AMOUNT = ['amount', 'refund_amount', 'value', 'total'];
+const STRIPE_PAYMENT_AMOUNT = ['amount', 'payment_amount', 'value', 'total'];
+const MINOR_UNIT_SUFFIXES = ['_cents', '_minor', '_paise'];
+// Write verbs as name segments, used to exclude writes from read rules.
+const WRITE_EXCLUDES = [
+  'update_*',
+  '*_update*',
+  'set_*',
+  '*_set_*',
+  'create_*',
+  '*_create*',
+  'delete_*',
+  '*_delete*',
+  'modify_*',
+  '*_modify*',
+  'edit_*',
+  '*_edit*',
+  'change_*',
+  '*_change*',
+  'close_*',
+  '*_close*',
+  'cancel_*',
+  '*_cancel*',
+  'send_*',
+  '*_send*',
+  'write_*',
+  '*_write*',
+  'approve_*',
+  '*_approve*',
+  'reject_*',
+  '*_reject*',
+  'process_*',
+  '*_process*',
+  'merge_*',
+  '*_merge*',
+  'purge_*',
+  '*_purge*',
+  'remove_*',
+  '*_remove*',
+  'adjust_*',
+  '*_adjust*',
+  'void_*',
+  '*_void*',
+];
 const ROWS = ['row_count', 'rows', 'record_count', 'limit'];
 const RECIPIENTS = ['recipient_count', 'recipients_count', 'audience_size'];
 
@@ -83,6 +163,7 @@ const REFUNDS: PolicyPack = {
       description: 'Reading refund status is safe.',
       decision: 'allow',
       toolPatterns: ['*refund*status*', 'get_*refund*', 'list_*refund*', '*chargeback*status*'],
+      excludeToolPatterns: WRITE_EXCLUDES,
     },
     {
       id: 'refunds.negative-amount',
@@ -94,8 +175,35 @@ const REFUNDS: PolicyPack = {
       amountThreshold: 0,
     },
     {
+      id: 'refunds.block-stripe-over-10000',
+      description:
+        'Stripe refunds over 1000000 minor units (10000 major units, e.g. $10,000) are blocked outright. Stripe amounts are in cents, not dollars.',
+      decision: 'block',
+      toolPatterns: ['stripe_*refund*', 'stripe_*chargeback*'],
+      amountParams: STRIPE_AMOUNT,
+      amountOp: 'gt',
+      amountThreshold: 1000000,
+    },
+    {
+      id: 'refunds.approve-stripe-over-500',
+      description:
+        'Stripe refunds over 50000 minor units (500 major units, e.g. $500) need human approval. Stripe amounts are in cents, not dollars.',
+      decision: 'require_approval',
+      toolPatterns: ['stripe_*refund*', 'stripe_*chargeback*'],
+      amountParams: STRIPE_AMOUNT,
+      amountOp: 'gt',
+      amountThreshold: 50000,
+    },
+    {
+      id: 'refunds.approve-stripe-any',
+      description: 'Any other Stripe refund or chargeback needs approval.',
+      decision: 'require_approval',
+      toolPatterns: ['stripe_*refund*', 'stripe_*chargeback*'],
+    },
+    {
       id: 'refunds.block-over-10000',
-      description: 'Refunds over 10000 are blocked outright.',
+      description:
+        'Refunds over 10000 major currency units (e.g. dollars) are blocked outright. *_cents/*_minor params are converted first.',
       decision: 'block',
       toolPatterns: ['*refund*', '*chargeback*'],
       amountParams: AMOUNT,
@@ -104,7 +212,8 @@ const REFUNDS: PolicyPack = {
     },
     {
       id: 'refunds.approve-over-500',
-      description: 'Refunds over 500 need human approval.',
+      description:
+        'Refunds over 500 major currency units (e.g. dollars) need human approval. *_cents/*_minor params are converted first.',
       decision: 'require_approval',
       toolPatterns: ['*refund*', '*chargeback*'],
       amountParams: AMOUNT,
@@ -138,6 +247,7 @@ const SUPPORT: PolicyPack = {
         'search_*customer*',
         '*ticket*status*',
       ],
+      excludeToolPatterns: WRITE_EXCLUDES,
     },
     {
       id: 'support.block-bulk-over-100',
@@ -165,9 +275,18 @@ const SUPPORT: PolicyPack = {
     },
     {
       id: 'support.approve-destructive',
-      description: 'Closing or deleting tickets/customers needs approval.',
+      description: 'Closing, deleting or updating tickets/customers needs approval.',
       decision: 'require_approval',
-      toolPatterns: ['*delete*ticket*', '*close*ticket*', '*delete*customer*', '*merge*ticket*'],
+      toolPatterns: [
+        '*delete*ticket*',
+        '*close*ticket*',
+        '*delete*customer*',
+        '*merge*ticket*',
+        '*update*ticket*',
+        '*update*customer*',
+        '*set*ticket*status*',
+        '*set*customer*status*',
+      ],
     },
   ],
 };
@@ -190,6 +309,7 @@ const FINANCE: PolicyPack = {
         '*report*view*',
         'get_*report*',
       ],
+      excludeToolPatterns: WRITE_EXCLUDES,
     },
     {
       id: 'finance.block-delete-ledger',
@@ -207,8 +327,35 @@ const FINANCE: PolicyPack = {
       amountThreshold: 0,
     },
     {
+      id: 'finance.block-stripe-over-50000',
+      description:
+        'Stripe payments over 5000000 minor units (50000 major units, e.g. $50,000) are blocked outright. Stripe amounts are in cents, not dollars.',
+      decision: 'block',
+      toolPatterns: ['stripe_*payment*', 'stripe_*payout*', 'stripe_*transfer*'],
+      amountParams: STRIPE_PAYMENT_AMOUNT,
+      amountOp: 'gt',
+      amountThreshold: 5000000,
+    },
+    {
+      id: 'finance.approve-stripe-over-1000',
+      description:
+        'Stripe payments over 100000 minor units (1000 major units, e.g. $1,000) need human approval. Stripe amounts are in cents, not dollars.',
+      decision: 'require_approval',
+      toolPatterns: ['stripe_*payment*', 'stripe_*payout*', 'stripe_*transfer*'],
+      amountParams: STRIPE_PAYMENT_AMOUNT,
+      amountOp: 'gt',
+      amountThreshold: 100000,
+    },
+    {
+      id: 'finance.approve-stripe-any',
+      description: 'Any other Stripe payment, payout or transfer needs approval.',
+      decision: 'require_approval',
+      toolPatterns: ['stripe_*payment*', 'stripe_*payout*', 'stripe_*transfer*'],
+    },
+    {
       id: 'finance.block-over-50000',
-      description: 'Payments over 50000 are blocked outright.',
+      description:
+        'Payments over 50000 major currency units (e.g. dollars) are blocked outright. *_cents/*_minor params are converted first.',
       decision: 'block',
       toolPatterns: ['*payment*', '*payout*', '*transfer*'],
       amountParams: PAYMENT_AMOUNT,
@@ -217,7 +364,8 @@ const FINANCE: PolicyPack = {
     },
     {
       id: 'finance.approve-over-1000',
-      description: 'Payments over 1000 need human approval.',
+      description:
+        'Payments over 1000 major currency units (e.g. dollars) need human approval. *_cents/*_minor params are converted first.',
       decision: 'require_approval',
       toolPatterns: ['*payment*', '*payout*', '*transfer*'],
       amountParams: PAYMENT_AMOUNT,
@@ -228,7 +376,15 @@ const FINANCE: PolicyPack = {
       id: 'finance.approve-any',
       description: 'Any payment, payout, transfer or sent invoice needs approval.',
       decision: 'require_approval',
-      toolPatterns: ['*payment*', '*payout*', '*transfer*', '*send*invoice*'],
+      toolPatterns: [
+        '*payment*',
+        '*payout*',
+        '*transfer*',
+        '*send*invoice*',
+        '*update*balance*',
+        '*set*balance*',
+        '*adjust*balance*',
+      ],
     },
   ],
 };
@@ -333,6 +489,9 @@ export function createPolicyPack(
     if (!rule.toolPatterns.length || rule.toolPatterns.some((p) => !p.trim())) {
       throw new Error(`Rule '${rule.id}' needs at least one tool pattern`);
     }
+    if (rule.excludeToolPatterns?.some((p) => !p.trim())) {
+      throw new Error(`Rule '${rule.id}' exclude patterns must not be empty`);
+    }
     if ((rule.amountOp === undefined) !== (rule.amountThreshold === undefined)) {
       throw new Error(`Rule '${rule.id}': amountOp and amountThreshold go together`);
     }
@@ -351,9 +510,19 @@ function globMatches(pattern: string, value: string): boolean {
 
 function numericParam(params: Record<string, unknown>, names: string[]): number | undefined {
   for (const name of names) {
-    const value = params[name];
-    if (typeof value === 'number') {
-      return value;
+    const raw = params[name];
+    // Numeric strings count too: an amount sent as "20000" must not slip
+    // past a threshold that the number 20000 would trip.
+    const value =
+      typeof raw === 'number'
+        ? raw
+        : typeof raw === 'string' && raw.trim() !== ''
+          ? Number(raw)
+          : undefined;
+    if (value !== undefined && Number.isFinite(value)) {
+      // Minor-unit params (amount_cents, *_minor, *_paise) are converted
+      // to major units so thresholds compare like with like.
+      return MINOR_UNIT_SUFFIXES.some((suffix) => name.endsWith(suffix)) ? value / 100 : value;
     }
   }
   return undefined;
@@ -402,6 +571,9 @@ export function evaluatePolicyPack(
   const resolved = resolvePack(pack);
   for (const rule of resolved.rules) {
     if (!rule.toolPatterns.some((p) => globMatches(p, toolName))) {
+      continue;
+    }
+    if (rule.excludeToolPatterns?.some((p) => globMatches(p, toolName))) {
       continue;
     }
     if (!amountMatches(rule, params)) {
