@@ -1,0 +1,113 @@
+{
+  "decision_cases": [
+    {
+      "name": "bool true",
+      "response": true,
+      "expected": true
+    },
+    {
+      "name": "bool false",
+      "response": false,
+      "expected": false
+    },
+    {
+      "name": "approved true",
+      "response": {
+        "approved": true
+      },
+      "expected": true
+    },
+    {
+      "name": "approved false",
+      "response": {
+        "approved": false
+      },
+      "expected": false
+    },
+    {
+      "name": "decision approved",
+      "response": {
+        "decision": "Approved"
+      },
+      "expected": true
+    },
+    {
+      "name": "decision denied",
+      "response": {
+        "decision": "denied"
+      },
+      "expected": false
+    },
+    {
+      "name": "status yes",
+      "response": {
+        "status": "yes"
+      },
+      "expected": true
+    },
+    {
+      "name": "status rejected",
+      "response": {
+        "status": "rejected"
+      },
+      "expected": false
+    },
+    {
+      "name": "unknown word",
+      "response": {
+        "decision": "maybe"
+      },
+      "expected": null
+    },
+    {
+      "name": "empty dict",
+      "response": {},
+      "expected": null
+    },
+    {
+      "name": "null",
+      "response": null,
+      "expected": null
+    },
+    {
+      "name": "string",
+      "response": "approved",
+      "expected": null
+    }
+  ],
+  "redact_cases": [
+    {
+      "name": "secret keys",
+      "params": {
+        "amount": 42,
+        "api_key": "sk-1",
+        "Authorization": "Bearer x",
+        "note": "ok"
+      },
+      "expected": {
+        "amount": 42,
+        "api_key": "[REDACTED]",
+        "Authorization": "[REDACTED]",
+        "note": "ok"
+      }
+    },
+    {
+      "name": "long string cut",
+      "params": {
+        "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "expected": {
+        "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u2026"
+      }
+    },
+    {
+      "name": "plain",
+      "params": {
+        "a": 1
+      },
+      "expected": {
+        "a": 1
+      }
+    }
+  ]
+}

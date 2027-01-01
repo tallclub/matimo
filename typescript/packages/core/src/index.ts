@@ -133,6 +133,20 @@ export {
 export { ToolIntegrityTracker } from './policy/integrity-tracker.js';
 export { ApprovalManifest } from './policy/approval-manifest.js';
 export { loadPolicyFromFile, parsePolicyFile } from './policy/policy-loader.js';
+export {
+  listPolicyPacks,
+  getPolicyPack,
+  createPolicyPack,
+  evaluatePolicyPack,
+  evaluatePolicyPacks,
+} from './policy/packs.js';
+export type {
+  PackDecision,
+  PackRiskLevel,
+  PolicyPack,
+  PolicyPackRule,
+  PolicyPackEvaluation,
+} from './policy/packs.js';
 export type { MatimoEvent, MatimoEventHandler } from './policy/events.js';
 export {
   JsonlFileSink,
@@ -158,6 +172,17 @@ export {
   getGlobalApprovalHandler,
 } from './approval/approval-handler.js';
 export type { ApprovalRequest, ApprovalCallback } from './approval/approval-handler.js';
+export {
+  EmailApprovalChannel,
+  TeamsApprovalChannel,
+  TelegramApprovalChannel,
+  MobilePushApprovalChannel,
+  MultiChannelApprovalChannel,
+  createApprovalCallback,
+  parseApprovalDecision,
+  redactParams,
+} from './approval/channels.js';
+export type { ApprovalChannelRequest, ApprovalSender } from './approval/channels.js';
 
 // MCP Server - Model Context Protocol integration
 // Exposes all Matimo tools via MCP for Claude Desktop, Cursor, etc.

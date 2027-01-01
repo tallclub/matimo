@@ -37,6 +37,17 @@ except Exception:
 # ---------------------------------------------------------------------------
 
 # Approval
+from matimo.approval.channels import (  # noqa: E402
+    ApprovalChannelRequest,
+    EmailApprovalChannel,
+    MobilePushApprovalChannel,
+    MultiChannelApprovalChannel,
+    TeamsApprovalChannel,
+    TelegramApprovalChannel,
+    create_approval_callback,
+    parse_approval_decision,
+    redact_params,
+)
 from matimo.approval.handler import (  # noqa: E402
     ApprovalCallback,
     ApprovalHandler,
@@ -170,6 +181,16 @@ from matimo.policy.audit_sink import (  # noqa: E402
 from matimo.policy.content_validator import ContentViolation, validate_tool_content  # noqa: E402
 from matimo.policy.default_policy import DefaultPolicyEngine, PolicyEngine, get_tier_for_tool  # noqa: E402
 from matimo.policy.integrity_tracker import IntegrityAction, ToolIntegrityTracker  # noqa: E402
+from matimo.policy.packs import (  # noqa: E402
+    PolicyPack,
+    PolicyPackEvaluation,
+    PolicyPackRule,
+    create_policy_pack,
+    evaluate_policy_pack,
+    evaluate_policy_packs,
+    get_policy_pack,
+    list_policy_packs,
+)
 from matimo.policy.policy_loader import load_policy_from_file  # noqa: E402
 from matimo.policy.risk_classifier import (  # noqa: E402
     classify_execution_risk,
@@ -325,6 +346,10 @@ __all__ = [
     "ApprovalHandler", "ApprovalRequest", "ApprovalCallback",
     "get_global_approval_handler", "set_global_approval_handler",
     "definition_requires_approval",
+    "ApprovalChannelRequest", "EmailApprovalChannel", "TeamsApprovalChannel",
+    "TelegramApprovalChannel", "MobilePushApprovalChannel",
+    "MultiChannelApprovalChannel", "create_approval_callback",
+    "parse_approval_decision", "redact_params",
     # Encodings
     "apply_parameter_encodings",
     # Policy
@@ -335,6 +360,9 @@ __all__ = [
     "classify_risk", "classify_execution_risk", "meets_risk_threshold",
     "get_tier_for_tool", "ToolIntegrityTracker", "IntegrityAction",
     "ApprovalManifest", "ApprovalRecord", "load_policy_from_file",
+    "PolicyPack", "PolicyPackRule", "PolicyPackEvaluation",
+    "list_policy_packs", "get_policy_pack", "create_policy_pack",
+    "evaluate_policy_pack", "evaluate_policy_packs",
     "AuditSink", "JsonlFileSink", "AuditLogVerification", "verify_audit_log",
     "redact_secrets", "hash_audit_entry", "AUDIT_GENESIS_HASH",
     # MCP

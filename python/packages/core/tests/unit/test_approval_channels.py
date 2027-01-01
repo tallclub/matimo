@@ -1,0 +1,170 @@
+"""Approval channels — mirrors test/unit/approval-channels.test.ts.
+
+Mock-verified only: senders are fakes. Live delivery needs real provider
+credentials (mail, Teams webhook, Telegram bot, push service).
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from matimo.approval.channels import (
+    ApprovalChannelRequest,
+    EmailApprovalChannel,
+    MobilePushApprovalChannel,
+    MultiChannelApprovalChannel,
+    TeamsApprovalChannel,
+    TelegramApprovalChannel,
+    create_approval_callback,
+    parse_approval_decision,
+    redact_params,
+)
+from matimo.approval.handler import ApprovalRequest
+
+FIXTURE = json.loads((Path(__file__).resolve().parents[5] / "conformance" / "approval" / "channels.json").read_text())
+
+REQUEST = ApprovalChannelRequest(
+    tool_name="stripe_create_refund",
+    description="Refund a customer",
+    params={"amount": 750, "api_key": "sk-live-secret"},
+    request_id="req-1",
+    approve_url="https://example.com/approve/req-1",
+    deny_url="https://example.com/deny/req-1",
+)
+
+
+class FakeSender:
+    def __init__(self, response: Any = None, error: Exception | None = None) -> None:
+        self.response = response
+        self.error = error
+        self.payloads: list[dict[str, Any]] = []
+
+    async def __call__(self, payload: dict[str, Any]) -> Any:
+        self.payloads.append(payload)
+        if self.error is not None:
+            raise self.error
+        return self.response
+
+
+@pytest.mark.parametrize("case", FIXTURE["decision_cases"], ids=[c["name"] for c in FIXTURE["decision_cases"]])
+def test_decision_conformance(case: dict) -> None:
+    assert parse_approval_decision(case["response"]) == case["expected"]
+
+
+@pytest.mark.parametrize("case", FIXTURE["redact_cases"], ids=[c["name"] for c in FIXTURE["redact_cases"]])
+def test_redact_conformance(case: dict) -> None:
+    assert redact_params(case["params"]) == case["expected"]
+
+
+async def test_email_payload_and_approval() -> None:
+    sender = FakeSender({"decision": "approved"})
+    channel = EmailApprovalChannel(to="ops@example.com", sender=sender, from_address="matimo@example.com")
+    assert await channel.request_approval(REQUEST) is True
+    payload = sender.payloads[0]
+    assert payload["channel"] == "email"
+    assert payload["to"] == "ops@example.com"
+    assert payload["from"] == "matimo@example.com"
+    assert payload["subject"] == "[Matimo approval] stripe_create_refund"
+    assert "sk-live-secret" not in payload["body"]
+    assert "[REDACTED]" in payload["body"]
+    assert "Approve: https://example.com/approve/req-1" in payload["body"]
+    assert channel.last_error is None
+
+
+async def test_teams_payload_card_actions() -> None:
+    sender = FakeSender(True)
+    channel = TeamsApprovalChannel(webhook_url="https://outlook.office.com/webhook/abc", sender=sender)
+    assert await channel.request_approval(REQUEST) is True
+    card = sender.payloads[0]["card"]
+    assert card["type"] == "AdaptiveCard"
+    assert [a["title"] for a in card["actions"]] == ["Approve", "Deny"]
+
+
+async def test_telegram_payload_no_token() -> None:
+    sender = FakeSender({"approved": True})
+    channel = TelegramApprovalChannel(chat_id="12345", sender=sender, bot_token="123:secret-token")
+    assert await channel.request_approval(REQUEST) is True
+    payload = sender.payloads[0]
+    assert payload["chat_id"] == "12345"
+    assert "secret-token" not in json.dumps(payload)
+    assert "secret-token" not in repr(channel)
+    buttons = payload["reply_markup"]["inline_keyboard"][0]
+    assert [b["text"] for b in buttons] == ["Approve", "Deny"]
+
+
+async def test_mobile_push_payload() -> None:
+    sender = FakeSender({"status": "yes"})
+    channel = MobilePushApprovalChannel(device_tokens=["tok-1", " "], sender=sender)
+    assert await channel.request_approval(REQUEST) is True
+    payload = sender.payloads[0]
+    assert payload["device_tokens"] == ["tok-1"]
+    assert payload["data"]["params"]["api_key"] == "[REDACTED]"
+    assert payload["data"]["approve_url"] == "https://example.com/approve/req-1"
+
+
+async def test_no_urls_no_buttons_and_generated_id() -> None:
+    sender = FakeSender(False)
+    channel = TelegramApprovalChannel(chat_id="1", sender=sender)
+    bare = ApprovalChannelRequest(tool_name="x_tool")
+    assert await channel.request_approval(bare) is False
+    payload = sender.payloads[0]
+    assert payload["reply_markup"]["inline_keyboard"] == []
+    assert payload["request_id"]
+
+
+async def test_fail_closed_on_error_and_unknown_response() -> None:
+    channel = EmailApprovalChannel(to="ops@example.com", sender=FakeSender(error=RuntimeError("smtp down")))
+    assert await channel.request_approval(REQUEST) is False
+    assert channel.last_error == "smtp down"
+
+    channel2 = EmailApprovalChannel(to="ops@example.com", sender=FakeSender({"ok": True}))
+    assert await channel2.request_approval(REQUEST) is False
+    assert "No recognisable" in (channel2.last_error or "")
+
+
+async def test_multi_any_and_all() -> None:
+    deny = EmailApprovalChannel(to="a@example.com", sender=FakeSender(False))
+    approve = TelegramApprovalChannel(chat_id="1", sender=FakeSender(True))
+    assert await MultiChannelApprovalChannel([deny, approve], "any").request_approval(REQUEST) is True
+    assert await MultiChannelApprovalChannel([approve, deny], "all").request_approval(REQUEST) is False
+    assert await MultiChannelApprovalChannel([approve], "all").request_approval(REQUEST) is True
+    assert await MultiChannelApprovalChannel([deny], "any").request_approval(REQUEST) is False
+
+
+async def test_callback_adapter() -> None:
+    sender = FakeSender(True)
+    channel = EmailApprovalChannel(to="ops@example.com", sender=sender)
+    callback = create_approval_callback(channel)
+    result = await callback(ApprovalRequest(tool_name="delete_user", description="d", params={"id": 1}))
+    assert result is True
+    assert sender.payloads[0]["tool_name"] == "delete_user"
+
+
+def test_validation() -> None:
+    sender = FakeSender(True)
+    with pytest.raises(ValueError, match="Invalid approver email"):
+        EmailApprovalChannel(to="not-an-email", sender=sender)
+    with pytest.raises(ValueError, match="https://"):
+        TeamsApprovalChannel(webhook_url="http://example.com/hook", sender=sender)
+    with pytest.raises(ValueError, match="chat_id"):
+        TelegramApprovalChannel(chat_id=" ", sender=sender)
+    with pytest.raises(ValueError, match="device token"):
+        MobilePushApprovalChannel(device_tokens=[], sender=sender)
+    with pytest.raises(ValueError, match="at least one channel"):
+        MultiChannelApprovalChannel([])
+    with pytest.raises(ValueError, match="Invalid multi-channel mode"):
+        MultiChannelApprovalChannel([EmailApprovalChannel(to="a@example.com", sender=sender)], mode="first")
+
+
+async def test_bare_request_all_channels() -> None:
+    bare = ApprovalChannelRequest(tool_name="x_tool", params={"id": 1})
+    teams = TeamsApprovalChannel(webhook_url="https://example.com/hook", sender=FakeSender(True))
+    assert await teams.request_approval(bare) is True
+    push_sender = FakeSender(True)
+    push = MobilePushApprovalChannel(device_tokens=["t"], sender=push_sender)
+    assert await push.request_approval(bare) is True
+    assert push_sender.payloads[0]["data"]["approve_url"] is None
