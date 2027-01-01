@@ -12,7 +12,15 @@ export type {
   ValidationResult,
   ValidationContext,
   GovernanceMode,
+  EnforcementMode,
 } from './types.js';
+export { classifyShadowDecision, assertEnforcementMode } from './shadow.js';
+export type {
+  ShadowDecision,
+  ShadowDecisionInput,
+  ShadowDecisionKind,
+  ShadowGate,
+} from './shadow.js';
 export { DefaultPolicyEngine } from './default-policy.js';
 export { validateToolContent, isSSRFTarget } from './content-validator.js';
 export { classifyRisk, classifyExecutionRisk, meetsRiskThreshold } from './risk-classifier.js';

@@ -25,6 +25,25 @@ export type RiskLevel = 'low' | 'medium' | 'high' | 'critical';
  */
 export type GovernanceMode = 'secure' | 'legacy';
 
+// ─── Enforcement Mode ───────────────────────────────────────────────────
+
+/**
+ * Whether gate decisions are enforced or only observed.
+ *
+ * - `enforce` (default): policy denials block, quarantined tools ask the
+ *   HITL callback and approval-required calls ask the approval callback.
+ * - `shadow`: every gate is still evaluated, but no real approver is ever
+ *   asked. Allowed calls execute for real (shadow is not a dry run);
+ *   calls that would require approval or would be blocked are withheld and
+ *   `execute()` returns a structured shadow decision instead of throwing.
+ *   Every decision is emitted as a `tool:shadow_decision` audit event with
+ *   redacted params. See `policy/shadow.ts`.
+ *
+ * This is the open-source SDK behaviour only, not the hosted Matimo
+ * platform's Shadow Mode.
+ */
+export type EnforcementMode = 'enforce' | 'shadow';
+
 // ─── Policy Tiers ────────────────────────────────────────────────────────
 
 /**
@@ -170,6 +189,12 @@ export interface PolicyConfig {
    * Default: 'secure'.
    */
   governanceMode?: GovernanceMode;
+  /**
+   * Whether gate decisions are enforced or only observed (see
+   * `EnforcementMode`). `InitOptions.enforcement` overrides it.
+   * Default: 'enforce'.
+   */
+  enforcement?: EnforcementMode;
 }
 
 // ─── Policy Engine Interface ────────────────────────────────────────────

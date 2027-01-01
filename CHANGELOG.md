@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
+## [Unreleased]
+
+### ✨ Added
+- Shadow (observe) enforcement in both SDKs: `enforcement: 'shadow'` / `enforcement="shadow"` (init option, `PolicyConfig`, or `policy.yaml`) evaluates every gate without asking a real approver — allowed calls execute for real, calls that would require approval or would be blocked are withheld and returned as a structured shadow decision (`decision`, `gate`, `reason`, `redactedParams`, `executed: false`, `success: false`) instead of throwing. Every decision is emitted as a `tool:shadow_decision` audit event with redacted params. `getEnforcement()` / `get_enforcement()`, `classifyShadowDecision` / `classify_shadow_decision`, examples (`pnpm policy:shadow`, `make shadow-mode`) and notebook `11_shadow_mode.ipynb`. Open-source SDK behaviour only; not the hosted platform's Shadow Mode
+
+---
 ## [0.5.0] - 2026-12-07
 
 New tools for files and commands, and a `search` tool that matches files by the same rules in TypeScript and Python and works on Windows. Read the behaviour changes before upgrading. There is no 0.4.2.

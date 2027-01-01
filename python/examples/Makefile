@@ -16,7 +16,7 @@
   extract-from-file-factory extract-from-file-decorator extract-from-file-langchain extract-from-file-crewai \
   convert-to-file-factory convert-to-file-decorator convert-to-file-langchain convert-to-file-crewai \
   web-scraper-factory web-scraper-decorator web-scraper-langchain web-scraper-crewai \
-  credentials policy approval-modes audit-log response-size skills skills-registry skills-crewai meta-flow logger-example \
+  credentials policy approval-modes audit-log response-size shadow-mode skills skills-registry skills-crewai meta-flow logger-example \
   mcp-server-stdio mcp-server-http \
   mcp-agent-stdio mcp-agent-http mcp-agent mcp-agent-http-mode mcp-agent-multi mcp-diagnose mcp-test \
   agent-langchain agent-crewai multi-agent-crewai agent-langchain-skills-policy \
@@ -137,6 +137,7 @@ help:
 	@echo "  make approval-modes       Who approves, secure vs legacy, HITL, policy context"
 	@echo "  make audit-log            Hash-chained JSONL audit log + verify_audit_log"
 	@echo "  make response-size        Response-size guardrail (truncation)"
+	@echo "  make shadow-mode          enforcement=shadow: observe, withhold risky calls"
 	@echo "  make skills               Skills knowledge layer demo"
 	@echo "  make skills-registry      register_skill, add_skill_path, sections, prompt context"
 	@echo "  make skills-crewai        CrewAI agent using skill helpers + skill meta-tools"
@@ -371,6 +372,8 @@ approval-modes:
 	$(PYTHON) native/policy/approval_modes_demo.py
 audit-log:
 	$(PYTHON) native/policy/audit_log_demo.py
+shadow-mode:
+	$(PYTHON) native/policy/shadow_mode_demo.py
 response-size:
 	$(PYTHON) native/policy/response_size_demo.py
 skills:

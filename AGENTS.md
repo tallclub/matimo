@@ -113,4 +113,5 @@ Matimo ships a first-party MCP server (stdio and Streamable HTTP transports) exp
 - Don't add a provider without a matching risk classification per tool.
 - Don't let TS and Python SDKs drift.
 - Don't bypass the policy engine when generating code that calls Matimo — route through `matimo.execute(...)`, not raw provider SDKs, when Matimo is already a dependency.
+- Shadow mode (`enforcement: 'shadow'` / `enforcement="shadow"`) observes gate decisions without asking an approver, but allowed calls still execute for real — never describe it as a dry run, and never confuse the OSS behaviour with the hosted platform's Shadow Mode.
 - Don't invent CLI subcommands that aren't listed above.

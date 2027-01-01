@@ -4,13 +4,14 @@ A **real LangChain ReAct agent** (gpt-4o-mini) that **autonomously discovers** t
 
 > **This is not a scripted demo.** The agent is given goals like "I need a city lookup tool" and must independently discover the create → approve → reload lifecycle. No mission tells the agent which tool to call.
 
-**Three smaller examples in this folder need no API keys and no LLM:**
+**Four smaller examples in this folder need no API keys and no LLM:**
 
 | Command | File | Shows |
 |---------|------|-------|
 | `pnpm policy:approval-modes` | `approval-modes-demo.ts` | Which calls ask (`requires_approval`, the DELETE/command default, `requires_approval: false`), fail-closed with no callback, instance vs per-call `onApproval`, `governanceMode: 'legacy'`, `hitlMinRiskLevel` quarantine with `onHITL`, and the `policyContext` a function tool receives |
 | `pnpm policy:audit` | `audit-log-demo.ts` | `tool:executed` / `tool:execution_failed` / approval events, a hash-chained `JsonlFileSink`, `verifyAuditLog()` catching an edited line, a reopened log continuing its chain, `redactSecrets()` |
 | `pnpm policy:response-size` | `response-size-demo.ts` | The response-size guardrail: `output_schema.max_response_size`, `defaultMaxResponseSize`, and the `_truncated` marker |
+| `pnpm policy:shadow` | `shadow-mode-demo.ts` | `enforcement: 'shadow'`: allowed calls execute for real, approval-required and policy-denied calls are withheld and returned as shadow decisions, no approver is asked, every decision lands in the audit log with redacted params |
 
 ## What It Proves
 

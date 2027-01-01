@@ -41,7 +41,13 @@ import type {
   PolicyConfig,
   HITLCallback,
   GovernanceMode,
+  EnforcementMode,
 } from './policy/types.js';
+import {
+  assertEnforcementMode,
+  classifyShadowDecision,
+  type ShadowDecision,
+} from './policy/shadow.js';
 import { DefaultPolicyEngine } from './policy/default-policy.js';
 import { classifyExecutionRisk } from './policy/risk-classifier.js';
 import { loadPolicyFromFile } from './policy/policy-loader.js';
@@ -122,6 +128,19 @@ export interface InitOptions extends LoggerConfig {
    * `governanceMode` in the policy config or policy file.
    */
   governanceMode?: GovernanceMode;
+  /**
+   * Whether gate decisions are enforced or only observed. 'enforce'
+   * (default): denials block and approval-required calls ask a human.
+   * 'shadow': every gate is evaluated but no real approver is asked —
+   * allowed calls execute for real (not a dry run), while calls that would
+   * require approval or would be blocked are withheld and `execute()`
+   * returns a structured shadow decision instead of throwing. Every
+   * decision is emitted as a `tool:shadow_decision` audit event with
+   * redacted params. Overrides `enforcement` in the policy config or
+   * policy file. Open-source SDK behaviour only; not the hosted Matimo
+   * platform's Shadow Mode.
+   */
+  enforcement?: EnforcementMode;
   /** Event handler for audit events (tool creation, approval, execution, etc.) */
   onEvent?: MatimoEventHandler;
   /**
@@ -200,6 +219,7 @@ export class MatimoInstance {
   #hitlTimeoutMs: number | null;
   #approvalCallback: ApprovalCallback | null;
   #governanceMode: GovernanceMode | null;
+  #enforcement: EnforcementMode | null;
   #trustedPaths: string[];
   #untrustedPaths: string[];
   #policyFile: string | null;
@@ -220,6 +240,7 @@ export class MatimoInstance {
       onHITL?: HITLCallback;
       onApproval?: ApprovalCallback;
       governanceMode?: GovernanceMode;
+      enforcement?: EnforcementMode;
       hitlTimeoutMs?: number;
       policyFile?: string;
       defaultMaxResponseSize?: number;
@@ -257,7 +278,22 @@ export class MatimoInstance {
     this.#hitlTimeoutMs = policyOptions.hitlTimeoutMs ?? null;
     this.#approvalCallback = policyOptions.onApproval ?? null;
     this.#governanceMode = policyOptions.governanceMode ?? null;
+    this.#enforcement =
+      policyOptions.enforcement === undefined
+        ? null
+        : assertEnforcementMode(policyOptions.enforcement);
     this.#policyFile = policyOptions.policyFile ?? null;
+
+    // Validate the resolved enforcement mode now (an invalid value in a
+    // policy config must fail at init, not silently enforce), and make
+    // shadow mode impossible to miss in the logs: allowed calls still run.
+    if (this.getEnforcement() === 'shadow') {
+      this.logger.warn(
+        "enforcement: 'shadow' — allowed calls execute for real; calls that would " +
+          'require approval or would be blocked are withheld and returned as ' +
+          'shadow decisions. No approver will be asked.'
+      );
+    }
 
     // Approval manifest
     const approvalDir = policyOptions.approvalDir ?? process.cwd();
@@ -401,6 +437,7 @@ export class MatimoInstance {
       onHITL: finalOptions.onHITL,
       onApproval: finalOptions.onApproval,
       governanceMode: finalOptions.governanceMode,
+      enforcement: finalOptions.enforcement,
       hitlTimeoutMs: finalOptions.hitlTimeoutMs,
       approvalTtlSeconds: finalOptions.approvalTtlSeconds,
       policyFile: finalOptions.policyFile,
@@ -472,7 +509,12 @@ export class MatimoInstance {
    *   Keys must match the env-var names the tool references (e.g. `SLACK_BOT_TOKEN`).
    *   When provided, they take precedence over `process.env` for that single call.
    *   Values are never logged and held in memory only for the duration of the call.
-   * @returns Tool execution result
+   * @returns Tool execution result. Under `enforcement: 'shadow'`, a call
+   *   that would require approval or would be blocked is withheld instead:
+   *   it returns a structured shadow decision (`shadow: true`,
+   *   `executed: false`, `success: false`, `decision`, `gate`, `reason`,
+   *   `redactedParams`) and no approver is asked. Allowed calls execute
+   *   and return their normal result.
    */
   async execute(
     toolName: string,
@@ -503,45 +545,13 @@ export class MatimoInstance {
     let run: { traceId: string; startedAt: number } | undefined;
 
     try {
-      // Policy check: enforce RBAC and tool status before any execution
+      // Policy check: enforce RBAC and tool status before any execution.
+      // Every gate is evaluated before any of them is acted on, so shadow
+      // mode can report the first gate that would have stopped the call
+      // without asking a real approver. Evaluating a gate has no side
+      // effects; acting on it (below) is what enforcement means.
       const policyContext: PolicyContext = options?.context ?? {};
       const decision = this.#policy.canExecute(policyContext, tool);
-      if (decision.allowed === false) {
-        this.#emitEvent({
-          type: 'tool:execution_denied',
-          toolName,
-          reason: decision.reason,
-          agentId: policyContext.agentId,
-          timestamp: new Date().toISOString(),
-        });
-        throw new MatimoError(
-          `Policy denied execution of '${toolName}': ${decision.reason}`,
-          ErrorCode.POLICY_DENIED,
-          { toolName, reason: decision.reason, riskLevel: decision.riskLevel }
-        );
-      }
-
-      // Handle quarantined tools — check approval manifest or invoke HITL callback
-      if (decision.allowed === 'pending_approval') {
-        const approved = await this.#resolveHITL(tool, decision, policyContext);
-        if (!approved) {
-          this.#emitEvent({
-            type: 'tool:quarantine_rejected',
-            toolName,
-            timestamp: new Date().toISOString(),
-          });
-          throw new MatimoError(
-            `Tool '${toolName}' is quarantined and was not approved: ${decision.reason}`,
-            ErrorCode.POLICY_DENIED,
-            { toolName, reason: decision.reason, riskLevel: decision.riskLevel }
-          );
-        }
-        this.#emitEvent({
-          type: 'tool:quarantine_approved',
-          toolName,
-          timestamp: new Date().toISOString(),
-        });
-      }
 
       // Simple approval flow:
       // 1. Check if tool requires approval (from YAML or keyword detection)
@@ -584,11 +594,82 @@ export class MatimoInstance {
       // for a call that needs mandatory human approval.
       const skipApprovalPrompt = options?.approved === true && !mandatoryHuman;
 
-      if (
-        requiresApproval &&
-        !this.approvalHandler.isPreApproved(toolName, params) &&
-        !skipApprovalPrompt
-      ) {
+      // Approval would be bypassed without asking anyone. False for a
+      // mandatory-human call: isPreApproved() refuses those and
+      // skipApprovalPrompt is already false for them.
+      const approvalBypassed =
+        this.approvalHandler.isPreApproved(toolName, params) || skipApprovalPrompt;
+
+      if (this.getEnforcement() === 'shadow') {
+        const shadowDecision = classifyShadowDecision({
+          toolName,
+          riskLevel:
+            decision.allowed === true
+              ? classifyExecutionRisk(tool)
+              : (decision.riskLevel ?? classifyExecutionRisk(tool)),
+          params,
+          policyDecision:
+            decision.allowed === true
+              ? 'allowed'
+              : decision.allowed === false
+                ? 'denied'
+                : 'pending_approval',
+          policyReason: decision.allowed === true ? undefined : decision.reason,
+          quarantinePreApproved:
+            decision.allowed === 'pending_approval' && this.#isQuarantinePreApproved(tool),
+          requiresApproval,
+          approvalBypassed,
+        });
+        this.#emitShadowDecision(shadowDecision, policyContext);
+        if (!shadowDecision.executed) {
+          // Withheld: not executed, no approver asked. `success: false` so
+          // generic result handling never mistakes this for a completed call.
+          return { ...shadowDecision, success: false };
+        }
+        // Allowed: fall through and execute for real. The gates below are
+        // already known to pass without asking anyone — policy allowed (or
+        // quarantine was manifest-approved) and approval is not required or
+        // would be bypassed — so enforcement would not prompt either.
+      } else {
+        if (decision.allowed === false) {
+          this.#emitEvent({
+            type: 'tool:execution_denied',
+            toolName,
+            reason: decision.reason,
+            agentId: policyContext.agentId,
+            timestamp: new Date().toISOString(),
+          });
+          throw new MatimoError(
+            `Policy denied execution of '${toolName}': ${decision.reason}`,
+            ErrorCode.POLICY_DENIED,
+            { toolName, reason: decision.reason, riskLevel: decision.riskLevel }
+          );
+        }
+
+        // Handle quarantined tools — check approval manifest or invoke HITL callback
+        if (decision.allowed === 'pending_approval') {
+          const approved = await this.#resolveHITL(tool, decision, policyContext);
+          if (!approved) {
+            this.#emitEvent({
+              type: 'tool:quarantine_rejected',
+              toolName,
+              timestamp: new Date().toISOString(),
+            });
+            throw new MatimoError(
+              `Tool '${toolName}' is quarantined and was not approved: ${decision.reason}`,
+              ErrorCode.POLICY_DENIED,
+              { toolName, reason: decision.reason, riskLevel: decision.riskLevel }
+            );
+          }
+          this.#emitEvent({
+            type: 'tool:quarantine_approved',
+            toolName,
+            timestamp: new Date().toISOString(),
+          });
+        }
+      }
+
+      if (requiresApproval && !approvalBypassed) {
         this.logger.debug(`Approval required for: ${toolName}`, { toolName });
         try {
           await this.approvalHandler.requestApproval(
@@ -1585,6 +1666,68 @@ export class MatimoInstance {
   }
 
   /**
+   * The enforcement mode in force: `InitOptions.enforcement`, else the
+   * policy config's `enforcement` (followed across `reloadPolicy()`), else
+   * 'enforce'. An unknown value throws instead of being guessed at.
+   */
+  getEnforcement(): EnforcementMode {
+    if (this.#enforcement) return this.#enforcement;
+    if (this.#policy instanceof DefaultPolicyEngine) {
+      const configured = this.#policy.getConfig().enforcement;
+      return configured === undefined ? 'enforce' : assertEnforcementMode(configured);
+    }
+    return 'enforce';
+  }
+
+  /**
+   * Record one shadow decision in the audit stream and the log. Params are
+   * already redacted by classifyShadowDecision; the audit sink redacts
+   * again on write.
+   */
+  #emitShadowDecision(decision: ShadowDecision, context: PolicyContext): void {
+    this.logger.info(
+      `Shadow decision for ${decision.toolName}: ${decision.decision} (gate: ${decision.gate})`,
+      {
+        toolName: decision.toolName,
+        decision: decision.decision,
+        gate: decision.gate,
+        executed: decision.executed,
+        riskLevel: decision.riskLevel,
+        reason: decision.reason,
+        redactedParams: decision.redactedParams,
+      }
+    );
+    this.#emitEvent({
+      type: 'tool:shadow_decision',
+      toolName: decision.toolName,
+      ...(context.agentId !== undefined ? { agentId: context.agentId } : {}),
+      decision: decision.decision,
+      gate: decision.gate,
+      executed: decision.executed,
+      riskLevel: decision.riskLevel,
+      reason: decision.reason,
+      redactedParams: decision.redactedParams,
+      timestamp: decision.timestamp,
+    });
+  }
+
+  /**
+   * Whether a quarantined tool's current definition already has a signed
+   * approval in the manifest, so it passes quarantine without a human being
+   * asked. Read-only: shadow mode uses this to classify the call without
+   * invoking the HITL callback or writing to the manifest.
+   */
+  #isQuarantinePreApproved(tool: ToolDefinition): boolean {
+    if (!this.#approvalManifest) return false;
+    // Tools loaded at init() have no integrity-tracker entry until the first
+    // reload, so fall back to the same definition hash the approval below records.
+    const yamlHash =
+      this.#integrityTracker.getHash(tool.name) ??
+      this.#approvalManifest.computeHash(JSON.stringify(tool));
+    return this.#approvalManifest.isApproved(tool.name, yamlHash);
+  }
+
+  /**
    * Set this instance's per-call approval callback (see `InitOptions.onApproval`).
    * Pass `null` to fall back to the global approval handler's callback.
    */
@@ -1670,15 +1813,8 @@ export class MatimoInstance {
     context: PolicyContext
   ): Promise<boolean> {
     // 1. Check approval manifest — previously approved tools pass through.
-    // Tools loaded at init() have no integrity-tracker entry until the first
-    // reload, so fall back to the same definition hash the approval below records.
-    if (this.#approvalManifest) {
-      const yamlHash =
-        this.#integrityTracker.getHash(tool.name) ??
-        this.#approvalManifest.computeHash(JSON.stringify(tool));
-      if (this.#approvalManifest.isApproved(tool.name, yamlHash)) {
-        return true;
-      }
+    if (this.#isQuarantinePreApproved(tool)) {
+      return true;
     }
 
     // 2. Invoke HITL callback

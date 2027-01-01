@@ -20,6 +20,7 @@
   - [InitOptions (Full Configuration)](#initoptions-full-configuration)
   - [Execution Events](#execution-events)
   - [Audit Sink](#audit-sink)
+  - [Shadow Mode (Observe Before Enforcing)](#shadow-mode-observe-before-enforcing)
   - [Immutability](#immutability)
 - [Content Validator](#content-validator)
   - [How It Integrates with Policy](#how-it-integrates-with-policy)
@@ -368,6 +369,13 @@ protectedNamespaces:
 #   legacy: the pre-0.2.0 behaviour, where they don't ask
 # See "Upgrading to 0.2.0" below.
 governanceMode: secure
+
+# Enforcement
+#   enforce: gate decisions block / ask a human (default)
+#   shadow:  gates are evaluated and recorded, no approver is asked;
+#            allowed calls execute, would-approve / would-block calls
+#            are withheld. See "Shadow Mode" below.
+enforcement: enforce
 ```
 
 **Notes:**
@@ -426,6 +434,14 @@ interface PolicyConfig {
    * Default: 'secure'.
    */
   governanceMode?: 'secure' | 'legacy';
+
+  /**
+   * 'enforce': gate decisions block / ask a human. 'shadow': gates are
+   * evaluated and recorded, no approver is asked; allowed calls execute,
+   * would-approve / would-block calls are withheld and returned as shadow
+   * decisions. InitOptions.enforcement overrides it. Default: 'enforce'.
+   */
+  enforcement?: 'enforce' | 'shadow';
 }
 ```
 
@@ -568,6 +584,91 @@ verify_audit_log("./logs/matimo-audit.jsonl")  # AuditLogVerification(valid=True
 
 For another destination (a database, a SIEM, a queue), implement
 `write(event)`. It may return a promise in TypeScript.
+
+### Shadow Mode (Observe Before Enforcing)
+
+`enforcement: 'shadow'` is for the week before you turn governance on. Every
+gate a call would face — policy, HITL quarantine, per-call approval — is
+evaluated exactly as under enforcement, but **no real approver is ever asked**
+(neither `onApproval`/`on_approval` nor `onHITL`/`on_hitl` is called, and
+nothing is written to the approval manifest):
+
+| Gate outcome | Shadow behaviour |
+|---|---|
+| Allowed | **Executes for real** and returns the normal result. Shadow mode is not a dry run and not a sandbox. |
+| Would require approval (approval gate or quarantine) | Withheld — not executed. `execute()` returns a shadow decision instead of asking or throwing. |
+| Would be blocked (policy denial) | Withheld — not executed. `execute()` returns a shadow decision instead of throwing `POLICY_DENIED`. |
+
+Gate precedence is enforcement order — policy denial first, then quarantine,
+then per-call approval — so `gate` names the first gate that would have
+stopped the call. Two bypasses behave exactly as under enforcement, because
+no human would have been asked anyway: a quarantined tool whose current
+definition already has a signed manifest approval passes quarantine, and an
+approval that would be bypassed (pre-approved pattern, `MATIMO_AUTO_APPROVE`,
+or the caller's `approved` flag) does not withhold the call. A
+mandatory-human call (`execute` with a `shell`) can never bypass, so it is
+always withheld in shadow mode. An unknown tool still throws
+`TOOL_NOT_FOUND` — that is not a gate decision.
+
+```typescript
+const matimo = await MatimoInstance.init({
+  autoDiscover: true,
+  enforcement: 'shadow', // or PolicyConfig / policy.yaml: enforcement: shadow
+  auditSink: new JsonlFileSink('./logs/matimo-audit.jsonl'),
+});
+
+const result = await matimo.execute('refund_create', { amount_usd: 1850 });
+// Withheld, approver never asked:
+// {
+//   shadow: true, success: false, executed: false,
+//   decision: 'would_require_approval', gate: 'approval',
+//   toolName: 'refund_create', riskLevel: 'high',
+//   reason: "Tool 'refund_create' requires approval before execution",
+//   redactedParams: { amount_usd: 1850 }, timestamp: '...',
+// }
+```
+
+```python
+matimo = await Matimo.init(auto_discover=True, enforcement="shadow")
+result = await matimo.execute("refund_create", {"amount_usd": 1850})
+# Same dict, same keys as TypeScript: result["decision"] == "would_require_approval",
+# result["executed"] is False, result["success"] is False.
+```
+
+Configure it at init (`enforcement` / `enforcement=`), in `PolicyConfig`, or
+as `enforcement: shadow` in `policy.yaml`; the init option wins, and
+`getEnforcement()` / `get_enforcement()` reports the mode in force. An
+unknown value throws at init instead of being guessed at. Starting in shadow
+mode logs a warning, because allowed calls still run.
+
+Every shadow call — allowed ones included — emits one
+`tool:shadow_decision` audit event (`toolName`, `agentId`?, `decision`,
+`gate`, `executed`, `riskLevel`, `reason`, `redactedParams`, `timestamp`;
+snake_case keys in Python). `executed` means "not withheld": an allowed
+call then ends in the usual `tool:executed` / `tool:execution_failed`.
+Withheld calls emit **only** the shadow event — there is no
+`tool:execution_denied` or approval event for them — so the audit log's
+shadow decisions are the report you review before flipping to `'enforce'`.
+Params are recorded only as `redactedParams`, with secret-named values
+replaced by `[REDACTED]` (the same `redactSecrets` / `redact_secrets` the
+audit sink applies).
+
+Check `shadow` / `executed` / `success` on a result before treating it as a
+completed call: a withheld decision has `success: false` so generic result
+handling does not mistake it for one.
+
+> This is the open-source SDK behaviour only. It is not the hosted Matimo
+> platform's Shadow Mode, and using it does not provision or describe any
+> platform feature.
+
+Runnable examples: `pnpm policy:shadow`
+(`typescript/examples/tools/policy/shadow-mode-demo.ts`), `make shadow-mode`
+(`python/examples/native/policy/shadow_mode_demo.py`), and the Colab
+notebook `docs/notebooks/11_shadow_mode.ipynb`. The decision shape is
+shared by both SDKs and tested against
+[`conformance/policy/shadow-mode.json`](../../conformance/policy/shadow-mode.json);
+`classifyShadowDecision` / `classify_shadow_decision` is exported for hosts
+that evaluate gates themselves.
 
 ### Immutability
 

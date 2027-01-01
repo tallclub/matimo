@@ -104,7 +104,7 @@ Pass a short, relevant tool list: OpenAI rejects more than 128 tools. See [LangC
 | Composio | `composio:factory`, `composio:decorator`, `composio:langchain`, `composio:approval` | `COMPOSIO_API_KEY`, connected account IDs |
 | Bruno | `bruno:complete`, `bruno:langchain` | Bruno CLI |
 | Credentials | `credentials:example` | per-call `credentials` |
-| Policy | `policy:demo`, `policy:audit`, `policy:approval-modes`, `policy:response-size` | `OPENAI_API_KEY` for `policy:demo` |
+| Policy | `policy:demo`, `policy:audit`, `policy:approval-modes`, `policy:response-size`, `policy:shadow` | `OPENAI_API_KEY` for `policy:demo` |
 | Skills | `skills:demo`, `skills:registry` | `OPENAI_API_KEY` for `skills:demo` |
 | Meta-tools | `meta:flow` | `OPENAI_API_KEY` |
 | Self-check | `validate:all`, `validate:policy`, `validate:skills`, `validate:meta` | none |
@@ -143,6 +143,7 @@ See [APPROVAL-SYSTEM.md](../../docs/api-reference/APPROVAL-SYSTEM.md) and [POLIC
 | [`policy/policy-demo.ts`](./tools/policy/policy-demo.ts) | An agent creates tools; the content rules reject shell, SSRF and reserved-namespace attempts; a human approves the rest | [policy/README.md](./tools/policy/README.md) |
 | [`policy/audit-log-demo.ts`](./tools/policy/audit-log-demo.ts) | `JsonlFileSink` hash-chained audit log and `verifyAuditLog` | |
 | [`policy/approval-modes-demo.ts`](./tools/policy/approval-modes-demo.ts) | `onApproval`, pre-approved patterns, and `governanceMode` | |
+| [`policy/shadow-mode-demo.ts`](./tools/policy/shadow-mode-demo.ts) | `enforcement: 'shadow'`: allowed calls execute, approval-required and denied calls are withheld as shadow decisions, no approver asked | |
 | [`skills/skills-demo.ts`](./tools/skills/skills-demo.ts) | Creating, listing, validating and loading SKILL.md files | [skills/README.md](./tools/skills/README.md) |
 | [`meta-flow/meta-tools-integration.ts`](./tools/meta-flow/meta-tools-integration.ts) | validate → create (draft) → approve → reload → execute | [META_TOOLS.md](../../docs/api-reference/META_TOOLS.md) |
 | [`agents/langchain-skills-policy-agent.ts`](./tools/agents/langchain-skills-policy-agent.ts) | A LangChain agent using skills and the policy engine together | |

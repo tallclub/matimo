@@ -169,7 +169,14 @@ from matimo.policy.risk_classifier import (
     classify_risk,
     meets_risk_threshold,
 )
+from matimo.policy.shadow import (
+    ShadowDecisionKind,
+    ShadowGate,
+    assert_enforcement_mode,
+    classify_shadow_decision,
+)
 from matimo.policy.types import (
+    EnforcementMode,
     GovernanceMode,
     HITLCallback,
     HITLRequest,
@@ -332,7 +339,9 @@ __all__ = [
     "PolicyEngine", "DefaultPolicyEngine", "PolicyConfig",
     "PolicyDecision", "PolicyAllowed", "PolicyDenied", "PolicyPendingApproval",
     "RiskLevel", "PolicyTier",
-    "MatimoEvent", "MatimoEventHandler", "GovernanceMode", "HITLCallback", "HITLRequest",
+    "MatimoEvent", "MatimoEventHandler", "GovernanceMode", "EnforcementMode",
+    "ShadowDecisionKind", "ShadowGate", "classify_shadow_decision",
+    "assert_enforcement_mode", "HITLCallback", "HITLRequest",
     "ContentViolation", "validate_tool_content",
     "classify_risk", "classify_execution_risk", "meets_risk_threshold", "get_tier_for_tool",
     "ToolIntegrityTracker", "IntegrityAction",

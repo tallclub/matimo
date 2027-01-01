@@ -60,7 +60,9 @@ from matimo.policy.approval_manifest import ApprovalManifest
 from matimo.policy.audit_sink import AuditSink
 from matimo.policy.default_policy import DefaultPolicyEngine, PolicyEngine
 from matimo.policy.risk_classifier import classify_execution_risk
+from matimo.policy.shadow import assert_enforcement_mode, classify_shadow_decision
 from matimo.policy.types import (
+    EnforcementMode,
     GovernanceMode,
     HITLCallback,
     MatimoEventHandler,
@@ -114,6 +116,7 @@ class InitOptions:
     on_hitl: HITLCallback | None = None
     on_approval: ApprovalCallback | None = None
     governance_mode: GovernanceMode | None = None
+    enforcement: EnforcementMode | None = None
     hitl_timeout_ms: int | None = None
 
     # Logging
@@ -165,6 +168,7 @@ class Matimo:
         on_approval: ApprovalCallback | None = None,
         audit_sink: AuditSink | None = None,
         governance_mode: GovernanceMode | None = None,
+        enforcement: EnforcementMode | None = None,
     ) -> None:
         self._registry = registry
         self._policy = policy_engine
@@ -173,6 +177,9 @@ class Matimo:
         self._on_event = on_event
         self._audit_sink = audit_sink
         self._governance_mode = governance_mode
+        self._enforcement = (
+            None if enforcement is None else assert_enforcement_mode(enforcement)
+        )
         self._on_hitl = on_hitl
         self._hitl_timeout_ms = hitl_timeout_ms
         self._logger = matimo_logger
@@ -192,6 +199,15 @@ class Matimo:
             approval_handler or get_global_approval_handler()
         )
         self._on_approval = on_approval
+        # Validate the resolved enforcement mode now (an invalid value in a
+        # policy config must fail at init, not silently enforce), and make
+        # shadow mode impossible to miss in the logs: allowed calls still run.
+        if self.get_enforcement() == "shadow":
+            self._logger.warn(
+                'enforcement="shadow" — allowed calls execute for real; calls that '
+                "would require approval or would be blocked are withheld and "
+                "returned as shadow decisions. No approver will be asked."
+            )
         if self._approval_handler.auto_approve:
             self._logger.warn(_AUTO_APPROVE_WARNING)
 
@@ -219,6 +235,7 @@ class Matimo:
         on_hitl: HITLCallback | None = None,
         on_approval: ApprovalCallback | None = None,
         governance_mode: GovernanceMode | None = None,
+        enforcement: EnforcementMode | None = None,
         hitl_timeout_ms: int | None = None,
         log_level: str | None = None,
         log_format: str | None = None,
@@ -254,6 +271,19 @@ class Matimo:
                            DELETE and command tools ask before every call.
                            "legacy": the pre-0.2.0 defaults. Overrides
                            governance_mode in the policy config or policy file.
+            enforcement:   Whether gate decisions are enforced or only
+                           observed. "enforce" (default): denials block and
+                           approval-required calls ask a human. "shadow":
+                           every gate is evaluated but no real approver is
+                           asked — allowed calls execute for real (not a dry
+                           run), while calls that would require approval or
+                           would be blocked are withheld and execute()
+                           returns a structured shadow decision instead of
+                           raising. Every decision is emitted as a
+                           tool:shadow_decision audit event with redacted
+                           params. Overrides enforcement in the policy
+                           config or policy file. Open-source SDK behaviour
+                           only; not the hosted Matimo platform's Shadow Mode.
             hitl_timeout_ms: Timeout in milliseconds for the HITL callback.
                            If the callback does not resolve within this time the tool
                            is auto-rejected. Defaults to None (waits indefinitely).
@@ -352,6 +382,7 @@ class Matimo:
             on_hitl=on_hitl,
             on_approval=on_approval,
             governance_mode=governance_mode,
+            enforcement=enforcement,
             matimo_logger=matimo_logger,
             hitl_timeout_ms=hitl_timeout_ms,
             skill_registry=skill_reg,
@@ -396,6 +427,12 @@ class Matimo:
 
         Returns:
             Tool execution result — arbitrary value (JSON, text, etc.).
+            Under enforcement="shadow", a call that would require approval
+            or would be blocked is withheld instead: it returns a structured
+            shadow decision (shadow=True, executed=False, success=False,
+            decision, gate, reason, redactedParams — the same keys as the
+            TypeScript SDK) and no approver is asked. Allowed calls execute
+            and return their normal result.
 
         Raises:
             MatimoError(TOOL_NOT_FOUND)    if tool is not registered.
@@ -408,36 +445,81 @@ class Matimo:
 
         # Policy check — always runs. `approved` only skips the per-call
         # approval prompt below; it can never override a policy denial or
-        # quarantine (same as MatimoInstance.execute()).
+        # quarantine (same as MatimoInstance.execute()). Every gate is
+        # evaluated before any of them is acted on, so shadow mode can
+        # report the first gate that would have stopped the call without
+        # asking a real approver. Evaluating a gate has no side effects;
+        # acting on it (below) is what enforcement means.
         ctx = context or PolicyContext()
         decision = self._policy.can_execute(ctx, tool)
+        requires_approval, approval_bypassed = self._approval_gate(
+            tool, params, skip_prompt=approved
+        )
 
-        if isinstance(decision, PolicyDenied):
-            self._emit_event({
-                "type": "tool:execution_denied",
-                "tool_name": tool_name,
-                "reason": decision.reason,
-                "agent_id": ctx.agent_id,
-                "timestamp": _now(),
-            })
-            raise MatimoError(
-                f"Policy denied execution of '{tool_name}': {decision.reason}",
-                ErrorCode.POLICY_DENIED,
-                {"tool_name": tool_name, "reason": decision.reason},
+        if self.get_enforcement() == "shadow":
+            if isinstance(decision, PolicyDenied):
+                policy_decision = "denied"
+                policy_reason: str | None = decision.reason
+                risk_level = decision.risk_level or classify_execution_risk(tool)
+            elif isinstance(decision, PolicyPendingApproval):
+                policy_decision = "pending_approval"
+                policy_reason = decision.reason
+                risk_level = decision.risk_level
+            else:
+                policy_decision = "allowed"
+                policy_reason = None
+                risk_level = classify_execution_risk(tool)
+            shadow_decision = classify_shadow_decision(
+                tool_name=tool_name,
+                risk_level=risk_level,
+                params=params,
+                policy_decision=policy_decision,  # type: ignore[arg-type]
+                policy_reason=policy_reason,
+                quarantine_pre_approved=(
+                    isinstance(decision, PolicyPendingApproval)
+                    and self._is_quarantine_pre_approved(tool)
+                ),
+                requires_approval=requires_approval,
+                approval_bypassed=approval_bypassed,
             )
-
-        if isinstance(decision, PolicyPendingApproval):
-            hitl_approved = await self._resolve_hitl(decision, tool, ctx)
-            if not hitl_approved:
+            self._emit_shadow_decision(shadow_decision, ctx)
+            if not shadow_decision["executed"]:
+                # Withheld: not executed, no approver asked. success=False so
+                # generic result handling never mistakes this for a completed call.
+                return {**shadow_decision, "success": False}
+            # Allowed: fall through and execute for real. The gates below are
+            # already known to pass without asking anyone — policy allowed
+            # (or quarantine was manifest-approved) and approval is not
+            # required or would be bypassed — so enforcement would not
+            # prompt either.
+        else:
+            if isinstance(decision, PolicyDenied):
+                self._emit_event({
+                    "type": "tool:execution_denied",
+                    "tool_name": tool_name,
+                    "reason": decision.reason,
+                    "agent_id": ctx.agent_id,
+                    "timestamp": _now(),
+                })
                 raise MatimoError(
-                    f"Human approval denied for tool '{tool_name}'",
+                    f"Policy denied execution of '{tool_name}': {decision.reason}",
                     ErrorCode.POLICY_DENIED,
-                    {"tool_name": tool_name},
+                    {"tool_name": tool_name, "reason": decision.reason},
                 )
 
-        await self._require_call_approval(
-            tool, params, context, skip_prompt=approved, on_approval=on_approval
-        )
+            if isinstance(decision, PolicyPendingApproval):
+                hitl_approved = await self._resolve_hitl(decision, tool, ctx)
+                if not hitl_approved:
+                    raise MatimoError(
+                        f"Human approval denied for tool '{tool_name}'",
+                        ErrorCode.POLICY_DENIED,
+                        {"tool_name": tool_name},
+                    )
+
+            await self._require_call_approval(
+                tool, params, context, skip_prompt=approved, on_approval=on_approval
+            )
+
 
         # Every gate (policy, quarantine, approval) has passed: from here on
         # this is the tool's own run, ending in tool:executed or
@@ -588,6 +670,75 @@ class Matimo:
         if isinstance(self._policy, DefaultPolicyEngine):
             return self._policy.config.governance_mode or "secure"
         return "secure"
+
+    def get_enforcement(self) -> EnforcementMode:
+        """
+        The enforcement mode in force: ``enforcement`` passed to init(), else
+        the policy config's ``enforcement``, else "enforce". An unknown
+        value raises instead of being guessed at. Mirrors getEnforcement()
+        in matimo-instance.ts.
+        """
+        if self._enforcement is not None:
+            return self._enforcement
+        if isinstance(self._policy, DefaultPolicyEngine):
+            configured = self._policy.config.enforcement
+            return "enforce" if configured is None else assert_enforcement_mode(configured)
+        return "enforce"
+
+    def _emit_shadow_decision(
+        self, decision: dict[str, Any], context: PolicyContext
+    ) -> None:
+        """Record one shadow decision in the audit stream and the log. Params
+        are already redacted by classify_shadow_decision; the audit sink
+        redacts again on write. Mirrors #emitShadowDecision in TS."""
+        self._logger.info(
+            f"Shadow decision for {decision['toolName']}: {decision['decision']} "
+            f"(gate: {decision['gate']})"
+        )
+        event: dict[str, Any] = {
+            "type": "tool:shadow_decision",
+            "tool_name": decision["toolName"],
+            "decision": decision["decision"],
+            "gate": decision["gate"],
+            "executed": decision["executed"],
+            "risk_level": decision["riskLevel"],
+            "reason": decision["reason"],
+            "redacted_params": decision["redactedParams"],
+            "timestamp": decision["timestamp"],
+        }
+        if context.agent_id is not None:
+            event["agent_id"] = context.agent_id
+        self._emit_event(event)
+
+    def _is_quarantine_pre_approved(self, tool: ToolDefinition) -> bool:
+        """Whether a quarantined tool's current definition already has a
+        signed approval in the manifest, so it passes quarantine without a
+        human being asked. Read-only: shadow mode uses this to classify the
+        call without invoking the HITL callback or writing to the manifest."""
+        return self._approval_manifest is not None and self._approval_manifest.is_approved(
+            tool.name, self._definition_hash(tool)
+        )
+
+    def _approval_gate(
+        self, tool: ToolDefinition, params: dict[str, Any], *, skip_prompt: bool
+    ) -> tuple[bool, bool]:
+        """Evaluate the per-call approval gate without acting on it:
+        (requires_approval, approval_bypassed). Approval is bypassed when a
+        pre-approved pattern / auto-approve applies or the caller passed
+        approved=True — never for a mandatory-human call, which
+        is_pre_approved refuses and skip_prompt cannot skip."""
+        handler = self._approval_handler
+        # Some calls (execute with a shell) always need a human, whatever the
+        # YAML, the pre-approval settings or the caller's approved flag say.
+        mandatory_human = requires_mandatory_human_approval(tool.name, params)
+        requires_approval = mandatory_human or handler.requires_approval(
+            definition_requires_approval(tool, self.get_governance_mode()),
+            _approval_scan_content(tool, params),
+        )
+        approval_bypassed = handler.is_pre_approved(tool.name, params) or (
+            skip_prompt and not mandatory_human
+        )
+        return requires_approval, approval_bypassed
 
     def set_approval_callback(self, callback: ApprovalCallback | None) -> None:
         """
@@ -980,9 +1131,7 @@ class Matimo:
         from matimo.policy.types import HITLRequest
 
         approval_hash = self._definition_hash(tool)
-        if self._approval_manifest is not None and self._approval_manifest.is_approved(
-            tool.name, approval_hash
-        ):
+        if self._is_quarantine_pre_approved(tool):
             self._emit_quarantine_outcome(tool.name, approved=True)
             return True
 
@@ -1057,15 +1206,10 @@ class Matimo:
         decides, and with no callback the call fails closed.
         """
         handler = self._approval_handler
-        # Some calls (execute with a shell) always need a human, whatever the YAML,
-        # the pre-approval settings or the caller's `approved` flag say.
-        mandatory_human = requires_mandatory_human_approval(tool.name, params)
-        if not mandatory_human and not handler.requires_approval(
-            definition_requires_approval(tool, self.get_governance_mode()),
-            _approval_scan_content(tool, params),
-        ):
-            return
-        if (skip_prompt and not mandatory_human) or handler.is_pre_approved(tool.name, params):
+        requires_approval, approval_bypassed = self._approval_gate(
+            tool, params, skip_prompt=skip_prompt
+        )
+        if not requires_approval or approval_bypassed:
             return
 
         agent_id = context.agent_id if context else None

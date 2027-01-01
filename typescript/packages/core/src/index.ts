@@ -122,7 +122,15 @@ export type {
   HITLCallback,
   HITLRequest,
   GovernanceMode,
+  EnforcementMode,
 } from './policy/types.js';
+export { classifyShadowDecision, assertEnforcementMode } from './policy/shadow.js';
+export type {
+  ShadowDecision,
+  ShadowDecisionInput,
+  ShadowDecisionKind,
+  ShadowGate,
+} from './policy/shadow.js';
 export { DefaultPolicyEngine, getTierForTool } from './policy/default-policy.js';
 export { validateToolContent, isSSRFTarget } from './policy/content-validator.js';
 export {

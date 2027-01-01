@@ -25,9 +25,9 @@ import {
 import { extractAuthPlaceholders } from '../mcp/tool-converter.js';
 
 type ResolvedPolicyConfig = Required<
-  Omit<PolicyConfig, 'approvalTtlSeconds' | 'hitlMinRiskLevel' | 'governanceMode'>
+  Omit<PolicyConfig, 'approvalTtlSeconds' | 'hitlMinRiskLevel' | 'governanceMode' | 'enforcement'>
 > &
-  Pick<PolicyConfig, 'approvalTtlSeconds' | 'hitlMinRiskLevel' | 'governanceMode'>;
+  Pick<PolicyConfig, 'approvalTtlSeconds' | 'hitlMinRiskLevel' | 'governanceMode' | 'enforcement'>;
 
 const DEFAULT_CONFIG: ResolvedPolicyConfig = {
   allowedDomains: [],

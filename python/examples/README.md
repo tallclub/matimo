@@ -32,6 +32,7 @@ make meta-flow
 make approval-modes
 make audit-log
 make response-size
+make shadow-mode
 make skills-registry
 make logger-example
 ```
@@ -317,6 +318,7 @@ Plain SDK scripts that write throwaway tools to a temp directory, so they run an
 | `native/policy/approval_modes_demo.py` | Which tools ask on every call (`definition_requires_approval`, secure vs legacy); no callback fails closed; instance vs per-call `on_approval`; `requires_approval: false`; `governance_mode="legacy"`; HITL quarantine with `hitl_min_risk_level`; a function tool reading `context.policy_context` |
 | `native/policy/audit_log_demo.py` | `on_event` + `audit_sink=JsonlFileSink(...)`; `tool:executed`, `tool:execution_failed`, `tool:approval_granted`/`_denied`; `verify_audit_log()` before and after an edit; a reopened sink continuing the chain; `redact_secrets()` |
 | `native/policy/response_size_demo.py` | `default_max_response_size` vs `output_schema.max_response_size`; how a list result is cut down with a truncation marker |
+| `native/policy/shadow_mode_demo.py` | `enforcement="shadow"`: allowed calls execute for real, approval-required and policy-denied calls are withheld and returned as shadow decisions, no approver is asked, every decision lands in the audit log with redacted params |
 | `native/skills/skills_registry_demo.py` | `register_skill()`, `add_skill_path()` + `reload_skills()`, `get_skill_sections()`, `get_skill_content(SkillContentOptions(sections=...))`, `build_skill_prompt_context()`, `default_skill_write_dir` and the `skill:created` event |
 
 The policy demos call the public JSONPlaceholder test API, which only pretends to delete.
@@ -353,6 +355,7 @@ make meta-flow        # Meta-tools lifecycle (5 missions)
 # ── Governance and skills demos (no API key needed) ──
 make approval-modes   # Who approves, secure vs legacy mode, HITL, policy context
 make audit-log        # Hash-chained JSONL audit log, verify_audit_log, redact_secrets
+make shadow-mode      # enforcement="shadow": observe decisions, withhold risky calls
 make response-size    # Response-size guardrail and truncation marker
 make skills-registry  # register_skill, add_skill_path, sections, prompt context
 make logger-example   # Structured logging

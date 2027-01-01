@@ -7,6 +7,7 @@
 
 import type { RiskLevel } from './types.js';
 import type { Violation } from './types.js';
+import type { ShadowDecisionKind, ShadowGate } from './shadow.js';
 
 export type MatimoEvent =
   | {
@@ -99,6 +100,24 @@ export type MatimoEvent =
       toolName: string;
       reason: string;
       agentId?: string;
+      timestamp: string;
+    }
+  | {
+      /**
+       * One call observed under `enforcement: 'shadow'`. Emitted for every
+       * shadow call, allowed ones included; `executed` means "not withheld"
+       * (the run itself still ends in `tool:executed`/`tool:execution_failed`).
+       * `redactedParams` never contains secret-named values.
+       */
+      type: 'tool:shadow_decision';
+      toolName: string;
+      agentId?: string;
+      decision: ShadowDecisionKind;
+      gate: ShadowGate;
+      executed: boolean;
+      riskLevel: RiskLevel;
+      reason: string;
+      redactedParams: Record<string, unknown>;
       timestamp: string;
     }
   | {
