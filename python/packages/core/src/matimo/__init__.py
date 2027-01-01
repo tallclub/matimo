@@ -171,6 +171,7 @@ from matimo.policy.packs import (
     evaluate_policy_pack,
     evaluate_policy_packs,
     get_policy_pack,
+    is_read_only_tool_name,
     list_policy_packs,
 )
 from matimo.policy.policy_loader import load_policy_from_file
@@ -352,7 +353,7 @@ __all__ = [
     "load_policy_from_file",
     "PolicyPack", "PolicyPackRule", "PolicyPackEvaluation",
     "list_policy_packs", "get_policy_pack", "create_policy_pack",
-    "evaluate_policy_pack", "evaluate_policy_packs",
+    "evaluate_policy_pack", "evaluate_policy_packs", "is_read_only_tool_name",
     # MCP
     "MCPServer", "MCPServerOptions", "create_mcp_server",
     "convert_parameters_to_mcp_schema",

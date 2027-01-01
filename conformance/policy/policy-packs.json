@@ -608,6 +608,291 @@
         "rule_id": "refunds.approve-any",
         "risk_level": "high"
       }
+    },
+    {
+      "name": "mark refund status paid is a write, not a read",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "mark_refund_status_paid",
+        "params": {}
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "mark_refund_status_paid",
+        "decision": "require_approval",
+        "rule_id": "refunds.approve-any",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "reset refund status is a write",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "reset_refund_status",
+        "params": {}
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "reset_refund_status",
+        "decision": "require_approval",
+        "rule_id": "refunds.approve-any",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "override refund status is a write",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "override_refund_status",
+        "params": {}
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "override_refund_status",
+        "decision": "require_approval",
+        "rule_id": "refunds.approve-any",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "novel verb refund status fails closed",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "frobnicate_refund_status",
+        "params": {}
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "frobnicate_refund_status",
+        "decision": "require_approval",
+        "rule_id": "refunds.approve-any",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "novel verb composed with a read verb fails closed",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "get_and_frobnicate_refund_status",
+        "params": {}
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "get_and_frobnicate_refund_status",
+        "decision": "require_approval",
+        "rule_id": "refunds.approve-any",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "camelCase write named like a read",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "markRefundStatusPaid",
+        "params": {}
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "markRefundStatusPaid",
+        "decision": "require_approval",
+        "rule_id": "refunds.approve-any",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "refund status with no verb is ambiguous, needs approval",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "refund_status",
+        "params": {}
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "refund_status",
+        "decision": "require_approval",
+        "rule_id": "refunds.approve-any",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "fetch refund status is a read",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "fetch_refund_status",
+        "params": {}
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "fetch_refund_status",
+        "decision": "allow",
+        "rule_id": "refunds.read",
+        "risk_level": "low"
+      }
+    },
+    {
+      "name": "provider prefixed refund status read",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "stripe_get_refund_status",
+        "params": {}
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "stripe_get_refund_status",
+        "decision": "allow",
+        "rule_id": "refunds.read",
+        "risk_level": "low"
+      }
+    },
+    {
+      "name": "unknown provider segment fails closed",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "acme_get_refund_status",
+        "params": {}
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "acme_get_refund_status",
+        "decision": "require_approval",
+        "rule_id": "refunds.approve-any",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "get refund by id is a read",
+      "input": {
+        "pack": "refunds",
+        "tool_name": "get_refund_by_id",
+        "params": {}
+      },
+      "expected": {
+        "pack": "refunds",
+        "tool_name": "get_refund_by_id",
+        "decision": "allow",
+        "rule_id": "refunds.read",
+        "risk_level": "low"
+      }
+    },
+    {
+      "name": "mark ticket status closed needs approval",
+      "input": {
+        "pack": "support",
+        "tool_name": "mark_ticket_status_closed",
+        "params": {}
+      },
+      "expected": {
+        "pack": "support",
+        "tool_name": "mark_ticket_status_closed",
+        "decision": "require_approval",
+        "rule_id": "support.approve-any",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "novel verb ticket status fails closed",
+      "input": {
+        "pack": "support",
+        "tool_name": "zap_ticket_status",
+        "params": {}
+      },
+      "expected": {
+        "pack": "support",
+        "tool_name": "zap_ticket_status",
+        "decision": "require_approval",
+        "rule_id": "support.approve-any",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "get closed ticket status is a read",
+      "input": {
+        "pack": "support",
+        "tool_name": "get_closed_ticket_status",
+        "params": {}
+      },
+      "expected": {
+        "pack": "support",
+        "tool_name": "get_closed_ticket_status",
+        "decision": "allow",
+        "rule_id": "support.read",
+        "risk_level": "low"
+      }
+    },
+    {
+      "name": "override report view needs approval",
+      "input": {
+        "pack": "finance",
+        "tool_name": "override_report_view",
+        "params": {}
+      },
+      "expected": {
+        "pack": "finance",
+        "tool_name": "override_report_view",
+        "decision": "require_approval",
+        "rule_id": "finance.approve-any",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "novel verb balance view fails closed",
+      "input": {
+        "pack": "finance",
+        "tool_name": "wiggle_balance_view",
+        "params": {}
+      },
+      "expected": {
+        "pack": "finance",
+        "tool_name": "wiggle_balance_view",
+        "decision": "require_approval",
+        "rule_id": "finance.approve-any",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "get payment status is a read",
+      "input": {
+        "pack": "finance",
+        "tool_name": "get_payment_status",
+        "params": {}
+      },
+      "expected": {
+        "pack": "finance",
+        "tool_name": "get_payment_status",
+        "decision": "allow",
+        "rule_id": "finance.read",
+        "risk_level": "low"
+      }
+    },
+    {
+      "name": "reset balance needs approval",
+      "input": {
+        "pack": "finance",
+        "tool_name": "reset_balance",
+        "params": {}
+      },
+      "expected": {
+        "pack": "finance",
+        "tool_name": "reset_balance",
+        "decision": "require_approval",
+        "rule_id": "finance.approve-any",
+        "risk_level": "high"
+      }
+    },
+    {
+      "name": "get customer export is not a read",
+      "input": {
+        "pack": "support",
+        "tool_name": "get_customer_export",
+        "params": {}
+      },
+      "expected": {
+        "pack": "support",
+        "tool_name": "get_customer_export",
+        "decision": "require_approval",
+        "rule_id": "support.approve-any",
+        "risk_level": "high"
+      }
     }
   ]
 }

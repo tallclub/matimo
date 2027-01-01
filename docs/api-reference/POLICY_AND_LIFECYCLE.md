@@ -1984,9 +1984,16 @@ USD-style currencies) with thresholds scaled to match — a $150 Stripe
 refund is `amount: 15000` and is not blocked by the "over 10000" rule.
 Params named `*_cents` / `*_minor` / `*_paise` are converted from minor
 units before comparison. For zero-decimal currencies (e.g. JPY) Stripe
-amounts are already major units; copy the pack and retune. Read rules
-exclude write verbs, so `update_refund_status` requires approval instead
-of matching the refund-status read rule.
+amounts are already major units; copy the pack and retune. Read rules are
+default-deny (`isReadOnlyToolName` / `is_read_only_tool_name`): a name is
+only allowed as a read when it contains a known read verb and every
+segment is a recognised read verb, domain noun or provider name. Writes
+named like reads — `update_refund_status`, `mark_refund_status_paid`,
+`reset_refund_status`, `override_refund_status`, or any verb nobody
+listed — therefore require approval instead of matching a read rule, as
+does an ambiguous verb-less name like `refund_status`. The trade-off is
+deliberate: an unrecognised provider prefix (e.g. `acme_get_refund_status`)
+also goes to approval rather than `allow`.
 
 ```typescript
 import { evaluatePolicyPacks } from '@matimo/core';

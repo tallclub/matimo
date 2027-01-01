@@ -6,6 +6,7 @@ import {
   evaluatePolicyPacks,
   getPolicyPack,
   listPolicyPacks,
+  isReadOnlyToolName,
 } from '../../src/policy/packs';
 
 /**
@@ -171,5 +172,80 @@ describe('policy packs', () => {
     expect(() =>
       createPolicyPack('p', 'd', [{ ...rule, id: 'b', excludeToolPatterns: [' '] }])
     ).toThrow(/exclude patterns must not be empty/);
+  });
+});
+
+describe('isReadOnlyToolName default-deny classification', () => {
+  it('recognises genuine reads across naming styles', () => {
+    for (const name of [
+      'get_refund_status',
+      'list_tickets',
+      'search_customer',
+      'fetch_refund_status',
+      'stripe_get_refund_status',
+      'getRefundStatus',
+      'get-refund-status',
+      'get.refund.status',
+      'refund_status_get',
+      'get_closed_ticket_status',
+      'get_refund_status_2',
+      'HTTPGetRefundStatus',
+    ]) {
+      expect(isReadOnlyToolName(name)).toBe(true);
+    }
+  });
+
+  it('fails closed on known write verbs, novel verbs and ambiguity', () => {
+    for (const name of [
+      'mark_refund_status_paid',
+      'reset_refund_status',
+      'override_refund_status',
+      'update_refund_status',
+      // Novel verbs nobody listed must not become reads by omission.
+      'frobnicate_refund_status',
+      'zap_ticket_status',
+      'yeet_balance',
+      'transmogrify_report_view',
+      // A read verb composed with an unknown/write verb is still a write.
+      'get_and_frobnicate_refund_status',
+      'get_and_mark_refund_status',
+      'fetch_then_override_ticket_status',
+      'markRefundStatusPaid',
+      'refund_status_paid',
+      'refund_status',
+      'get_customer_export',
+      '',
+      '   ',
+      '___',
+    ]) {
+      expect(isReadOnlyToolName(name)).toBe(false);
+    }
+  });
+
+  it('custom packs can require a read-only name', () => {
+    const pack = createPolicyPack(
+      'reads',
+      'demo',
+      [
+        {
+          id: 'r.read',
+          description: 'read',
+          decision: 'allow',
+          toolPatterns: ['*widget*'],
+          requireReadOnlyName: true,
+        },
+        {
+          id: 'r.any',
+          description: 'any',
+          decision: 'require_approval',
+          toolPatterns: ['*widget*'],
+        },
+      ],
+      'allow'
+    );
+    // 'widget' is not a known segment, so even get_widget fails closed:
+    // default-deny means unrecognised names go to approval, not allow.
+    expect(evaluatePolicyPack(pack, 'get_widget').decision).toBe('require_approval');
+    expect(evaluatePolicyPack(pack, 'mark_widget_done').decision).toBe('require_approval');
   });
 });

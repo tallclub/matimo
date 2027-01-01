@@ -29,6 +29,7 @@ Mirrors: typescript/packages/core/src/policy/packs.ts
 from __future__ import annotations
 
 import fnmatch
+import re
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -56,6 +57,10 @@ class PolicyPackRule:
     # the rule, however well it matches tool_patterns. Read rules use this
     # to keep writes named like reads (update_refund_status) out.
     exclude_tool_patterns: tuple[str, ...] = ()
+    # When True, the rule only matches names is_read_only_tool_name
+    # recognises as read-only (default-deny: unknown verbs fail closed).
+    # Built-in read rules use this instead of enumerating write verbs.
+    require_read_only_name: bool = False
     # Optional numeric condition: first present numeric param among
     # amount_params is compared with amount_threshold using amount_op.
     amount_params: tuple[str, ...] = ()
@@ -132,16 +137,95 @@ _PAYMENT_AMOUNT = (
 _STRIPE_AMOUNT = ("amount", "refund_amount", "value", "total")
 _STRIPE_PAYMENT_AMOUNT = ("amount", "payment_amount", "value", "total")
 _MINOR_UNIT_SUFFIXES = ("_cents", "_minor", "_paise")
-# Write verbs as name segments, used to exclude writes from read rules.
-_WRITE_EXCLUDES = (
-    "update_*", "*_update*", "set_*", "*_set_*", "create_*", "*_create*",
-    "delete_*", "*_delete*", "modify_*", "*_modify*", "edit_*", "*_edit*",
-    "change_*", "*_change*", "close_*", "*_close*", "cancel_*", "*_cancel*",
-    "send_*", "*_send*", "write_*", "*_write*", "approve_*", "*_approve*",
-    "reject_*", "*_reject*", "process_*", "*_process*", "merge_*", "*_merge*",
-    "purge_*", "*_purge*", "remove_*", "*_remove*", "adjust_*", "*_adjust*",
-    "void_*", "*_void*",
+# Read verbs: a name must contain one of these to be classified read-only.
+_READ_VERBS = frozenset(
+    (
+        "get list search fetch view read check lookup find show describe inspect query count "
+        "preview retrieve load poll exists has is can browse summarize summarise calculate "
+        "compute estimate"
+    ).split()
 )
+# Write verbs: any of these segments disqualifies a name as read-only.
+# Defence-in-depth only — the default-deny rule below means a verb
+# nobody listed (mark/reset/override yesterday, a novel verb tomorrow)
+# is still not read-only, because it is not a known segment.
+_WRITE_VERBS = frozenset(
+    (
+        "mark reset override update set create delete modify edit change close cancel send "
+        "write approve reject process merge purge remove adjust void add insert upsert patch "
+        "submit revoke capture release hold freeze unfreeze suspend resume activate "
+        "deactivate enable disable archive restore reopen resolve escalate assign reassign "
+        "notify reply respond upload import sync trigger execute run invoke grant deny accept "
+        "decline confirm finalize retry rollback revert undo redo force publish unpublish "
+        "lock unlock block unblock ban apply clear flush truncate drop destroy terminate kill "
+        "start stop restart pause schedule book purchase sell buy dispatch ship deliver "
+        "exchange replace swap move rename tag untag label flag unflag pin increment "
+        "decrement increase decrease deduct credit debit deposit withdraw settle disburse "
+        "remit collect waive post put export download dump"
+    ).split()
+)
+# Domain nouns, adjectives and provider names that may appear in a
+# read-only tool name. Anything outside _READ_VERBS + this set is an
+# unknown segment and fails closed (not read-only).
+_KNOWN_NAME_SEGMENTS = frozenset(
+    (
+        "a an the at on in of for by to from with refund refunds chargeback chargebacks "
+        "ticket tickets customer customers balance balances transaction transactions invoice "
+        "invoices report reports status statuses detail details info information history "
+        "summary summaries record records order orders payment payments payout payouts "
+        "transfer transfers account accounts user users case cases conversation conversations "
+        "thread threads message messages email emails note notes comment comments attachment "
+        "attachments ledger ledgers journal journals entry entries statement statements "
+        "receipt receipts subscription subscriptions plan plans product products price prices "
+        "amount amounts total totals currency date dates time created updated current latest "
+        "recent pending open closed paid unpaid active inactive full complete id ids number "
+        "numbers reference references code codes type types state states reason reasons "
+        "method methods card cards bank tax fee fees discount discounts shipping address "
+        "addresses name names phone profile profiles settings setting config configuration "
+        "health metrics metric analytics overview dashboard activity event events log logs "
+        "audit charge charges issue issues return returns "
+        "resolved all stripe shopify zendesk salesforce hubspot slack github gmail notion "
+        "twilio postgres mailchimp microsoft composio matimo paypal razorpay adyen intercom "
+        "freshdesk helpscout quickbooks xero netsuite api http https rest graphql v1 v2 admin "
+        "portal crm erp billing support finance ops operations service services system "
+        "platform internal external public"
+    ).split()
+)
+
+
+def _tool_name_segments(tool_name: str) -> list[str]:
+    """Split a tool name into lower-case segments across snake_case,
+    kebab-case, dotted and camelCase boundaries:
+    ``markRefundStatusPaid`` -> [mark, refund, status, paid]."""
+    spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", tool_name)
+    spaced = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1 \2", spaced)
+    return [s for s in re.split(r"[^a-z0-9]+", spaced.lower()) if s]
+
+
+def is_read_only_tool_name(tool_name: str) -> bool:
+    """Default-deny read classification for tool names.
+
+    A name is read-only only when it contains a known read verb, contains
+    no write verb, and every segment is a known read verb / domain noun /
+    provider name (or a bare number). Unknown verbs therefore fail
+    closed: ``mark_refund_status_paid``, ``reset_refund_status``,
+    ``override_refund_status`` and equally a made-up
+    ``frobnicate_refund_status`` or ``get_and_frobnicate_refund_status``
+    are NOT read-only, while ``get_refund_status`` and
+    ``stripe_get_refund_status`` are. A name with no verb at all
+    (``refund_status``) is not read-only either — ambiguity goes to
+    approval, never to allow. Mirrors isReadOnlyToolName in packs.ts.
+    """
+    segments = _tool_name_segments(tool_name)
+    if not segments:
+        return False
+    if any(segment in _WRITE_VERBS for segment in segments):
+        return False
+    if not any(segment in _READ_VERBS for segment in segments):
+        return False
+    return all(segment in _READ_VERBS or segment in _KNOWN_NAME_SEGMENTS or segment.isdigit() for segment in segments)
+
+
 _ROWS = ("row_count", "rows", "record_count", "limit")
 _RECIPIENTS = ("recipient_count", "recipients_count", "audience_size")
 
@@ -154,8 +238,8 @@ _REFUNDS = PolicyPack(
             "refunds.read",
             "Reading refund status is safe.",
             "allow",
-            ["*refund*status*", "get_*refund*", "list_*refund*", "*chargeback*status*"],
-            exclude_tool_patterns=_WRITE_EXCLUDES,
+            ["*refund*", "*chargeback*"],
+            require_read_only_name=True,
         ),
         _rule(
             "refunds.negative-amount",
@@ -232,15 +316,8 @@ _SUPPORT = PolicyPack(
             "support.read",
             "Reading tickets and customers is safe.",
             "allow",
-            [
-                "get_*ticket*",
-                "list_*ticket*",
-                "search_*ticket*",
-                "get_*customer*",
-                "search_*customer*",
-                "*ticket*status*",
-            ],
-            exclude_tool_patterns=_WRITE_EXCLUDES,
+            ["*ticket*", "*customer*"],
+            require_read_only_name=True,
         ),
         _rule(
             "support.block-bulk-over-100",
@@ -281,6 +358,13 @@ _SUPPORT = PolicyPack(
                 "*set*customer*status*",
             ],
         ),
+        _rule(
+            "support.approve-any",
+            "Any other ticket or customer action (including writes named "
+            "like reads, e.g. mark_ticket_status_closed) needs approval.",
+            "require_approval",
+            ["*ticket*", "*customer*"],
+        ),
     ),
 )
 
@@ -292,8 +376,18 @@ _FINANCE = PolicyPack(
             "finance.read",
             "Reading balances and reports is safe.",
             "allow",
-            ["get_*balance*", "list_*transaction*", "get_*invoice*", "list_*invoice*", "*report*view*", "get_*report*"],
-            exclude_tool_patterns=_WRITE_EXCLUDES,
+            [
+                "*balance*",
+                "*transaction*",
+                "*invoice*",
+                "*report*",
+                "*ledger*",
+                "*journal*",
+                "*payment*",
+                "*payout*",
+                "*transfer*",
+            ],
+            require_read_only_name=True,
         ),
         _rule(
             "finance.block-delete-ledger",
@@ -360,16 +454,21 @@ _FINANCE = PolicyPack(
         ),
         _rule(
             "finance.approve-any",
-            "Any payment, payout, transfer or sent invoice needs approval.",
+            "Any other payment, payout, transfer, balance, invoice, "
+            "transaction, report, ledger or journal action (including "
+            "writes named like reads, e.g. override_report_view) needs "
+            "approval.",
             "require_approval",
             [
                 "*payment*",
                 "*payout*",
                 "*transfer*",
-                "*send*invoice*",
-                "*update*balance*",
-                "*set*balance*",
-                "*adjust*balance*",
+                "*balance*",
+                "*invoice*",
+                "*transaction*",
+                "*report*",
+                "*ledger*",
+                "*journal*",
             ],
         ),
     ),
@@ -540,9 +639,9 @@ def evaluate_policy_pack(
     for rule in resolved.rules:
         if not any(fnmatch.fnmatchcase(lowered, p.lower()) for p in rule.tool_patterns):
             continue
-        if any(
-            fnmatch.fnmatchcase(lowered, p.lower()) for p in rule.exclude_tool_patterns
-        ):
+        if any(fnmatch.fnmatchcase(lowered, p.lower()) for p in rule.exclude_tool_patterns):
+            continue
+        if rule.require_read_only_name and not is_read_only_tool_name(tool_name):
             continue
         if not _amount_matches(rule, values):
             continue
@@ -596,5 +695,6 @@ __all__ = [
     "evaluate_policy_pack",
     "evaluate_policy_packs",
     "get_policy_pack",
+    "is_read_only_tool_name",
     "list_policy_packs",
 ]

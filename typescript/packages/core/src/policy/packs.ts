@@ -21,8 +21,11 @@
  * "over 10000" block. Params named `*_cents` / `*_minor` / `*_paise` are
  * converted from minor units before comparison. For zero-decimal
  * currencies (e.g. JPY) Stripe amounts are already major units; copy the
- * pack and retune. Read rules carry write-verb exclusions so a write
- * named like a read (`update_refund_status`) is never classified `allow`.
+ * pack and retune. Read rules are default-deny: a name is only `allow`ed
+ * when `isReadOnlyToolName` recognises every segment of it, so a write
+ * named like a read (`update_refund_status`, `mark_refund_status_paid`,
+ * or any verb nobody listed) falls through to the pack's approval rules
+ * instead of being classified `allow`.
  *
  * Mirrors: python/packages/core/src/matimo/policy/packs.py
  */
@@ -52,6 +55,10 @@ export interface PolicyPackRule {
    * the rule, however well it matches toolPatterns. Read rules use this
    * to keep writes named like reads (`update_refund_status`) out. */
   excludeToolPatterns?: string[];
+  /** When true, the rule only matches names `isReadOnlyToolName`
+   * recognises as read-only (default-deny: unknown verbs fail closed).
+   * Built-in read rules use this instead of enumerating write verbs. */
+  requireReadOnlyName?: boolean;
   /** Optional numeric condition: first present numeric param among
    * amountParams is compared with amountThreshold using amountOp. */
   amountParams?: string[];
@@ -108,47 +115,100 @@ const PAYMENT_AMOUNT = [
 const STRIPE_AMOUNT = ['amount', 'refund_amount', 'value', 'total'];
 const STRIPE_PAYMENT_AMOUNT = ['amount', 'payment_amount', 'value', 'total'];
 const MINOR_UNIT_SUFFIXES = ['_cents', '_minor', '_paise'];
-// Write verbs as name segments, used to exclude writes from read rules.
-const WRITE_EXCLUDES = [
-  'update_*',
-  '*_update*',
-  'set_*',
-  '*_set_*',
-  'create_*',
-  '*_create*',
-  'delete_*',
-  '*_delete*',
-  'modify_*',
-  '*_modify*',
-  'edit_*',
-  '*_edit*',
-  'change_*',
-  '*_change*',
-  'close_*',
-  '*_close*',
-  'cancel_*',
-  '*_cancel*',
-  'send_*',
-  '*_send*',
-  'write_*',
-  '*_write*',
-  'approve_*',
-  '*_approve*',
-  'reject_*',
-  '*_reject*',
-  'process_*',
-  '*_process*',
-  'merge_*',
-  '*_merge*',
-  'purge_*',
-  '*_purge*',
-  'remove_*',
-  '*_remove*',
-  'adjust_*',
-  '*_adjust*',
-  'void_*',
-  '*_void*',
-];
+// Read verbs: a name must contain one of these to be classified read-only.
+const READ_VERBS = new Set(
+  (
+    'get list search fetch view read check lookup find show describe inspect query count ' +
+    'preview retrieve load poll exists has is can browse summarize summarise calculate ' +
+    'compute estimate'
+  ).split(' ')
+);
+// Write verbs: any of these segments disqualifies a name as read-only.
+// Defence-in-depth only — the default-deny rule below means a verb
+// nobody listed (mark/reset/override yesterday, a novel verb tomorrow)
+// is still not read-only, because it is not a known segment.
+const WRITE_VERBS = new Set(
+  (
+    'mark reset override update set create delete modify edit change close cancel send ' +
+    'write approve reject process merge purge remove adjust void add insert upsert patch ' +
+    'submit revoke capture release hold freeze unfreeze suspend resume activate ' +
+    'deactivate enable disable archive restore reopen resolve escalate assign reassign ' +
+    'notify reply respond upload import sync trigger execute run invoke grant deny accept ' +
+    'decline confirm finalize retry rollback revert undo redo force publish unpublish ' +
+    'lock unlock block unblock ban apply clear flush truncate drop destroy terminate kill ' +
+    'start stop restart pause schedule book purchase sell buy dispatch ship deliver ' +
+    'exchange replace swap move rename tag untag label flag unflag pin increment ' +
+    'decrement increase decrease deduct credit debit deposit withdraw settle disburse ' +
+    'remit collect waive post put export download dump'
+  ).split(' ')
+);
+// Domain nouns, adjectives and provider names that may appear in a
+// read-only tool name. Anything outside READ_VERBS + this set is an
+// unknown segment and fails closed (not read-only).
+const KNOWN_NAME_SEGMENTS = new Set(
+  (
+    'a an the at on in of for by to from with refund refunds chargeback chargebacks ' +
+    'ticket tickets customer customers balance balances transaction transactions invoice ' +
+    'invoices report reports status statuses detail details info information history ' +
+    'summary summaries record records order orders payment payments payout payouts ' +
+    'transfer transfers account accounts user users case cases conversation conversations ' +
+    'thread threads message messages email emails note notes comment comments attachment ' +
+    'attachments ledger ledgers journal journals entry entries statement statements ' +
+    'receipt receipts subscription subscriptions plan plans product products price prices ' +
+    'amount amounts total totals currency date dates time created updated current latest ' +
+    'recent pending open closed paid unpaid active inactive full complete id ids number ' +
+    'numbers reference references code codes type types state states reason reasons ' +
+    'method methods card cards bank tax fee fees discount discounts shipping address ' +
+    'addresses name names phone profile profiles settings setting config configuration ' +
+    'health metrics metric analytics overview dashboard activity event events log logs ' +
+    'audit charge charges issue issues return returns ' +
+    'resolved all stripe shopify zendesk salesforce hubspot slack github gmail notion ' +
+    'twilio postgres mailchimp microsoft composio matimo paypal razorpay adyen intercom ' +
+    'freshdesk helpscout quickbooks xero netsuite api http https rest graphql v1 v2 admin ' +
+    'portal crm erp billing support finance ops operations service services system ' +
+    'platform internal external public'
+  ).split(' ')
+);
+
+/**
+ * Split a tool name into lower-case segments across snake_case,
+ * kebab-case, dotted and camelCase boundaries:
+ * `markRefundStatusPaid` -> [mark, refund, status, paid].
+ */
+function toolNameSegments(toolName: string): string[] {
+  return toolName
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((segment) => segment.length > 0);
+}
+
+/**
+ * Default-deny read classification for tool names.
+ *
+ * A name is read-only only when it contains a known read verb, contains
+ * no write verb, and every segment is a known read verb / domain noun /
+ * provider name (or a bare number). Unknown verbs therefore fail closed:
+ * `mark_refund_status_paid`, `reset_refund_status`,
+ * `override_refund_status` and equally a made-up
+ * `frobnicate_refund_status` or `get_and_frobnicate_refund_status` are
+ * NOT read-only, while `get_refund_status` and `stripe_get_refund_status`
+ * are. A name with no verb at all (`refund_status`) is not read-only
+ * either — ambiguity goes to approval, never to allow.
+ * Mirrors is_read_only_tool_name in packs.py.
+ */
+export function isReadOnlyToolName(toolName: string): boolean {
+  const segments = toolNameSegments(toolName);
+  if (!segments.length) return false;
+  if (segments.some((segment) => WRITE_VERBS.has(segment))) return false;
+  if (!segments.some((segment) => READ_VERBS.has(segment))) return false;
+  return segments.every(
+    (segment) =>
+      READ_VERBS.has(segment) || KNOWN_NAME_SEGMENTS.has(segment) || /^\d+$/.test(segment)
+  );
+}
+
 const ROWS = ['row_count', 'rows', 'record_count', 'limit'];
 const RECIPIENTS = ['recipient_count', 'recipients_count', 'audience_size'];
 
@@ -162,8 +222,8 @@ const REFUNDS: PolicyPack = {
       id: 'refunds.read',
       description: 'Reading refund status is safe.',
       decision: 'allow',
-      toolPatterns: ['*refund*status*', 'get_*refund*', 'list_*refund*', '*chargeback*status*'],
-      excludeToolPatterns: WRITE_EXCLUDES,
+      toolPatterns: ['*refund*', '*chargeback*'],
+      requireReadOnlyName: true,
     },
     {
       id: 'refunds.negative-amount',
@@ -239,15 +299,8 @@ const SUPPORT: PolicyPack = {
       id: 'support.read',
       description: 'Reading tickets and customers is safe.',
       decision: 'allow',
-      toolPatterns: [
-        'get_*ticket*',
-        'list_*ticket*',
-        'search_*ticket*',
-        'get_*customer*',
-        'search_*customer*',
-        '*ticket*status*',
-      ],
-      excludeToolPatterns: WRITE_EXCLUDES,
+      toolPatterns: ['*ticket*', '*customer*'],
+      requireReadOnlyName: true,
     },
     {
       id: 'support.block-bulk-over-100',
@@ -288,6 +341,13 @@ const SUPPORT: PolicyPack = {
         '*set*customer*status*',
       ],
     },
+    {
+      id: 'support.approve-any',
+      description:
+        'Any other ticket or customer action (including writes named like reads, e.g. mark_ticket_status_closed) needs approval.',
+      decision: 'require_approval',
+      toolPatterns: ['*ticket*', '*customer*'],
+    },
   ],
 };
 
@@ -302,14 +362,17 @@ const FINANCE: PolicyPack = {
       description: 'Reading balances and reports is safe.',
       decision: 'allow',
       toolPatterns: [
-        'get_*balance*',
-        'list_*transaction*',
-        'get_*invoice*',
-        'list_*invoice*',
-        '*report*view*',
-        'get_*report*',
+        '*balance*',
+        '*transaction*',
+        '*invoice*',
+        '*report*',
+        '*ledger*',
+        '*journal*',
+        '*payment*',
+        '*payout*',
+        '*transfer*',
       ],
-      excludeToolPatterns: WRITE_EXCLUDES,
+      requireReadOnlyName: true,
     },
     {
       id: 'finance.block-delete-ledger',
@@ -374,16 +437,19 @@ const FINANCE: PolicyPack = {
     },
     {
       id: 'finance.approve-any',
-      description: 'Any payment, payout, transfer or sent invoice needs approval.',
+      description:
+        'Any other payment, payout, transfer, balance, invoice, transaction, report, ledger or journal action (including writes named like reads, e.g. override_report_view) needs approval.',
       decision: 'require_approval',
       toolPatterns: [
         '*payment*',
         '*payout*',
         '*transfer*',
-        '*send*invoice*',
-        '*update*balance*',
-        '*set*balance*',
-        '*adjust*balance*',
+        '*balance*',
+        '*invoice*',
+        '*transaction*',
+        '*report*',
+        '*ledger*',
+        '*journal*',
       ],
     },
   ],
@@ -574,6 +640,9 @@ export function evaluatePolicyPack(
       continue;
     }
     if (rule.excludeToolPatterns?.some((p) => globMatches(p, toolName))) {
+      continue;
+    }
+    if (rule.requireReadOnlyName && !isReadOnlyToolName(toolName)) {
       continue;
     }
     if (!amountMatches(rule, params)) {

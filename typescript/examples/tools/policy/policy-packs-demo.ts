@@ -7,6 +7,8 @@ import { evaluatePolicyPacks, listPolicyPacks } from '@matimo/core';
 const CALLS: Array<[string, Record<string, unknown>]> = [
   ['get_refund_status', {}],
   ['update_refund_status', {}],
+  // Write named like a read: default-deny read classification.
+  ['mark_refund_status_paid', {}],
   // Stripe amounts are minor units (cents): 15000 = $150, not blocked.
   ['stripe_create_refund', { amount: 4200 }],
   ['stripe_create_refund', { amount: 15000 }],

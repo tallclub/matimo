@@ -139,6 +139,7 @@ export {
   createPolicyPack,
   evaluatePolicyPack,
   evaluatePolicyPacks,
+  isReadOnlyToolName,
 } from './policy/packs.js';
 export type {
   PackDecision,

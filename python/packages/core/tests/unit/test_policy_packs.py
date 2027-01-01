@@ -16,6 +16,7 @@ from matimo.policy.packs import (
     evaluate_policy_pack,
     evaluate_policy_packs,
     get_policy_pack,
+    is_read_only_tool_name,
     list_policy_packs,
 )
 
@@ -159,3 +160,73 @@ def test_create_pack_validation() -> None:
                 )
             ],
         )
+
+
+def test_is_read_only_tool_name_recognises_reads() -> None:
+    for name in [
+        "get_refund_status",
+        "list_tickets",
+        "search_customer",
+        "fetch_refund_status",
+        "stripe_get_refund_status",
+        "getRefundStatus",
+        "get-refund-status",
+        "get.refund.status",
+        "refund_status_get",
+        "get_closed_ticket_status",
+        "get_refund_status_2",
+        "HTTPGetRefundStatus",
+    ]:
+        assert is_read_only_tool_name(name), name
+
+
+def test_is_read_only_tool_name_fails_closed() -> None:
+    for name in [
+        "mark_refund_status_paid",
+        "reset_refund_status",
+        "override_refund_status",
+        "update_refund_status",
+        # Novel verbs nobody listed must not become reads by omission.
+        "frobnicate_refund_status",
+        "zap_ticket_status",
+        "yeet_balance",
+        "transmogrify_report_view",
+        # A read verb composed with an unknown/write verb is still a write.
+        "get_and_frobnicate_refund_status",
+        "get_and_mark_refund_status",
+        "fetch_then_override_ticket_status",
+        "markRefundStatusPaid",
+        "refund_status_paid",
+        "refund_status",
+        "get_customer_export",
+        "",
+        "   ",
+        "___",
+    ]:
+        assert not is_read_only_tool_name(name), name
+
+
+def test_custom_pack_can_require_read_only_name() -> None:
+    pack = create_policy_pack(
+        "reads",
+        "demo",
+        [
+            PolicyPackRule(
+                id="r.read",
+                description="read",
+                decision="allow",
+                tool_patterns=("*widget*",),
+                require_read_only_name=True,
+            ),
+            PolicyPackRule(
+                id="r.any",
+                description="any",
+                decision="require_approval",
+                tool_patterns=("*widget*",),
+            ),
+        ],
+    )
+    # 'widget' is not a known segment, so even get_widget fails closed:
+    # default-deny means unrecognised names go to approval, not allow.
+    assert evaluate_policy_pack(pack, "get_widget").decision == "require_approval"
+    assert evaluate_policy_pack(pack, "mark_widget_done").decision == "require_approval"

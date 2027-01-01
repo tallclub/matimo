@@ -35,6 +35,7 @@ export {
   createPolicyPack,
   evaluatePolicyPack,
   evaluatePolicyPacks,
+  isReadOnlyToolName,
 } from './packs.js';
 export type {
   PackDecision,
