@@ -297,6 +297,32 @@ def get_core_tools_path() -> str:
     raise FileNotFoundError("Could not locate matimo bundled tools directory")
 
 
+from matimo.approval.routing import (  # noqa: E402
+    ApprovalRoute,
+    ApproverTier,
+    RoutedApprovalOptions,
+    RoutingEvent,
+    create_routed_approval_callback,
+    resolve_route,
+)
+from matimo.approval.slack_approval import (  # noqa: E402
+    SlackApprovalHandler,
+    SlackApprovalOptions,
+    MockSlackClient,
+    create_slack_web_client,
+    build_slack_approval_blocks,
+    SLACK_APPROVE_ACTION,
+    SLACK_DENY_ACTION,
+)
+from matimo.mcp.client_governance import (  # noqa: E402
+    GovernedMcpClient,
+    GovernedMcpClientOptions,
+    McpToolInfo,
+    McpGovernanceEvent,
+    classify_mcp_tool_risk,
+    govern_mcp_client,
+)
+
 __all__ = [
     # Core models
     "ToolDefinition", "Parameter", "ParameterType", "AuthConfig", "AuthType",
@@ -359,4 +385,6 @@ __all__ = [
     "Matimo", "MatimoSync", "matimo", "InitOptions", "ReloadResult",
     # Core tools path
     "get_core_tools_path",
+    # Re-exported (meta-package parity)
+    "ApprovalRoute", "ApproverTier", "RoutedApprovalOptions", "RoutingEvent", "create_routed_approval_callback", "resolve_route", "SlackApprovalHandler", "SlackApprovalOptions", "MockSlackClient", "create_slack_web_client", "build_slack_approval_blocks", "SLACK_APPROVE_ACTION", "SLACK_DENY_ACTION", "GovernedMcpClient", "GovernedMcpClientOptions", "McpToolInfo", "McpGovernanceEvent", "classify_mcp_tool_risk", "govern_mcp_client",
 ]
