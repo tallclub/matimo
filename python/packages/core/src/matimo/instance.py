@@ -589,6 +589,13 @@ class Matimo:
             return self._policy.config.governance_mode or "secure"
         return "secure"
 
+    def set_hitl_callback(self, callback: HITLCallback | None) -> None:
+        """
+        Set or clear the HITL callback for quarantined tools (see `on_hitl`).
+        Mirrors MatimoInstance.setHITLCallback().
+        """
+        self._on_hitl = callback
+
     def set_approval_callback(self, callback: ApprovalCallback | None) -> None:
         """
         Set this instance's per-call approval callback (see `on_approval`).

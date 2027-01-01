@@ -15,6 +15,7 @@
 // MCP Server
 export { MCPServer, createMCPServer } from './mcp-server.js';
 export type { MCPServerOptions } from './mcp-server.js';
+export { DEFAULT_MAX_BODY_BYTES } from './http-hardening.js';
 
 // Tool converter
 export {

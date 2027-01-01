@@ -28,6 +28,8 @@ class McpArgs:
     self_signed: bool = False
     cert_path: str | None = None
     key_path: str | None = None
+    allowed_origins: list[str] | None = None
+    max_body_bytes: int | None = None
 
 
 def _parse_args(params: list[str]) -> McpArgs:
@@ -86,6 +88,18 @@ def _parse_args(params: list[str]) -> McpArgs:
             case "--cert":
                 args.cert_path = require_value("--cert")
                 args.https = True
+            case "--allowed-origins":
+                args.allowed_origins = [
+                    s.strip() for s in require_value("--allowed-origins").split(",") if s.strip()
+                ]
+            case "--max-body-bytes":
+                try:
+                    args.max_body_bytes = int(require_value("--max-body-bytes"))
+                    if args.max_body_bytes <= 0:
+                        raise ValueError
+                except ValueError:
+                    print("❌ --max-body-bytes must be a positive integer", file=sys.stderr)
+                    sys.exit(1)
             case "--key":
                 args.key_path = require_value("--key")
                 args.https = True
@@ -176,6 +190,8 @@ async def _mcp_command_async(params: list[str]) -> None:
         tool_paths=tool_paths if tool_paths else None,
         skill_paths=args.skill_paths,
         auto_discover=True,
+        allowed_origins=args.allowed_origins,
+        max_body_bytes=args.max_body_bytes,
     )
 
     # Create MCP server options

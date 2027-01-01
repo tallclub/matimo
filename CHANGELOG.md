@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
+## [Unreleased]
+
+### 🔒 Security
+- MCP HTTP transport: `Origin` is validated against an exact allowlist (`allowedOrigins` / `allowed_origins`, CLI `--allowed-origins`) and wildcard CORS is gone — a browser request from a non-allowlisted origin gets `403` before auth, preflight and `/health`, so a malicious page cannot drive a loopback server (DNS rebinding). Non-browser clients (no `Origin`) are unaffected
+- MCP HTTP transport: request bodies are capped at 1 MiB by default (`maxBodyBytes` / `max_body_bytes`, CLI `--max-body-bytes`); larger POSTs get `413`, declared or chunked
+- MCP server with HITL quarantine on (`enableHITL` / `enable_hitl`) but no `onHITL` / `on_hitl` handler now refuses to start with an error naming the fix, instead of silently denying quarantined calls; the handler is a new MCP server option in both SDKs (Python also gains `set_hitl_callback`, mirroring `setHITLCallback`)
+
+### ⚠️ Behaviour changes
+- Browser MCP clients must be allowlisted by exact origin; wildcard CORS no longer exists and a `*` allowlist entry is refused at startup
+- MCP HTTP clients sending POST bodies over 1 MiB must raise `maxBodyBytes` / `max_body_bytes`
+
+---
 ## [0.5.0] - 2026-12-07
 
 New tools for files and commands, and a `search` tool that matches files by the same rules in TypeScript and Python and works on Windows. Read the behaviour changes before upgrading. There is no 0.4.2.

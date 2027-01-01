@@ -40,7 +40,7 @@ Every tool call — built-in, provider package, or agent-created — goes throug
 | **Approval manifest** | Approvals are HMAC-signed with `MATIMO_APPROVAL_SECRET`; an edited tool file loses its approval |
 | **Credentials outside parameters** | Secrets come from `credentials` or the environment and are filled into credential placeholders at call time; they never reach the model, approval callbacks or events |
 | **Audit trail** | Every call emits events; `JsonlFileSink` writes a hash-chained log with secret-looking fields redacted, and `verifyAuditLog` finds the first altered line |
-| **MCP** | HTTP servers require a bearer token (`MATIMO_MCP_TOKEN`, or a generated one) compared in constant time, and bind `127.0.0.1` unless you set `--host`; approvals are asked of the client's user through elicitation, and the model cannot approve its own call |
+| **MCP** | HTTP servers require a bearer token (`MATIMO_MCP_TOKEN`, or a generated one) compared in constant time, and bind `127.0.0.1` unless you set `--host`; approvals are asked of the client's user through elicitation, and the model cannot approve its own call; browser `Origin`s are refused unless exactly allowlisted (no wildcard CORS) and request bodies are capped (1 MiB default) |
 | **File roots** | With `MATIMO_FILE_ROOTS` set, the file tools refuse any path outside the listed directories, symlinks resolved. Off by default |
 | **Embedded code** | Inline `code` in YAML is off unless `MATIMO_ALLOW_EMBEDDED_CODE=true` (TypeScript) |
 | **Response size** | Large responses are truncated before they reach the model |
@@ -59,7 +59,7 @@ Plan around these; they are tracked on the [roadmap](./docs/ROADMAP.md).
 - **SQL approval is keyword based.** Statements and functions that touch files, the OS or other servers are listed, but a keyword list cannot be complete. Give the database role only the privileges the agent needs.
 - **`execute` and `execute_start` have no shell by default, and are not a sandbox.** They run any program the process can, with its environment. File roots do not limit what a running program touches. On Windows, `.bat` and `.cmd` files are refused without a shell.
 - **Composio and Bruno write tools** don't declare `requires_approval`; use `hitlMinRiskLevel: 'high'` or approval patterns to gate them.
-- **MCP over plain HTTP.** The server now binds loopback and requires a token, but the token and tool traffic are readable on the network if you bind a wider address without HTTPS. Use `--https` or terminate TLS in front of it. `Origin` is not validated, so keep the token secret.
+- **MCP over plain HTTP.** The server now binds loopback and requires a token, but the token and tool traffic are readable on the network if you bind a wider address without HTTPS. Use `--https` or terminate TLS in front of it, and keep the token secret.
 
 ---
 
@@ -70,7 +70,7 @@ Plan around these; they are tracked on the [roadmap](./docs/ROADMAP.md).
 - [ ] An `onApproval` / `on_approval` callback reaches a human; `MATIMO_AUTO_APPROVE` is not set
 - [ ] Agent-created tool directories are listed in `untrustedPaths`
 - [ ] The policy's `environment` names production as such (it contains `prod`)
-- [ ] MCP over HTTP uses a bearer token and HTTPS
+- [ ] MCP over HTTP uses a bearer token and HTTPS; browser origins are allowlisted exactly (`--allowed-origins`), never wildcard
 - [ ] An `auditSink` is configured and the log is kept where agents can't write
 - [ ] `MATIMO_FILE_ROOTS` lists the only directories the file tools may reach
 - [ ] `MATIMO_POSTGRES_SSL` is `verify-full` for any database that is not on the same host
