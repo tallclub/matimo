@@ -1968,15 +1968,36 @@ the old default, and nothing else. Both SDKs assert the same table,
 
 ## Budgets, Spend Caps, Rate Limits, Kill Switch
 
-`BudgetGuard` is an in-memory, single-process guard consulted before a
-call runs: global and per-tool spend caps, global and per-tool rate
-limits (calls per window), an optional fixed reset window for caps, and a
-shareable `KillSwitch` (also tripped at startup by `MATIMO_KILL_SWITCH=1`).
-`check` never counts a call; `checkAndRecord` / `check_and_record` counts
-only allowed calls and returns a decision (`ok`, `kill_switch`,
-`spend_cap`, `tool_spend_cap`, `rate_limit`, `tool_rate_limit`) with
-spent/remaining/calls. It is not a distributed limiter — multi-process
-deployments need a shared store in front of the same decision shape.
+`BudgetGuard` is an in-memory, single-process guard: global and per-tool
+spend caps, global and per-tool rate limits (calls per window), an
+optional fixed reset window for caps, and a shareable `KillSwitch`.
+
+**Wired into `execute()`:** pass `budgetGuard` (TypeScript) /
+`budget_guard` (Python) to `init()` and every `execute()` call is checked
+after policy/HITL and before approval (a human is never asked to approve
+a call the budget would deny), then atomically checked-and-recorded
+right before the tool runs. A denied call never runs and is not counted;
+an allowed call is counted at that gate even if execution later fails
+(conservative for money movement — the tool may have charged before
+erroring). Denials throw `POLICY_DENIED` with `budgetCode`/`budget_code`
+in the error details and emit `tool:execution_denied`. The amount
+charged is the per-call `budgetAmount` / `budget_amount`, else
+`params.amount`, else 0 — consulted only when a spend cap applies to the
+tool or the host supplied it explicitly. `matimo.engageKillSwitch()` /
+`engage_kill_switch()` stops all subsequent `execute()` calls until
+released, and `MATIMO_KILL_SWITCH=1` at init installs a kill-only guard
+even when no guard was supplied, so the env var is a real emergency
+stop. Without a guard (and without the env var), `execute()` is
+unguarded, as before.
+
+Amounts and caps must be finite, non-negative numbers: NaN, Infinity,
+negative or non-numeric values throw instead of silently disabling a
+cap. Standalone use still works: `check` never counts a call;
+`checkAndRecord` / `check_and_record` counts only allowed calls and
+returns a decision (`ok`, `kill_switch`, `spend_cap`, `tool_spend_cap`,
+`rate_limit`, `tool_rate_limit`) with spent/remaining/calls. It is not a
+distributed limiter — multi-process deployments need a shared store in
+front of the same decision shape.
 
 Examples: `typescript/examples/tools/policy/budgets-demo.ts`,
 `python/examples/native/policy/budgets_demo.py`, notebook

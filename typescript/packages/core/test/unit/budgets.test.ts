@@ -1,5 +1,7 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
+import { MatimoInstance } from '../../src/matimo-instance';
 import { BudgetGuard, KillSwitch, type BudgetGuardOptions } from '../../src/policy/budgets';
 
 /**
@@ -129,17 +131,145 @@ describe('budgets', () => {
   });
 
   it('validation', () => {
-    expect(() => new BudgetGuard({ spendCap: 0 })).toThrow(/spendCap must be positive/);
+    expect(() => new BudgetGuard({ spendCap: 0 })).toThrow(/spendCap must be a finite/);
     expect(() => new BudgetGuard({ perToolSpendCaps: { x: 0 } })).toThrow(/per-tool spend cap/);
     expect(() => new BudgetGuard({ rateLimitCalls: 0, rateLimitWindowSeconds: 60 })).toThrow(
-      /rateLimitCalls must be at least 1/
+      /rateLimitCalls must be a finite integer/
     );
     expect(() => new BudgetGuard({ rateLimitCalls: 5 })).toThrow(/rateLimitWindowSeconds/);
     expect(
       () => new BudgetGuard({ perToolRateLimits: { x: 0 }, rateLimitWindowSeconds: 60 })
     ).toThrow(/per-tool rate limit/);
     expect(() => new BudgetGuard({ perToolRateLimits: { x: 1 } })).toThrow(/perToolRateLimits/);
-    expect(() => new BudgetGuard({ windowSeconds: 0 })).toThrow(/windowSeconds must be positive/);
-    expect(() => new BudgetGuard().check('x', -1, 0)).toThrow(/amount must not be negative/);
+    expect(() => new BudgetGuard({ windowSeconds: 0 })).toThrow(/windowSeconds must be a finite/);
+    expect(() => new BudgetGuard().check('x', -1, 0)).toThrow(/amount must be a finite/);
+  });
+
+  it('non-finite/non-numeric amounts and caps throw instead of disabling the cap', () => {
+    const guard = new BudgetGuard({ spendCap: 100 });
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, -1, '50', null, {}]) {
+      expect(() => guard.checkAndRecord('pay', bad as number, 0)).toThrow(
+        /amount must be a finite, non-negative number/
+      );
+    }
+    // The cap is untouched by the rejected attempts and still enforced.
+    expect(guard.snapshot(0).spent).toBe(0);
+    expect(guard.checkAndRecord('pay', 1000000, 1).allowed).toBe(false);
+    expect(guard.checkAndRecord('pay', 60, 2).allowed).toBe(true);
+    expect(guard.checkAndRecord('pay', 60, 3).code).toBe('spend_cap');
+
+    for (const badCap of [Number.NaN, Number.POSITIVE_INFINITY, '100' as unknown as number]) {
+      expect(() => new BudgetGuard({ spendCap: badCap })).toThrow(/spendCap must be a finite/);
+      expect(() => new BudgetGuard({ perToolSpendCaps: { pay: badCap } })).toThrow(
+        /per-tool spend cap/
+      );
+      expect(() => new BudgetGuard({ windowSeconds: badCap })).toThrow(/windowSeconds/);
+    }
+    expect(
+      () => new BudgetGuard({ rateLimitCalls: Number.NaN, rateLimitWindowSeconds: 60 })
+    ).toThrow(/rateLimitCalls/);
+    expect(() => new BudgetGuard({ rateLimitCalls: 1.5, rateLimitWindowSeconds: 60 })).toThrow(
+      /rateLimitCalls/
+    );
+    expect(() => guard.check('pay', 1, Number.NaN)).toThrow(/now must be a finite/);
+  });
+});
+
+describe('budget guard wired into execute()', () => {
+  jest.setTimeout(15000);
+  let toolDir: string;
+
+  beforeEach(() => {
+    toolDir = fs.mkdtempSync(path.join(os.tmpdir(), 'matimo-budget-'));
+    const dir = path.join(toolDir, 'pay-echo');
+    fs.mkdirSync(dir);
+    fs.writeFileSync(
+      path.join(dir, 'definition.yaml'),
+      [
+        'name: pay-echo',
+        "version: '1.0.0'",
+        'description: Echo a payment amount',
+        'parameters:',
+        '  amount:',
+        '    type: number',
+        '    description: Amount',
+        '    required: false',
+        'execution:',
+        '  type: command',
+        '  command: echo',
+        "  args: ['paid']",
+        '',
+      ].join('\n')
+    );
+  });
+
+  afterEach(() => {
+    delete process.env.MATIMO_KILL_SWITCH;
+    fs.rmSync(toolDir, { recursive: true, force: true });
+  });
+
+  const init = (budgetGuard?: BudgetGuard) =>
+    MatimoInstance.init({
+      toolPaths: [toolDir],
+      logLevel: 'silent',
+      budgetGuard,
+      onApproval: async () => true,
+    });
+
+  it('spend cap blocks execution; denied calls are not counted', async () => {
+    const guard = new BudgetGuard({ spendCap: 100 });
+    const matimo = await init(guard);
+    await expect(matimo.execute('pay-echo', { amount: 60 })).resolves.toBeDefined();
+    await expect(matimo.execute('pay-echo', { amount: 60 })).rejects.toThrow(
+      /Budget guard denied execution of 'pay-echo': Spend cap/
+    );
+    expect(guard.snapshot().spent).toBe(60);
+    expect(guard.snapshot().calls).toBe(1);
+  });
+
+  it('NaN/Infinity/string amounts fail closed and the cap survives', async () => {
+    const guard = new BudgetGuard({ spendCap: 100 });
+    const matimo = await init(guard);
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, -5, '60']) {
+      await expect(matimo.execute('pay-echo', { amount: bad as number })).rejects.toThrow(
+        /Budget guard rejected/
+      );
+    }
+    expect(guard.snapshot().spent).toBe(0);
+    await expect(matimo.execute('pay-echo', { amount: 1000000 })).rejects.toThrow(
+      /Budget guard denied/
+    );
+  });
+
+  it('kill switch blocks execute() until released; env installs a guard', async () => {
+    const matimo = await init();
+    matimo.engageKillSwitch('incident');
+    await expect(matimo.execute('pay-echo', { amount: 1 })).rejects.toThrow(
+      /Budget guard denied.*incident/
+    );
+    matimo.releaseKillSwitch();
+    await expect(matimo.execute('pay-echo', { amount: 1 })).resolves.toBeDefined();
+
+    process.env.MATIMO_KILL_SWITCH = '1';
+    const envMatimo = await init();
+    expect(envMatimo.getBudgetGuard()).not.toBeNull();
+    await expect(envMatimo.execute('pay-echo', {})).rejects.toThrow(/Budget guard denied/);
+  });
+
+  it('budgetAmount overrides params.amount; rate limit applies', async () => {
+    const guard = new BudgetGuard({
+      spendCap: 10,
+      rateLimitCalls: 2,
+      rateLimitWindowSeconds: 3600,
+    });
+    const matimo = await init(guard);
+    await expect(
+      matimo.execute('pay-echo', { amount: 999 }, { budgetAmount: 5 })
+    ).resolves.toBeDefined();
+    await expect(matimo.execute('pay-echo', {}, { budgetAmount: 5 })).resolves.toBeDefined();
+    await expect(matimo.execute('pay-echo', {}, { budgetAmount: 0 })).rejects.toThrow(
+      /Budget guard denied/
+    );
+    expect(guard.snapshot().calls).toBe(2);
   });
 });

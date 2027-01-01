@@ -58,6 +58,7 @@ from matimo.integrations.langchain import build_relevant_skill_prompt
 from matimo.logging import MatimoLogger, setup_logger
 from matimo.policy.approval_manifest import ApprovalManifest
 from matimo.policy.audit_sink import AuditSink
+from matimo.policy.budgets import BudgetGuard
 from matimo.policy.default_policy import DefaultPolicyEngine, PolicyEngine
 from matimo.policy.risk_classifier import classify_execution_risk
 from matimo.policy.types import (
@@ -115,6 +116,9 @@ class InitOptions:
     on_approval: ApprovalCallback | None = None
     governance_mode: GovernanceMode | None = None
     hitl_timeout_ms: int | None = None
+    # Budget guard (spend caps, rate limits, kill switch) enforced inside
+    # execute(); see Matimo.init(budget_guard=...).
+    budget_guard: BudgetGuard | None = None
 
     # Logging
     log_level: str | None = None
@@ -165,6 +169,7 @@ class Matimo:
         on_approval: ApprovalCallback | None = None,
         audit_sink: AuditSink | None = None,
         governance_mode: GovernanceMode | None = None,
+        budget_guard: BudgetGuard | None = None,
     ) -> None:
         self._registry = registry
         self._policy = policy_engine
@@ -192,6 +197,13 @@ class Matimo:
             approval_handler or get_global_approval_handler()
         )
         self._on_approval = on_approval
+        # A supplied guard already honours MATIMO_KILL_SWITCH in its own
+        # constructor; without one, the env var alone installs a kill-only
+        # guard so execute() is actually stopped.
+        env_kill = os.environ.get("MATIMO_KILL_SWITCH", "").lower()
+        self._budget_guard: BudgetGuard | None = budget_guard or (
+            BudgetGuard() if env_kill in ("1", "true") else None
+        )
         if self._approval_handler.auto_approve:
             self._logger.warn(_AUTO_APPROVE_WARNING)
 
@@ -220,6 +232,7 @@ class Matimo:
         on_approval: ApprovalCallback | None = None,
         governance_mode: GovernanceMode | None = None,
         hitl_timeout_ms: int | None = None,
+        budget_guard: BudgetGuard | None = None,
         log_level: str | None = None,
         log_format: str | None = None,
         default_max_response_size: int | None = None,
@@ -361,6 +374,7 @@ class Matimo:
             skill_loader=skill_loader,
             default_max_response_size=default_max_response_size,
             default_skill_write_dir=default_skill_write_dir,
+            budget_guard=budget_guard,
         )
 
     # ------------------------------------------------------------------
@@ -376,6 +390,7 @@ class Matimo:
         context: PolicyContext | None = None,
         approved: bool = False,
         on_approval: ApprovalCallback | None = None,
+        budget_amount: float | None = None,
     ) -> Any:  # noqa: ANN401
         """
         Execute a tool by name.
@@ -435,9 +450,20 @@ class Matimo:
                     {"tool_name": tool_name},
                 )
 
+        # Budget guard + kill switch, phase 1 (check only): enforced inside
+        # execute() so every entry point is covered, before approval so a
+        # human is never asked to approve a call the budget would deny.
+        self._enforce_budget(tool_name, params, budget_amount, ctx, record=False)
+
         await self._require_call_approval(
             tool, params, context, skip_prompt=approved, on_approval=on_approval
         )
+
+        # Budget guard, phase 2 (check + record): approval may have taken
+        # time and other calls may have filled the cap meanwhile. Denied
+        # calls are not counted; allowed calls are counted at this gate
+        # even if execution later fails (conservative for money movement).
+        self._enforce_budget(tool_name, params, budget_amount, ctx, record=True)
 
         # Every gate (policy, quarantine, approval) has passed: from here on
         # this is the tool's own run, ending in tool:executed or
@@ -589,6 +615,96 @@ class Matimo:
             return self._policy.config.governance_mode or "secure"
         return "secure"
 
+    def _enforce_budget(
+        self,
+        tool_name: str,
+        params: dict[str, Any],
+        budget_amount: float | None,
+        ctx: PolicyContext,
+        *,
+        record: bool,
+    ) -> None:
+        """
+        Enforce the budget guard/kill switch for one call, raising
+        POLICY_DENIED when denied or when the amount is
+        non-finite/negative/non-numeric (fail closed). The amount is
+        ``budget_amount``, else ``params["amount"]``, else 0 — but only
+        consulted when a spend cap applies to this tool or the host
+        supplied it explicitly, so rate-limit/kill-only guards never
+        reject a call over an unrelated ``amount`` param.
+        Mirrors MatimoInstance.#enforceBudget().
+        """
+        guard = self._budget_guard
+        if guard is None:
+            return
+        cap_applies = guard.spend_cap is not None or tool_name in guard.per_tool_spend_caps
+        if budget_amount is not None:
+            amount: Any = budget_amount
+        elif cap_applies and "amount" in params:
+            amount = params["amount"]
+        else:
+            amount = 0.0
+        try:
+            decision = (
+                guard.check_and_record(tool_name, amount)
+                if record
+                else guard.check(tool_name, amount)
+            )
+        except ValueError as error:
+            self._emit_event({
+                "type": "tool:execution_denied",
+                "tool_name": tool_name,
+                "reason": str(error),
+                "agent_id": ctx.agent_id,
+                "timestamp": _now(),
+            })
+            raise MatimoError(
+                f"Budget guard rejected execution of '{tool_name}': {error}",
+                ErrorCode.POLICY_DENIED,
+                {"tool_name": tool_name, "reason": "invalid_budget_amount"},
+            ) from error
+        if not decision.allowed:
+            self._emit_event({
+                "type": "tool:execution_denied",
+                "tool_name": tool_name,
+                "reason": decision.reason,
+                "agent_id": ctx.agent_id,
+                "timestamp": _now(),
+            })
+            raise MatimoError(
+                f"Budget guard denied execution of '{tool_name}': {decision.reason}",
+                ErrorCode.POLICY_DENIED,
+                {
+                    "tool_name": tool_name,
+                    "reason": decision.reason,
+                    "budget_code": decision.code,
+                    "spent": decision.spent,
+                    "remaining": decision.remaining,
+                },
+            )
+
+    def get_budget_guard(self) -> BudgetGuard | None:
+        """The budget guard enforced by execute(), if any."""
+        return self._budget_guard
+
+    def set_budget_guard(self, guard: BudgetGuard | None) -> None:
+        """Install/replace the budget guard enforced by execute() (None removes it)."""
+        self._budget_guard = guard
+
+    def engage_kill_switch(self, reason: str = "Kill switch engaged") -> None:
+        """
+        Engage the kill switch: every subsequent execute() is denied until
+        release_kill_switch(). Creates a kill-only guard if none installed.
+        """
+        if self._budget_guard is None:
+            self._budget_guard = BudgetGuard()
+        self._budget_guard.engage_kill_switch(reason)
+
+    def release_kill_switch(self) -> None:
+        """Release the kill switch engaged via engage_kill_switch()/env/guard."""
+        if self._budget_guard is not None:
+            self._budget_guard.release_kill_switch()
+
     def set_approval_callback(self, callback: ApprovalCallback | None) -> None:
         """
         Set this instance's per-call approval callback (see `on_approval`).
@@ -707,6 +823,7 @@ class Matimo:
         context: PolicyContext | None = None,
         approved: bool = False,
         on_approval: ApprovalCallback | None = None,
+        budget_amount: float | None = None,
     ) -> Any:  # noqa: ANN401
         """
         Execute a tool (alias for execute() with simpler params).
@@ -728,6 +845,7 @@ class Matimo:
             context=context,
             approved=approved,
             on_approval=on_approval,
+            budget_amount=budget_amount,
         )
 
 

@@ -11,6 +11,11 @@ call runs::
         raise RuntimeError(decision.reason)
     # ... run the tool ...
 
+Amounts and caps must be finite, non-negative numbers: NaN, Infinity,
+negative or non-numeric values raise instead of silently disabling a cap
+(every comparison against NaN is false, so a NaN amount would otherwise
+be allowed and poison the spent total forever).
+
 ``check`` never mutates; ``record``/``check_and_record`` only count calls
 that were allowed. Caps apply over a fixed window that starts at the first
 recorded call and resets after ``window_seconds`` (no window = lifetime of
@@ -25,6 +30,7 @@ Mirrors: typescript/packages/core/src/policy/budgets.ts
 
 from __future__ import annotations
 
+import math
 import os
 import time
 from collections.abc import Callable
@@ -32,6 +38,26 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 BudgetCode = Literal["ok", "kill_switch", "spend_cap", "tool_spend_cap", "rate_limit", "tool_rate_limit"]
+
+
+def _is_number(value: Any) -> bool:  # noqa: ANN401
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _require_finite_positive(value: Any, name: str) -> None:  # noqa: ANN401
+    if not _is_number(value) or not math.isfinite(value) or value <= 0:
+        raise ValueError(f"{name} must be a finite, positive number")
+
+
+def _require_finite_count(value: Any, name: str) -> None:  # noqa: ANN401
+    if not _is_number(value) or not float(value).is_integer() or value < 1:
+        raise ValueError(f"{name} must be a finite integer of at least 1")
+
+
+def _require_valid_amount(amount: Any) -> None:  # noqa: ANN401
+    """Reject anything that could poison the counters or slip past a cap."""
+    if not _is_number(amount) or not math.isfinite(amount) or amount < 0:
+        raise ValueError("amount must be a finite, non-negative number")
 
 
 class KillSwitch:
@@ -90,23 +116,25 @@ class BudgetGuard:
         kill_switch: KillSwitch | None = None,
         clock: Callable[[], float] | None = None,
     ) -> None:
-        if spend_cap is not None and spend_cap <= 0:
-            raise ValueError("spend_cap must be positive")
+        if spend_cap is not None:
+            _require_finite_positive(spend_cap, "spend_cap")
         for tool, cap in (per_tool_spend_caps or {}).items():
-            if cap <= 0:
-                raise ValueError(f"per-tool spend cap for {tool!r} must be positive")
+            _require_finite_positive(cap, f"per-tool spend cap for {tool!r}")
         if rate_limit_calls is not None:
-            if rate_limit_calls < 1:
-                raise ValueError("rate_limit_calls must be at least 1")
-            if not rate_limit_window_seconds or rate_limit_window_seconds <= 0:
-                raise ValueError("rate_limit_window_seconds must be positive with rate_limit_calls")
+            _require_finite_count(rate_limit_calls, "rate_limit_calls")
+            _require_finite_positive(
+                rate_limit_window_seconds,
+                "rate_limit_window_seconds (required with rate_limit_calls)",
+            )
         for tool, limit in (per_tool_rate_limits or {}).items():
-            if limit < 1:
-                raise ValueError(f"per-tool rate limit for {tool!r} must be at least 1")
-        if per_tool_rate_limits and not (rate_limit_window_seconds and rate_limit_window_seconds > 0):
-            raise ValueError("rate_limit_window_seconds must be positive with per_tool_rate_limits")
-        if window_seconds is not None and window_seconds <= 0:
-            raise ValueError("window_seconds must be positive")
+            _require_finite_count(limit, f"per-tool rate limit for {tool!r}")
+        if per_tool_rate_limits:
+            _require_finite_positive(
+                rate_limit_window_seconds,
+                "rate_limit_window_seconds (required with per_tool_rate_limits)",
+            )
+        if window_seconds is not None:
+            _require_finite_positive(window_seconds, "window_seconds")
 
         self.spend_cap = spend_cap
         self.per_tool_spend_caps = dict(per_tool_spend_caps or {})
@@ -135,7 +163,10 @@ class BudgetGuard:
 
     # -- internals ----------------------------------------------------------
     def _now(self, now: float | None) -> float:
-        return self._clock() if now is None else now
+        moment = self._clock() if now is None else now
+        if not _is_number(moment) or not math.isfinite(moment):
+            raise ValueError("now must be a finite number (seconds since epoch)")
+        return float(moment)
 
     def _maybe_reset_window(self, now: float) -> None:
         if self.window_seconds is None:
@@ -169,8 +200,7 @@ class BudgetGuard:
     # -- public API ---------------------------------------------------------
     def check(self, tool_name: str, amount: float = 0.0, now: float | None = None) -> BudgetDecision:
         """Would this call be allowed? Never mutates counters."""
-        if amount < 0:
-            raise ValueError("amount must not be negative")
+        _require_valid_amount(amount)
         moment = self._now(now)
         self._maybe_reset_window(moment)
         if self.kill_switch.engaged:

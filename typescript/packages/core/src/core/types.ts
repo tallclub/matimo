@@ -259,6 +259,12 @@ export interface ExecuteOptions {
    * human behind the current MCP session.
    */
   onApproval?: import('../approval/approval-handler.js').ApprovalCallback;
+  /**
+   * Amount charged against the instance's `budgetGuard` spend caps for
+   * this call. Defaults to a numeric `params.amount` when present, else 0.
+   * A non-finite, negative or non-numeric amount fails the call closed.
+   */
+  budgetAmount?: number;
 }
 
 /**

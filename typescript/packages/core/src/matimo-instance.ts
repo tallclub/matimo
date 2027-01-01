@@ -47,6 +47,7 @@ import { classifyExecutionRisk } from './policy/risk-classifier.js';
 import { loadPolicyFromFile } from './policy/policy-loader.js';
 import { ToolIntegrityTracker } from './policy/integrity-tracker.js';
 import { ApprovalManifest } from './policy/approval-manifest.js';
+import { BudgetGuard } from './policy/budgets.js';
 import type { MatimoEvent, MatimoEventHandler } from './policy/events.js';
 import type { AuditSink } from './policy/audit-sink.js';
 import { applyResponseSizeGuardrail } from './core/response-size-guardrail.js';
@@ -146,6 +147,18 @@ export interface InitOptions extends LoggerConfig {
    */
   onApproval?: ApprovalCallback;
   /**
+   * Budget guard (spend caps, rate limits, kill switch) enforced inside
+   * `execute()` before approval and execution: a denied call never runs
+   * and is never counted; an allowed call is counted at the gate (so
+   * concurrent calls cannot jointly overshoot a cap, and a call that
+   * later fails still counts — conservative for money movement). The
+   * amount charged is `options.budgetAmount`, else a numeric
+   * `params.amount`, else 0. Without a guard, `MATIMO_KILL_SWITCH=1` at
+   * init still installs a kill-only guard so the env var is a real
+   * emergency stop for `execute()`.
+   */
+  budgetGuard?: BudgetGuard;
+  /**
    * Timeout in milliseconds for the HITL callback.
    * If the callback does not resolve within this time, the tool is auto-rejected.
    * Defaults to no timeout (waits indefinitely).
@@ -203,6 +216,7 @@ export class MatimoInstance {
   #trustedPaths: string[];
   #untrustedPaths: string[];
   #policyFile: string | null;
+  #budgetGuard: BudgetGuard | null;
 
   private constructor(
     toolPaths: string[],
@@ -224,6 +238,7 @@ export class MatimoInstance {
       policyFile?: string;
       defaultMaxResponseSize?: number;
       defaultSkillWriteDir?: string;
+      budgetGuard?: BudgetGuard;
     }
   ) {
     this.toolPaths = toolPaths;
@@ -258,6 +273,13 @@ export class MatimoInstance {
     this.#approvalCallback = policyOptions.onApproval ?? null;
     this.#governanceMode = policyOptions.governanceMode ?? null;
     this.#policyFile = policyOptions.policyFile ?? null;
+    // A supplied guard already honours MATIMO_KILL_SWITCH in its own
+    // constructor; without one, the env var alone installs a kill-only
+    // guard so execute() is actually stopped.
+    const envKill = (process.env.MATIMO_KILL_SWITCH ?? '').toLowerCase();
+    this.#budgetGuard =
+      policyOptions.budgetGuard ??
+      (envKill === '1' || envKill === 'true' ? new BudgetGuard() : null);
 
     // Approval manifest
     const approvalDir = policyOptions.approvalDir ?? process.cwd();
@@ -406,6 +428,7 @@ export class MatimoInstance {
       policyFile: finalOptions.policyFile,
       defaultMaxResponseSize: finalOptions.defaultMaxResponseSize,
       defaultSkillWriteDir: finalOptions.defaultSkillWriteDir,
+      budgetGuard: finalOptions.budgetGuard,
     });
 
     // Load tools from all paths
@@ -543,6 +566,12 @@ export class MatimoInstance {
         });
       }
 
+      // Budget guard + kill switch, phase 1 (check only): enforced inside
+      // execute() so every entry point (SDK, LangChain, MCP) is covered,
+      // and checked before approval so a human is never asked to approve
+      // a call the budget would deny. Phase 2 records after approval.
+      this.#enforceBudget(toolName, params, options, policyContext, false);
+
       // Simple approval flow:
       // 1. Check if tool requires approval (from YAML or keyword detection)
       // 2. Check if pre-approved via env vars
@@ -615,6 +644,13 @@ export class MatimoInstance {
         });
         this.logger.info(`Destructive operation approved: ${toolName}`, { toolName });
       }
+
+      // Budget guard, phase 2 (check + record atomically): approval may
+      // have taken time and other calls may have filled the cap meanwhile,
+      // so re-check here. Denied calls are not counted; allowed calls are
+      // counted at this gate even if execution later fails (conservative
+      // for money movement — the tool may have charged before erroring).
+      this.#enforceBudget(toolName, params, options, policyContext, true);
 
       run = { traceId: randomUUID(), startedAt: Date.now() };
       const credentials = options?.credentials;
@@ -1585,11 +1621,100 @@ export class MatimoInstance {
   }
 
   /**
+   * Enforce the budget guard/kill switch for one call. `record=false` is
+   * the pre-approval check; `record=true` is the atomic check-and-record
+   * gate right before execution. Throws POLICY_DENIED when denied or when
+   * the amount is non-finite/negative/non-numeric (fail closed). The
+   * amount is `options.budgetAmount`, else `params.amount`, else 0 — but
+   * only consulted when a spend cap applies to this tool or the host
+   * supplied it explicitly, so rate-limit/kill-only guards never reject a
+   * call over an unrelated `amount` param.
+   */
+  #enforceBudget(
+    toolName: string,
+    params: Record<string, unknown>,
+    options: ExecuteOptions | undefined,
+    policyContext: PolicyContext,
+    record: boolean
+  ): void {
+    const guard = this.#budgetGuard;
+    if (!guard) return;
+    const capApplies =
+      guard.spendCap !== undefined || guard.perToolSpendCaps[toolName] !== undefined;
+    const amount =
+      options?.budgetAmount ?? (capApplies && params.amount !== undefined ? params.amount : 0);
+    let decision;
+    try {
+      decision = record
+        ? guard.checkAndRecord(toolName, amount as number)
+        : guard.check(toolName, amount as number);
+    } catch (budgetError) {
+      const reason = budgetError instanceof Error ? budgetError.message : String(budgetError);
+      this.#emitEvent({
+        type: 'tool:execution_denied',
+        toolName,
+        reason,
+        agentId: policyContext.agentId,
+        timestamp: new Date().toISOString(),
+      });
+      throw new MatimoError(
+        `Budget guard rejected execution of '${toolName}': ${reason}`,
+        ErrorCode.POLICY_DENIED,
+        { toolName, reason: 'invalid_budget_amount' }
+      );
+    }
+    if (!decision.allowed) {
+      this.#emitEvent({
+        type: 'tool:execution_denied',
+        toolName,
+        reason: decision.reason,
+        agentId: policyContext.agentId,
+        timestamp: new Date().toISOString(),
+      });
+      throw new MatimoError(
+        `Budget guard denied execution of '${toolName}': ${decision.reason}`,
+        ErrorCode.POLICY_DENIED,
+        {
+          toolName,
+          reason: decision.reason,
+          budgetCode: decision.code,
+          spent: decision.spent,
+          remaining: decision.remaining,
+        }
+      );
+    }
+  }
+
+  /**
    * Set this instance's per-call approval callback (see `InitOptions.onApproval`).
    * Pass `null` to fall back to the global approval handler's callback.
    */
   setApprovalCallback(callback: ApprovalCallback | null): void {
     this.#approvalCallback = callback;
+  }
+
+  /** The budget guard enforced by `execute()`, if any. */
+  getBudgetGuard(): BudgetGuard | null {
+    return this.#budgetGuard;
+  }
+
+  /** Install/replace the budget guard enforced by `execute()` (null removes it). */
+  setBudgetGuard(guard: BudgetGuard | null): void {
+    this.#budgetGuard = guard;
+  }
+
+  /**
+   * Engage the kill switch: every subsequent `execute()` is denied until
+   * `releaseKillSwitch()`. Creates a kill-only guard if none is installed.
+   */
+  engageKillSwitch(reason = 'Kill switch engaged'): void {
+    if (!this.#budgetGuard) this.#budgetGuard = new BudgetGuard();
+    this.#budgetGuard.engageKillSwitch(reason);
+  }
+
+  /** Release the kill switch engaged via `engageKillSwitch()`/env/guard. */
+  releaseKillSwitch(): void {
+    this.#budgetGuard?.releaseKillSwitch();
   }
 
   /**

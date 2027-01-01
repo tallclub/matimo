@@ -10,6 +10,11 @@
  *   if (!decision.allowed) throw new Error(decision.reason);
  *   // ... run the tool ...
  *
+ * Amounts and caps must be finite, non-negative numbers: NaN, Infinity,
+ * negative or non-numeric values throw instead of silently disabling a cap
+ * (every comparison against NaN is false, so a NaN amount would otherwise
+ * be allowed and poison the spent total forever).
+ *
  * `check` never counts a call; `record`/`checkAndRecord` only count calls
  * that were allowed. Caps apply over a fixed window that starts at the
  * first recorded call and resets after `windowSeconds` (no window =
@@ -68,6 +73,25 @@ export interface BudgetDecision {
   calls: number;
 }
 
+function requireFinitePositive(value: unknown, name: string): void {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    throw new Error(`${name} must be a finite, positive number`);
+  }
+}
+
+function requireFiniteCount(value: unknown, name: string): void {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) {
+    throw new Error(`${name} must be a finite integer of at least 1`);
+  }
+}
+
+/** Reject anything that could poison the counters or slip past a cap. */
+function requireValidAmount(amount: unknown): asserts amount is number {
+  if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0) {
+    throw new Error('amount must be a finite, non-negative number');
+  }
+}
+
 export interface BudgetGuardOptions {
   spendCap?: number;
   perToolSpendCaps?: Record<string, number>;
@@ -98,36 +122,30 @@ export class BudgetGuard {
   private windowStart: number | null = null;
 
   constructor(options: BudgetGuardOptions = {}) {
-    if (options.spendCap !== undefined && options.spendCap <= 0) {
-      throw new Error('spendCap must be positive');
+    if (options.spendCap !== undefined) {
+      requireFinitePositive(options.spendCap, 'spendCap');
     }
     for (const [tool, cap] of Object.entries(options.perToolSpendCaps ?? {})) {
-      if (cap <= 0) {
-        throw new Error(`per-tool spend cap for '${tool}' must be positive`);
-      }
+      requireFinitePositive(cap, `per-tool spend cap for '${tool}'`);
     }
     if (options.rateLimitCalls !== undefined) {
-      if (options.rateLimitCalls < 1) {
-        throw new Error('rateLimitCalls must be at least 1');
-      }
-      if (!options.rateLimitWindowSeconds || options.rateLimitWindowSeconds <= 0) {
-        throw new Error('rateLimitWindowSeconds must be positive with rateLimitCalls');
-      }
+      requireFiniteCount(options.rateLimitCalls, 'rateLimitCalls');
+      requireFinitePositive(
+        options.rateLimitWindowSeconds,
+        'rateLimitWindowSeconds (required with rateLimitCalls)'
+      );
     }
     for (const [tool, limit] of Object.entries(options.perToolRateLimits ?? {})) {
-      if (limit < 1) {
-        throw new Error(`per-tool rate limit for '${tool}' must be at least 1`);
-      }
+      requireFiniteCount(limit, `per-tool rate limit for '${tool}'`);
     }
-    if (
-      options.perToolRateLimits &&
-      Object.keys(options.perToolRateLimits).length &&
-      !(options.rateLimitWindowSeconds && options.rateLimitWindowSeconds > 0)
-    ) {
-      throw new Error('rateLimitWindowSeconds must be positive with perToolRateLimits');
+    if (options.perToolRateLimits && Object.keys(options.perToolRateLimits).length) {
+      requireFinitePositive(
+        options.rateLimitWindowSeconds,
+        'rateLimitWindowSeconds (required with perToolRateLimits)'
+      );
     }
-    if (options.windowSeconds !== undefined && options.windowSeconds <= 0) {
-      throw new Error('windowSeconds must be positive');
+    if (options.windowSeconds !== undefined) {
+      requireFinitePositive(options.windowSeconds, 'windowSeconds');
     }
 
     this.spendCap = options.spendCap;
@@ -152,7 +170,11 @@ export class BudgetGuard {
   }
 
   private now(now?: number): number {
-    return now ?? this.clock();
+    const moment = now ?? this.clock();
+    if (typeof moment !== 'number' || !Number.isFinite(moment)) {
+      throw new Error('now must be a finite number (seconds since epoch)');
+    }
+    return moment;
   }
 
   private maybeResetWindow(now: number): void {
@@ -197,9 +219,7 @@ export class BudgetGuard {
 
   /** Would this call be allowed? Never counts a call. */
   check(toolName: string, amount = 0, now?: number): BudgetDecision {
-    if (amount < 0) {
-      throw new Error('amount must not be negative');
-    }
+    requireValidAmount(amount);
     const moment = this.now(now);
     this.maybeResetWindow(moment);
     if (this.killSwitch.engaged) {
