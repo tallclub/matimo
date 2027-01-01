@@ -169,7 +169,17 @@ from matimo.policy.audit_sink import (  # noqa: E402
 )
 from matimo.policy.content_validator import ContentViolation, validate_tool_content  # noqa: E402
 from matimo.policy.default_policy import DefaultPolicyEngine, PolicyEngine, get_tier_for_tool  # noqa: E402
+from matimo.policy.evidence import (  # noqa: E402
+    EVIDENCE_FORMAT,
+    EvidenceBundleVerification,
+    build_evidence_bundle,
+    evidence_to_csv,
+    export_evidence_bundle,
+    read_audit_log,
+    verify_evidence_bundle,
+)
 from matimo.policy.integrity_tracker import IntegrityAction, ToolIntegrityTracker  # noqa: E402
+from matimo.policy.otel import OtelAuditSink, OtelSpanData, event_to_span  # noqa: E402
 from matimo.policy.policy_loader import load_policy_from_file  # noqa: E402
 from matimo.policy.risk_classifier import (  # noqa: E402
     classify_execution_risk,
@@ -297,21 +307,6 @@ def get_core_tools_path() -> str:
     raise FileNotFoundError("Could not locate matimo bundled tools directory")
 
 
-from matimo.policy.evidence import (  # noqa: E402
-    EVIDENCE_FORMAT,
-    EvidenceBundleVerification,
-    build_evidence_bundle,
-    evidence_to_csv,
-    export_evidence_bundle,
-    read_audit_log,
-    verify_evidence_bundle,
-)
-from matimo.policy.otel import (  # noqa: E402
-    OtelAuditSink,
-    OtelSpanData,
-    event_to_span,
-)
-
 __all__ = [
     # Core models
     "ToolDefinition", "Parameter", "ParameterType", "AuthConfig", "AuthType",
@@ -350,6 +345,9 @@ __all__ = [
     "classify_risk", "classify_execution_risk", "meets_risk_threshold",
     "get_tier_for_tool", "ToolIntegrityTracker", "IntegrityAction",
     "ApprovalManifest", "ApprovalRecord", "load_policy_from_file",
+    "EVIDENCE_FORMAT", "EvidenceBundleVerification", "build_evidence_bundle",
+    "evidence_to_csv", "export_evidence_bundle", "read_audit_log",
+    "verify_evidence_bundle", "OtelAuditSink", "OtelSpanData", "event_to_span",
     "AuditSink", "JsonlFileSink", "AuditLogVerification", "verify_audit_log",
     "redact_secrets", "hash_audit_entry", "AUDIT_GENESIS_HASH",
     # MCP
@@ -374,6 +372,4 @@ __all__ = [
     "Matimo", "MatimoSync", "matimo", "InitOptions", "ReloadResult",
     # Core tools path
     "get_core_tools_path",
-    # Re-exported (meta-package parity)
-    "EVIDENCE_FORMAT", "EvidenceBundleVerification", "build_evidence_bundle", "evidence_to_csv", "export_evidence_bundle", "read_audit_log", "verify_evidence_bundle", "OtelAuditSink", "OtelSpanData", "event_to_span",
 ]

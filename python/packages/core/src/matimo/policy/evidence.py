@@ -1,18 +1,27 @@
 """
-Evidence export — a self-verifying bundle of a Matimo audit log.
+Evidence export — a JSON bundle of a Matimo audit log (not tamper-proof).
 
 ``export_evidence_bundle`` packages the hash-chained JSONL audit log (see
 audit_sink.py) into one JSON document a reviewer, auditor or customer can
 check without Matimo installed: the entries, the chain verification result,
 a summary (event types, tools, time range, chain head) and a ``bundleHash``
 over the whole document. ``verify_evidence_bundle`` recomputes the chain and
-the bundle hash, so editing any entry, the summary or the metadata after
-export is detected.
+the bundle hash, so an edit that does not recompute the hashes is detected.
 
 A log whose chain is already broken still exports — the bundle records
 ``verification.valid: false`` with the first bad line, because evidence of
 tampering is still evidence. A line that is not JSON at all cannot be
 bundled and raises.
+
+Not tamper-proof: the chain and ``bundleHash`` are unkeyed SHA-256, so
+anyone who can edit the bundle can also recompute the entry hashes, the
+summary and ``bundleHash`` and verification will pass. It is tamper-evident
+only against a hash anchored or signed outside the bundle — sign
+``bundleHash`` (or the chain head) with a key the bundle holder does not
+control and/or anchor it externally (timestamping, WORM storage, a
+transparency log) at export time, and verify against that anchor. Without
+an external anchor, verification only catches edits that did not recompute
+the hashes.
 
 The bundle format and hashing rules are shared with the TypeScript SDK
 (conformance/audit/evidence-otel.json): a bundle exported by either SDK

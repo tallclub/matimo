@@ -6,10 +6,13 @@ EVIDENCE EXPORT + OPENTELEMETRY — hand an auditor a bundle they can verify
 
 1. Governance events go to two sinks at once: the hash-chained JSONL audit
    log (durable record) and OtelAuditSink (one span per event).
-2. export_evidence_bundle packages the log into one self-verifying JSON
-   document: entries, chain verification, summary, bundle hash.
+2. export_evidence_bundle packages the log into one JSON document:
+   entries, chain verification, summary, bundle hash.
 3. verify_evidence_bundle recomputes everything — edit one entry in the
-   exported file and verification fails, no Matimo install needed to check.
+   exported file without recomputing the hashes and verification fails,
+   no Matimo install needed to check. Not tamper-proof: the hashes are
+   unkeyed, so anyone can edit and recompute them; it is tamper-evident
+   only against a bundleHash signed/anchored outside the bundle.
 4. evidence_to_csv gives the same entries as a spreadsheet-ready table.
 
 The tracer here is a tiny in-memory fake (labelled) so the example runs with
@@ -122,7 +125,7 @@ def main() -> None:
         print("\n3. Verify it (as an auditor would, from the file alone)")
         print(f"   {asdict(verify_evidence_bundle(bundle_file))}")
 
-        print("\n4. Edit one entry in the exported file and verify again")
+        print("\n4. Edit one entry (hashes not recomputed) and verify again")
         tampered = json.loads(bundle_file.read_text())
         tampered["entries"][1]["event"]["tool_name"] = "stripe_create_payout"
         tampered_file = work_dir / "tampered.json"

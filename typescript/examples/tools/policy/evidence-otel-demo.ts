@@ -5,10 +5,13 @@
  *
  * 1. Governance events go to two sinks at once: the hash-chained JSONL audit
  *    log (durable record) and OtelAuditSink (one span per event).
- * 2. exportEvidenceBundle packages the log into one self-verifying JSON
- *    document: entries, chain verification, summary, bundle hash.
+ * 2. exportEvidenceBundle packages the log into one JSON document:
+ *    entries, chain verification, summary, bundle hash.
  * 3. verifyEvidenceBundle recomputes everything — edit one entry in the
- *    exported file and verification fails, no Matimo install needed to check.
+ *    exported file without recomputing the hashes and verification fails,
+ *    no Matimo install needed to check. Not tamper-proof: the hashes are
+ *    unkeyed, so anyone can edit and recompute them; it is tamper-evident
+ *    only against a bundleHash signed/anchored outside the bundle.
  * 4. evidenceToCsv gives the same entries as a spreadsheet-ready table.
  *
  * The tracer here is a tiny in-memory fake (labelled) so the example runs
@@ -116,7 +119,7 @@ function main(): void {
     console.log('\n3. Verify it (as an auditor would, from the file alone)');
     console.log(`   ${JSON.stringify(verifyEvidenceBundle(bundleFile))}`);
 
-    console.log('\n4. Edit one entry in the exported file and verify again');
+    console.log('\n4. Edit one entry (hashes not recomputed) and verify again');
     const tampered = JSON.parse(fs.readFileSync(bundleFile, 'utf8')) as typeof bundle;
     (tampered.entries[1].event as Record<string, unknown>).toolName = 'stripe_create_payout';
     const tamperedFile = path.join(workDir, 'tampered.json');

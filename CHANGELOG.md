@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### ✨ Added
-- Evidence export: `exportEvidenceBundle` / `export_evidence_bundle` packages the hash-chained audit log into one self-verifying JSON bundle (entries, chain verification, summary, bundle hash), with `verifyEvidenceBundle` / `verify_evidence_bundle` and a CSV view (`evidenceToCsv` / `evidence_to_csv`), in both SDKs
+- Evidence export: `exportEvidenceBundle` / `export_evidence_bundle` packages the hash-chained audit log into one JSON bundle (entries, chain verification, summary, bundle hash; unkeyed hashes — tamper-evident only against an externally anchored/signed `bundleHash`, not tamper-proof), with `verifyEvidenceBundle` / `verify_evidence_bundle` and a CSV view (`evidenceToCsv` / `evidence_to_csv`), in both SDKs
 - OpenTelemetry: `OtelAuditSink` turns every governance event into a span on a tracer you supply (no new dependency; structural/duck-typed against the OpenTelemetry API), in both SDKs
 
 ## [0.5.0] - 2026-12-07
