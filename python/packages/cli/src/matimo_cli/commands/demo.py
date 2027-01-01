@@ -257,6 +257,12 @@ def _print_demo(result: dict[str, Any]) -> None:
 
 def demo_command(args: list[str] | None = None) -> None:
     """CLI entry point: ``matimo demo [--json]``."""
+    # Windows consoles default to cp1252, which cannot encode the emoji
+    # below; force UTF-8 (replacing anything unencodable) instead of crashing.
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(encoding="utf-8", errors="replace")
     args = args or []
     unknown = [a for a in args if a != "--json"]
     if unknown:

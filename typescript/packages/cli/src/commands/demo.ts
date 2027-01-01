@@ -222,7 +222,7 @@ export async function runDemo(): Promise<DemoResult> {
       ? (JSON.parse(fs.readFileSync(ledgerPath, 'utf8')) as DemoResult['ledger'])
       : [];
   } finally {
-    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 
   const [read, denied, approved] = steps;
