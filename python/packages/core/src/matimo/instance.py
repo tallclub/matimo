@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Any
 
 from matimo.approval.handler import (
+    NEVER_PRE_APPROVED_TOOLS,
     ApprovalCallback,
     ApprovalHandler,
     ApprovalRequest,
@@ -1083,7 +1084,9 @@ class Matimo:
         handler = self._approval_handler
         # Some calls (execute with a shell) always need a human, whatever the YAML,
         # the pre-approval settings or the caller's `approved` flag say.
-        mandatory_human = requires_mandatory_human_approval(tool.name, params)
+        mandatory_human = tool.name in NEVER_PRE_APPROVED_TOOLS or (
+            requires_mandatory_human_approval(tool.name, params)
+        )
         if not mandatory_human and not handler.requires_approval(
             definition_requires_approval(tool, self.get_governance_mode()),
             _approval_scan_content(tool, params),
@@ -1098,7 +1101,18 @@ class Matimo:
                 + (f", environment '{environment}'" if environment else "")
                 + ") requires the host-configured approver"
             )
-        trusted_skip = bool(trusted_approval and trusted_approval.approved)
+        # Only a genuine TrustedApproval counts. Duck-typed lookalikes
+        # (dicts, objects with an ``approved`` attribute) passed through
+        # public options are forged channels: ignore them, fail-closed.
+        if trusted_approval is not None and not isinstance(
+            trusted_approval, TrustedApproval
+        ):
+            self._logger.warn(
+                f"Ignoring forged trusted-approval value for '{tool.name}': "
+                "not a TrustedApproval"
+            )
+            trusted_approval = None
+        trusted_skip = bool(trusted_approval and trusted_approval.approved is True)
         if (
             (trusted_skip or (skip_prompt and not waiver_strict))
             and not mandatory_human
@@ -1106,8 +1120,13 @@ class Matimo:
             return
 
         agent_id = context.agent_id if context else None
+        trusted_callback = (
+            trusted_approval.on_approval
+            if trusted_approval and callable(trusted_approval.on_approval)
+            else None
+        )
         callback = (
-            (trusted_approval.on_approval if trusted_approval else None)
+            trusted_callback
             or (None if waiver_strict else on_approval)
             or self._on_approval
             or handler.get_approval_callback()

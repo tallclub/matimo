@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### 🔒 Security
+- Waiver strict mode follow-up: `matimo_approve_tool` is mandatory-human for every waiver/trusted-approved flag (previously only operator pre-approval excluded it), forged trusted-channel values in public options are ignored in both SDKs, and the Gmail delete integration test now uses a host-configured approver instead of `approved: true` (which strict mode correctly ignored, failing Windows CI).
 - Waiver strict mode (B4): per-call approval waivers — `approved: true` / `approved=True` and a per-call `onApproval` / `on_approval` callback — are ignored in the default `secure` governance mode and in production under any mode, in both SDKs. Only the host-configured approver decides. The explicit escape is `legacy` governance outside production. MCP elicitation, `trustClientApproval` and Agno framework confirmation keep working through an internal trusted channel.
 - Approval requests carry the requester identity (`requesterId` / `requester_id`, from the policy context) and environment. A callback may return a named decision (`{ approved, approverId }` / `ApprovalDecision`); an approver who is the requester is refused as self-approval. Only an exact `true`/`True` approves.
 

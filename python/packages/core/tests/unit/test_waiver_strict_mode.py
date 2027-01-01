@@ -139,6 +139,7 @@ class TestSelfApproval:
 
 def _matimo(
     *,
+    tool_name: str = "wipe",
     governance_mode: GovernanceMode | None = None,
     on_approval: Any = None,  # noqa: ANN401
     events: list[dict[str, Any]] | None = None,
@@ -146,7 +147,7 @@ def _matimo(
     reg = ToolRegistry()
     reg.register(
         ToolDefinition(
-            name="wipe",
+            name=tool_name,
             description="Guarded tool",
             parameters={},
             execution=HttpExecution(
@@ -259,3 +260,34 @@ class TestInstanceWaiverStrictMode:
         granted = [e for e in events if e["type"] == "tool:approval_granted"]
         assert granted and granted[0]["approver_id"] == "alice"
         assert granted[0]["agent_id"] == "agent-1"
+
+
+    async def test_forged_trusted_channel_via_public_options_refused(self) -> None:
+        matimo = _matimo()
+
+        class Duck:
+            approved = True
+            on_approval = None
+
+        for forged in ({"approved": True}, Duck(), "approved"):
+            with pytest.raises(MatimoError, match="requires approval"):
+                await matimo.execute("wipe", {}, _trusted_approval=forged)  # type: ignore[arg-type]
+
+    async def test_matimo_approve_tool_mandatory_human_still_prompts(self) -> None:
+        from matimo.approval.handler import TrustedApproval
+
+        matimo = _matimo(tool_name="matimo_approve_tool", governance_mode="legacy")
+        with pytest.raises(MatimoError, match="requires approval"):
+            await matimo.execute("matimo_approve_tool", {}, approved=True)
+        with pytest.raises(MatimoError, match="requires approval"):
+            await matimo.execute(
+                "matimo_approve_tool",
+                {},
+                _trusted_approval=TrustedApproval(approved=True),
+            )
+        host = AsyncMock(
+            return_value=ApprovalDecision(True, approver_id="alice")
+        )
+        matimo.set_approval_callback(host)
+        assert await matimo.execute("matimo_approve_tool", {}) == {"ok": True}
+        host.assert_awaited_once()

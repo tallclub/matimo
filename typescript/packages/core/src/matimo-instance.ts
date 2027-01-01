@@ -29,6 +29,7 @@ import {
 } from './logging/index.js';
 import {
   ApprovalHandler,
+  NEVER_PRE_APPROVED_TOOLS,
   TRUSTED_APPROVAL_OPTION,
   definitionRequiresApproval,
   getGlobalApprovalHandler,
@@ -574,7 +575,9 @@ export class MatimoInstance {
 
       // Some calls (execute with a shell) always need a human, whatever the YAML
       // or the pre-approval settings say.
-      const mandatoryHuman = requiresMandatoryHumanApproval(toolName, params);
+      const mandatoryHuman =
+        NEVER_PRE_APPROVED_TOOLS.has(toolName) ||
+        requiresMandatoryHumanApproval(toolName, params);
 
       const requiresApproval =
         mandatoryHuman ||
@@ -593,7 +596,17 @@ export class MatimoInstance {
       // escape is `legacy` governance outside production. Waivers are
       // never honoured for mandatory-human calls either way.
       const waiverStrict = isWaiverStrictMode(this.getGovernanceMode(), policyContext.environment);
-      const trustedApproval = options?.[TRUSTED_APPROVAL_OPTION];
+      // Only a well-formed trusted value counts; anything else under the
+      // symbol (forged shapes, truthy stand-ins) is ignored, fail-closed.
+      const rawTrusted = options?.[TRUSTED_APPROVAL_OPTION];
+      const trustedApproval =
+        rawTrusted !== null && typeof rawTrusted === 'object'
+          ? {
+              approved: rawTrusted.approved === true,
+              onApproval:
+                typeof rawTrusted.onApproval === 'function' ? rawTrusted.onApproval : undefined,
+            }
+          : undefined;
       if (waiverStrict && (options?.approved === true || options?.onApproval)) {
         this.logger.warn(
           `Ignoring per-call approval waiver for '${toolName}': waiver strict mode ` +

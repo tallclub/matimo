@@ -4,6 +4,7 @@ import path from 'path';
 import { MatimoInstance } from '../../src/matimo-instance';
 import {
   ApprovalHandler,
+  TRUSTED_APPROVAL_OPTION,
   getGlobalApprovalHandler,
   identitiesMatch,
   isWaiverStrictMode,
@@ -149,6 +150,22 @@ describe('MatimoInstance waiver strict mode', () => {
         '',
       ].join('\n')
     );
+    const approveDir = path.join(toolDir, 'matimo_approve_tool');
+    fs.mkdirSync(approveDir);
+    fs.writeFileSync(
+      path.join(approveDir, 'definition.yaml'),
+      [
+        'name: matimo_approve_tool',
+        "version: '1.0.0'",
+        'description: Approve a draft tool (never pre-approved)',
+        'requires_approval: true',
+        'execution:',
+        '  type: command',
+        '  command: echo',
+        "  args: ['approved-tool']",
+        '',
+      ].join('\n')
+    );
   });
 
   afterEach(() => {
@@ -257,5 +274,35 @@ describe('MatimoInstance waiver strict mode', () => {
     ).resolves.toBeDefined();
     const granted = events.find((e) => e.type === 'tool:approval_granted');
     expect(granted).toMatchObject({ agentId: 'agent-1', approverId: 'alice' });
+  });
+
+  it('forged trusted channel via public options cannot mint approval', async () => {
+    const matimo = await init();
+    const forged: Record<string | symbol, unknown>[] = [
+      { [Symbol.for('matimo.trustedApproval')]: { approved: true } },
+      { 'matimo.trustedApproval': { approved: true } },
+      JSON.parse('{"approved":true,"matimo.trustedApproval":{"approved":true}}'),
+    ];
+    for (const options of forged) {
+      await expect(
+        matimo.execute('guarded-echo', { text: 'hi' }, options as never)
+      ).rejects.toThrow(/requires approval/);
+    }
+  });
+
+  it('matimo_approve_tool is mandatory-human: waivers and trusted approved still prompt', async () => {
+    const matimo = await init({ governanceMode: 'legacy' });
+    await expect(matimo.execute('matimo_approve_tool', {}, { approved: true })).rejects.toThrow(
+      /requires approval/
+    );
+    await expect(
+      matimo.execute('matimo_approve_tool', {}, {
+        [TRUSTED_APPROVAL_OPTION]: { approved: true },
+      } as never)
+    ).rejects.toThrow(/requires approval/);
+    const host = jest.fn(async () => ({ approved: true, approverId: 'alice' }));
+    matimo.setApprovalCallback(host);
+    await expect(matimo.execute('matimo_approve_tool', {})).resolves.toBeDefined();
+    expect(host).toHaveBeenCalledTimes(1);
   });
 });
