@@ -1966,6 +1966,24 @@ the old default, and nothing else. Both SDKs assert the same table,
 
 ---
 
+## Budgets, Spend Caps, Rate Limits, Kill Switch
+
+`BudgetGuard` is an in-memory, single-process guard consulted before a
+call runs: global and per-tool spend caps, global and per-tool rate
+limits (calls per window), an optional fixed reset window for caps, and a
+shareable `KillSwitch` (also tripped at startup by `MATIMO_KILL_SWITCH=1`).
+`check` never counts a call; `checkAndRecord` / `check_and_record` counts
+only allowed calls and returns a decision (`ok`, `kill_switch`,
+`spend_cap`, `tool_spend_cap`, `rate_limit`, `tool_rate_limit`) with
+spent/remaining/calls. It is not a distributed limiter — multi-process
+deployments need a shared store in front of the same decision shape.
+
+Examples: `typescript/examples/tools/policy/budgets-demo.ts`,
+`python/examples/native/policy/budgets_demo.py`, notebook
+`docs/notebooks/15_budgets_kill_switch.ipynb`.
+
+---
+
 ## See Also
 
 - [Meta-Tools Reference](META_TOOLS.md) — Built-in tool lifecycle management tools

@@ -29,3 +29,5 @@ export {
   AUDIT_GENESIS_HASH,
 } from './audit-sink.js';
 export type { AuditSink, AuditLogEntry, AuditLogVerification } from './audit-sink.js';
+export { BudgetGuard, KillSwitch } from './budgets.js';
+export type { BudgetCode, BudgetDecision, BudgetGuardOptions } from './budgets.js';

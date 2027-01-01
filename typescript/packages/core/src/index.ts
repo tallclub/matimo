@@ -133,6 +133,8 @@ export {
 export { ToolIntegrityTracker } from './policy/integrity-tracker.js';
 export { ApprovalManifest } from './policy/approval-manifest.js';
 export { loadPolicyFromFile, parsePolicyFile } from './policy/policy-loader.js';
+export { BudgetGuard, KillSwitch } from './policy/budgets.js';
+export type { BudgetCode, BudgetDecision, BudgetGuardOptions } from './policy/budgets.js';
 export type { MatimoEvent, MatimoEventHandler } from './policy/events.js';
 export {
   JsonlFileSink,
