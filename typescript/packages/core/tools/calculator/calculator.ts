@@ -3,9 +3,9 @@
  * Pattern: Function-based tool (same as execute)
  *
  * Two mutually exclusive modes:
- *  1. Binary mode:     { operation, a, b? } — add/subtract/multiply/divide/power/modulo (binary)
+ *  1. Binary mode:     { operation, a, b? }, add/subtract/multiply/divide/power/modulo (binary)
  *                                             or sqrt/sin/cos/tan/log/log10 (unary, `b` ignored)
- *  2. Expression mode: { expression }        — a full math expression string, e.g.
+ *  2. Expression mode: { expression }: a full math expression string, e.g.
  *                                             "sqrt(16) + 2^3 - sin(pi/2)"
  *
  * Security: expression mode is evaluated with mathjs's sandboxed expression parser
@@ -195,7 +195,7 @@ function evaluateExpression(
 
   let rawResult: unknown;
   try {
-    // Fresh, minimal scope object per call — never reused or mutated across invocations.
+    // Fresh, minimal scope object per call, never reused or mutated across invocations.
     rawResult = evaluate(expression, {});
   } catch (error) {
     logger.error('Failed to evaluate calculator expression', {
@@ -353,7 +353,7 @@ function evaluateBinary(
       result = Math.log10(a);
       break;
     default:
-      // Unreachable — guarded above — kept for exhaustiveness/type-safety.
+      // Unreachable, guarded above, kept for exhaustiveness/type-safety.
       throw new MatimoError('Invalid operation', ErrorCode.INVALID_PARAMETER, {
         operation: operationInput,
         normalizedOperation: normalizedOp,
@@ -400,7 +400,7 @@ export default async function calculator(params: CalculatorParams): Promise<Calc
 
   if (hasExpression && (hasOperation || hasOperands)) {
     throw new MatimoError(
-      'Provide either `expression` OR `operation` (with `a`/`b`) — not both.',
+      'Provide either `expression` OR `operation` (with `a`/`b`), not both.',
       ErrorCode.INVALID_PARAMETER,
       { expression, operation, a, b }
     );

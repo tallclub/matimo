@@ -10,11 +10,11 @@
  *
  * jsdom is constructed without `runScripts` or `resources: 'usable'`, so no
  * inline/external script ever executes and no secondary resources are fetched
- * — each page's DOM is built from its already-downloaded HTML string only.
+ *, each page's DOM is built from its already-downloaded HTML string only.
  *
  * The crawl is bounded by maxPages/maxDepth/maxDurationMs, restricted to the
  * starting URL's hostname, paced by requestDelayMs, and honors robots.txt by
- * default — this is a same-domain crawler, not a general-purpose scraper.
+ * default, this is a same-domain crawler, not a general-purpose scraper.
  */
 
 import axios from 'axios';
@@ -231,7 +231,7 @@ function isAllowedByRobots(rules: RobotsRules, pathname: string): boolean {
   return bestIsAllow;
 }
 
-/** Exported for direct unit testing — axios invokes this internally, so it's otherwise unreachable under mocks. */
+/** Exported for direct unit testing, axios invokes this internally, so it's otherwise unreachable under mocks. */
 export function isRobotsOkStatus(status: number): boolean {
   return status === 200;
 }
@@ -269,7 +269,7 @@ interface FetchedPage {
   dom: JSDOM;
 }
 
-/** Exported for direct unit testing — axios invokes this internally, so it's otherwise unreachable under mocks. */
+/** Exported for direct unit testing, axios invokes this internally, so it's otherwise unreachable under mocks. */
 export function isSuccessStatus(status: number): boolean {
   return status >= 200 && status < 300;
 }

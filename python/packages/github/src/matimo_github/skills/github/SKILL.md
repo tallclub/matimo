@@ -1,6 +1,6 @@
 ---
 name: github
-description: "Complete guide to all GitHub tools — search, issues, pull requests, repositories, releases, collaborators, and security alerts."
+description: "Complete guide to all GitHub tools, search, issues, pull requests, repositories, releases, collaborators, and security alerts."
 version: "1.0.0"
 license: "MIT"
 metadata:

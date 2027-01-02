@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-NOTION TOOLS — DECORATOR PATTERN
+NOTION TOOLS, DECORATOR PATTERN
 ============================================================================
-@tool decorator pattern — each method auto-routes through Matimo.
+@tool decorator pattern, each method auto-routes through Matimo.
 
 SETUP:  Set NOTION_API_KEY in .env
 USAGE:  make notion-decorator
@@ -46,7 +46,7 @@ class NotionService:
 
 async def run() -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Notion Tools — Decorator Pattern                   ║")
+    print("║     Notion Tools, Decorator Pattern                   ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     if not os.environ.get("NOTION_API_KEY"):

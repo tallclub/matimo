@@ -147,7 +147,7 @@ class TestExtractSkillContent:
         assert "Here are some examples" in result
 
     def test_max_tokens_limits_output(self) -> None:
-        # Each section has many words — max_tokens will cut them off
+        # Each section has many words, max_tokens will cut them off
         many_words = " ".join(["word"] * 100)
         body = f"# Section1\n\n{many_words}\n\n# Section2\n\n{many_words}"
         parsed = self._parse(body)
@@ -157,7 +157,7 @@ class TestExtractSkillContent:
 
     def test_truncates_to_nonempty_prefix_with_single_root_heading(self) -> None:
         # Regression test: when the whole skill lives under one H1 (a common
-        # shape — SKILL.md with a single title heading and nested H2/H3s),
+        # shape, SKILL.md with a single title heading and nested H2/H3s),
         # render_section() used to flatten the entire subtree into one blob
         # before any budget check ran. A max_tokens below the total then
         # made the *whole* top-level section fail the budget check and get

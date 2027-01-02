@@ -1,6 +1,6 @@
 ---
 name: slack-intelligence
-description: Best practices for extracting signal from Slack channel history — decisions, action items, blockers, and FYIs — and formatting them into structured reports.
+description: Best practices for extracting signal from Slack channel history, decisions, action items, blockers, and FYIs, and formatting them into structured reports.
 ---
 
 # Slack Intelligence Skill
@@ -31,7 +31,7 @@ Signals: "FYI", "heads up", "just so you know", "for your awareness", "update:",
 2. **Don't over-extract**: Only pull genuinely meaningful messages. Skip greetings, reactions, emoji-only messages.
 3. **De-duplicate**: If the same topic appears multiple times, consolidate into one item.
 4. **Mark urgency**: Flag items that are time-sensitive (mention of deadlines, "today", "ASAP", "urgent").
-5. **Thread awareness**: A thread reply often resolves the parent message — note if resolved.
+5. **Thread awareness**: A thread reply often resolves the parent message, note if resolved.
 
 ## Report Format
 
@@ -43,16 +43,16 @@ Signals: "FYI", "heads up", "just so you know", "for your awareness", "update:",
 
 ---
 ### 🔴 Blockers (N)
-- [URGENT?] @user: <summary> — <timestamp>
+- [URGENT?] @user: <summary>, <timestamp>
 
 ### ✅ Decisions Made (N)
-- <decision summary> — agreed by @user1, @user2
+- <decision summary>, agreed by @user1, @user2
 
 ### 📋 Action Items (N)
-- [ ] @assignee: <task> — due <deadline or "unspecified">
+- [ ] @assignee: <task>, due <deadline or "unspecified">
 
 ### 📢 FYIs (N)
-- <summary> — from @user
+- <summary>, from @user
 
 ---
 **Signal Score:** X/10 (ratio of meaningful to total messages)
@@ -63,4 +63,4 @@ Signals: "FYI", "heads up", "just so you know", "for your awareness", "update:",
 - [ ] Blockers are marked urgent if time-sensitive
 - [ ] Action items have assignee and task clearly stated
 - [ ] Report is scannable in under 2 minutes
-- [ ] No hallucinated items — only what was explicitly in the messages
+- [ ] No hallucinated items, only what was explicitly in the messages

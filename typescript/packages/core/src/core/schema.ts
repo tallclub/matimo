@@ -8,17 +8,20 @@ import type { Parameter, ToolDefinition as PublicToolDefinition } from './types.
  */
 
 // Recursive parameter shape, used for items/properties sub-schemas where a
-// description is optional — the parent array/object parameter's own
+// description is optional, the parent array/object parameter's own
 // description already documents the field.
 // Recursive (items/properties reference this schema itself), so it needs
-// z.lazy() plus an explicit type annotation — see Zod's recursive-schema pattern.
+// z.lazy() plus an explicit type annotation, see Zod's recursive-schema pattern.
 const ParameterShapeSchema: z.ZodType<Parameter> = z.lazy(() =>
   z.object({
     type: z.enum(['string', 'number', 'boolean', 'array', 'object']),
     description: z.string().optional(),
     required: z.boolean().optional(),
     enum: z.array(z.any()).optional(),
+    pattern: z.string().optional(),
     default: z.any().optional(),
+    min: z.number().optional(),
+    max: z.number().optional(),
     examples: z.array(z.any()).optional(),
     items: ParameterShapeSchema.optional(),
     properties: z.record(z.string(), ParameterShapeSchema).optional(),
@@ -43,14 +46,14 @@ export const AuthConfigSchema = z.object({
   provider: z.string().optional(),
   required: z.boolean().optional(),
   /**
-   * For type: basic — name of the environment variable holding the HTTP Basic Auth username.
+   * For type: basic, name of the environment variable holding the HTTP Basic Auth username.
    * HttpExecutor will read this env var and the password_env var, base64-encode them as
    * "username:password", and inject `Authorization: Basic <encoded>` automatically.
    * This eliminates the need for developers to pre-compute a base64 credential string.
    */
   username_env: z.string().optional(),
   /**
-   * For type: basic — name of the environment variable holding the HTTP Basic Auth password.
+   * For type: basic, name of the environment variable holding the HTTP Basic Auth password.
    * Used together with username_env to build the Authorization header automatically.
    */
   password_env: z.string().optional(),
@@ -75,6 +78,7 @@ export const ExecutionConfigSchema = z.discriminatedUnion('type', [
     headers: z.record(z.string(), z.string()).optional(),
     body: z.unknown().optional(),
     query_params: z.record(z.string(), z.string()).optional(),
+    allowed_hosts: z.array(z.string()).optional(),
     parameter_encoding: z
       .array(
         z.object({
@@ -99,7 +103,7 @@ export type ExecutionConfig = z.infer<typeof ExecutionConfigSchema>;
 // Output schema for validation
 // Aligned with TypeScript interface: type should be one of the known types (or unknown string for extensibility)
 
-// Recursive property schema — validates that each property value in output_schema.properties
+// Recursive property schema, validates that each property value in output_schema.properties
 // is a valid schema object (not a raw primitive).
 const OutputPropertySchema: z.ZodType = z.lazy(() =>
   z.object({
@@ -159,6 +163,31 @@ export const RateLimitingSchema = z.object({
 
 export type RateLimiting = z.infer<typeof RateLimitingSchema>;
 
+// Diff-preview declaration: summary template and/or code hook (policy/preview.ts)
+export const PreviewDeclarationSchema = z
+  .object({
+    summary: z.string().min(1).optional(),
+    code: z.string().min(1).optional(),
+  })
+  .refine((preview) => Boolean(preview.summary || preview.code), {
+    message: 'preview must declare summary and/or code',
+  });
+
+// Undo/compensating-action declaration: exactly one of tool / code
+export const UndoDeclarationSchema = z
+  .object({
+    tool: z.string().min(1).optional(),
+    code: z.string().min(1).optional(),
+    params: z.record(z.string(), z.string()).optional(),
+    description: z.string().optional(),
+  })
+  .refine((undo) => Boolean(undo.tool) !== Boolean(undo.code), {
+    message: 'undo must declare exactly one of tool or code',
+  })
+  .refine((undo) => !(undo.code && undo.params !== undefined), {
+    message: 'undo params only apply to a compensating tool, not a code hook',
+  });
+
 // Complete tool definition
 export const ToolDefinitionSchema = z.object({
   name: z.string(),
@@ -185,6 +214,8 @@ export const ToolDefinitionSchema = z.object({
   tags: z.array(z.string()).optional(),
   deprecation_message: z.string().optional(),
   status: z.enum(['draft', 'approved', 'deprecated']).optional(),
+  preview: PreviewDeclarationSchema.optional(),
+  undo: UndoDeclarationSchema.optional(),
   // _definitionPath: z.string().optional(), // Internal use for tracking source file path
 });
 
@@ -237,10 +268,10 @@ export type ProviderDefinition = z.infer<typeof ProviderDefinitionSchema>;
 
 /**
  * YAML frontmatter for a SKILL.md file. Runtime counterpart to the
- * `SkillFrontmatter` interface in `core/types.ts` — used by `SkillLoader` to
+ * `SkillFrontmatter` interface in `core/types.ts`, used by `SkillLoader` to
  * validate frontmatter on load, and exported here (rather than kept private
- * inside `skill-loader.ts`) so external validation — a host platform checking
- * a `SkillDefinition` before calling `registerSkill()`, for example — can
+ * inside `skill-loader.ts`) so external validation, a host platform checking
+ * a `SkillDefinition` before calling `registerSkill()`, for example, can
  * reuse the exact same rules tool definitions get via `ToolDefinitionSchema`.
  */
 export const SkillFrontmatterSchema = z.object({

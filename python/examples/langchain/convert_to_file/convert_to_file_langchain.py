@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-CONVERT_TO_FILE TOOL — LANGCHAIN REACT AGENT
+CONVERT_TO_FILE TOOL, LANGCHAIN REACT AGENT
 ============================================================================
 
 PATTERN: LangChain ReAct Agent with OpenAI
@@ -14,7 +14,7 @@ Use this pattern when:
   ✅ You want the LLM to decide which content to convert and to what format
   ✅ Multi-format report generation orchestrated by the model
   ✅ Natural-language "turn this into a PDF/DOCX/CSV" requests
-  ⚠️  Be careful with untrusted LLM inputs — output_path can write arbitrary
+  ⚠️  Be careful with untrusted LLM inputs, output_path can write arbitrary
       files to the local filesystem (subject to the tool's path resolution)!
 
 SETUP:
@@ -46,7 +46,7 @@ load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 async def approve(request: ApprovalRequest) -> bool:
     """Ask in the terminal before any tool call that needs approval."""
-    print(f"\n🔒  Approval required — {request.tool_name}: {request.params}")
+    print(f"\n🔒  Approval required, {request.tool_name}: {request.params}")
     if not sys.stdin.isatty():
         print(
             "    ❌  Rejected: no terminal. Pre-approve with "
@@ -65,7 +65,7 @@ DEFAULT_TASK = (
 
 async def main(task: str) -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Convert To File Tool — LangChain ReAct Agent        ║")
+    print("║     Convert To File Tool, LangChain ReAct Agent        ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     if not os.environ.get("OPENAI_API_KEY"):

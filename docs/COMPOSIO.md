@@ -4,13 +4,13 @@ title: Composio Integration
 nav_order: 4
 ---
 
-# @matimo/composio — Governed Access to Composio's Tool Catalog
+# @matimo/composio, Governed Access to Composio's Tool Catalog
 
-`@matimo/composio` turns [Composio](https://composio.dev)'s 250+ integrations from "agent has raw API access" into "agent has governed, auditable, human-approvable API access" — same breadth, with Matimo's policy engine, risk classification, and human-in-the-loop (HITL) approval layered on top.
+`@matimo/composio` turns [Composio](https://composio.dev)'s 250+ integrations from "agent has raw API access" into "agent has governed, auditable, human-approvable API access", same breadth, with Matimo's policy engine, risk classification, and human-in-the-loop (HITL) approval layered on top.
 
 > **TypeScript only.** `@matimo/composio` ships for the TypeScript SDK (`npm install @matimo/composio`). There is no Python package for it yet.
 
-> **Bring your own key.** Every tool here requires *your own* `COMPOSIO_API_KEY` and Composio connected accounts, supplied at runtime — Matimo does not hold a Composio account or route requests through Matimo-operated infrastructure. You're responsible for complying with [Composio's Terms of Service](https://composio.dev/terms) and [Privacy Policy](https://composio.dev/privacy) independently. Matimo is not affiliated with, endorsed by, or sponsored by Composio. See [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) for the full list of third-party providers Matimo can connect to.
+> **Bring your own key.** Every tool here requires *your own* `COMPOSIO_API_KEY` and Composio connected accounts, supplied at runtime, Matimo does not hold a Composio account or route requests through Matimo-operated infrastructure. You're responsible for complying with [Composio's Terms of Service](https://composio.dev/terms) and [Privacy Policy](https://composio.dev/privacy) independently. Matimo is not affiliated with, endorsed by, or sponsored by Composio. See [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) for the full list of third-party providers Matimo can connect to.
 
 ---
 
@@ -49,7 +49,7 @@ Composio REST API
 Jira Cloud / Google / Microsoft ...
 ```
 
-Every generated tool is `type: http` — no custom executor code. `@matimo/composio` stays in `typescript/packages/composio/` as a managed third-party integration (intentionally separate from the root `packages/` workspace).
+Every generated tool is `type: http`, no custom executor code. `@matimo/composio` stays in `typescript/packages/composio/` as a managed third-party integration (intentionally separate from the root `packages/` workspace).
 
 ---
 
@@ -82,11 +82,11 @@ All 449 tools share the same three required inputs:
 
 | Input | How it's supplied |
 |-------|-----------------|
-| `COMPOSIO_API_KEY` | Environment variable — auto-injected as `x-api-key` header |
-| `composio_user_id` | Tool parameter — your application's stable user/tenant identifier |
-| `composio_connected_account_id` | Tool parameter — the OAuth connected account for *this user + this toolkit* |
+| `COMPOSIO_API_KEY` | Environment variable, auto-injected as `x-api-key` header |
+| `composio_user_id` | Tool parameter, your application's stable user/tenant identifier |
+| `composio_connected_account_id` | Tool parameter, the OAuth connected account for *this user + this toolkit* |
 
-`composio_connected_account_id` is obtained when a user completes the Composio OAuth flow ("Connect Jira", "Connect Google Drive", etc.). Your application is responsible for storing and retrieving the correct account ID per user per toolkit — this is out of scope for `@matimo/composio`.
+`composio_connected_account_id` is obtained when a user completes the Composio OAuth flow ("Connect Jira", "Connect Google Drive", etc.). Your application is responsible for storing and retrieving the correct account ID per user per toolkit, this is out of scope for `@matimo/composio`.
 
 ---
 
@@ -109,7 +109,7 @@ const user = await matimo.execute('composio_jira_get_current_user', {
 });
 
 // Medium- and high-risk tools also execute immediately with the default
-// policy — see "Governance" below to require approval for them
+// policy, see "Governance" below to require approval for them
 const files = await matimo.execute('composio_googledrive_list_files', {
   composio_user_id: 'user_123',
   composio_connected_account_id: 'ca_def456',
@@ -127,7 +127,7 @@ Every generated tool has an explicit `risk: low | medium | high` field derived f
 | `GET`, `LIST`, `FETCH`, `SEARCH`, `READ`, `FIND` | `low` | `JIRA_GET_ISSUE`, `GOOGLEDRIVE_LIST_FILES` |
 | `CREATE`, `SEND`, `UPDATE`, `EDIT`, `ADD`, `UPLOAD`, `INVITE` | `medium` | `JIRA_CREATE_ISSUE`, `OUTLOOK_SEND_EMAIL` |
 | `DELETE`, `REMOVE`, `ARCHIVE`, `REVOKE`, `CANCEL` | `high` | `JIRA_DELETE_ISSUE`, `GOOGLECALENDAR_CALENDARS_DELETE` |
-| Matches none | `medium` (safe default) | — |
+| Matches none | `medium` (safe default) | - |
 
 Destructive patterns are checked first, so `ARCHIVE_AND_GET` → `high`. Some actions are overridden manually in `scripts/risk-overrides.json` when the heuristic gets it wrong (e.g. `GOOGLEDRIVE_EMPTY_TRASH` → `high`, `GOOGLECALENDAR_CLEAR_CALENDAR` → `high`).
 
@@ -145,7 +145,7 @@ console.log(get?.risk, classifyExecutionRisk(get!)); // 'low' 'medium'
 
 ---
 
-## Governance — Adding HITL Approval
+## Governance, Adding HITL Approval
 
 **By default nothing asks.** Generated Composio tools are HTTP POSTs and declare no `requires_approval`, so 0.2.0's per-call approval default (HTTP DELETE and command tools) does not cover them: even a `risk: high` action such as `composio_jira_delete_issue` runs as soon as it is called. Turn on one of the two options below before giving an agent write access.
 
@@ -241,7 +241,7 @@ const jiraTools = matimo.getRegistry().getAll()
 // convertToolsToLangChain(tools, matimoInstance, envVarsToInject)
 // COMPOSIO_API_KEY is resolved from process.env automatically via Matimo's
 // auth-parameter injection. composio_user_id and composio_connected_account_id
-// are tool parameters — include them in the task/system prompt so the LLM
+// are tool parameters, include them in the task/system prompt so the LLM
 // knows what values to pass on each call.
 const langchainTools = await convertToolsToLangChain(
   jiraTools as ToolDefinition[],
@@ -274,19 +274,19 @@ Tool names follow `composio_<toolkit_lower>_<action_slug_lower>`. Some Composio 
 | `ONE_DRIVE_ONEDRIVE_CREATE_FOLDER` | `composio_one_drive_onedrive_create_folder` |
 | `SHARE_POINT_SHAREPOINT_CREATE_LIST` | `composio_share_point_sharepoint_create_list` |
 
-This is Composio's own naming — Matimo preserves it exactly. Always verify tool names against the `tools/composio_*/` directories rather than assuming a "natural" name.
+This is Composio's own naming, Matimo preserves it exactly. Always verify tool names against the `tools/composio_*/` directories rather than assuming a "natural" name.
 
 ---
 
 ## Generating More Toolkits
 
-The tool definitions under `tools/composio_*/` are **generated** — do not hand-edit them. To add a new Composio toolkit:
+The tool definitions under `tools/composio_*/` are **generated**, do not hand-edit them. To add a new Composio toolkit:
 
 ```bash
 cd typescript/
 export COMPOSIO_API_KEY=your-key
 
-# Add new toolkits (idempotent — existing files are left untouched)
+# Add new toolkits (idempotent, existing files are left untouched)
 pnpm generate:composio --toolkits=SALESFORCE,HUBSPOT,GITHUB
 
 # Re-generate a toolkit after editing risk-overrides.json
@@ -332,15 +332,15 @@ Check **`data.successful`** (not just `success`) to confirm the underlying actio
 
 ## Missing Connected Account
 
-If `composio_connected_account_id` is missing, invalid, or not yet connected, Composio returns a "no connected account" error. Surface this to the user as **"connect `<toolkit>` first"** — do not retry, as retrying cannot create the missing OAuth connection.
+If `composio_connected_account_id` is missing, invalid, or not yet connected, Composio returns a "no connected account" error. Surface this to the user as **"connect `<toolkit>` first"**, do not retry, as retrying cannot create the missing OAuth connection.
 
 ---
 
 ## See Also
 
-- [Examples — composio-factory.ts](../typescript/examples/tools/composio/composio-factory.ts)
-- [Examples — composio-decorator.ts](../typescript/examples/tools/composio/composio-decorator.ts)
-- [Examples — composio-langchain.ts](../typescript/examples/tools/composio/composio-langchain.ts)
-- [Examples — composio-with-approval.ts](../typescript/examples/tools/composio/composio-with-approval.ts)
+- [Examples, composio-factory.ts](../typescript/examples/tools/composio/composio-factory.ts)
+- [Examples, composio-decorator.ts](../typescript/examples/tools/composio/composio-decorator.ts)
+- [Examples, composio-langchain.ts](../typescript/examples/tools/composio/composio-langchain.ts)
+- [Examples, composio-with-approval.ts](../typescript/examples/tools/composio/composio-with-approval.ts)
 - [SKILL.md agent knowledge doc](../typescript/packages/composio/skills/composio/SKILL.md)
 - [Composio official docs](https://docs.composio.dev)

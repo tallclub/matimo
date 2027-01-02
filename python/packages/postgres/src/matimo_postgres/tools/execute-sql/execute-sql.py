@@ -1,5 +1,5 @@
 """
-execute-sql — Execute arbitrary SQL against a PostgreSQL database.
+execute-sql, Execute arbitrary SQL against a PostgreSQL database.
 Mirrors: typescript/packages/postgres/tools/execute-sql/execute-sql.ts
 """
 from __future__ import annotations
@@ -98,11 +98,11 @@ async def run(params: dict[str, Any]) -> dict[str, Any]:
         details: dict[str, Any] = {"original_message": msg}
 
         if "Connection refused" in msg or "ECONNREFUSED" in msg:
-            details["hint"] = "Connection refused — is Postgres running at the configured host/port?"
+            details["hint"] = "Connection refused, is Postgres running at the configured host/port?"
         elif "role" in msg and "does not exist" in msg:
-            details["hint"] = "Database user does not exist — check MATIMO_POSTGRES_USER env var"
+            details["hint"] = "Database user does not exist, check MATIMO_POSTGRES_USER env var"
         elif "database" in msg and "does not exist" in msg:
-            details["hint"] = "Database does not exist — check MATIMO_POSTGRES_DB env var"
+            details["hint"] = "Database does not exist, check MATIMO_POSTGRES_DB env var"
 
         raise MatimoError(
             f"Postgres query failed: {msg}",

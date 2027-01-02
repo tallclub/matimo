@@ -2,6 +2,7 @@
 Policy system types.
 Mirrors: packages/core/src/policy/types.ts
 """
+
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
@@ -21,12 +22,31 @@ class RiskLevel(StrEnum):
 GovernanceMode = Literal["secure", "legacy"]
 """Which set of defaults governs tools that don't say otherwise.
 
-- "secure" (default since 0.2.0): HTTP DELETE and ``type: command`` tools need
-  per-call approval unless their YAML sets ``requires_approval: false``.
-- "legacy": the pre-0.2.0 defaults — only tools that declare
+- "secure" (default): tools whose execution risk is medium or above (HTTP
+  POST/PUT/PATCH/DELETE writes, ``type: command`` tools, function tools
+  declaring ``risk: medium`` or higher) need per-call approval unless their
+  YAML sets ``requires_approval: false``.
+- "legacy": the earlier defaults, only tools that declare
   ``requires_approval: true`` (or hit a destructive keyword) need approval.
 
 Security fixes made in 0.2.0 apply in both modes. Mirrors GovernanceMode in types.ts.
+"""
+
+
+EnforcementMode = Literal["enforce", "shadow"]
+"""Whether gate decisions are enforced or only observed.
+
+- "enforce" (default): policy denials block, quarantined tools ask the HITL
+  callback and approval-required calls ask the approval callback.
+- "shadow": every gate is still evaluated, but no real approver is ever
+  asked. Allowed calls execute for real (shadow is not a dry run); calls
+  that would require approval or would be blocked are withheld and
+  ``execute()`` returns a structured shadow decision instead of raising.
+  Every decision is emitted as a ``tool:shadow_decision`` audit event with
+  redacted params. See ``matimo.policy.shadow``.
+
+This is the open-source SDK behaviour only, not the hosted Matimo
+platform's Shadow Mode. Mirrors EnforcementMode in types.ts.
 """
 
 
@@ -107,6 +127,9 @@ class PolicyConfig(BaseModel):
     governance_mode: GovernanceMode | None = None
     """Default approval behaviour for tools that don't declare requires_approval
     (see GovernanceMode). Matimo.init(governance_mode=) overrides it. None means "secure"."""
+    enforcement: EnforcementMode | None = None
+    """Whether gate decisions are enforced or only observed (see EnforcementMode).
+    Matimo.init(enforcement=) overrides it. None means "enforce"."""
 
 
 # ---------------------------------------------------------------------------
@@ -201,6 +224,30 @@ class ToolQuarantineRejectedEvent(BaseModel):
     timestamp: str
 
 
+class ToolAsyncApprovalRequestedEvent(BaseModel):
+    type: Literal["tool:async_approval_requested"] = "tool:async_approval_requested"
+    tool_name: str
+    approval_id: str
+    agent_id: str | None = None
+    expires_at: str
+class ToolShadowDecisionEvent(BaseModel):
+    """One call observed under enforcement="shadow". Emitted for every shadow
+    call, allowed ones included; ``executed`` means "not withheld" (the run
+    itself still ends in tool:executed/tool:execution_failed).
+    ``redacted_params`` never contains secret-named values."""
+
+    type: Literal["tool:shadow_decision"] = "tool:shadow_decision"
+    tool_name: str
+    agent_id: str | None = None
+    decision: Literal["allowed", "would_require_approval", "would_block"]
+    gate: Literal["none", "policy", "quarantine", "approval"]
+    executed: bool
+    risk_level: RiskLevel
+    reason: str
+    redacted_params: dict[str, Any]
+    timestamp: str
+
+
 class PolicyReloadedEvent(BaseModel):
     type: Literal["policy:reloaded"] = "policy:reloaded"
     timestamp: str
@@ -232,6 +279,8 @@ MatimoEvent = (
     | ToolQuarantinedEvent
     | ToolQuarantineApprovedEvent
     | ToolQuarantineRejectedEvent
+    | ToolAsyncApprovalRequestedEvent
+    | ToolShadowDecisionEvent
     | PolicyReloadedEvent
     | ToolsReloadedEvent
     | SkillCreatedEvent

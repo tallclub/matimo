@@ -21,7 +21,7 @@ interface SearchSkillsResult {
 }
 
 /**
- * Semantic search across all loaded skills — thin wrapper around
+ * Semantic search across all loaded skills, thin wrapper around
  * `MatimoInstance.semanticSearchSkills()`, exposed as an agent-callable
  * meta-tool so LangChain agents and MCP clients can rank skills by meaning
  * instead of exact keyword/name match.

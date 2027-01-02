@@ -213,7 +213,7 @@ class TestMatimoValidateTool:
 
         result = await run({"yaml_content": _COMMAND_TOOL_YAML})
 
-        # Command tools may be blocked by policy — violations should be reported
+        # Command tools may be blocked by policy, violations should be reported
         # valid is False when command is blocked
         assert "policyViolations" in result
         assert result["riskLevel"] in ("low", "medium", "high", "critical")
@@ -549,7 +549,7 @@ class TestMatimoApproveTool:
         result = await run({"name": "../../../etc/passwd", "tool_dir": str(tmp_path)}, _ADMIN)
         assert result["success"] is False
         assert "invalid characters" in result["message"]
-        # No manifest write should have happened — approve() was never reached.
+        # No manifest write should have happened, approve() was never reached.
         assert not (tmp_path / ".matimo-approvals.json").exists()
 
         backslash_result = await run({"name": "..\\..\\secrets", "tool_dir": str(tmp_path)}, _ADMIN)
@@ -802,7 +802,7 @@ class TestMatimoListUserTools:
     async def test_exclude_drafts_when_flag_false(self, tmp_path: Path) -> None:
         from matimo.tools.matimo_list_user_tools.matimo_list_user_tools import run
 
-        # Explicitly write a draft tool — ToolDefinition defaults to 'stable' without this
+        # Explicitly write a draft tool, ToolDefinition defaults to 'stable' without this
         draft_yaml = _VALID_HTTP_TOOL_YAML + "status: draft\n"
         _write_tool(tmp_path, "draft_tool", draft_yaml)
 
@@ -1518,7 +1518,7 @@ class TestMatimoValidateSkill:
 
         result = await run({"name": "empty-body", "skills_dir": str(tmp_path)})
 
-        # Errors on name/description may not exist — body warning should be present
+        # Errors on name/description may not exist, body warning should be present
         warnings = [i for i in result["issues"] if i["severity"] == "warning"]
         assert any("body" in i["message"].lower() for i in warnings)
 
@@ -1612,7 +1612,7 @@ class TestMatimoValidateSkill:
 
 
 # ===========================================================================
-# Additional branch coverage — matimo_list_user_tools
+# Additional branch coverage, matimo_list_user_tools
 # ===========================================================================
 
 class TestMatimoListUserToolsBranchCoverage:
@@ -1662,7 +1662,7 @@ class TestMatimoListUserToolsBranchCoverage:
 
 
 # ===========================================================================
-# Additional branch coverage — matimo_get_tool_status
+# Additional branch coverage, matimo_get_tool_status
 # ===========================================================================
 
 class TestMatimoGetToolStatusBranchCoverage:
@@ -1727,7 +1727,7 @@ class TestMatimoGetToolStatusBranchCoverage:
 
 
 # ===========================================================================
-# Additional branch coverage — matimo_approve_tool
+# Additional branch coverage, matimo_approve_tool
 # ===========================================================================
 
 class TestMatimoApproveToolBranchCoverage:
@@ -1755,7 +1755,7 @@ class TestMatimoApproveToolBranchCoverage:
 
 
 # ===========================================================================
-# Additional branch coverage — matimo_get_skill helper functions
+# Additional branch coverage, matimo_get_skill helper functions
 # ===========================================================================
 
 class TestMatimoGetSkillBranchCoverage:
@@ -1841,7 +1841,7 @@ class TestMatimoGetSkillBranchCoverage:
 
 
 # ===========================================================================
-# Additional branch coverage — matimo_list_skills helper functions
+# Additional branch coverage, matimo_list_skills helper functions
 # ===========================================================================
 
 class TestMatimoListSkillsBranchCoverage:
@@ -1903,7 +1903,7 @@ class TestMatimoListSkillsBranchCoverage:
 
 
 class TestMatimoSearchSkills:
-    """Tests for matimo_search_skills.run() — thin wrapper around semantic_search_skills()."""
+    """Tests for matimo_search_skills.run(), thin wrapper around semantic_search_skills()."""
 
     @pytest.mark.asyncio
     async def test_rejects_empty_query(self) -> None:
@@ -2003,7 +2003,7 @@ class TestMatimoSearchSkills:
 
 
 class TestMatimoGetSkillSections:
-    """Tests for matimo_get_skill_sections.run() — thin wrapper around get_skill_sections()."""
+    """Tests for matimo_get_skill_sections.run(), thin wrapper around get_skill_sections()."""
 
     @pytest.mark.asyncio
     async def test_rejects_empty_name(self) -> None:
@@ -2085,7 +2085,7 @@ class TestMatimoGetSkillSections:
 
 
 class TestMatimoGetSkillContent:
-    """Tests for matimo_get_skill_content.run() — thin wrapper around get_skill_content()."""
+    """Tests for matimo_get_skill_content.run(), thin wrapper around get_skill_content()."""
 
     @pytest.mark.asyncio
     async def test_rejects_empty_name(self) -> None:
@@ -2188,7 +2188,7 @@ class TestMatimoGetSkillContent:
 
 
 # ===========================================================================
-# Who may approve — mirrors "who may approve" in matimo-approve-tool.test.ts
+# Who may approve, mirrors "who may approve" in matimo-approve-tool.test.ts
 # ===========================================================================
 
 

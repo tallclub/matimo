@@ -1,5 +1,5 @@
 /**
- * ms_read_file — GET /drives/{drive_id}/items/{item_id}/content
+ * ms_read_file, GET /drives/{drive_id}/items/{item_id}/content
  * https://learn.microsoft.com/en-us/graph/api/driveitem-get-content
  *
  * Scope decision (documented, not a shortcut): this tool performs REAL UTF-8 text
@@ -7,7 +7,7 @@
  * PowerPoint) return `content: ""` with a format-specific warning rather than
  * bundling unverified parsing dependencies (no matimo package currently depends on
  * pdf-parse/mammoth/xlsx/cheerio). Truly-unsupported binaries get the exact warning
- * the tool's contract specifies: "Binary file — text extraction not supported".
+ * the tool's contract specifies: "Binary file, text extraction not supported".
  */
 import { getAccessToken, requireParams, graphRequest } from '../graph-client.js';
 
@@ -90,7 +90,7 @@ export default async function execute(
       mime_type: mimeType,
       size_bytes: sizeBytes,
       warning:
-        `${richDocumentLabel} — text extraction for this format is not implemented to avoid ` +
+        `${richDocumentLabel}, text extraction for this format is not implemented to avoid ` +
         'bundling unverified parsing dependencies. Share the file via its web URL instead.',
     };
   }
@@ -101,6 +101,6 @@ export default async function execute(
     name,
     mime_type: mimeType,
     size_bytes: sizeBytes,
-    warning: 'Binary file — text extraction not supported',
+    warning: 'Binary file, text extraction not supported',
   };
 }

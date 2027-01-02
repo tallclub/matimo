@@ -1,5 +1,5 @@
 """
-Risk classifier — assigns a RiskLevel to a tool definition.
+Risk classifier, assigns a RiskLevel to a tool definition.
 Mirrors: packages/core/src/policy/risk-classifier.ts
 """
 from __future__ import annotations
@@ -19,7 +19,7 @@ def max_risk(a: RiskLevel, b: RiskLevel) -> RiskLevel:
     """
     Rank two risk levels and return the more severe one. Used so a tool's
     self-declared `risk` can only raise the automatically computed level,
-    never lower it — a `type: function` tool declaring `risk: low` must
+    never lower it, a `type: function` tool declaring `risk: low` must
     still classify as `critical`.
     """
     return a if _SEVERITY_RANK[a] >= _SEVERITY_RANK[b] else b
@@ -28,7 +28,7 @@ def max_risk(a: RiskLevel, b: RiskLevel) -> RiskLevel:
 def _classify_automatic_risk(tool: ToolDefinition) -> RiskLevel:
     """
     Compute risk purely from execution type, HTTP method, and approval
-    requirement — ignores any self-declared `risk` field.
+    requirement, ignores any self-declared `risk` field.
 
     Rules (matches TypeScript classifyAutomaticRisk):
       function → critical
@@ -63,12 +63,18 @@ def classify_risk(tool: ToolDefinition) -> RiskLevel:
     Assign a risk level based on execution type and HTTP method.
 
     A self-declared `risk` field can only raise the automatically computed
-    risk level, never lower it — a `type: function` tool cannot downgrade
+    risk level, never lower it, a `type: function` tool cannot downgrade
     itself from `critical` to `low` by declaring `risk: low`.
     """
     automatic_risk = _classify_automatic_risk(tool)
     if tool.risk:
-        return max_risk(automatic_risk, RiskLevel(tool.risk))
+        try:
+            declared = RiskLevel(tool.risk)
+        except ValueError:
+            # An unparseable declared risk must fail closed, never crash
+            # the gate (doctor reads raw definitions) or rank as low.
+            return RiskLevel.CRITICAL
+        return max_risk(automatic_risk, declared)
     return automatic_risk
 
 
@@ -87,7 +93,13 @@ def classify_execution_risk(tool: ToolDefinition) -> RiskLevel:
     """
     if tool.execution.type != "function":
         return classify_risk(tool)
-    declared = RiskLevel(tool.risk) if tool.risk else RiskLevel.HIGH
+    if tool.risk:
+        try:
+            declared = RiskLevel(tool.risk)
+        except ValueError:
+            return RiskLevel.CRITICAL
+    else:
+        declared = RiskLevel.HIGH
     return max_risk(declared, RiskLevel.HIGH) if tool.requires_approval else declared
 
 

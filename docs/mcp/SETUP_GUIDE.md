@@ -66,7 +66,7 @@ Start the server from the MCP view or the code lens in `mcp.json`, and confirm t
 
 ## Step 3: Approvals
 
-Several tools the agent uses declare `requires_approval: true` — `execute`, `edit`, `read`, `search`, `matimo_create_skill`, `matimo_reload_tools`. With Matimo 0.2.0 the server asks **you** before each such call, through an MCP elicitation prompt in VS Code. Read the command before you accept; declining is always safe, and the agent is told the call was refused.
+Several tools the agent uses declare `requires_approval: true`, `execute`, `edit`, `read`, `search`, `matimo_create_skill`, `matimo_reload_tools`. With Matimo 0.2.0 the server asks **you** before each such call, through an MCP elicitation prompt in VS Code. Read the command before you accept; declining is always safe, and the agent is told the call was refused.
 
 If a client cannot show elicitation prompts, these calls fail with an error that says so. Don't work around it with `MATIMO_AUTO_APPROVE`; it approves every call unseen.
 
@@ -113,7 +113,7 @@ To try the new tools through the server, restart it (or approve a `matimo_reload
 
 ## See Also
 
-- [QUICK_REFERENCE.md](QUICK_REFERENCE.md) — commands and tool inputs on one page
-- [MAINTENANCE_GUIDE.md](MAINTENANCE_GUIDE.md) — keeping the agent and skill in step with the SDK
-- [ADDING_TOOLS.md](../tool-development/ADDING_TOOLS.md) — the manual workflow the agent follows
-- [MCP.md](../MCP.md) — the MCP server reference
+- [QUICK_REFERENCE.md](QUICK_REFERENCE.md), commands and tool inputs on one page
+- [MAINTENANCE_GUIDE.md](MAINTENANCE_GUIDE.md), keeping the agent and skill in step with the SDK
+- [ADDING_TOOLS.md](../tool-development/ADDING_TOOLS.md), the manual workflow the agent follows
+- [MCP.md](../MCP.md), the MCP server reference

@@ -1,0 +1,347 @@
+{
+  "cases": [
+    {
+      "expected": {
+        "approver": null,
+        "code": "allowed",
+        "decision": "allow",
+        "diff": [
+          {
+            "field": "customer_id",
+            "from": null,
+            "to": "cus_1"
+          }
+        ],
+        "executed": false,
+        "requiresApproval": false,
+        "safeAlternative": null
+      },
+      "name": "allow read without approval",
+      "params": {
+        "customer_id": "cus_1"
+      },
+      "policyDecision": {
+        "allowed": true
+      },
+      "requiresApproval": false,
+      "riskLevel": "low",
+      "tool": "get_customer"
+    },
+    {
+      "approver": "ops-lead",
+      "expected": {
+        "approver": "ops-lead",
+        "code": "approval_required",
+        "decision": "require_approval",
+        "diff": [
+          {
+            "field": "amount_usd",
+            "from": null,
+            "to": 42
+          },
+          {
+            "field": "api_token",
+            "from": null,
+            "to": "[REDACTED]"
+          },
+          {
+            "field": "customer_id",
+            "from": null,
+            "to": "cus_1"
+          }
+        ],
+        "requiresApproval": true,
+        "safeAlternativeAction": "request_approval",
+        "safeAlternativeKind": "approval"
+      },
+      "name": "approval-required write names the approver and redacts secrets in diff",
+      "params": {
+        "amount_usd": 42,
+        "api_token": "sk-live-secret",
+        "customer_id": "cus_1"
+      },
+      "policyDecision": {
+        "allowed": true
+      },
+      "requiresApproval": true,
+      "riskLevel": "high",
+      "tool": "refund_create"
+    },
+    {
+      "current": {
+        "amount_usd": 0,
+        "customer_id": "cus_1"
+      },
+      "expected": {
+        "approver": "onApproval callback",
+        "code": "limit_exceeded_requires_approval",
+        "decision": "require_approval",
+        "diff": [
+          {
+            "field": "amount_usd",
+            "from": 0,
+            "to": 1850
+          }
+        ],
+        "limitsExceeded": [
+          {
+            "field": "amount_usd",
+            "limit": 100,
+            "proposed": 1850
+          }
+        ],
+        "safeAlternativeKind": "call",
+        "safeAlternativeParams": {
+          "amount_usd": 100,
+          "customer_id": "cus_1"
+        },
+        "safeAlternativeRequiresApproval": false,
+        "safeAlternativeTool": "refund_create"
+      },
+      "limits": {
+        "amount_usd": 100
+      },
+      "name": "over-limit amount needs approval and offers the capped call",
+      "params": {
+        "amount_usd": 1850,
+        "customer_id": "cus_1"
+      },
+      "policyDecision": {
+        "allowed": true
+      },
+      "requiresApproval": false,
+      "riskLevel": "high",
+      "tool": "refund_create"
+    },
+    {
+      "expected": {
+        "approver": "onHITL callback",
+        "code": "quarantine_approval_required",
+        "decision": "require_approval",
+        "safeAlternativeKind": "approval"
+      },
+      "name": "quarantine needs HITL approval",
+      "params": {
+        "amount_usd": 42,
+        "customer_id": "cus_1"
+      },
+      "policyDecision": {
+        "allowed": "pending_approval",
+        "reason": "Tool \"refund_create\" risk level \"high\" requires human approval",
+        "riskLevel": "high"
+      },
+      "requiresApproval": true,
+      "riskLevel": "high",
+      "tool": "refund_create"
+    },
+    {
+      "approvalBypassed": true,
+      "expected": {
+        "approver": null,
+        "code": "allowed",
+        "decision": "allow"
+      },
+      "name": "quarantine already manifest-approved and pre-approved runs",
+      "params": {
+        "amount_usd": 42,
+        "customer_id": "cus_1"
+      },
+      "policyDecision": {
+        "allowed": "pending_approval",
+        "reason": "Tool \"refund_create\" risk level \"high\" requires human approval",
+        "riskLevel": "high"
+      },
+      "quarantinePreApproved": true,
+      "requiresApproval": true,
+      "riskLevel": "high",
+      "tool": "refund_create"
+    },
+    {
+      "expected": {
+        "approver": null,
+        "code": "tool_deprecated",
+        "decision": "deny",
+        "safeAlternativeAction": "choose_another_tool",
+        "safeAlternativeKind": "action"
+      },
+      "name": "deprecated tool denied with choose-another alternative",
+      "params": {
+        "amount_usd": 42,
+        "customer_id": "cus_1"
+      },
+      "policyDecision": {
+        "allowed": false,
+        "reason": "Tool \"refund_create\" is deprecated"
+      },
+      "requiresApproval": true,
+      "riskLevel": "high",
+      "tool": "refund_create"
+    },
+    {
+      "expected": {
+        "code": "draft_tool_not_available",
+        "decision": "deny",
+        "riskLevel": "medium",
+        "safeAlternativeAction": "use_non_production_environment"
+      },
+      "name": "draft in production denied",
+      "params": {
+        "amount_usd": 42,
+        "customer_id": "cus_1"
+      },
+      "policyDecision": {
+        "allowed": false,
+        "reason": "Draft tool \"refund_create\" is not available in production",
+        "riskLevel": "medium"
+      },
+      "requiresApproval": true,
+      "riskLevel": "high",
+      "tool": "refund_create"
+    },
+    {
+      "expected": {
+        "code": "insufficient_role",
+        "decision": "deny",
+        "safeAlternativeAction": "request_role"
+      },
+      "name": "insufficient role denied",
+      "params": {
+        "amount_usd": 42,
+        "customer_id": "cus_1"
+      },
+      "policyDecision": {
+        "allowed": false,
+        "reason": "Tool \"refund_create\" requires approval and caller lacks admin/operator role in production",
+        "riskLevel": "high"
+      },
+      "requiresApproval": true,
+      "riskLevel": "high",
+      "tool": "refund_create"
+    },
+    {
+      "expected": {
+        "code": "policy_denied",
+        "decision": "deny",
+        "safeAlternativeAction": "contact_policy_owner"
+      },
+      "name": "generic policy denial",
+      "params": {
+        "amount_usd": 42,
+        "customer_id": "cus_1"
+      },
+      "policyDecision": {
+        "allowed": false,
+        "reason": "blocked by custom rule"
+      },
+      "requiresApproval": true,
+      "riskLevel": "high",
+      "tool": "refund_create"
+    },
+    {
+      "expected": {
+        "approver": null,
+        "code": "invalid_parameters",
+        "decision": "deny",
+        "parameterErrorCodes": [
+          "invalid_type",
+          "missing_required"
+        ],
+        "safeAlternativeKind": "call",
+        "safeAlternativeParams": {
+          "reason": "customer_request"
+        }
+      },
+      "name": "invalid parameters denied before any approver, corrected params offered",
+      "params": {
+        "amount_usd": "lots"
+      },
+      "policyDecision": {
+        "allowed": true
+      },
+      "requiresApproval": true,
+      "riskLevel": "high",
+      "tool": "refund_create"
+    },
+    {
+      "expected": {
+        "code": "tool_not_found",
+        "decision": "deny",
+        "safeAlternativeKind": "call",
+        "safeAlternativeTool": "refund_create"
+      },
+      "name": "unknown tool suggests the closest registered name",
+      "params": {},
+      "policyDecision": null,
+      "requiresApproval": false,
+      "riskLevel": "medium",
+      "tool": null,
+      "toolName": "refund_creat"
+    },
+    {
+      "expected": {
+        "code": "tool_not_found",
+        "decision": "deny",
+        "safeAlternativeAction": "list_tools",
+        "safeAlternativeKind": "action"
+      },
+      "name": "unknown tool with no close match suggests listing tools",
+      "params": {},
+      "policyDecision": null,
+      "requiresApproval": false,
+      "riskLevel": "medium",
+      "tool": null,
+      "toolName": "launch_missiles"
+    }
+  ],
+  "description": "Agent Preflight decision core. Both SDKs load this file and must produce identical decision/code/approver/diff/safe-alternative outcomes from evaluatePreflight/evaluate_preflight. policyDecision uses the TypeScript PolicyDecision wire shape; riskLevel is the instance-computed execution risk.",
+  "tools": {
+    "get_customer": {
+      "description": "Fetch a customer",
+      "execution": {
+        "method": "GET",
+        "type": "http",
+        "url": "https://api.example.com/customers"
+      },
+      "name": "get_customer",
+      "parameters": {
+        "customer_id": {
+          "required": true,
+          "type": "string"
+        }
+      },
+      "risk": "low",
+      "version": "1.0.0"
+    },
+    "refund_create": {
+      "description": "Create a refund",
+      "execution": {
+        "method": "POST",
+        "type": "http",
+        "url": "https://api.example.com/refunds"
+      },
+      "name": "refund_create",
+      "parameters": {
+        "amount_usd": {
+          "required": true,
+          "type": "number"
+        },
+        "api_token": {
+          "required": false,
+          "type": "string"
+        },
+        "customer_id": {
+          "required": true,
+          "type": "string"
+        },
+        "reason": {
+          "default": "customer_request",
+          "required": false,
+          "type": "string"
+        }
+      },
+      "requires_approval": true,
+      "risk": "high",
+      "version": "1.0.0"
+    }
+  }
+}

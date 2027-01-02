@@ -744,12 +744,12 @@ class TestBruUtils:
     def test_skips_check_on_subprocess_timeout(self) -> None:
         with patch("shutil.which", return_value="/usr/bin/bru"), \
              patch("subprocess.run", side_effect=subprocess.TimeoutExpired("bru", 5)):
-            self._check()  # must not raise — best-effort
+            self._check()  # must not raise, best-effort
 
     def test_skips_check_on_unexpected_subprocess_error(self) -> None:
         with patch("shutil.which", return_value="/usr/bin/bru"), \
              patch("subprocess.run", side_effect=OSError("permission denied")):
-            self._check()  # must not raise — best-effort
+            self._check()  # must not raise, best-effort
 
 
 

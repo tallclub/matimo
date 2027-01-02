@@ -1,0 +1,69 @@
+name: salesforce_create_task
+version: '1.0.0'
+description: Create a follow-up Task, optionally linked to a record. Always requires human approval.
+risk: medium
+requires_approval: true
+
+parameters:
+  instance:
+    type: string
+    required: true
+    pattern: '^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$'
+    description: Salesforce host prefix, e.g. acme for acme.salesforce.com. Single DNS label only (lowercase letters, digits, hyphens); the request host is pinned to *.salesforce.com.
+  subject:
+    type: string
+    required: true
+    description: Task subject.
+  what_id:
+    type: string
+    required: false
+    description: Related record id (account, opportunity, ...).
+  activity_date:
+    type: string
+    required: false
+    description: Due date, YYYY-MM-DD.
+  description:
+    type: string
+    required: false
+    description: Task details.
+
+execution:
+  type: http
+  method: POST
+  url: 'https://{instance}.salesforce.com/services/data/v60.0/sobjects/Task'
+  allowed_hosts: ['*.salesforce.com']
+  headers:
+    Authorization: 'Bearer {MATIMO_SALESFORCE_ACCESS_TOKEN}'
+    Content-Type: application/json
+  body:
+    Subject: '{subject}'
+    WhatId: '{what_id}'
+    ActivityDate: '{activity_date}'
+    Description: '{description}'
+  timeout: 30000
+
+authentication:
+  type: bearer
+  location: header
+  name: Authorization
+  notes:
+    env: MATIMO_SALESFORCE_ACCESS_TOKEN
+
+output_schema:
+  type: object
+  properties:
+    success: { type: boolean }
+    data: { type: object }
+    statusCode: { type: number }
+  required: [success, statusCode]
+
+error_handling:
+  retry: 0
+
+examples:
+  - name: 'salesforce_create_task example'
+    params:
+      instance: 'acme'
+      subject: 'Call about renewal'
+      activity_date: '2027-01-15'
+    expected_result: 'Created task id and success flag.'

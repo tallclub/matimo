@@ -1,6 +1,6 @@
 ---
 name: slack
-description: "Complete guide to all Slack tools — messaging, channels, users, search, files, reactions, and threads."
+description: "Complete guide to all Slack tools, messaging, channels, users, search, files, reactions, and threads."
 version: "1.0.0"
 license: "MIT"
 metadata:
@@ -55,7 +55,7 @@ Use `slack_send_channel_message` to post to any public or private channel the bo
 | `blocks` | array | No | Block Kit UI layout for rich formatting |
 
 **Best practices:**
-- Always provide `text` even with `blocks` — it's the notification preview and screen reader fallback
+- Always provide `text` even with `blocks`, it's the notification preview and screen reader fallback
 - Use channel IDs over names for reliability (names can change)
 - Keep messages under 4000 characters; split longer content
 
@@ -111,7 +111,7 @@ Use `slack_send_dm` to message a user privately.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `user_id` | string | Yes | User ID (`U01ABCDEF`) — not email or display name |
+| `user_id` | string | Yes | User ID (`U01ABCDEF`), not email or display name |
 | `text` | string | Yes | Message text |
 
 Use DMs for personal notifications and sensitive information. Use channels for team-wide announcements.
@@ -123,7 +123,7 @@ Use `slack_get_user_info` to retrieve profile data (name, email, timezone, statu
 ### Finding User IDs
 
 1. Use `slack-get-user` or `slack_get_user_info` to look up by name
-2. Read channel history — messages include a `user` field
+2. Read channel history, messages include a `user` field
 3. Slack profile URL: `team.slack.com/team/U01ABCDEF`
 
 ---

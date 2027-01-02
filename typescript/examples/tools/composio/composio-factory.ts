@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
  * ============================================================================
- * @matimo/composio — SDK Factory Pattern Example
+ * @matimo/composio, SDK Factory Pattern Example
  * ============================================================================
  *
  * PATTERN: Direct tool execution via MatimoInstance
  * ─────────────────────────────────────────────────────────────────────────
- * The simplest way to call Composio-backed tools. One line per tool call —
+ * The simplest way to call Composio-backed tools. One line per tool call,
  * no classes, no LLM, no abstraction layer.
  *
  * @matimo/composio wraps Composio's 250+ integrations (Jira, Google
@@ -106,7 +106,7 @@ async function main(): Promise<void> {
   checkEnv();
 
   console.info('\n' + '='.repeat(70));
-  console.info('🔌 @matimo/composio — Factory Pattern');
+  console.info('🔌 @matimo/composio, Factory Pattern');
   console.info('='.repeat(70));
 
   const matimo = await MatimoInstance.init({ toolPaths: [TOOLS_DIR] });
@@ -114,7 +114,7 @@ async function main(): Promise<void> {
   const allTools = matimo.getRegistry().getAll();
   const composioTools = allTools.filter((t) => t.name.startsWith('composio_'));
   console.info(
-    `\n📦 Loaded ${allTools.length} tools total — ${composioTools.length} composio_* tools across ${new Set(composioTools.map((t) => t.name.split('_')[1])).size} toolkits`
+    `\n📦 Loaded ${allTools.length} tools total, ${composioTools.length} composio_* tools across ${new Set(composioTools.map((t) => t.name.split('_')[1])).size} toolkits`
   );
 
   // ── 1. Jira: get the currently authenticated user ──────────────────────────
@@ -231,7 +231,7 @@ async function main(): Promise<void> {
   }
 
   console.info('\n' + '='.repeat(70));
-  console.info('✅ Done — all configured toolkits exercised');
+  console.info('✅ Done, all configured toolkits exercised');
   console.info('='.repeat(70) + '\n');
 }
 

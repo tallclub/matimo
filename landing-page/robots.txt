@@ -15,7 +15,7 @@ User-agent: Bingbot
 Allow: /
 Crawl-delay: 1
 
-# ── AI Search & LLM Crawlers — explicitly allowed for AI/dev search visibility ─
+# ── AI Search & LLM Crawlers, explicitly allowed for AI/dev search visibility ─
 User-agent: GPTBot
 Allow: /
 

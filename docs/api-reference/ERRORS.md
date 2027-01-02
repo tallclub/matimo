@@ -40,7 +40,7 @@ export enum ErrorCode {
   AUTH_FAILED = 'AUTH_FAILED', // Missing credentials, or HTTP 401/403
   TOOL_NOT_FOUND = 'TOOL_NOT_FOUND', // Tool not in registry
   FILE_NOT_FOUND = 'FILE_NOT_FOUND', // Tool file or directory missing
-  VALIDATION_FAILED = 'VALIDATION_FAILED', // Raised by a tool's own input checks
+  VALIDATION_FAILED = 'VALIDATION_FAILED', // Arguments violate the tool's declared parameters (checked before approval/execution)
   RATE_LIMIT_EXCEEDED = 'RATE_LIMIT_EXCEEDED', // HTTP 429
   TIMEOUT = 'TIMEOUT', // Request timed out
   NETWORK_ERROR = 'NETWORK_ERROR', // No HTTP response (DNS, connection refused)
@@ -73,6 +73,40 @@ const authErr = new MatimoError('Missing API token', ErrorCode.AUTH_FAILED, {
   env: 'GMAIL_ACCESS_TOKEN',
 });
 ```
+
+### Errors never carry credentials
+
+`MatimoError` sanitises its message, `details` and `cause` in the
+constructor, in both SDKs. This matters most for HTTP failures: the raw
+AxiosError (TypeScript) or httpx exception (Python) carries the request,
+`Authorization` and `X-Api-Key` headers, basic-auth and proxy credentials,
+cookies, and URLs with embedded passwords or `?api_key=…`. None of that is
+retained. The cause becomes a plain error holding only the original name,
+a redacted message, and safe scalar fields (`code`, `status`/`status_code`,
+`retryable`); `details` is a deep copy with secret-named keys (`headers`,
+`auth`, `proxy`, `token`, `password`, …) replaced by `[REDACTED]` and
+credential-shaped text (Bearer/Basic values, URL userinfo, JWTs, PEM
+private keys, header-like `X-Api-Key:` / `X-Shopify-Access-Token:` pairs,
+and known API-key shapes, Stripe `sk_live_`/`sk_test_`/`rk_live_`/
+`whsec_`, Shopify `shpat_` and siblings, OpenAI/Anthropic, GitHub/GitLab,
+Slack, AWS, Google, npm, PyPI, SendGrid, Hugging Face) redacted in
+strings. Publishable keys (`pk_live_…`) are public by design and are not
+redacted.
+
+Two consequences to code against:
+
+- `error.cause` / `error.__cause__` is **never the original thrown
+  object**. Do not reach into `cause.config` or `cause.request`; they are
+  gone by design. In Python, do not re-attach the raw exception with
+  `raise … from exc`, that overwrites the sanitised cause.
+- `error.details` is a redacted copy, not the object you passed in.
+
+The helpers are exported for reuse: `redactSensitiveText`,
+`sanitizeErrorValue`, `sanitizeErrorCause` (TypeScript) and
+`redact_sensitive_text`, `sanitize_error_value`, `sanitize_error_cause`
+(Python). Redaction is defence in depth, not a licence to put secrets in
+error messages: it covers known shapes and key names, not arbitrary
+secret values.
 
 ---
 
@@ -161,8 +195,8 @@ A missing **URL** placeholder is reported as `INVALID_SCHEMA` (`Required URL par
 
 Tool execution encountered an HTTP error that isn't a recognized auth or
 rate-limit failure. `fromHttpError()`/`from_http_error()` maps HTTP
-responses to a specific code first — 401/403 become `AUTH_FAILED`, 429
-becomes `RATE_LIMIT_EXCEEDED` — so `EXECUTION_FAILED` is what remains for
+responses to a specific code first, 401/403 become `AUTH_FAILED`, 429
+becomes `RATE_LIMIT_EXCEEDED`, so `EXECUTION_FAILED` is what remains for
 everything else (400, 404, other 4xx/5xx, tool-specific API errors).
 
 ```typescript
@@ -178,7 +212,7 @@ if (error.code === 'EXECUTION_FAILED') {
 - Command execution failed
 - A function tool raised (Python wraps it as `Function tool '<tool>' raised an exception: …`; Python's built-in tools raise on bad input, where TypeScript's return `{ success: false, error, code }`)
 - A human (or the approval callback) refused the call: `Operation rejected by approval handler: <tool>`
-- Nobody could be asked: `Destructive operation requires approval: <tool>` — pass `onApproval` to `init()`
+- Nobody could be asked: `Destructive operation requires approval: <tool>`, pass `onApproval` to `init()`
 
 **Resolution:**
 
@@ -238,7 +272,7 @@ See [Tool Specification](../tool-development/YAML_TOOLS.md) for correct YAML for
 
 ### VALIDATION_FAILED
 
-Raised by a tool's own code when it rejects its input (for example, the Microsoft tools check required fields before calling Graph). Matimo itself does not raise it; `createValidationError()` builds one.
+Raised by Matimo before a call reaches policy, human approval (including MCP elicitation) or execution, when the arguments violate the tool's declared `parameters`: a required field is missing, a value has the wrong type (strictly, `"42"` is not a number), an `enum` or `min`/`max` bound is violated, or a nested array item / object property is invalid. Every violation is listed at once, e.g. `Invalid parameters for tool 'refund_create': customer_id: missing required parameter; amount_usd: expected number, received string`, with the structured list in `error.details.errors` (`field`, `code`, `message`, `expectedType`, `receivedType`, never the received value). Unknown extra parameters are allowed (auth placeholders are injected after validation). A tool's own code can also raise it via `createValidationError()`.
 
 ```typescript
 if (error.code === 'VALIDATION_FAILED') {
@@ -252,7 +286,7 @@ if (error.code === 'VALIDATION_FAILED') {
 
 ### AUTH_FAILED
 
-Authentication error — either a missing/invalid token detected before the
+Authentication error, either a missing/invalid token detected before the
 call, or a live API responding with HTTP 401/403 (auto-mapped by
 `fromHttpError()`/`from_http_error()`, no per-tool code needed).
 
@@ -346,7 +380,7 @@ try {
 
 ### TIMEOUT
 
-The request exceeded the tool's `execution.timeout` before a response arrived (Python's default is 30 s; TypeScript has no default for HTTP tools). Distinct from a real HTTP error — no status code is available. TypeScript maps `ECONNABORTED`/`ETIMEDOUT`; Python maps `httpx.TimeoutException`. `details.retryable` is `true`.
+The request exceeded the tool's `execution.timeout` before a response arrived (Python's default is 30 s; TypeScript has no default for HTTP tools). Distinct from a real HTTP error, no status code is available. TypeScript maps `ECONNABORTED`/`ETIMEDOUT`; Python maps `httpx.TimeoutException`. `details.retryable` is `true`.
 
 ```typescript
 if (error.code === 'TIMEOUT') {
@@ -358,13 +392,13 @@ if (error.code === 'TIMEOUT') {
 
 - Increase the tool's `execution.timeout` in its YAML definition
 - Check the target API's own latency/status page
-- Retry with backoff — timeouts are marked `retryable: true`
+- Retry with backoff, timeouts are marked `retryable: true`
 
 ---
 
 ### NETWORK_ERROR
 
-A connection-level failure with no HTTP response at all (DNS failure, connection refused, TLS error) — as opposed to `EXECUTION_FAILED`, which means a response *was* received, just an error one. `details.retryable` is `true`.
+A connection-level failure with no HTTP response at all (DNS failure, connection refused, TLS error), as opposed to `EXECUTION_FAILED`, which means a response *was* received, just an error one. `details.retryable` is `true`.
 
 ```typescript
 if (error.code === 'NETWORK_ERROR') {
@@ -470,7 +504,7 @@ try {
 
 ### Pattern 4: Reading Structured Errors Over MCP
 
-When a tool is called through the MCP server rather than the SDK directly, `MatimoError` can't cross the process/protocol boundary as a thrown exception — so the same `code`/`statusCode`/`retryable`/`message` data is carried in the tool result's `structuredContent` field instead of being flattened into free text:
+When a tool is called through the MCP server rather than the SDK directly, `MatimoError` can't cross the process/protocol boundary as a thrown exception, so the same `code`/`statusCode`/`retryable`/`message` data is carried in the tool result's `structuredContent` field instead of being flattened into free text:
 
 ```json
 {
@@ -485,7 +519,7 @@ When a tool is called through the MCP server rather than the SDK directly, `Mati
 }
 ```
 
-Non-`MatimoError` exceptions (including ones from a tool's own code) are caught too and mapped to `code: "UNKNOWN_ERROR"`, so an MCP client can always branch on `structuredContent.code` rather than parsing the text. See [MCP Server docs — Tool Metadata & Error Responses](../MCP.md#tool-metadata--error-responses).
+Non-`MatimoError` exceptions (including ones from a tool's own code) are caught too and mapped to `code: "UNKNOWN_ERROR"`, so an MCP client can always branch on `structuredContent.code` rather than parsing the text. See [MCP Server docs, Tool Metadata & Error Responses](../MCP.md#tool-metadata--error-responses).
 
 ---
 
@@ -497,17 +531,17 @@ Non-`MatimoError` exceptions (including ones from a tool's own code) are caught 
 | `INVALID_PARAMETER`   | `ErrorCode.INVALID_PARAMETER`    | A parameter could not be encoded         | No        | Pass the parameters the encoding needs  |
 | `EXECUTION_FAILED`    | `ErrorCode.EXECUTION_FAILED`     | HTTP error other than 401/403/429, tool error, approval refused | 5xx only | Check tool error details |
 | `INVALID_SCHEMA`      | `ErrorCode.INVALID_SCHEMA`       | Bad tool definition, missing URL parameter | No      | Fix tool YAML, run `validate-tools`     |
-| `VALIDATION_FAILED`   | `ErrorCode.VALIDATION_FAILED`    | A tool's own input check failed          | No        | Pass the values the tool asks for       |
+| `VALIDATION_FAILED`   | `ErrorCode.VALIDATION_FAILED`    | Arguments violate the declared parameters | No        | Fix the fields named in the message     |
 | `AUTH_FAILED`         | `ErrorCode.AUTH_FAILED`          | Missing credentials, or HTTP 401/403     | No        | Set `MATIMO_<NAME>` / `<NAME>`          |
 | `FILE_NOT_FOUND`      | `ErrorCode.FILE_NOT_FOUND`       | File/dir missing                         | No        | Verify paths exist                      |
 | `RATE_LIMIT_EXCEEDED` | `ErrorCode.RATE_LIMIT_EXCEEDED`  | HTTP 429                                 | Yes       | Wait and retry                          |
 | `TIMEOUT`             | `ErrorCode.TIMEOUT`              | Request exceeded `execution.timeout`     | Yes       | Increase timeout or check network       |
 | `NETWORK_ERROR`       | `ErrorCode.NETWORK_ERROR`        | No HTTP response (DNS, connection)       | Yes       | Check connectivity                      |
 | `POLICY_DENIED`       | `ErrorCode.POLICY_DENIED`        | Policy denial or quarantine not approved | No        | See the reason; don't retry unchanged   |
-| `POLICY_TIER_BLOCKED` | `ErrorCode.POLICY_TIER_BLOCKED`  | Reserved                                 | No        | —                                       |
+| `POLICY_TIER_BLOCKED` | `ErrorCode.POLICY_TIER_BLOCKED`  | Reserved                                 | No        | -                                       |
 | `UNKNOWN_ERROR`       | `ErrorCode.UNKNOWN_ERROR`        | Unrecognized error shape                 | No        | Check error details                     |
 
-`retryable` lives on `error.details.retryable` and is only populated for HTTP-sourced errors (via `fromHttpError()`/`from_http_error()`) — `true` for 429, 5xx, timeouts, and network-level failures.
+`retryable` lives on `error.details.retryable` and is only populated for HTTP-sourced errors (via `fromHttpError()`/`from_http_error()`), `true` for 429, 5xx, timeouts, and network-level failures.
 
 ---
 

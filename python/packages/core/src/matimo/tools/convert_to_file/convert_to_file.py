@@ -1,4 +1,4 @@
-"""Convert-to-file tool — convert JSON/CSV/Markdown/text content into a target file
+"""Convert-to-file tool, convert JSON/CSV/Markdown/text content into a target file
 (PDF, DOCX, CSV, JSON, TXT).
 
 Mirrors: typescript/packages/core/tools/convert_to_file/convert_to_file.ts
@@ -60,7 +60,7 @@ def _resolve_local_path(file_path: str) -> Path:
     return enforce_file_roots(Path(file_path).resolve())
 
 
-# ── CSV helpers (stdlib csv module — mirrors extract_from_file's approach of
+# ── CSV helpers (stdlib csv module, mirrors extract_from_file's approach of
 #    avoiding a new CSV dependency) ────────────────────────────────────────
 
 
@@ -169,7 +169,7 @@ def _flatten_inline(node: dict[str, Any]) -> str:
 def _normalize_markdown(content: str) -> list[MdBlock]:
     """Parse Markdown into a flat list of headings/paragraphs/bullets.
 
-    Intentionally lightweight — no full CommonMark fidelity (tables, nested
+    Intentionally lightweight, no full CommonMark fidelity (tables, nested
     lists, images are not specially handled), but structure (headings/
     paragraphs/lists) is never silently dropped: unrecognized block types
     fall back to plain paragraphs.
@@ -342,7 +342,7 @@ async def run(params: dict[str, Any]) -> dict[str, Any]:
         data = _text_to_docx(content)
     elif combo_key == "text->txt":
         data = content.encode("utf-8")
-    else:  # pragma: no cover — unreachable: guarded by VALID_COMBO_KEYS above
+    else:  # pragma: no cover, unreachable: guarded by VALID_COMBO_KEYS above
         raise MatimoError(
             "Unsupported conversion combination",
             ErrorCode.INVALID_PARAMETER,

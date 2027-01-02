@@ -2,7 +2,7 @@
 /**
  * Matimo CLI entry point
  *
- * This is the npm bin target — compiled to dist/bin.js.
+ * This is the npm bin target, compiled to dist/bin.js.
  * All command routing (install, list, search, mcp, etc.) is handled by cli.ts.
  *
  * Uses tsx to register ESM hooks so extensionless imports in @matimo/core work

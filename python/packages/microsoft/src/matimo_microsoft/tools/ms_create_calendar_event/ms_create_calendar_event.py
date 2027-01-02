@@ -1,5 +1,5 @@
 """
-ms_create_calendar_event — POST /me/events
+ms_create_calendar_event, POST /me/events
 https://learn.microsoft.com/en-us/graph/api/user-post-events
 Mirrors: typescript/packages/microsoft/tools/ms_create_calendar_event/ms_create_calendar_event.ts
 """

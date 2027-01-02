@@ -1,0 +1,183 @@
+{
+  "description": "Async approval lifecycle. Both SDKs drive the store with a fake clock and must produce identical statuses and approvalErrorCode values; params/token hashes and the snapshot HMAC signature must match so signed snapshots are portable across SDKs. Unsigned/legacy/tampered snapshots are rejected; import never revives a consumed approval.",
+  "hashes": {
+    "tool": "refund_create",
+    "params": {
+      "customer_id": "cus_1",
+      "amount_usd": 42
+    },
+    "paramsHash": "f30e6f10c9675c2752450f4f1a6e9dab3fcff332f0a2646144e0b8e6b66872b2",
+    "token": "test-token",
+    "tokenHash": "4c5dc9b7708905f77f5e5d16316b5dfb425e68cb326dcd55a860e90a7707031e",
+    "snapshotSecret": "conformance-secret",
+    "snapshotRecords": [
+      {
+        "approvalId": "approval-1",
+        "tokenHash": "930bbdc51b6aed5c2a5678fd6e28dee7a05e8a4b643cfc0b4427c3efb86c0d94",
+        "tool": "refund_create",
+        "params": {
+          "customer_id": "cus_1",
+          "amount_usd": 42
+        },
+        "paramsHash": "f30e6f10c9675c2752450f4f1a6e9dab3fcff332f0a2646144e0b8e6b66872b2",
+        "context": {
+          "agentId": "agent-7",
+          "roles": [
+            "reader"
+          ]
+        },
+        "approver": "ops-lead",
+        "reason": null,
+        "status": "approved",
+        "createdAt": "2023-11-14T22:13:20.000Z",
+        "expiresAt": "2023-11-14T23:13:20.000Z",
+        "decidedBy": "ops-lead",
+        "decisionReason": null,
+        "decidedAt": "2023-11-14T22:14:20.000Z",
+        "consumedAt": null
+      }
+    ],
+    "snapshotSignature": "1e2411e4477092c5759947058d75d3d7c77c125f1708596b0abb9818cb81aebc"
+  },
+  "scenarios": [
+    {
+      "name": "approve then consume once",
+      "steps": [
+        "create",
+        "approve",
+        "consume",
+        "consume"
+      ],
+      "expected": [
+        "pending",
+        "approved",
+        "consumed",
+        "approval_consumed"
+      ]
+    },
+    {
+      "name": "deny then consume refused",
+      "steps": [
+        "create",
+        "deny",
+        "consume"
+      ],
+      "expected": [
+        "pending",
+        "denied",
+        "approval_not_approved"
+      ]
+    },
+    {
+      "name": "expire before decision",
+      "steps": [
+        "create",
+        "advance_past_ttl",
+        "status",
+        "approve"
+      ],
+      "expected": [
+        "pending",
+        "expired",
+        "approval_expired"
+      ]
+    },
+    {
+      "name": "expire after approval before resume",
+      "steps": [
+        "create",
+        "approve",
+        "advance_past_ttl",
+        "consume"
+      ],
+      "expected": [
+        "pending",
+        "approved",
+        "approval_expired"
+      ]
+    },
+    {
+      "name": "wrong token",
+      "steps": [
+        "create",
+        "approve_wrong_token"
+      ],
+      "expected": [
+        "pending",
+        "approval_token_invalid"
+      ]
+    },
+    {
+      "name": "self approval refused",
+      "steps": [
+        "create_as_agent",
+        "approve_as_agent"
+      ],
+      "expected": [
+        "pending",
+        "approval_self_approval_forbidden"
+      ]
+    },
+    {
+      "name": "params mismatch on resume",
+      "steps": [
+        "create",
+        "approve",
+        "consume_other_params"
+      ],
+      "expected": [
+        "pending",
+        "approved",
+        "approval_params_mismatch"
+      ]
+    },
+    {
+      "name": "double decision refused",
+      "steps": [
+        "create",
+        "approve",
+        "deny"
+      ],
+      "expected": [
+        "pending",
+        "approved",
+        "approval_already_decided"
+      ]
+    },
+    {
+      "name": "unknown approval",
+      "steps": [
+        "approve_unknown"
+      ],
+      "expected": [
+        "approval_not_found"
+      ]
+    },
+    {
+      "name": "named approver enforced",
+      "steps": [
+        "create_named_approver",
+        "approve_as_other",
+        "approve"
+      ],
+      "expected": [
+        "pending",
+        "approval_approver_mismatch",
+        "approved"
+      ]
+    },
+    {
+      "name": "named approver cannot be bypassed by denial either",
+      "steps": [
+        "create_named_approver",
+        "deny_as_other",
+        "deny"
+      ],
+      "expected": [
+        "pending",
+        "approval_approver_mismatch",
+        "denied"
+      ]
+    }
+  ]
+}

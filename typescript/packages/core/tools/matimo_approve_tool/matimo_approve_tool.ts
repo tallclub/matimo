@@ -100,7 +100,7 @@ export default async function matimoApproveTool(
     };
   }
 
-  // Step 4: Update status in YAML — write first, so the approval hash below is
+  // Step 4: Update status in YAML, write first, so the approval hash below is
   // computed from the file's *final* on-disk content, not the pre-mutation content.
   const parsed = yaml.load(yamlContent) as Record<string, unknown>;
   parsed.status = 'approved';
@@ -109,7 +109,7 @@ export default async function matimoApproveTool(
 
   // Step 5: Approve via manifest, hashing the file's actual final content.
   // Hashing yamlContent (pre-mutation) here would make isApproved() unable to
-  // ever match the tool's own post-approval file — approvals would silently
+  // ever match the tool's own post-approval file, approvals would silently
   // never validate.
   const finalContent = fs.readFileSync(defPath, 'utf-8');
   const manifest =

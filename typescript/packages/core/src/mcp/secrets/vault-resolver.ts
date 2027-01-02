@@ -2,7 +2,7 @@
  * HashiCorp Vault Secret Resolver
  *
  * Reads secrets from Vault KV v2 engine.
- * Lazy-imports node-vault — optional peer dependency.
+ * Lazy-imports node-vault, optional peer dependency.
  * Implements TTL-based caching to support rotation without process restart.
  *
  * Required peer dep: node-vault >= 0.10.0
@@ -61,8 +61,8 @@ export class VaultSecretResolver implements SecretResolver {
     }
 
     try {
-      // Dynamic import — only loaded when Vault resolver is actually used
-      // @ts-ignore — optional peer dependency, may not be installed
+      // Dynamic import, only loaded when Vault resolver is actually used
+      // @ts-ignore, optional peer dependency, may not be installed
       const vaultModule = await import('node-vault');
       const vaultFactory = vaultModule.default ?? vaultModule;
 
@@ -133,7 +133,7 @@ export class VaultSecretResolver implements SecretResolver {
         throw error;
       }
 
-      logger.warn('Vault resolver unreachable — falling back to next resolver', {
+      logger.warn('Vault resolver unreachable, falling back to next resolver', {
         resolver: this.name,
         error: error instanceof Error ? error.message : String(error),
       });

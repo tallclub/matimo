@@ -1,0 +1,68 @@
+name: salesforce_update_opportunity
+version: '1.0.0'
+description: Update an opportunity stage, amount or close date. Pipeline numbers move, so this always requires human approval.
+risk: high
+requires_approval: true
+
+parameters:
+  instance:
+    type: string
+    required: true
+    pattern: '^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$'
+    description: Salesforce host prefix, e.g. acme for acme.salesforce.com. Single DNS label only (lowercase letters, digits, hyphens); the request host is pinned to *.salesforce.com.
+  opportunity_id:
+    type: string
+    required: true
+    description: Opportunity id.
+  stage_name:
+    type: string
+    required: false
+    description: New stage, e.g. Qualification, Proposal, Closed Won.
+  amount:
+    type: number
+    required: false
+    description: New amount.
+  close_date:
+    type: string
+    required: false
+    description: New close date, YYYY-MM-DD.
+
+execution:
+  type: http
+  method: PATCH
+  url: 'https://{instance}.salesforce.com/services/data/v60.0/sobjects/Opportunity/{opportunity_id}'
+  allowed_hosts: ['*.salesforce.com']
+  headers:
+    Authorization: 'Bearer {MATIMO_SALESFORCE_ACCESS_TOKEN}'
+    Content-Type: application/json
+  body:
+    StageName: '{stage_name}'
+    Amount: '{amount}'
+    CloseDate: '{close_date}'
+  timeout: 30000
+
+authentication:
+  type: bearer
+  location: header
+  name: Authorization
+  notes:
+    env: MATIMO_SALESFORCE_ACCESS_TOKEN
+
+output_schema:
+  type: object
+  properties:
+    success: { type: boolean }
+    data: { type: object }
+    statusCode: { type: number }
+  required: [success, statusCode]
+
+error_handling:
+  retry: 0
+
+examples:
+  - name: 'salesforce_update_opportunity example'
+    params:
+      instance: 'acme'
+      opportunity_id: '006xx000004TmiQAAS'
+      stage_name: 'Closed Won'
+    expected_result: 'Empty success response (204); the opportunity is updated.'

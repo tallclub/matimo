@@ -33,14 +33,14 @@
  *
  * USAGE:
  * ─────────────────────────────────────────────────────────────────────────
- *   # Stdio — no server to start
+ *   # Stdio, no server to start
  *   pnpm agent -- --stdio
  *
- *   # HTTP — connect to running server
+ *   # HTTP, connect to running server
  *   npx matimo mcp --transport http --port 3555
  *   pnpm agent -- --http --token <token>
  *
- *   # Multi-server — merge stdio + HTTP tools
+ *   # Multi-server, merge stdio + HTTP tools
  *   pnpm agent -- --multi --token <token>
  *
  * WHAT IT DOES:
@@ -156,7 +156,7 @@ EXAMPLES:
 // MCP Client Factory
 // ─────────────────────────────────────────────────────────────
 
-/** Build stdio config — spawns `matimo mcp` as a subprocess */
+/** Build stdio config, spawns `matimo mcp` as a subprocess */
 function buildStdioConfig() {
   return {
     transport: 'stdio' as const,
@@ -173,7 +173,7 @@ function buildStdioConfig() {
   };
 }
 
-/** Build HTTP config — connects to a running Matimo MCP server */
+/** Build HTTP config, connects to a running Matimo MCP server */
 function buildHttpConfig(url: string, token?: string) {
   const headers: Record<string, string> = {};
   if (token) {
@@ -209,7 +209,7 @@ function createMcpClient(config: Config): MultiServerMCPClient {
       break;
 
     case 'multi':
-      // Both transports — tools from all servers are merged
+      // Both transports, tools from all servers are merged
       mcpServers['matimo-stdio'] = buildStdioConfig();
       mcpServers['matimo-http'] = buildHttpConfig(config.httpUrl, config.bearerToken);
       break;
@@ -224,17 +224,17 @@ function createMcpClient(config: Config): MultiServerMCPClient {
 }
 
 // ─────────────────────────────────────────────────────────────
-// Example Tasks — same tasks run regardless of transport
+// Example Tasks, same tasks run regardless of transport
 // ─────────────────────────────────────────────────────────────
 
 const userRequests = [
-  // Task 1: Calculator — tests core tools
+  // Task 1: Calculator, tests core tools
   'Use the calculator tool to compute 42 * 58. Return just the numeric result.',
 
-  // Task 2: Slack — tests provider tool integration
+  // Task 2: Slack, tests provider tool integration
   'List all Slack channels I have access to. Return just the channel names.',
 
-  // Task 3: Gmail — tests another provider
+  // Task 3: Gmail, tests another provider
   'List my recent Gmail messages. Return the subject lines.',
 ];
 
@@ -244,7 +244,7 @@ const OPENAI_MAX_TOOLS = 128;
  * MCP auto-discovers every installed @matimo/* provider package (159 tools
  * across the example workspace), but LangChain/OpenAI rejects requests with
  * more than 128 bound tools. This demo's tasks only touch calculator, Slack,
- * and Gmail — keep those first, then fill any remaining budget with whatever
+ * and Gmail, keep those first, then fill any remaining budget with whatever
  * else MCP exposed, capped at the API limit.
  */
 function capTools<T extends { name: string }>(tools: T[], priorityPrefixes: string[]): T[] {
@@ -269,7 +269,7 @@ async function runUnifiedAgent(): Promise<void> {
   };
 
   console.info('\n' + '='.repeat(60));
-  console.info('  MATIMO MCP — UNIFIED LANGCHAIN AGENT');
+  console.info('  MATIMO MCP, UNIFIED LANGCHAIN AGENT');
   console.info(`  Transport: ${transportLabels[config.transport]}`);
   if (config.transport === 'http' || config.transport === 'multi') {
     console.info(`  Server:    ${config.httpUrl}`);
@@ -289,7 +289,7 @@ async function runUnifiedAgent(): Promise<void> {
     console.info();
 
     if (tools.length === 0) {
-      console.error('No tools loaded — check your installation.');
+      console.error('No tools loaded, check your installation.');
       process.exit(1);
     }
 

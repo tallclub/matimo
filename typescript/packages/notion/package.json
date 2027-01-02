@@ -1,6 +1,6 @@
 {
   "name": "@matimo/notion",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Notion workspace tools for Matimo",
   "license": "MIT",
   "type": "module",

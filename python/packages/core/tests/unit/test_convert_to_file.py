@@ -215,7 +215,7 @@ class TestJsonToCsv:
         result = await mod.run({"content": "[{}]", "source_format": "json", "target_format": "csv"})
         # Python's stdlib csv.writer quotes a lone empty field to disambiguate
         # it from a genuinely blank line (unlike the TypeScript executor's
-        # hand-rolled serializer, which leaves it unquoted) — both are valid
+        # hand-rolled serializer, which leaves it unquoted), both are valid
         # RFC 4180 CSV and round-trip to the same value via a CSV reader.
         assert _b64_text(result) == 'value\r\n""\r\n'
 
@@ -306,7 +306,7 @@ class TestMarkdownToPdf:
 
     async def test_renders_empty_pdf_for_no_recognizable_blocks(self, mod: types.ModuleType) -> None:
         # A lone newline parses to a single "blank_line" node, which
-        # _normalize_markdown discards, leaving zero blocks — exercises the
+        # _normalize_markdown discards, leaving zero blocks, exercises the
         # empty-blocks fallback in _markdown_to_pdf.
         result = await mod.run({"content": "\n", "source_format": "markdown", "target_format": "pdf"})
         data = base64.b64decode(result["file_base64"])

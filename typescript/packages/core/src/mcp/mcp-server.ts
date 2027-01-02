@@ -22,6 +22,14 @@ import { getGlobalMatimoLogger, setGlobalMatimoLogger } from '../logging/index.j
 import { createLogger } from '../logging/winston-logger.js';
 import { toolToMcpRegistration, extractAuthPlaceholders } from './tool-converter.js';
 import { createElicitationApprovalCallback } from './approval-elicitation.js';
+import { TRUSTED_APPROVAL_OPTION } from '../approval/approval-handler.js';
+import {
+  assertHitlHandler,
+  corsOrigin,
+  originAllowed,
+  validateAllowedOrigins,
+  validateMaxBodyBytes,
+} from './http-hardening.js';
 import { createResolverChain, SecretResolverChain } from './secrets/resolver-chain.js';
 import type { SecretResolverChainConfig } from './secrets/types.js';
 import type { ToolDefinition } from '../core/schema.js';
@@ -90,12 +98,31 @@ export interface MCPServerOptions {
    */
   trustClientApproval?: boolean;
   /**
-   * Policy context applied to every tool call from MCP clients — the identity
+   * Policy context applied to every tool call from MCP clients, the identity
    * and roles the operator grants this server's callers, e.g.
    * `{ agentId: 'claude-desktop', roles: ['admin'] }` for a single-user local
    * server so matimo_approve_tool can be used. Default: none (no roles).
    */
   context?: import('../policy/types.js').PolicyContext;
+  /**
+   * HITL quarantine handler. Required when `policyConfig.enableHITL` is true:
+   * without it the server refuses to start instead of silently denying
+   * quarantined calls. MCP elicitation decides per-call approval, not HITL
+   * quarantine.
+   */
+  onHITL?: import('../policy/types.js').HITLCallback;
+  /**
+   * Exact browser origins allowed to call the HTTP transport, e.g.
+   * `['https://app.example.com']`. Default empty: any request carrying an
+   * `Origin` header is refused 403 (DNS-rebinding defence; no wildcard
+   * CORS). Non-browser clients send no `Origin` and need no entry.
+   */
+  allowedOrigins?: string[];
+  /**
+   * Maximum HTTP request body size in bytes. Default 1 MiB; larger POSTs are
+   * refused 413 before reaching the MCP transport.
+   */
+  maxBodyBytes?: number;
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────
@@ -193,8 +220,12 @@ export class MCPServer {
   private activeToken: string | null = null;
   /** Registered skill resources, keyed by skill name, for lifecycle management */
   private registeredSkillResources = new Map<string, { remove(): void }>();
-  /** Resolved auth secrets held in memory — never written to process.env */
+  /** Resolved auth secrets held in memory, never written to process.env */
   private resolvedSecrets: Record<string, string> = {};
+  /** Normalised exact browser origins allowed on the HTTP transport */
+  private readonly allowedOrigins: string[];
+  /** HTTP request body cap in bytes */
+  private readonly maxBodyBytes: number;
 
   constructor(options: MCPServerOptions = {}) {
     this.options = {
@@ -205,6 +236,12 @@ export class MCPServer {
       selfSigned: options.selfSigned ?? false,
       ...options,
     };
+    // Fail loud on misconfiguration before serving anything (B6 + HTTP
+    // hardening): wildcard/malformed origins, a nonsensical body cap, and
+    // HITL quarantine with nobody to ask are startup errors.
+    this.allowedOrigins = validateAllowedOrigins(options.allowedOrigins);
+    this.maxBodyBytes = validateMaxBodyBytes(options.maxBodyBytes);
+    assertHitlHandler(options.policyConfig?.enableHITL === true, options.onHITL !== undefined);
   }
 
   /** Get the active bearer token (available after start()) */
@@ -239,7 +276,7 @@ export class MCPServer {
     }
     this.filteredTools = tools;
 
-    // Notify MCP clients of tool list change (stdio only — single server)
+    // Notify MCP clients of tool list change (stdio only, single server)
     if (
       this.mcpServer &&
       typeof (this.mcpServer as Record<string, unknown>).sendToolListChanged === 'function'
@@ -299,6 +336,7 @@ export class MCPServer {
       autoDiscover: this.options.autoDiscover,
       ...(this.options.transport === 'stdio' ? { logLevel: 'silent' as const } : {}),
       ...(this.options.policyConfig ? { policyConfig: this.options.policyConfig } : {}),
+      ...(this.options.onHITL ? { onHITL: this.options.onHITL } : {}),
       ...(this.options.untrustedPaths ? { untrustedPaths: this.options.untrustedPaths } : {}),
       ...(this.options.approvalSecret ? { approvalSecret: this.options.approvalSecret } : {}),
       ...(this.options.approvalDir ? { approvalDir: this.options.approvalDir } : {}),
@@ -370,7 +408,7 @@ export class MCPServer {
     // Resolve all at once (efficient for batch-capable resolvers)
     const resolved = await this.resolverChain.resolveAll([...allPlaceholders]);
 
-    // Store resolved secrets in memory only — never write to process.env.
+    // Store resolved secrets in memory only, never write to process.env.
     // Secrets are injected as per-call credentials to matimo.execute() instead,
     // preventing accidental leakage into child processes spawned by other code.
     for (const [key, value] of Object.entries(resolved)) {
@@ -399,7 +437,7 @@ export class MCPServer {
       try {
         handle.remove();
       } catch {
-        // Ignore — resource may already have been removed
+        // Ignore, resource may already have been removed
       }
     }
     this.registeredSkillResources.clear();
@@ -446,12 +484,12 @@ export class MCPServer {
 
   /**
    * Create a new McpServer instance with all filtered tools registered.
-   * Each call returns a fresh server — used per-session in HTTP mode.
+   * Each call returns a fresh server, used per-session in HTTP mode.
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private async createMcpServerWithTools(): Promise<any> {
     const { McpServer } = await import(
-      // @ts-ignore — TS2307: module not found at compile time, resolves at runtime
+      // @ts-ignore, TS2307: module not found at compile time, resolves at runtime
       '@modelcontextprotocol/sdk/server/mcp.js'
     );
     const logger = getGlobalMatimoLogger();
@@ -490,8 +528,14 @@ export class MCPServer {
               // client confirms calls with its user (trustClientApproval).
               const { _matimo_approved, ...cleanArgs } = args;
               const result = await matimo.execute(tool.name, cleanArgs, {
-                approved: this.options.trustClientApproval === true && _matimo_approved === true,
-                onApproval: createElicitationApprovalCallback(server.server, extra?.requestId),
+                // Internal trusted channel: elicitation asks the human
+                // behind this MCP session, and `_matimo_approved` counts
+                // only under the operator's trustClientApproval opt-in.
+                // Neither is a per-call waiver the model can mint.
+                [TRUSTED_APPROVAL_OPTION]: {
+                  approved: this.options.trustClientApproval === true && _matimo_approved === true,
+                  onApproval: createElicitationApprovalCallback(server.server, extra?.requestId),
+                },
                 credentials: this.resolvedSecrets,
                 ...(this.options.context ? { context: this.options.context } : {}),
               });
@@ -514,7 +558,7 @@ export class MCPServer {
               const message = error instanceof Error ? error.message : String(error);
 
               // Carry the structured error code/status/retryability across the
-              // MCP boundary instead of dropping it — `structuredContent` is
+              // MCP boundary instead of dropping it, `structuredContent` is
               // safe to attach here regardless of any registered outputSchema,
               // since the MCP SDK skips output validation whenever isError is
               // true (and Matimo never registers a success-path outputSchema).
@@ -559,7 +603,7 @@ export class MCPServer {
 
     // Register skills as MCP resources (skills://name)
     // This allows agents (Claude Desktop, Cursor, etc.) to attach skills directly
-    // from the resource picker — no tool calls needed.
+    // from the resource picker, no tool calls needed.
     this.registerSkillResources(server, matimo, logger);
 
     return server;
@@ -570,7 +614,7 @@ export class MCPServer {
    */
   private async connectStdio(): Promise<void> {
     const { StdioServerTransport } = await import(
-      // @ts-ignore — TS2307: module not found at compile time, resolves at runtime
+      // @ts-ignore, TS2307: module not found at compile time, resolves at runtime
       '@modelcontextprotocol/sdk/server/stdio.js'
     );
 
@@ -595,13 +639,13 @@ export class MCPServer {
   private async connectHttp(): Promise<void> {
     const http = await import('http');
     const { StreamableHTTPServerTransport } = (await import(
-      // @ts-ignore — TS2307: module not found at compile time, resolves at runtime
+      // @ts-ignore, TS2307: module not found at compile time, resolves at runtime
       '@modelcontextprotocol/sdk/server/streamableHttp.js'
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     )) as any;
     const { randomUUID } = await import('crypto');
     const { isInitializeRequest } = (await import(
-      // @ts-ignore — TS2307: module not found at compile time, resolves at runtime
+      // @ts-ignore, TS2307: module not found at compile time, resolves at runtime
       '@modelcontextprotocol/sdk/types.js'
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     )) as any;
@@ -627,11 +671,28 @@ export class MCPServer {
     const sessions = new Map<string, { transport: any; server: any }>();
 
     const requestHandler = async (req: Http.IncomingMessage, res: Http.ServerResponse) => {
-      // CORS headers
-      res.setHeader('Access-Control-Allow-Origin', '*');
-      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Mcp-Session-Id');
-      res.setHeader('Access-Control-Expose-Headers', 'Mcp-Session-Id');
+      // Origin check first (MCP spec DNS-rebinding defence): a browser
+      // request from a non-allowlisted origin is refused before auth,
+      // preflight and health, so a malicious page cannot drive this server
+      // or even probe it. No Origin header = non-browser client.
+      const origin = req.headers.origin;
+      res.setHeader('Vary', 'Origin');
+      if (!originAllowed(origin, this.allowedOrigins)) {
+        res.writeHead(403, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Origin not allowed' }));
+        return;
+      }
+      // CORS grant is echoed only for an allowlisted origin, never a wildcard.
+      const cors = corsOrigin(origin, this.allowedOrigins);
+      if (cors !== null) {
+        res.setHeader('Access-Control-Allow-Origin', cors);
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+        res.setHeader(
+          'Access-Control-Allow-Headers',
+          'Content-Type, Authorization, Mcp-Session-Id'
+        );
+        res.setHeader('Access-Control-Expose-Headers', 'Mcp-Session-Id');
+      }
 
       // Handle CORS preflight
       if (req.method === 'OPTIONS') {
@@ -660,15 +721,48 @@ export class MCPServer {
         // Parse request body for POST requests
         let body: unknown;
         if (req.method === 'POST') {
+          // Body size cap: refuse oversized POSTs 413 instead of buffering
+          // without bound. A declared Content-Length over the cap is refused
+          // up front; chunked bodies are counted as they stream, so a lying
+          // or absent Content-Length cannot smuggle past the check.
+          const declaredLength = Number(req.headers['content-length']);
+          if (Number.isFinite(declaredLength) && declaredLength > this.maxBodyBytes) {
+            res.writeHead(413, { 'Content-Type': 'application/json' });
+            res.end(
+              JSON.stringify({
+                jsonrpc: '2.0',
+                error: {
+                  code: -32600,
+                  message: `Request body too large (max ${this.maxBodyBytes} bytes)`,
+                },
+                id: null,
+              }),
+              () => req.destroy()
+            );
+            return;
+          }
           try {
             body = await new Promise<unknown>((resolve, reject) => {
-              let data = '';
-              req.on('data', (chunk: string) => {
-                data += chunk;
+              const chunks: Buffer[] = [];
+              let total = 0;
+              req.on('data', (chunk: Buffer) => {
+                total += chunk.length;
+                if (total > this.maxBodyBytes) {
+                  reject(
+                    new MatimoError(
+                      `Request body too large (max ${this.maxBodyBytes} bytes)`,
+                      ErrorCode.INVALID_PARAMETER,
+                      { statusCode: 413 }
+                    )
+                  );
+                  req.pause();
+                  return;
+                }
+                chunks.push(chunk);
               });
               req.on('end', () => {
                 try {
-                  resolve(JSON.parse(data));
+                  resolve(JSON.parse(Buffer.concat(chunks).toString('utf-8')));
                 } catch {
                   reject(new Error('Invalid JSON'));
                 }
@@ -676,15 +770,22 @@ export class MCPServer {
               req.on('error', reject);
             });
           } catch (parseErr) {
+            const tooLarge =
+              parseErr instanceof MatimoError && parseErr.details?.statusCode === 413;
             const message = parseErr instanceof Error ? parseErr.message : 'Invalid request body';
-            res.writeHead(400, { 'Content-Type': 'application/json' });
-            res.end(
-              JSON.stringify({
-                jsonrpc: '2.0',
-                error: { code: -32700, message },
-                id: null,
-              })
-            );
+            if (!res.headersSent && !res.destroyed) {
+              res.writeHead(tooLarge ? 413 : 400, { 'Content-Type': 'application/json' });
+              res.end(
+                JSON.stringify({
+                  jsonrpc: '2.0',
+                  error: { code: tooLarge ? -32600 : -32700, message },
+                  id: null,
+                }),
+                () => {
+                  if (tooLarge) req.destroy();
+                }
+              );
+            }
             return;
           }
         }
@@ -873,7 +974,7 @@ export class MCPServer {
 
   /**
    * Create a self-signed certificate using openssl CLI.
-   * Throws if openssl is unavailable or fails — provide --cert and --key paths as an alternative.
+   * Throws if openssl is unavailable or fails, provide --cert and --key paths as an alternative.
    */
   // istanbul ignore next -- requires openssl CLI; covered by integration tests
   private async createSelfSignedCertViaCli(keyPem: string): Promise<string> {

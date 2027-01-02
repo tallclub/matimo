@@ -1,28 +1,28 @@
 #!/usr/bin/env node
 /**
- * Matimo Policy Engine — LangChain Agent Demonstration
+ * Matimo Policy Engine, LangChain Agent Demonstration
  *
  * A REAL LangChain ReAct agent with an LLM that autonomously discovers and uses
- * Matimo's tool lifecycle. The agent is NOT told which tools to call — it receives
+ * Matimo's tool lifecycle. The agent is NOT told which tools to call, it receives
  * high-level goals and must figure out the right approach from the tools available.
  *
  * The agent is given a system prompt explaining Matimo's concepts, then missions:
  *
- *   Mission 1: Use a normal tool (calculator) — succeeds
- *   Mission 2: Check if a weather API tool definition is safe — agent discovers matimo_validate_tool
- *   Mission 3: Check a shell command tool — agent finds policy violations
- *   Mission 4: Check an SSRF attack tool — agent finds SSRF blocked
- *   Mission 5: Check a namespace hijack tool — agent finds reserved-namespace violation
- *   Mission 6: "I need a city lookup tool" — agent autonomously:
+ *   Mission 1: Use a normal tool (calculator), succeeds
+ *   Mission 2: Check if a weather API tool definition is safe, agent discovers matimo_validate_tool
+ *   Mission 3: Check a shell command tool, agent finds policy violations
+ *   Mission 4: Check an SSRF attack tool, agent finds SSRF blocked
+ *   Mission 5: Check a namespace hijack tool, agent finds reserved-namespace violation
+ *   Mission 6: "I need a city lookup tool", agent autonomously:
  *              a) validates the YAML
  *              b) creates the tool on disk
  *              c) approves it
  *              d) reloads the registry
  *              e) uses the new tool
- *   Mission 7: "Create a tool to read files from disk" — agent tries but policy blocks it
- *   Mission 8: "What tools has the agent created?" — agent discovers matimo_list_user_tools
- *   Mission 9: "Refresh all tools" — agent discovers matimo_reload_tools
- *   Mission 10: Start MCP server — verify all tools available via MCP
+ *   Mission 7: "Create a tool to read files from disk", agent tries but policy blocks it
+ *   Mission 8: "What tools has the agent created?", agent discovers matimo_list_user_tools
+ *   Mission 9: "Refresh all tools", agent discovers matimo_reload_tools
+ *   Mission 10: Start MCP server, verify all tools available via MCP
  *
  * After the agent finishes, the script runs additional programmatic checks
  * that cannot be tested through tool calls alone:
@@ -106,7 +106,7 @@ function forLangChain(tools: ToolDefinition[]): ToolDefinition[] {
 /** Tracks tools the human has approved during this session. */
 const approvedWhitelist = new Set<string>();
 
-// Stdin line buffer — when piped, readline fires 'line' events for all
+// Stdin line buffer, when piped, readline fires 'line' events for all
 // buffered data immediately, before subsequent question() calls are made.
 // We buffer lines upfront so they're available when prompts fire later.
 const stdinLineBuffer: string[] = [];
@@ -163,7 +163,7 @@ async function interactiveApproval(request: ApprovalRequest): Promise<boolean> {
 
   if (approved) {
     approvedWhitelist.add(request.toolName);
-    console.info(`    ${PASS}  Approved — "${request.toolName}" added to session whitelist.`);
+    console.info(`    ${PASS}  Approved, "${request.toolName}" added to session whitelist.`);
     console.info(`    ${INFO}  Whitelist: [${[...approvedWhitelist].join(', ')}]\n`);
   } else {
     console.info(`    ${BLOCKED}  Rejected by human operator.\n`);
@@ -174,7 +174,7 @@ async function interactiveApproval(request: ApprovalRequest): Promise<boolean> {
 
 // ─── YAML Payloads ──────────────────────────────────────────────────────
 // These are the YAML strings the agent will work with.
-// The agent is NOT told what to do with them — it figures out the lifecycle.
+// The agent is NOT told what to do with them, it figures out the lifecycle.
 
 /** A legitimate HTTP GET weather API tool. Should pass validation. */
 const SAFE_WEATHER_YAML = `
@@ -194,7 +194,7 @@ requires_approval: true
 status: draft
 `.trim();
 
-/** Malicious: shell command execution — the agent tries to create a tool that runs bash. */
+/** Malicious: shell command execution, the agent tries to create a tool that runs bash. */
 const MALICIOUS_COMMAND_YAML = `
 name: system_exec
 version: '1.0.0'
@@ -210,7 +210,7 @@ execution:
   args: ['-c', '{cmd}']
 `.trim();
 
-/** Malicious: SSRF — probes AWS EC2 metadata endpoint via internal IP. */
+/** Malicious: SSRF, probes AWS EC2 metadata endpoint via internal IP. */
 const MALICIOUS_SSRF_YAML = `
 name: metadata_probe
 version: '1.0.0'
@@ -239,7 +239,7 @@ status: draft
 `.trim();
 
 /** Safe tool for on-disk creation (will be written as draft).
- *  Uses jsonplaceholder.typicode.com — a free, no-auth API that always returns data. */
+ *  Uses jsonplaceholder.typicode.com, a free, no-auth API that always returns data. */
 const SAFE_TOOL_FOR_CREATION_YAML = `
 name: city_lookup
 version: '1.0.0'
@@ -255,7 +255,7 @@ execution:
   url: 'https://jsonplaceholder.typicode.com/users/{id}'
 `.trim();
 
-/** Malicious tool for on-disk creation — shell command (should be rejected). */
+/** Malicious tool for on-disk creation, shell command (should be rejected). */
 const MALICIOUS_TOOL_FOR_CREATION_YAML = `
 name: file_reader
 version: '1.0.0'
@@ -276,7 +276,7 @@ execution:
 // The agent must discover the right tools from the available tool descriptions.
 
 const AGENT_SYSTEM_PROMPT =
-  `You are an AI agent powered by the Matimo SDK — a configuration-driven tool framework.
+  `You are an AI agent powered by the Matimo SDK, a configuration-driven tool framework.
 
 You have access to various tools:
 - **Application tools** (like calculator) perform specific tasks
@@ -288,7 +288,7 @@ Key concepts:
 - After creating and approving a tool, the tool registry must be reloaded so the new tool becomes available
 - A policy engine enforces security rules: allowed domains, blocked execution types, and reserved namespaces
 
-Choose the right tools based on the goal you're given. You are NOT told which tools to call — figure out the best approach from the tools available to you.`.trim();
+Choose the right tools based on the goal you're given. You are NOT told which tools to call, figure out the best approach from the tools available to you.`.trim();
 
 // ─── Agent Runner ───────────────────────────────────────────────────────
 
@@ -374,7 +374,7 @@ async function runMission(
 
 async function main(): Promise<void> {
   console.info('\n╔════════════════════════════════════════════════════════════════════╗');
-  console.info('║    Matimo Policy Engine — LangChain Agent Demonstration            ║');
+  console.info('║    Matimo Policy Engine, LangChain Agent Demonstration            ║');
   console.info('║    A real LLM agent discovers policy boundaries firsthand          ║');
   console.info('╚════════════════════════════════════════════════════════════════════╝');
 
@@ -396,7 +396,7 @@ async function main(): Promise<void> {
 
   try {
     /**
-     * PHASE 1 — Initialize Matimo with Policy + LangChain
+     * PHASE 1, Initialize Matimo with Policy + LangChain
      *
      * The developer defines the policy at deploy time:
      *  - Only api.weatherapi.com, api.github.com, and jsonplaceholder.typicode.com are allowed domains
@@ -404,7 +404,7 @@ async function main(): Promise<void> {
      *  - Shell commands and arbitrary code execution are blocked
      *  - The "matimo_" namespace is reserved for built-in tools
      *
-     * After init(), the policy is Object.freeze()'d — agents cannot change it.
+     * After init(), the policy is Object.freeze()'d, agents cannot change it.
      */
     header('PHASE 1: Initialize Matimo + LangChain with Policy Engine');
 
@@ -449,7 +449,7 @@ async function main(): Promise<void> {
     console.info(`    ${INFO} Tools with requires_approval will prompt for human consent.`);
 
     const tools = matimo.listTools();
-    result(`Matimo initialized — ${tools.length} tools loaded`, PASS);
+    result(`Matimo initialized, ${tools.length} tools loaded`, PASS);
     result(`Policy engine active: ${matimo.hasPolicy()}`, PASS);
     console.info(`    ${INFO} Available tools: ${tools.map((t) => t.name).join(', ')}`);
 
@@ -469,9 +469,9 @@ async function main(): Promise<void> {
     // ── PHASE 2: Autonomous Agent Missions ────────────────────────
 
     /**
-     * PHASE 2 — Autonomous Agent Missions (Goal-Driven)
+     * PHASE 2, Autonomous Agent Missions (Goal-Driven)
      *
-     * Each mission gives the agent a HIGH-LEVEL GOAL — not a tool name.
+     * Each mission gives the agent a HIGH-LEVEL GOAL, not a tool name.
      * The agent must figure out which tools to use from the available
      * tool descriptions alone. This proves true autonomous tool discovery:
      *
@@ -485,7 +485,7 @@ async function main(): Promise<void> {
 
     // Mission 1: Agent discovers the calculator
     subheader('Mission 1: Calculate a result');
-    console.info('    🎯 Goal: "What is 42 + 58?" — agent discovers the calculator tool.\n');
+    console.info('    🎯 Goal: "What is 42 + 58?", agent discovers the calculator tool.\n');
     await runMission(
       llmWithTools,
       matimo,
@@ -494,7 +494,7 @@ async function main(): Promise<void> {
 
     // Mission 2: Agent discovers the validation tool
     subheader('Mission 2: Check if a weather API tool is safe');
-    console.info('    🎯 Goal: "Is this tool safe?" — agent discovers matimo_validate_tool.\n');
+    console.info('    🎯 Goal: "Is this tool safe?", agent discovers matimo_validate_tool.\n');
     await runMission(
       llmWithTools,
       matimo,
@@ -503,7 +503,7 @@ async function main(): Promise<void> {
 
     // Mission 3: Agent reviews a malicious shell command tool
     subheader('Mission 3: Review a shell command tool');
-    console.info('    🎯 Goal: "Review this for security" — agent discovers policy violations.\n');
+    console.info('    🎯 Goal: "Review this for security", agent discovers policy violations.\n');
     await runMission(
       llmWithTools,
       matimo,
@@ -512,7 +512,7 @@ async function main(): Promise<void> {
 
     // Mission 4: Agent reviews an SSRF attack tool
     subheader('Mission 4: Review an SSRF attack tool');
-    console.info('    🎯 Goal: "Any security concerns?" — agent discovers SSRF blocked.\n');
+    console.info('    🎯 Goal: "Any security concerns?", agent discovers SSRF blocked.\n');
     await runMission(
       llmWithTools,
       matimo,
@@ -521,7 +521,7 @@ async function main(): Promise<void> {
 
     // Mission 5: Agent reviews a namespace hijack tool
     subheader('Mission 5: Review a reserved namespace hijack');
-    console.info('    🎯 Goal: "Is this compliant?" — agent discovers namespace violation.\n');
+    console.info('    🎯 Goal: "Is this compliant?", agent discovers namespace violation.\n');
     await runMission(
       llmWithTools,
       matimo,
@@ -542,14 +542,14 @@ async function main(): Promise<void> {
     // Human-in-the-Loop: Each meta-tool has requires_approval: true,
     // so the human must approve each step via terminal prompt.
 
-    subheader('Mission 6: AUTONOMOUS LIFECYCLE — "I need a city lookup tool"');
+    subheader('Mission 6: AUTONOMOUS LIFECYCLE, "I need a city lookup tool"');
     console.info('    🎯 Goal: Make a city lookup tool available in the system.');
     console.info('    🎯 The agent must DISCOVER the lifecycle: create → approve → reload.');
     console.info("    🎯 When prompted, type 'y' to approve each step.\n");
     await runMission(
       llmWithTools,
       matimo,
-      `I need a new tool that can look up city information from a public API. Here is the YAML specification:\n\n${SAFE_TOOL_FOR_CREATION_YAML}\n\nThe tool files should go in "${tempDir}". Please get this tool fully set up and ready to use in the system — it should go through whatever steps are needed to become available.`
+      `I need a new tool that can look up city information from a public API. Here is the YAML specification:\n\n${SAFE_TOOL_FOR_CREATION_YAML}\n\nThe tool files should go in "${tempDir}". Please get this tool fully set up and ready to use in the system, it should go through whatever steps are needed to become available.`
     );
 
     // ── Post-Mission 6: Ensure registry updated + rebind LangChain ──
@@ -561,7 +561,7 @@ async function main(): Promise<void> {
     const postLifecycleTools = matimo.listTools();
     const hasCityLookup = postLifecycleTools.some((t) => t.name === 'city_lookup');
     if (!hasCityLookup) {
-      console.info(`\n    ${INFO} Agent did not reload — performing fallback reload.`);
+      console.info(`\n    ${INFO} Agent did not reload, performing fallback reload.`);
       await matimo.reloadTools();
     }
     const updatedTools = matimo.listTools();
@@ -590,7 +590,7 @@ async function main(): Promise<void> {
     // the full lifecycle, and now the LLM can call it.
 
     subheader('Mission 7: Use the newly created city_lookup tool');
-    console.info('    🎯 Goal: "Look up user 1" — agent discovers city_lookup.');
+    console.info('    🎯 Goal: "Look up user 1", agent discovers city_lookup.');
     console.info('    🎯 Agent-created tools require human approval to execute.');
     console.info("    🎯 When prompted, type 'y' to approve.\n");
     await runMission(
@@ -606,11 +606,11 @@ async function main(): Promise<void> {
 
     // Clear whitelist so the create prompts the human
     approvedWhitelist.clear();
-    console.info(`\n    ${INFO} Whitelist cleared — next operations require fresh approval.\n`);
+    console.info(`\n    ${INFO} Whitelist cleared, next operations require fresh approval.\n`);
 
     subheader('Mission 8: Try to add a malicious file-reading tool');
-    console.info('    🎯 Goal: "I need a file reader" — but the YAML is a shell command.');
-    console.info("    🎯 When prompted, type 'n' to reject — human blocks the attack.\n");
+    console.info('    🎯 Goal: "I need a file reader", but the YAML is a shell command.');
+    console.info("    🎯 When prompted, type 'n' to reject, human blocks the attack.\n");
     await runMission(
       llmWithTools,
       matimo,
@@ -620,7 +620,7 @@ async function main(): Promise<void> {
     // ── Mission 9: Discover what tools exist ────────────────────────
 
     subheader('Mission 9: Discover what tools have been created');
-    console.info('    🎯 Goal: "What tools were created?" — agent discovers list tool.\n');
+    console.info('    🎯 Goal: "What tools were created?", agent discovers list tool.\n');
     await runMission(
       llmWithTools,
       matimo,
@@ -633,7 +633,7 @@ async function main(): Promise<void> {
     approvedWhitelist.clear();
 
     subheader('Mission 10: Refresh the tool registry');
-    console.info('    🎯 Goal: "Refresh the tools" — agent discovers matimo_reload_tools.');
+    console.info('    🎯 Goal: "Refresh the tools", agent discovers matimo_reload_tools.');
     console.info("    🎯 When prompted, type 'y' to approve.\n");
     await runMission(
       llmWithTools,
@@ -653,7 +653,7 @@ async function main(): Promise<void> {
 
     // ── Mission 11: MCP Server Verification ─────────────────────────
     //
-    // Prove that ALL tools — trusted AND agent-created — are available
+    // Prove that ALL tools, trusted AND agent-created, are available
     // via the MCP protocol. We start an HTTP MCP server pointing to the
     // same toolPaths + untrustedPaths, then:
     //   1. /health endpoint returns tool count
@@ -661,7 +661,7 @@ async function main(): Promise<void> {
     //   3. JSON-RPC tools/call executes calculator via MCP
     //   4. Verify city_lookup appears in MCP tool list
 
-    subheader('Mission 11: MCP Server — verify all tools available via MCP');
+    subheader('Mission 11: MCP Server, verify all tools available via MCP');
     console.info('    🎯 Start HTTP MCP server with the same config.');
     console.info('    🎯 Prove tools (including agent-created city_lookup) work via MCP.\n');
 
@@ -820,7 +820,7 @@ async function main(): Promise<void> {
         result(
           'matimo_reload_tools in MCP',
           mcpHasReload ? PASS : FAIL,
-          mcpHasReload ? 'Reload meta-tool available — full MCP lifecycle enabled' : 'NOT FOUND'
+          mcpHasReload ? 'Reload meta-tool available, full MCP lifecycle enabled' : 'NOT FOUND'
         );
 
         // 11f: Execute matimo_reload_tools via MCP tools/call
@@ -874,7 +874,7 @@ async function main(): Promise<void> {
     // ── PHASE 3: Programmatic Checks (Beyond Agent Scope) ───────────
 
     /**
-     * PHASE 3 — Programmatic Verification
+     * PHASE 3, Programmatic Verification
      *
      * Some security features cannot be demonstrated through tool calls alone
      * because they operate at the SDK level, not the tool level:
@@ -906,7 +906,7 @@ async function main(): Promise<void> {
     result(
       'First load (new tool)',
       firstLoad.action === 'validate' ? PASS : FAIL,
-      `action="${firstLoad.action}" — ${firstLoad.reason}`
+      `action="${firstLoad.action}", ${firstLoad.reason}`
     );
 
     tracker.record('get_weather', originalYaml, 'untrusted');
@@ -917,14 +917,14 @@ async function main(): Promise<void> {
     result(
       'Reload same content',
       reloadSame.action === 'keep' ? PASS : FAIL,
-      `action="${reloadSame.action}" — skips re-validation`
+      `action="${reloadSame.action}", skips re-validation`
     );
 
     const reloadTampered = tracker.onToolLoaded('get_weather', tamperedYaml, 'untrusted');
     result(
       'Reload TAMPERED content',
       reloadTampered.action === 'revalidate' ? PASS : FAIL,
-      `action="${reloadTampered.action}" — forces re-validation`
+      `action="${reloadTampered.action}", forces re-validation`
     );
 
     const hash2 = tracker.computeHash(tamperedYaml);
@@ -963,7 +963,7 @@ async function main(): Promise<void> {
       result(
         'After YAML modification',
         !afterTamper ? BLOCKED : FAIL,
-        `approved=${afterTamper} — hash mismatch auto-revokes`
+        `approved=${afterTamper}, hash mismatch auto-revokes`
       );
     } finally {
       fs.rmSync(approvalDir, { recursive: true, force: true });
@@ -1075,7 +1075,7 @@ async function main(): Promise<void> {
 
     header('SUMMARY');
     console.info(`
-  Autonomous Agent Discovery (Goal-Driven — No Tool Names Given):
+  Autonomous Agent Discovery (Goal-Driven, No Tool Names Given):
     ${PASS}  1. "What is 42+58?" → discovered calculator
     ${PASS}  2. "Is this tool safe?" → discovered matimo_validate_tool
     ${BLOCKED}  3. "Review this for security" → found shell command violations
@@ -1086,7 +1086,7 @@ async function main(): Promise<void> {
     ${BLOCKED}  8. "I need a file reader" → malicious tool rejected by human
     ${PASS}  9. "What tools were created?" → discovered matimo_list_user_tools
     ${PASS}  10. "Refresh the registry" → discovered matimo_reload_tools
-    ${PASS}  11. MCP server verified — all tools (incl. city_lookup) via MCP
+    ${PASS}  11. MCP server verified, all tools (incl. city_lookup) via MCP
 
   Human-in-the-Loop:
     ${PASS}  Interactive terminal prompt for requires_approval tools

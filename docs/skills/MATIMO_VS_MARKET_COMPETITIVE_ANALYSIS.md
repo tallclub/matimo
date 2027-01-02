@@ -26,11 +26,11 @@ The AI agent development ecosystem has fragmented into several categories, each 
 
 ## Competitive Matrix: Skills/Knowledge Handling
 
-### 1. Anthropic Claude (Leader — Sets the Standard)
+### 1. Anthropic Claude (Leader, Sets the Standard)
 
 | Aspect | Claude | Matimo Today (v0.1.0) | 🔜 Roadmap | Gap |
 |--------|--------|--------------------------|-----------|-----|
-| **Skills Spec** | agentskills.io compliant | ✅ Spec-compliant | — Already done | None |
+| **Skills Spec** | agentskills.io compliant | ✅ Spec-compliant | - Already done | None |
 | **SDK Integration** | First-class `skills` API | ✅ `listSkills()`, `getSkill()`, `semanticSearchSkills()`, `getSkillSections()`, `getSkillContent()` | 🔜 Agent meta-tools: `matimo_search_skills`, `matimo_get_skill_sections`, `matimo_get_skill_content` (v0.1.1) | Partial: SDK done; 3 agent meta-tools pending |
 | **Built-in Skills** | 50+ domain skills | ✅ 6 SKILL.md files (tool-creation, meta-tools-lifecycle, policy-validation, tool-discovery, skill-creator, skills-catalog) | 🔜 10+/category (provider skills: Slack, GitHub, Notion) | Fewer built-ins than Claude; provider skills planned |
 | **Catalog** | ✅ Integrated in Claude | ❌ Not yet (type scaffolded) | 🔜 Open catalog (v0.2.0) | Currently behind |
@@ -59,7 +59,7 @@ Both adopted agentskills.io early. Focus on **skill composition** and **marketpl
 
 | Aspect | Factory | Junie | Matimo Today (v0.1.0) | 🔜 Roadmap |
 |--------|---------|-------|--------------------------|----------|
-| **Spec Support** | ✅ Full | ✅ Full | ✅ Full | — Already done |
+| **Spec Support** | ✅ Full | ✅ Full | ✅ Full | - Already done |
 | **SDK** | API-first | IDE-first | ✅ SDK-first (7 skills API methods + 4 agent meta-tools) | 🔜 3 more agent meta-tools (v0.1.1) |
 | **Catalog** | ✅ Closed | ✅ Closed (JetBrains) | ❌ Not yet | 🔜 Open index (v0.2.0) |
 | **Composability** | ✅ Yes | Yes (implied) | ⚠️ Type scaffolded, not runtime | 🔜 `depends-on` with enforcement (alpha.14) |
@@ -78,8 +78,8 @@ LangChain is the de facto standard for agent frameworks (~$0.4B enterprise adopt
 
 | Aspect | LangChain | Matimo Today (alpha.14) | 🔜 Roadmap |
 |--------|-----------|--------------------------|----------|
-| **Tool Definitions** | ✅ JSON schema | ✅ YAML-based + Zod validation | — Already done |
-| **Tool Registry** | ✅ `ToolRegistry` | ✅ `ToolRegistry` + `SkillRegistry` | — Already done |
+| **Tool Definitions** | ✅ JSON schema | ✅ YAML-based + Zod validation | - Already done |
+| **Tool Registry** | ✅ `ToolRegistry` | ✅ `ToolRegistry` + `SkillRegistry` | - Already done |
 | **Tool Search/Filter** | ❌ Manual | ✅ `searchTools()` + TF-IDF `semanticSearchSkills()` | 🔜 `matimo_search_skills` agent meta-tool (alpha.14) |
 | **Skills/Knowledge** | ❌ Zero | ✅ First-class: SkillRegistry, 6 built-in skills, 4 agent meta-tools, SDK API | 🔜 Provider skills (Slack, GitHub, Notion) |
 | **Progressive Disclosure** | N/A | ✅ 3 levels: `listSkills()` → `getSkillSections()` → `getSkillContent()` | 🔜 Agent-side: `matimo_get_skill_sections` + `matimo_get_skill_content` (alpha.14) |
@@ -100,9 +100,9 @@ CrewAI added "tools as first-class" but no knowledge/skills layer.
 
 | Aspect | CrewAI | Matimo Today (alpha.14) | 🔜 Roadmap |
 |--------|--------|--------------------------|----------|
-| **Decorators** | ✅ `@tool` | ✅ `@tool` | — Already done |
-| **Tool Registration** | ✅ Simple | ✅ Simple + auto-discovery | — Already done |
-| **Tool Docs** | ✅ Docstring-based | ✅ YAML + Zod validation | — Already done |
+| **Decorators** | ✅ `@tool` | ✅ `@tool` | - Already done |
+| **Tool Registration** | ✅ Simple | ✅ Simple + auto-discovery | - Already done |
+| **Tool Docs** | ✅ Docstring-based | ✅ YAML + Zod validation | - Already done |
 | **Skills** | ❌ No | ✅ Yes (SkillRegistry + 6 built-in SKILL.md + 4 meta-tools) | 🔜 Provider skills + catalog (alpha.14+) |
 | **Skill Activation** | N/A | ✅ `matimo_list_skills` + `matimo_get_skill` agent meta-tools; `listSkills()` + `getSkillContent()` SDK | 🔜 `matimo_search_skills` agent meta-tool (alpha.14) |
 
@@ -139,7 +139,7 @@ HuggingFace has **no native skills system**. Their smolagents framework is tools
 | **Open Source** | ✅ Yes | ✅ Yes |
 | **Decentralized** | ✅ Yes (git-backed) | ✅ Planned (GitHub-backed install) |
 
-**Opportunity:** Matimo could become the "HuggingFace for skills" — decentralized, community-driven, open-source.
+**Opportunity:** Matimo could become the "HuggingFace for skills", decentralized, community-driven, open-source.
 
 ---
 
@@ -206,8 +206,8 @@ Still behind Claude on built-in skill breadth and catalog.
 - Mar 2024: Anthropic releases Agent Skills spec
 - June 2024: Factory AI, Junie, Gemini CLI adopt
 - Now (Apr 2026): 13+ platforms integrate
-- **Mar 2026 (alpha.13):** Matimo ships `SkillRegistry`, TF-IDF `semanticSearchSkills()`, 6 built-in SKILL.md files, 4 skill meta-tools, policy engine, and HMAC approval — first open SDK with skills + policy as first-class
-- **Apr 2026 (alpha.14):** Python SDK launch — full LangChain, CrewAI, MCP parity; 58 Python examples; 657 tests (97.38% coverage); `get_skills_metadata()`, `build_relevant_skill_prompt()`, 10 meta-tools
+- **Mar 2026 (alpha.13):** Matimo ships `SkillRegistry`, TF-IDF `semanticSearchSkills()`, 6 built-in SKILL.md files, 4 skill meta-tools, policy engine, and HMAC approval, first open SDK with skills + policy as first-class
+- **Apr 2026 (alpha.14):** Python SDK launch, full LangChain, CrewAI, MCP parity; 58 Python examples; 657 tests (97.38% coverage); `get_skills_metadata()`, `build_relevant_skill_prompt()`, 10 meta-tools
 - **Trajectory:** Skills becoming as standard as function calling
 
 **Matimo's Position:** **Now in the conversation** as a skills platform. alpha.14 ships Python SDK at full parity; alpha.15 targets agent-callable skills meta-tools (`matimo_search_skills`, `matimo_get_skill_sections`, `matimo_get_skill_content`) and catalog composability.
@@ -234,7 +234,7 @@ Who has catalogs?
 | GitHub | 22+ tools defined | 0 skills | Matimo could ship PR review, issue triage skills |
 | Notion | 10+ tools defined | 0 skills | Matimo could ship database design skills |
 
-**Matimo's Advantage:** Ships provider-specific skills alongside tools — teaches agents HOW to use them effectively.
+**Matimo's Advantage:** Ships provider-specific skills alongside tools, teaches agents HOW to use them effectively.
 
 ---
 
@@ -323,12 +323,12 @@ LangChain is the **default choice** for enterprise agent development. It has:
 ### 1. Claude Dominance
 If Claude's skills system becomes ubiquitous, open implementations may struggle for adoption.
 
-**Mitigation:** Position Matimo as "vendor-agnostic" — works with Claude, LangChain, open-source agents.
+**Mitigation:** Position Matimo as "vendor-agnostic", works with Claude, LangChain, open-source agents.
 
 ### 2. LangChain Shipping Skills
 If LangChain adds native skills, it could fragment the ecosystem.
 
-**Mitigation:** Matimo's skills are compatible with agentskills.io spec — LangChain could consume them.
+**Mitigation:** Matimo's skills are compatible with agentskills.io spec, LangChain could consume them.
 
 ### 3. GitHub-Based Skills Distribution
 Anthropic's `anthropics/skills` repo is already a de facto distribution channel (96k stars).
@@ -344,8 +344,8 @@ If AWS/Azure ship closed skill systems, enterprises lock in.
 
 ## Go-to-Market Recommendations
 
-### Phase 1: Developer Education (Now — Q2 2026) ✅ SDK Ready
-- ✅ Skills system shipped in alpha.14 — SDK + meta-tools + policy engine all live
+### Phase 1: Developer Education (Now, Q2 2026) ✅ SDK Ready
+- ✅ Skills system shipped in alpha.14, SDK + meta-tools + policy engine all live
 - Blog: "Skills vs Tools: Why agents need both"
 - Comparison: "Matimo Skills vs Claude Skills" (honest positioning; SDK story is now real)
 - Tutorial: "Build your first skill with Matimo meta-tools"
@@ -372,14 +372,14 @@ If AWS/Azure ship closed skill systems, enterprises lock in.
 
 ## Matimo's Unique Differentiators (in order of importance)
 
-1. **SDK-first integration** ✅ — First non-Anthropic platform with skills as first-class in SDK: `SkillRegistry`, TF-IDF `semanticSearchSkills()`, `getSkillSections()`, `getSkillContent()`, 4 agent meta-tools — all shipped in alpha.14
-2. **Policy engine** ✅ — Unique: allowCommand/allowFunction gates, HMAC approval, content validator, 9 security rules — no competitor has this
-3. **Open ecosystem** — Spec-compliant; can consume skills from Anthropic, Factory, Junie (vs closed systems)
-4. **Progressive disclosure** ✅ — 3-level SDK: `listSkills()` → `getSkillSections()` → `getSkillContent()`; agent meta-tools handle levels 1–2 today (`matimo_list_skills`, `matimo_get_skill`), level 3 callable tools planned for alpha.15
-5. **Developer UX** ✅ — YAML definitions + Zod validation + `@tool` decorator + auto-discovery; simpler than competing solutions
-6. **Specification compliance** ✅ — 100% agentskills.io (compatibility with 13+ platforms)
-7. **Multi-agent support** ✅ — Works with LangChain, CrewAI, MCP, open-source agents
-8. **Composability** ⚠️ — `dependsOn` type scaffolded; runtime enforcement targeted alpha.14
+1. **SDK-first integration** ✅, First non-Anthropic platform with skills as first-class in SDK: `SkillRegistry`, TF-IDF `semanticSearchSkills()`, `getSkillSections()`, `getSkillContent()`, 4 agent meta-tools, all shipped in alpha.14
+2. **Policy engine** ✅, Unique: allowCommand/allowFunction gates, HMAC approval, content validator, 9 security rules, no competitor has this
+3. **Open ecosystem**, Spec-compliant; can consume skills from Anthropic, Factory, Junie (vs closed systems)
+4. **Progressive disclosure** ✅, 3-level SDK: `listSkills()` → `getSkillSections()` → `getSkillContent()`; agent meta-tools handle levels 1–2 today (`matimo_list_skills`, `matimo_get_skill`), level 3 callable tools planned for alpha.15
+5. **Developer UX** ✅, YAML definitions + Zod validation + `@tool` decorator + auto-discovery; simpler than competing solutions
+6. **Specification compliance** ✅, 100% agentskills.io (compatibility with 13+ platforms)
+7. **Multi-agent support** ✅, Works with LangChain, CrewAI, MCP, open-source agents
+8. **Composability** ⚠️, `dependsOn` type scaffolded; runtime enforcement targeted alpha.14
 
 ---
 
@@ -399,7 +399,7 @@ If AWS/Azure ship closed skill systems, enterprises lock in.
 | **Community-Driven** | Planned (alpha.14+) | ❌ | ✅ | ❌ | ❌ |
 | **Interoperability** | ⚠️ Spec-compliant; cross-install alpha.14 | ❌ | N/A | Limited | Limited |
 
-**Matimo's Slot:** *Open-source, SDK-first, policy-safe skills platform for agents of any type — shipped, not proposed.*
+**Matimo's Slot:** *Open-source, SDK-first, policy-safe skills platform for agents of any type, shipped, not proposed.*
 
 Not fighting Claude (spec-compliant + open ecosystem). Not fighting LangChain (adds skills where they have none). Filling the gap uniquely: **the only open SDK with skills + policy + approval + TF-IDF semantic search out of the box, working across any LLM or framework.**
 

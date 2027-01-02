@@ -271,7 +271,7 @@ describe('ms_read_file executor', () => {
 
     expect(result.content).toBe('');
     expect(result.warning).toContain('PDF document');
-    expect(result.warning).not.toBe('Binary file — text extraction not supported');
+    expect(result.warning).not.toBe('Binary file, text extraction not supported');
   });
 
   it('returns the exact spec warning for genuinely unsupported binaries', async () => {
@@ -288,7 +288,7 @@ describe('ms_read_file executor', () => {
     >;
 
     expect(result.content).toBe('');
-    expect(result.warning).toBe('Binary file — text extraction not supported');
+    expect(result.warning).toBe('Binary file, text extraction not supported');
   });
 
   it('defaults missing metadata fields gracefully', async () => {

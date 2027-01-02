@@ -114,7 +114,8 @@ execution:
 
     // Should not throw POLICY_DENIED
     // command tools need per-call approval by default; this test is not about that
-    const result = await matimo.execute('draft-tool', {}, { context, approved: true });
+    matimo.setApprovalCallback(async () => true);
+    const result = await matimo.execute('draft-tool', {}, { context });
     expect(result).toBeDefined();
   });
 
@@ -283,7 +284,7 @@ execution:
 `
     );
 
-    // No policyConfig/policy/policyFile — must still get a real DefaultPolicyEngine,
+    // No policyConfig/policy/policyFile, must still get a real DefaultPolicyEngine,
     // not a null/no-op policy. See matimo-instance.ts static init().
     const matimo = await MatimoInstance.init({
       toolPaths: [toolDir],
@@ -292,10 +293,11 @@ execution:
 
     expect(matimo.hasPolicy()).toBe(true);
 
-    // Non-draft, non-deprecated tools still execute fine without context —
+    // Non-draft, non-deprecated tools still execute fine without context,
     // the default engine doesn't require an explicit PolicyContext.
     // command tools need per-call approval by default; this test is not about that
-    const result = await matimo.execute('simple-tool', {}, { approved: true });
+    matimo.setApprovalCallback(async () => true);
+    const result = await matimo.execute('simple-tool', {});
     expect(result).toBeDefined();
   });
 

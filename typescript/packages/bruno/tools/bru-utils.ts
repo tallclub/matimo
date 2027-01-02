@@ -21,12 +21,12 @@ export function checkBruVersion(): void {
           'Install it with: npm install -g @usebruno/cli',
       );
     }
-    // Other error — skip version check (bru is installed but --version failed for another reason)
+    // Other error, skip version check (bru is installed but --version failed for another reason)
     return;
   }
 
   const match = versionOutput.trim().match(/^(\d+)\.(\d+)\.(\d+)/);
-  if (!match) return; // Unparseable output — skip check
+  if (!match) return; // Unparseable output, skip check
 
   const installed: [number, number, number] = [
     parseInt(match[1], 10),

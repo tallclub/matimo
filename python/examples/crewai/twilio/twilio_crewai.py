@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-TWILIO TOOLS — CREWAI CREW
+TWILIO TOOLS, CREWAI CREW
 ============================================================================
 
 PATTERN: CrewAI Crew with a messaging monitor agent
@@ -54,7 +54,7 @@ DEFAULT_TASK = (
 
 async def run(task: str) -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Twilio Tools — CrewAI Crew                         ║")
+    print("║     Twilio Tools, CrewAI Crew                         ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     for key, label in [
@@ -103,7 +103,7 @@ async def run(task: str) -> None:
         verbose=True,
     )
 
-    # ── 4. Run crew (kickoff is synchronous — wrap in executor) ───────────────
+    # ── 4. Run crew (kickoff is synchronous, wrap in executor) ───────────────
     print(f"🎯  Task: {task}\n")
     print("─" * 60)
 

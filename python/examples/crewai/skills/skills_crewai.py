@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-SKILLS SYSTEM — CREWAI CREW
+SKILLS SYSTEM, CREWAI CREW
 ============================================================================
 
 PATTERN: CrewAI Crew with skill-aware backstory + skill meta-tools
@@ -9,19 +9,19 @@ PATTERN: CrewAI Crew with skill-aware backstory + skill meta-tools
 Demonstrates the CrewAI-side skill helpers added in
 matimo.integrations.crewai (mirroring the LangChain equivalents):
 
-  - get_skills_metadata()        — Level 1: names + descriptions, no I/O
-  - build_relevant_skill_prompt() — Level 2: TF-IDF semantic search, injects
+  - get_skills_metadata(): Level 1: names + descriptions, no I/O
+  - build_relevant_skill_prompt(), Level 2: TF-IDF semantic search, injects
                                      the top-matching skill(s) into the
                                      agent's backstory before the crew runs
 
-...and the 3 new skill meta-tools — matimo_search_skills,
-matimo_get_skill_sections, matimo_get_skill_content — bound to the agent as
+...and the 3 new skill meta-tools, matimo_search_skills,
+matimo_get_skill_sections, matimo_get_skill_content, bound to the agent as
 CrewAI tools via convert_tools_to_crewai(), so the agent can *also*
 autonomously search/inspect/load skills mid-task instead of relying only on
 the backstory injection done up front.
 
 Skills here are registered directly via matimo.register_skill() (Phase 1's
-"storage can be anywhere" API — see docs/skills/SKILLS.md's "Pluggable
+"storage can be anywhere" API, see docs/skills/SKILLS.md's "Pluggable
 Skill Storage" section) rather than read from disk, so the example needs no
 temp directory and no matimo_create_skill call.
 
@@ -66,7 +66,7 @@ load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 async def approve(request: ApprovalRequest) -> bool:
     """Ask in the terminal before any tool call that needs approval."""
-    print(f"\n🔒  Approval required — {request.tool_name}: {request.params}")
+    print(f"\n🔒  Approval required, {request.tool_name}: {request.params}")
     if not sys.stdin.isatty():
         print(
             "    ❌  Rejected: no terminal. Pre-approve with "
@@ -83,7 +83,7 @@ DEFAULT_TASK = (
     "matimo_get_skill_content and summarize the guidance in 2-3 sentences."
 )
 
-# Pre-authored skills pushed straight into the running instance — the same
+# Pre-authored skills pushed straight into the running instance, the same
 # "storage can be anywhere" pattern documented for Postgres/S3/Mongo in
 # docs/skills/SKILLS.md, using plain in-memory data here to keep the example
 # self-contained.
@@ -97,7 +97,7 @@ SEED_SKILLS = [
             "- Respect `Retry-After` headers when a 429 is returned.\n"
             "- Use exponential backoff with jitter between retries.\n"
             "- Cache responses where possible to reduce call volume.\n"
-            "- Never retry indefinitely — cap attempts and surface a clear error.\n"
+            "- Never retry indefinitely, cap attempts and surface a clear error.\n"
         ),
     ),
     SkillDefinition(
@@ -116,7 +116,7 @@ SEED_SKILLS = [
 
 async def run(task: str) -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Skills System — CrewAI Crew                        ║")
+    print("║     Skills System, CrewAI Crew                        ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     if not os.environ.get("OPENAI_API_KEY"):
@@ -132,14 +132,14 @@ async def run(task: str) -> None:
 
     # matimo_search_skills / matimo_get_skill_sections / matimo_get_skill_content
     # resolve their Matimo instance via get_global_matimo_instance() rather than
-    # whichever instance convert_tools_to_crewai() was called with below — see
+    # whichever instance convert_tools_to_crewai() was called with below, see
     # examples/native/skills/skills_demo.py for the same requirement.
     set_global_matimo_instance(matimo)
 
     meta = get_skills_metadata(matimo)
     print(f"✅  {len(meta)} skill(s) registered: {', '.join(m['name'] for m in meta)}\n")
 
-    # ── 2. Level 2 — inject the most relevant skill into the agent's backstory ─
+    # ── 2. Level 2, inject the most relevant skill into the agent's backstory ─
     skill_context = await build_relevant_skill_prompt(
         matimo, task, top_k=1, min_score=0.1
     )
@@ -183,7 +183,7 @@ async def run(task: str) -> None:
         verbose=True,
     )
 
-    # ── 5. Run crew (kickoff is synchronous — wrap in executor) ───────────────
+    # ── 5. Run crew (kickoff is synchronous, wrap in executor) ───────────────
     print(f"🎯  Task: {task}\n")
     print("─" * 60)
 

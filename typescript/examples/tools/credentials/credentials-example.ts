@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * ============================================================================
- * PER-EXECUTION CREDENTIAL OVERRIDE — MULTI-TENANT EXAMPLE
+ * PER-EXECUTION CREDENTIAL OVERRIDE, MULTI-TENANT EXAMPLE
  * ============================================================================
  *
  * PATTERN: Per-call credentials (options.credentials)
@@ -22,7 +22,7 @@
  *
  * SETUP:
  * ─────────────────────────────────────────────────────────────────────────
- * No .env token needed — this example uses placeholder tenant tokens to
+ * No .env token needed, this example uses placeholder tenant tokens to
  * show the API shape. Real requests will fail (expected). To see real calls
  * succeed, replace the placeholder tokens with real Slack bot tokens.
  *
@@ -32,11 +32,11 @@
  *
  * KEY CONCEPTS DEMONSTRATED:
  * ─────────────────────────────────────────────────────────────────────────
- * 1. getRequiredCredentials(toolName) — discover what keys a tool needs
- * 2. execute(name, params, { credentials }) — per-call credential injection
- * 3. Tenant isolation — two tenants, same process, different tokens
- * 4. Graceful partial credentials — credential + env-var fallback strategy
- * 5. Credential manifest — build a map of all tools → required keys at startup
+ * 1. getRequiredCredentials(toolName), discover what keys a tool needs
+ * 2. execute(name, params, { credentials }), per-call credential injection
+ * 3. Tenant isolation, two tenants, same process, different tokens
+ * 4. Graceful partial credentials, credential + env-var fallback strategy
+ * 5. Credential manifest, build a map of all tools → required keys at startup
  *
  * ============================================================================
  */
@@ -69,17 +69,17 @@ type Tenant = (typeof TENANTS)[TenantId];
 
 async function main() {
   console.info('\n╔════════════════════════════════════════════════════════╗');
-  console.info('║   Per-Execution Credential Override — Multi-Tenant     ║');
+  console.info('║   Per-Execution Credential Override, Multi-Tenant     ║');
   console.info('╚════════════════════════════════════════════════════════╝\n');
 
-  // ── 1. Initialize once — no per-tenant init needed ──────────────────────
+  // ── 1. Initialize once, no per-tenant init needed ──────────────────────
   console.info('🚀 Initializing Matimo (once for all tenants)…');
   const matimo = await MatimoInstance.init({ autoDiscover: true });
   console.info(`✅ Loaded ${matimo.listTools().length} tools\n`);
 
   // ── 2. Discover required credential keys at startup ──────────────────────
   // getRequiredCredentials() tells you EXACTLY what keys to put in `credentials`
-  // for a given tool — no need to read the YAML.
+  // for a given tool, no need to read the YAML.
   console.info('🔑 Building credential manifest for all tools…');
   const credentialManifest: Record<string, string[]> = {};
   for (const tool of matimo.listTools()) {
@@ -108,7 +108,7 @@ async function main() {
     const tenant: Tenant = TENANTS[tenantId];
     const requiredKeys = matimo.getRequiredCredentials(toolName);
 
-    // Build credentials map — only the keys this specific tool needs
+    // Build credentials map, only the keys this specific tool needs
     const credentials: Record<string, string> = {};
     const missing: string[] = [];
 
@@ -135,7 +135,7 @@ async function main() {
       const result = await matimo.execute(toolName, params, { credentials });
       return { tenantId, toolName, success: true, result };
     } catch (err) {
-      // Expected for placeholder tokens — real tokens would succeed
+      // Expected for placeholder tokens, real tokens would succeed
       const message = err instanceof Error ? err.message : String(err);
       return { tenantId, toolName, success: false, error: message };
     }
@@ -172,26 +172,26 @@ async function main() {
   const envAfter = process.env.SLACK_BOT_TOKEN;
 
   if (envBefore === envAfter) {
-    console.info('   ✅ process.env.SLACK_BOT_TOKEN unchanged — credentials are call-scoped');
+    console.info('   ✅ process.env.SLACK_BOT_TOKEN unchanged, credentials are call-scoped');
   } else {
     console.error('   ❌ UNEXPECTED: process.env was mutated!');
   }
 
   // ── 6. Fallback to env vars when credentials not provided ─────────────────
   console.info('\n════════════════════════════════════════════════════════════');
-  console.info('Demo 3: Backward compatibility — no credentials → env var fallback');
+  console.info('Demo 3: Backward compatibility, no credentials → env var fallback');
   console.info('════════════════════════════════════════════════════════════\n');
 
   // Temporarily set env var to simulate single-tenant / legacy usage
   const wasSet = !!process.env.SLACK_BOT_TOKEN;
   process.env.SLACK_BOT_TOKEN = process.env.SLACK_BOT_TOKEN ?? 'xoxb-env-fallback-token';
 
-  console.info('   Calling execute() without credentials — falls back to process.env…');
+  console.info('   Calling execute() without credentials, falls back to process.env…');
   try {
     await matimo.execute('slack-send-message', params);
     console.info('   ✅ Succeeded (env var token was valid)');
   } catch {
-    console.info('   ⚠️  Failed at API level (env token is a placeholder — expected)');
+    console.info('   ⚠️  Failed at API level (env token is a placeholder, expected)');
   }
 
   if (!wasSet) delete process.env.SLACK_BOT_TOKEN;

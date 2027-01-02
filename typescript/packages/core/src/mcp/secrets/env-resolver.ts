@@ -1,7 +1,7 @@
 /**
  * Environment Variable Secret Resolver
  *
- * Default resolver — reads secrets from process.env.
+ * Default resolver, reads secrets from process.env.
  * Checks MATIMO_<KEY> first, then <KEY> directly.
  * This matches the existing injectAuthParameters() behavior.
  */

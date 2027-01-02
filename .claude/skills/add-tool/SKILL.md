@@ -9,7 +9,7 @@ If no name given, ask: which provider package, what is the tool name, and which 
 
 ---
 
-## Step 1 — Read official API docs
+## Step 1, Read official API docs
 
 Fetch the real documentation (WebSearch / WebFetch). Do not guess parameter schemas or response shapes. Understand:
 - Endpoint URL and HTTP method
@@ -20,14 +20,14 @@ Fetch the real documentation (WebSearch / WebFetch). Do not guess parameter sche
 
 ---
 
-## Step 2 — Create the YAML definition
+## Step 2, Create the YAML definition
 
 Path: `packages/<provider>/tools/<tool-name>/definition.yaml`
 
 **Execution type rules:**
-- `type: http` — Use for any standard REST call. The HTTP executor injects auth, builds headers/body/query automatically. This is almost always the right choice.
-- `type: function` — Only when you need multi-step calls, response transformation, or file I/O. Requires co-located `.ts` and `.py` executor files.
-- `type: command` — Shell CLI tools only. Requires `allowCommandTools: true` in policy (blocked by default).
+- `type: http`, Use for any standard REST call. The HTTP executor injects auth, builds headers/body/query automatically. This is almost always the right choice.
+- `type: function`, Only when you need multi-step calls, response transformation, or file I/O. Requires co-located `.ts` and `.py` executor files.
+- `type: command`, Shell CLI tools only. Requires `allowCommandTools: true` in policy (blocked by default).
 
 **Auth type mapping:**
 
@@ -42,11 +42,11 @@ Run `pnpm validate-tools` immediately. Fix every error before the next step.
 
 ---
 
-## Step 3 — Executor files (only for type: function)
+## Step 3, Executor files (only for type: function)
 
 Both files live **in the same directory as definition.yaml**.
 
-**TypeScript** — `packages/<provider>/tools/<tool-name>/<tool-name>.ts`:
+**TypeScript**, `packages/<provider>/tools/<tool-name>/<tool-name>.ts`:
 ```typescript
 import type { ToolParams } from '../../../core/src/core/models';
 
@@ -57,7 +57,7 @@ export async function execute(params: ToolParams): Promise<Record<string, unknow
 }
 ```
 
-**Python** — `packages/<provider>/tools/<tool-name>/<tool-name>.py`:
+**Python**, `packages/<provider>/tools/<tool-name>/<tool-name>.py`:
 ```python
 from __future__ import annotations
 from typing import Any
@@ -71,7 +71,7 @@ def execute(params: dict[str, Any]) -> dict[str, Any]:
 
 ---
 
-## Step 4 — Fix all lint
+## Step 4, Fix all lint
 
 ```bash
 pnpm lint:fix
@@ -80,9 +80,9 @@ cd python && uv run ruff check --fix packages/<provider>
 
 ---
 
-## Step 5 — Write unit tests (100% coverage for this tool)
+## Step 5, Write unit tests (100% coverage for this tool)
 
-**TypeScript** — `packages/<provider>/test/unit/<tool-name>.test.ts`:
+**TypeScript**, `packages/<provider>/test/unit/<tool-name>.test.ts`:
 ```typescript
 import * as yaml from 'js-yaml';
 import * as fs from 'fs';
@@ -115,7 +115,7 @@ describe('<tool-name>', () => {
 });
 ```
 
-**Python** — `python/packages/<provider>/tests/unit/test_<tool-name>.py`:
+**Python**, `python/packages/<provider>/tests/unit/test_<tool-name>.py`:
 ```python
 from __future__ import annotations
 from pathlib import Path
@@ -146,15 +146,15 @@ async def test_execute_success():
     assert result["ok"] is True
 ```
 
-Run `pnpm test:coverage` — overall must stay ≥96% lines, ≥97% functions.
+Run `pnpm test:coverage`, overall must stay ≥96% lines, ≥97% functions.
 
 ---
 
-## Step 6 — TypeScript examples
+## Step 6, TypeScript examples
 
-Path: `examples/tools/<provider>/` — add to existing provider files or create new ones.
+Path: `examples/tools/<provider>/`, add to existing provider files or create new ones.
 
-**1. Factory** (`<provider>-factory.ts`) — Direct `MatimoInstance.execute()`:
+**1. Factory** (`<provider>-factory.ts`), Direct `MatimoInstance.execute()`:
 ```typescript
 import 'dotenv/config';
 import { MatimoInstance } from '@matimo/core';
@@ -167,9 +167,9 @@ const result = await matimo.execute('<tool_name>', { param1: 'value' });
 console.log(result);
 ```
 
-**2. Decorator** (`<provider>-decorator.ts`) — `@tool` decorator.
+**2. Decorator** (`<provider>-decorator.ts`), `@tool` decorator.
 
-**3. LangChain** (`<provider>-langchain.ts`) — Real agent with OpenAI LLM:
+**3. LangChain** (`<provider>-langchain.ts`), Real agent with OpenAI LLM:
 ```typescript
 import { MatimoInstance, convertToolsToLangChain } from '@matimo/core';
 import { ChatOpenAI } from '@langchain/openai';
@@ -189,11 +189,11 @@ const executor = AgentExecutor.fromAgentAndTools({ agent, tools });
 const result = await executor.invoke({ input: 'Natural language task here' });
 ```
 
-**4. With approval** (`<provider>-with-approval.ts`) — For POST/PUT/DELETE tools that trigger the approval flow.
+**4. With approval** (`<provider>-with-approval.ts`), For POST/PUT/DELETE tools that trigger the approval flow.
 
 ---
 
-## Step 7 — Python examples
+## Step 7, Python examples
 
 **Native** (`python/examples/native/<provider>/<tool-name>_example.py`):
 ```python
@@ -254,7 +254,7 @@ asyncio.run(main())
 
 ---
 
-## Step 8 — Final gate check
+## Step 8, Final gate check
 
 ```bash
 pnpm validate-tools && pnpm lint && pnpm test:coverage

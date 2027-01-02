@@ -3,7 +3,7 @@ description: |
   Send an email as the signed-in user. Microsoft Graph's /me/sendMail endpoint returns
   an empty 202 Accepted with no message identifier, so this tool creates a draft first
   (POST /me/messages, which returns an `id`) and then sends that draft
-  (POST /me/messages/{id}/send) — giving callers a real `message_id` to reference
+  (POST /me/messages/{id}/send), giving callers a real `message_id` to reference
   afterwards. High-risk: this sends mail on the user's behalf and requires approval.
 version: '1.0.0'
 status: approved
@@ -83,12 +83,12 @@ examples:
     params:
       to: ['team@contoso.com']
       cc: ['manager@contoso.com']
-      subject: 'Release notes — v2.4.0'
+      subject: 'Release notes, v2.4.0'
       body: '<h1>v2.4.0</h1><p>Highlights...</p>'
       body_type: html
 
 notes:
   caution: >-
     This tool sends real email on behalf of the connected user. It is marked
-    risk: high and requires_approval: true — Matimo will route it through the
+    risk: high and requires_approval: true, Matimo will route it through the
     human-in-the-loop approval flow before it executes.

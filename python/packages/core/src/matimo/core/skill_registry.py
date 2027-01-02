@@ -1,5 +1,5 @@
 """
-Skill Registry — in-memory store and search for skills.
+Skill Registry, in-memory store and search for skills.
 
 Mirrors: packages/core/src/core/skill-registry.ts
 
@@ -98,7 +98,7 @@ class SkillRegistry:
         name: str,
         options: SkillContentOptions | None = None,
     ) -> str | None:
-        """Get selective skill content — only the sections an agent needs."""
+        """Get selective skill content, only the sections an agent needs."""
         parsed = self._parsed_content.get(name)
         if parsed is None:
             return None
@@ -119,7 +119,7 @@ class SkillRegistry:
     # ------------------------------------------------------------------
 
     def list(self) -> list[SkillSummary]:
-        """List all skills (Level 1 discovery — minimal context)."""
+        """List all skills (Level 1 discovery, minimal context)."""
         return [self._to_summary(s) for s in self._skills.values()]
 
     def get_all(self) -> builtins.list[SkillDefinition]:

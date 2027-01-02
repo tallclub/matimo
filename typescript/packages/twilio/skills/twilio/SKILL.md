@@ -1,6 +1,6 @@
 ---
 name: twilio
-description: "Complete guide to all Twilio tools — text, media, delivery tracking, E.164 formatting, and message management."
+description: "Complete guide to all Twilio tools, text, media, delivery tracking, E.164 formatting, and message management."
 version: "1.0.0"
 license: "MIT"
 metadata:
@@ -48,9 +48,9 @@ Use `twilio-send-sms` to send a text message to any phone number.
 
 1. **Always use E.164 format** for phone numbers: `+` followed by country code and number (e.g., `+14155551234`). No spaces, dashes, or parentheses.
 2. **Keep SMS under 160 characters** for single-segment delivery. Messages over 160 GSM-7 characters are split into segments and each is billed separately.
-3. **Include opt-out language** for marketing: "Reply STOP to unsubscribe" — required by carrier regulations.
+3. **Include opt-out language** for marketing: "Reply STOP to unsubscribe", required by carrier regulations.
 4. **Use `status_callback`** for critical messages to track delivery confirmation.
-5. **Never send to unverified numbers** on trial accounts — Twilio trial restricts to verified numbers only.
+5. **Never send to unverified numbers** on trial accounts, Twilio trial restricts to verified numbers only.
 
 ### E.164 Phone Number Format
 
@@ -117,7 +117,7 @@ Use `twilio-send-mms` to send a message with media (images, PDFs, GIFs, etc.).
 ### Media Guidelines
 
 - **Supported formats:** JPEG, PNG, GIF, PDF, MP4 (up to 5MB each)
-- **URL must be publicly accessible** — Twilio fetches the media from the URL
+- **URL must be publicly accessible**, Twilio fetches the media from the URL
 - **MMS only works** for US/Canada numbers. International numbers fall back to SMS with a link.
 
 ### Example: Send Image via MMS
@@ -223,10 +223,10 @@ Use `twilio-list-messages` to retrieve sent and received messages.
 |------------|---------|------------|
 | `21211` | Invalid To number | Verify E.164 format |
 | `21212` | Invalid From number | Use a Twilio number from your account |
-| `21610` | Recipient opted out | Recipient sent STOP — cannot message them |
+| `21610` | Recipient opted out | Recipient sent STOP, cannot message them |
 | `21614` | To number not valid mobile | Cannot send SMS to landlines |
-| `30003` | Unreachable | Phone is off or out of range — retry later |
-| `30004` | Message blocked | Carrier filtered the message — review content |
+| `30003` | Unreachable | Phone is off or out of range, retry later |
+| `30004` | Message blocked | Carrier filtered the message, review content |
 | `30005` | Unknown destination | Number doesn't exist |
 | `30006` | Landline or unreachable | Try a different channel |
 

@@ -1,0 +1,51 @@
+name: stripe_cancel_subscription
+version: '1.0.0'
+description: Cancel a subscription immediately. The customer loses access at once; always requires human approval.
+risk: high
+requires_approval: true
+
+parameters:
+  subscription_id:
+    type: string
+    required: true
+    description: Subscription id (sub_...).
+  cancellation_details_comment:
+    type: string
+    required: false
+    description: Optional cancellation comment recorded on the subscription.
+
+execution:
+  type: http
+  method: DELETE
+  url: 'https://api.stripe.com/v1/subscriptions/{subscription_id}'
+  allowed_hosts: ['api.stripe.com']
+  headers:
+    Authorization: 'Bearer {MATIMO_STRIPE_API_KEY}'
+    Content-Type: application/x-www-form-urlencoded
+  body:
+    cancellation_details[comment]: '{cancellation_details_comment}'
+  timeout: 30000
+
+authentication:
+  type: bearer
+  location: header
+  name: Authorization
+  notes:
+    env: MATIMO_STRIPE_API_KEY
+
+output_schema:
+  type: object
+  properties:
+    success: { type: boolean }
+    data: { type: object }
+    statusCode: { type: number }
+  required: [success, statusCode]
+
+error_handling:
+  retry: 0
+
+examples:
+  - name: 'stripe_cancel_subscription example'
+    params:
+      subscription_id: 'sub_123'
+    expected_result: 'Cancelled subscription object with status canceled.'

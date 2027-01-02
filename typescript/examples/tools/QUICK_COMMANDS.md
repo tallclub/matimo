@@ -313,11 +313,11 @@ For comprehensive information about each example including validation details, e
 
 | Example | Documentation |
 |---------|----------------|
-| **Meta-Tools** | [meta-flow/README.md](./meta-flow/README.md) — Tool creation, policy validation, approvals |
-| **Policy Engine** | [policy/README.md](./policy/README.md) — Policy validation, blocking scenarios, risk classification |
-| **Skills System** | [skills/README.md](./skills/README.md) — Skills creation, listing, validation, multi-skill application |
-| **Credentials** | [credentials/README.md](./credentials/README.md) — API key management, environment setup, best practices |
-| **All Examples** | [README.md](./README.md) — Overview of all 50+ examples |
+| **Meta-Tools** | [meta-flow/README.md](./meta-flow/README.md), Tool creation, policy validation, approvals |
+| **Policy Engine** | [policy/README.md](./policy/README.md), Policy validation, blocking scenarios, risk classification |
+| **Skills System** | [skills/README.md](./skills/README.md), Skills creation, listing, validation, multi-skill application |
+| **Credentials** | [credentials/README.md](./credentials/README.md), API key management, environment setup, best practices |
+| **All Examples** | [README.md](./README.md), Overview of all 50+ examples |
 
 ---
 

@@ -26,7 +26,9 @@ describe('hubspot-create-contact execution', () => {
     });
 
     const toolsPath = path.join(__dirname, '../../tools');
-    matimo = await MatimoInstance.init(toolsPath);
+    // Write tools (send/create) ask a reviewer in secure mode; approve so
+    // these tests exercise provider execution, not the approval gate.
+    matimo = await MatimoInstance.init({ toolPaths: [toolsPath], onApproval: async () => true });
   });
 
   afterAll(() => {

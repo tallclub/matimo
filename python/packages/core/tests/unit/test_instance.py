@@ -107,8 +107,8 @@ class TestMatimoExecute:
     @respx.mock
     @pytest.mark.asyncio
     async def test_execute_truncates_oversized_result_via_default_max_response_size(self) -> None:
-        """The response-size guardrail (Fix 3) must fire inside execute() itself —
-        the single choke point every execution path funnels through — not just
+        """The response-size guardrail (Fix 3) must fire inside execute() itself,
+        the single choke point every execution path funnels through, not just
         in the MCP server layer."""
         huge_items = [{"id": i, "blob": "x" * 80} for i in range(5000)]
         respx.get("https://api.example.com/data/42").mock(
@@ -718,7 +718,7 @@ class TestMatimoInstanceMissingLines:
         )
         matimo = await Matimo.init(str(tmp_path))
 
-        # Add a second (NEW) tool file — this will be a fresh registration during reload
+        # Add a second (NEW) tool file, this will be a fresh registration during reload
         tool_dir2 = tmp_path / "rt_new"
         tool_dir2.mkdir()
         (tool_dir2 / "definition.yaml").write_text(
@@ -761,8 +761,9 @@ class TestMatimoInstanceMissingLines:
             matimo_logger=MagicMock(),
         )
         with patch.object(matimo._command_executor, "execute", new=AsyncMock(return_value={"ok": True})):
-            # command tools need per-call approval by default; approve out of band
-            result = await matimo.execute("cmd_tool", {}, approved=True)
+            # command tools need per-call approval by default; host approves
+            matimo.set_approval_callback(AsyncMock(return_value=True))
+            result = await matimo.execute("cmd_tool", {})
         assert result["ok"] is True
 
     @pytest.mark.asyncio
@@ -775,6 +776,7 @@ class TestMatimoInstanceMissingLines:
         fn_tool = ToolDefinition(
             name="fn_tool",
             description="test",
+            risk="low",
             execution=FunctionExecution(type="function", code=str(py_file)),
         )
         fn_tool.set_definition_path(str(tmp_path / "definition.yaml"))
@@ -891,7 +893,7 @@ class TestInstanceSkillsAndCoverage:
     async def test_reload_skills_picks_up_newly_written_skill(self, tmp_path: Path) -> None:
         """
         Mirrors reload() for skills: skill_paths are fixed at construction and
-        never re-walked without reload_skills() — a newly written SKILL.md must
+        never re-walked without reload_skills(), a newly written SKILL.md must
         become visible without recreating the Matimo instance.
         """
         skills_root = tmp_path / "skills"
@@ -1169,21 +1171,22 @@ class TestInstanceSkillsAndCoverage:
         from matimo.instance import ReloadResult
 
         # Load built-in core tools so matimo_reload_tools is in the registry
-        # Use get_core_tools_path() — resolves correctly whether matimo is installed
+        # Use get_core_tools_path(), resolves correctly whether matimo is installed
         # as a meta-package or directly as matimo-core.
         core_tools_dir = get_core_tools_path()
         instance = await Matimo.init(core_tools_dir)
         reload_result = ReloadResult(loaded=5, removed=1, revalidated=0, rejected=[])
         with patch.object(instance, "reload", new=AsyncMock(return_value=reload_result)):
-            # matimo_reload_tools declares requires_approval; approve out of band
-            result = await instance.execute("matimo_reload_tools", {}, approved=True)
+            # matimo_reload_tools declares requires_approval; host approves
+            instance.set_approval_callback(AsyncMock(return_value=True))
+            result = await instance.execute("matimo_reload_tools", {})
         assert result["success"] is True
         assert result["loaded"] == 5
         assert result["removed"] == 1
         assert "Reload complete" in result["message"]
 
     # ------------------------------------------------------------------
-    # Line 370: get_tools_for_agent — filter_for_agent return
+    # Line 370: get_tools_for_agent, filter_for_agent return
     # ------------------------------------------------------------------
 
     def test_get_tools_for_agent_returns_filtered_list(self) -> None:

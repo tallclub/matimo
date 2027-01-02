@@ -9,29 +9,29 @@ If no provider specified, ask: which provider (e.g. LinkedIn, Stripe, Twitter/X)
 
 ---
 
-## Step 1 — Check for existing WIP implementation
+## Step 1, Check for existing WIP implementation
 
 Look in `typescript/packages/` first:
 ```bash
 ls typescript/packages/
 ```
-If `typescript/packages/<name>/` exists, examine its tool YAML files. These can be adapted — they may just need schema fixes and Python executors added. Validate them: `pnpm validate-tools`.
+If `typescript/packages/<name>/` exists, examine its tool YAML files. These can be adapted, they may just need schema fixes and Python executors added. Validate them: `pnpm validate-tools`.
 
 If no existing implementation, scaffold from scratch (use `packages/slack/` as the reference template).
 
 ---
 
-## Step 2 — Fetch official API docs
+## Step 2, Fetch official API docs
 
 Use WebSearch / WebFetch to get the real API reference. Document:
 - Base URL
 - Authentication method (API key, OAuth2, Basic, Bearer)
 - Rate limits
-- Available endpoints — pick the highest-value ones for v1 (aim for 3–8 tools)
+- Available endpoints, pick the highest-value ones for v1 (aim for 3–8 tools)
 
 ---
 
-## Step 3 — Create package directory structure
+## Step 3, Create package directory structure
 
 ```
 packages/<name>/
@@ -67,7 +67,7 @@ packages/<name>/
 
 ---
 
-## Step 4 — OAuth2 provider config (if OAuth2 auth)
+## Step 4, OAuth2 provider config (if OAuth2 auth)
 
 `packages/<name>/definition.yaml`:
 ```yaml
@@ -93,14 +93,14 @@ provider:
 
 ---
 
-## Step 5 — Implement each tool
+## Step 5, Implement each tool
 
 For each tool in this package, follow the complete `/add-tool` workflow:
 1. YAML definition
 2. `.ts` + `.py` executors (only if `type: function`)
 3. `pnpm validate-tools`
 4. Fix lint (TS + Python)
-5. Unit tests — 100% coverage for that tool
+5. Unit tests, 100% coverage for that tool
 6. TypeScript examples (factory, decorator, langchain, with-approval)
 7. Python examples (native, langchain, crewai)
 
@@ -108,13 +108,13 @@ Run tests after every tool. Do not batch-implement all tools before testing.
 
 ---
 
-## Step 6 — Write SKILL.md
+## Step 6, Write SKILL.md
 
 `packages/<name>/skills/<name>/SKILL.md`:
 ```markdown
 ---
 name: <name>
-description: "Complete guide to all <Provider> tools — <summary of capabilities>."
+description: "Complete guide to all <Provider> tools, <summary of capabilities>."
 version: "1.0.0"
 license: "MIT"
 metadata:
@@ -148,7 +148,7 @@ Link to official docs.
 
 ---
 
-## Step 7 — Write README.md
+## Step 7, Write README.md
 
 `packages/<name>/README.md`:
 - What the package provides
@@ -160,7 +160,7 @@ Link to official docs.
 
 ---
 
-## Step 8 — Install and validate everything
+## Step 8, Install and validate everything
 
 ```bash
 pnpm install          # pick up new workspace package

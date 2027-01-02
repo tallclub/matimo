@@ -1,5 +1,5 @@
 """
-Matimo Python SDK — Public API
+Matimo Python SDK, Public API
 ================================
 
 Write tools once in YAML, use them everywhere.
@@ -30,13 +30,64 @@ if TYPE_CHECKING:
     from matimo.instance import Matimo
 
 # Approval
+from matimo.approval.async_approval import (
+    DEFAULT_ASYNC_APPROVAL_TTL_SECONDS,
+    MAX_ASYNC_APPROVAL_TTL_SECONDS,
+    AsyncApprovalRecord,
+    AsyncApprovalStatus,
+    AsyncApprovalStore,
+    AsyncApprovalTicket,
+    AsyncApprovalView,
+    hash_approval_params,
+    hash_approval_token,
+    sign_approval_snapshot,
+)
+from matimo.approval.channels import (
+    ApprovalChannelRequest,
+    EmailApprovalChannel,
+    MobilePushApprovalChannel,
+    MultiChannelApprovalChannel,
+    TeamsApprovalChannel,
+    TelegramApprovalChannel,
+    create_approval_callback,
+    parse_approval_decision,
+    redact_params,
+)
 from matimo.approval.handler import (
     ApprovalCallback,
+    ApprovalDecision,
     ApprovalHandler,
     ApprovalRequest,
     definition_requires_approval,
     get_global_approval_handler,
+    is_waiver_strict_mode,
     set_global_approval_handler,
+)
+from matimo.approval.routing import (
+    ApprovalRoute,
+    ApproverFn,
+    ApproverTier,
+    RoutedApprovalOptions,
+    RoutingEvent,
+    RoutingEventType,
+    create_routed_approval_callback,
+    resolve_route,
+)
+from matimo.approval.slack_approval import (
+    SLACK_APPROVE_ACTION,
+    SLACK_DENY_ACTION,
+    SLACK_SIGNATURE_TOLERANCE_SECONDS,
+    MockSlackClient,
+    RecordedSlackMessage,
+    SlackActionPayload,
+    SlackApprovalHandler,
+    SlackApprovalOptions,
+    SlackClient,
+    SlackPostMessage,
+    SlackWebClientOptions,
+    build_slack_approval_blocks,
+    create_slack_web_client,
+    verify_slack_signature,
 )
 
 # Auth
@@ -85,6 +136,10 @@ from matimo.core.models import (
     ValidationError,
     ValidationResult,
 )
+from matimo.core.parameter_validation import (
+    assert_valid_tool_parameters,
+    validate_tool_parameters,
+)
 from matimo.core.registry import ToolRegistry
 
 # Skills
@@ -114,11 +169,16 @@ from matimo.encodings.parameter_encoding import apply_parameter_encodings
 
 # Errors
 from matimo.errors import (
+    ERROR_REDACTED,
     ErrorCode,
     MatimoError,
+    SanitizedCauseError,
     create_execution_error,
     create_validation_error,
     from_http_error,
+    redact_sensitive_text,
+    sanitize_error_cause,
+    sanitize_error_value,
 )
 
 # Executors
@@ -136,6 +196,16 @@ from matimo.logging import (
     set_global_matimo_logger,
     setup_logger,
 )
+from matimo.mcp.client_governance import (
+    GovernedMcpClient,
+    GovernedMcpClientOptions,
+    McpClientLike,
+    McpGovernanceEvent,
+    McpGovernanceEventType,
+    McpToolInfo,
+    classify_mcp_tool_risk,
+    govern_mcp_client,
+)
 
 # MCP
 from matimo.mcp.secrets import (
@@ -150,26 +220,118 @@ from matimo.mcp.server import MCPServer, MCPServerOptions, create_mcp_server
 from matimo.mcp.tool_converter import convert_parameters_to_mcp_schema
 
 # Policy
-from matimo.policy.approval_manifest import ApprovalManifest, ApprovalRecord
+from matimo.policy.approval_manifest import (
+    MIN_APPROVAL_SECRET_LENGTH,
+    ApprovalManifest,
+    ApprovalRecord,
+    approval_secret_problem,
+    timing_safe_equal_strings,
+)
 from matimo.policy.audit_sink import (
+    AUDIT_ANCHOR_SECRET_ENV,
     AUDIT_GENESIS_HASH,
+    AuditAnchor,
+    AuditAnchorStore,
     AuditLogVerification,
     AuditSink,
+    FileAuditAnchorStore,
     JsonlFileSink,
+    create_audit_anchor,
+    default_audit_anchor_path,
     hash_audit_entry,
     redact_secrets,
     verify_audit_log,
 )
 from matimo.policy.content_validator import ContentViolation, validate_tool_content
 from matimo.policy.default_policy import DefaultPolicyEngine, PolicyEngine, get_tier_for_tool
+from matimo.policy.denial import (
+    DENIAL_CODES,
+    DenialCode,
+    DenialInput,
+    SafeAlternative,
+    StructuredDenial,
+    build_denial,
+    default_safe_alternative,
+    denial_code_for_policy_reason,
+    denial_details,
+    get_denial,
+    is_denial,
+)
+from matimo.policy.evidence import (
+    EVIDENCE_FORMAT,
+    EvidenceBundleVerification,
+    build_evidence_bundle,
+    evidence_to_csv,
+    export_evidence_bundle,
+    read_audit_log,
+    verify_evidence_bundle,
+)
+from matimo.policy.idempotency import IdempotencyStore, idempotency_principal, params_fingerprint
 from matimo.policy.integrity_tracker import IntegrityAction, ToolIntegrityTracker
+from matimo.policy.otel import OtelAuditSink, OtelSpanData, event_to_span
+from matimo.policy.packs import (
+    PolicyPack,
+    PolicyPackEvaluation,
+    PolicyPackRule,
+    create_policy_pack,
+    evaluate_policy_pack,
+    evaluate_policy_packs,
+    get_policy_pack,
+    is_read_only_tool_name,
+    list_policy_packs,
+)
 from matimo.policy.policy_loader import load_policy_from_file
+from matimo.policy.preflight import (
+    PreflightCode,
+    PreflightDecision,
+    PreflightDiffEntry,
+    PreflightInput,
+    PreflightLimitExceeded,
+    PreflightOptions,
+    PreflightParameterError,
+    PreflightResult,
+    PreflightSafeAlternative,
+    check_preflight_parameters,
+    evaluate_preflight,
+)
+from matimo.policy.preview import (
+    ChangeKind,
+    DiffPreview,
+    ExecutionReceipt,
+    PreviewChange,
+    PreviewDeclaration,
+    UndoDeclaration,
+    build_preview,
+    normalize_change,
+    render_template,
+    resolve_undo_params,
+    validate_preview_undo,
+)
 from matimo.policy.risk_classifier import (
     classify_execution_risk,
     classify_risk,
     meets_risk_threshold,
 )
+from matimo.policy.shadow import (
+    ShadowDecisionKind,
+    ShadowGate,
+    assert_enforcement_mode,
+    classify_shadow_decision,
+)
+from matimo.policy.simulator import (
+    RecordedCall,
+    SimulationGate,
+    SimulationOutcome,
+    SimulationReport,
+    SimulationResult,
+    SimulationSummary,
+    format_simulation_report,
+    parse_recorded_calls,
+    parse_tool_definitions,
+    simulate_policy,
+)
 from matimo.policy.types import (
+    EnforcementMode,
     GovernanceMode,
     HITLCallback,
     HITLRequest,
@@ -185,7 +347,7 @@ from matimo.policy.types import (
 )
 from matimo.sync import MatimoSync
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 
 
 def get_core_tools_path() -> str:
@@ -203,7 +365,7 @@ def get_core_tools_path() -> str:
         return str(Path(__file__).parent / "tools")
 
 # ---------------------------------------------------------------------------
-# Integrations (lazy — raise ImportError with hint on missing optional dep)
+# Integrations (lazy, raise ImportError with hint on missing optional dep)
 # ---------------------------------------------------------------------------
 
 
@@ -323,25 +485,72 @@ __all__ = [
     "OAuth2Handler", "OAuth2ProviderLoader",
     "OAuth2Config", "OAuth2Token", "AuthorizationOptions", "TokenResponse",
     # Approval
-    "ApprovalHandler", "ApprovalRequest", "ApprovalCallback",
+    "ApprovalHandler", "ApprovalRequest", "ApprovalCallback", "ApprovalDecision",
     "get_global_approval_handler", "set_global_approval_handler",
-    "definition_requires_approval",
+    "definition_requires_approval", "is_waiver_strict_mode",
+    "AsyncApprovalStore", "AsyncApprovalTicket", "AsyncApprovalView",
+    "AsyncApprovalRecord", "AsyncApprovalStatus",
+    "hash_approval_token", "hash_approval_params", "sign_approval_snapshot",
+    "DEFAULT_ASYNC_APPROVAL_TTL_SECONDS", "MAX_ASYNC_APPROVAL_TTL_SECONDS",
+    "ApprovalRoute", "ApproverFn", "ApproverTier", "RoutedApprovalOptions",
+    "RoutingEvent", "RoutingEventType",
+    "create_routed_approval_callback", "resolve_route",
+    "SlackApprovalHandler", "SlackApprovalOptions", "MockSlackClient",
+    "SlackClient", "SlackPostMessage", "RecordedSlackMessage",
+    "SlackActionPayload", "SlackWebClientOptions",
+    "create_slack_web_client", "build_slack_approval_blocks",
+    "verify_slack_signature", "SLACK_SIGNATURE_TOLERANCE_SECONDS",
+    "SLACK_APPROVE_ACTION", "SLACK_DENY_ACTION",
+    "ApprovalChannelRequest", "EmailApprovalChannel", "TeamsApprovalChannel",
+    "TelegramApprovalChannel", "MobilePushApprovalChannel",
+    "MultiChannelApprovalChannel", "create_approval_callback",
+    "parse_approval_decision", "redact_params",
     # Encodings
     "apply_parameter_encodings",
     # Policy
     "PolicyEngine", "DefaultPolicyEngine", "PolicyConfig",
     "PolicyDecision", "PolicyAllowed", "PolicyDenied", "PolicyPendingApproval",
     "RiskLevel", "PolicyTier",
-    "MatimoEvent", "MatimoEventHandler", "GovernanceMode", "HITLCallback", "HITLRequest",
+    "MatimoEvent", "MatimoEventHandler", "GovernanceMode", "EnforcementMode",
+    "ShadowDecisionKind", "ShadowGate", "classify_shadow_decision",
+    "assert_enforcement_mode", "HITLCallback", "HITLRequest",
     "ContentViolation", "validate_tool_content",
+    "validate_tool_parameters", "assert_valid_tool_parameters",
     "classify_risk", "classify_execution_risk", "meets_risk_threshold", "get_tier_for_tool",
     "ToolIntegrityTracker", "IntegrityAction",
-    "ApprovalManifest", "ApprovalRecord",
+    "ApprovalManifest", "ApprovalRecord", "approval_secret_problem",
+    "timing_safe_equal_strings", "MIN_APPROVAL_SECRET_LENGTH",
     "AuditSink", "JsonlFileSink", "AuditLogVerification", "verify_audit_log",
+    "AuditAnchor", "AuditAnchorStore", "FileAuditAnchorStore",
+    "create_audit_anchor", "default_audit_anchor_path",
     "redact_secrets", "hash_audit_entry", "AUDIT_GENESIS_HASH",
+    "AUDIT_ANCHOR_SECRET_ENV",
+    "PreviewDeclaration", "UndoDeclaration", "DiffPreview", "PreviewChange",
+    "ChangeKind", "ExecutionReceipt", "build_preview", "normalize_change",
+    "render_template", "resolve_undo_params", "validate_preview_undo",
+    "EVIDENCE_FORMAT", "EvidenceBundleVerification", "build_evidence_bundle",
+    "evidence_to_csv", "export_evidence_bundle", "read_audit_log",
+    "verify_evidence_bundle", "OtelAuditSink", "OtelSpanData", "event_to_span",
+    "IdempotencyStore", "params_fingerprint", "idempotency_principal",
     "load_policy_from_file",
+    "simulate_policy", "parse_recorded_calls", "parse_tool_definitions",
+    "format_simulation_report", "RecordedCall", "SimulationOutcome",
+    "SimulationGate", "SimulationResult", "SimulationSummary", "SimulationReport",
+    "PolicyPack", "PolicyPackRule", "PolicyPackEvaluation",
+    "list_policy_packs", "get_policy_pack", "create_policy_pack",
+    "evaluate_policy_pack", "evaluate_policy_packs", "is_read_only_tool_name",
+    "evaluate_preflight", "check_preflight_parameters",
+    "PreflightResult", "PreflightOptions", "PreflightInput", "PreflightDecision",
+    "PreflightCode", "PreflightDiffEntry", "PreflightSafeAlternative",
+    "PreflightParameterError", "PreflightLimitExceeded",
+    "build_denial", "denial_details", "denial_code_for_policy_reason",
+    "default_safe_alternative", "get_denial", "is_denial", "DENIAL_CODES",
+    "DenialCode", "DenialInput", "SafeAlternative", "StructuredDenial",
     # MCP
     "MCPServer", "MCPServerOptions", "create_mcp_server",
+    "GovernedMcpClient", "GovernedMcpClientOptions", "McpToolInfo",
+    "McpClientLike", "McpGovernanceEvent", "McpGovernanceEventType",
+    "classify_mcp_tool_risk", "govern_mcp_client",
     "convert_parameters_to_mcp_schema",
     "EnvSecretResolver", "DotenvSecretResolver",
     "VaultSecretResolver", "AwsSecretsManagerResolver",
@@ -361,6 +570,8 @@ __all__ = [
     # Errors
     "MatimoError", "ErrorCode",
     "create_execution_error", "create_validation_error", "from_http_error",
+    "redact_sensitive_text", "sanitize_error_value", "sanitize_error_cause",
+    "SanitizedCauseError", "ERROR_REDACTED",
     # Instance
     "Matimo", "MatimoSync", "matimo", "InitOptions", "ReloadResult",
     # Core tools path (entry point)

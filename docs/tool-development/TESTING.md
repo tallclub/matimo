@@ -156,7 +156,7 @@ async def test_rate_limit_maps_to_code() -> None:
 
 ## Approval Tests
 
-Any tool that needs approval — `requires_approval: true`, an HTTP `DELETE`, or a command tool — should have a test that the call asks, and that nothing is sent when the answer is no. Pass an `onApproval` that records the request; never set `MATIMO_AUTO_APPROVE` in tests.
+Any tool that needs approval, `requires_approval: true`, an HTTP `DELETE`, or a command tool, should have a test that the call asks, and that nothing is sent when the answer is no. Pass an `onApproval` that records the request; never set `MATIMO_AUTO_APPROVE` in tests.
 
 ```typescript
 it('asks before deleting and sends nothing when refused', async () => {
@@ -203,8 +203,8 @@ async def test_delete_asks_and_sends_nothing_when_refused() -> None:
 
 Decide which kind of failure you are testing:
 
-- **Thrown** — Matimo raises a `MatimoError`: unknown tool, policy denial, refused approval, a missing URL parameter, or an HTTP error (401/403 → `AUTH_FAILED`, 429 → `RATE_LIMIT_EXCEEDED`, other non-2xx → `EXECUTION_FAILED`).
-- **Returned** — a function tool reports bad input in its result. In TypeScript the built-in calculator returns `{ success: false, error: 'Division by zero', code: 'EXECUTION_FAILED' }` rather than throwing. Python's built-in tools raise instead: the same call raises `MatimoError` with `EXECUTION_FAILED` and `Division by zero` in the message.
+- **Thrown**, Matimo raises a `MatimoError`: unknown tool, policy denial, refused approval, a missing URL parameter, or an HTTP error (401/403 → `AUTH_FAILED`, 429 → `RATE_LIMIT_EXCEEDED`, other non-2xx → `EXECUTION_FAILED`).
+- **Returned**, a function tool reports bad input in its result. In TypeScript the built-in calculator returns `{ success: false, error: 'Division by zero', code: 'EXECUTION_FAILED' }` rather than throwing. Python's built-in tools raise instead: the same call raises `MatimoError` with `EXECUTION_FAILED` and `Division by zero` in the message.
 
 ```typescript
 it('reports bad input in its result', async () => {
@@ -244,12 +244,12 @@ make test-coverage                                # HTML report in htmlcov/
 
 ## Best Practices
 
-1. **Validate first** — run `pnpm validate-tools` before writing tests.
-2. **Mock the network, nothing else** — call `matimo.execute()` so policy, approval and templating are tested too.
-3. **Assert the request** — check the method, URL and body sent, not only the result.
+1. **Validate first**, run `pnpm validate-tools` before writing tests.
+2. **Mock the network, nothing else**, call `matimo.execute()` so policy, approval and templating are tested too.
+3. **Assert the request**, check the method, URL and body sent, not only the result.
 4. **Test the approval path** for every tool that writes or deletes.
-5. **Test both error kinds** — thrown `MatimoError`s and `{ success: false }` results.
-6. **Never call a live API in a test that runs in CI** — `pnpm test` and `make test` run the integration tests too.
+5. **Test both error kinds**, thrown `MatimoError`s and `{ success: false }` results.
+6. **Never call a live API in a test that runs in CI**, `pnpm test` and `make test` run the integration tests too.
 
 ## Next Steps
 

@@ -113,7 +113,7 @@ describe('mcpSetupCommand', () => {
     it('should output Cursor config JSON', async () => {
       await mcpSetupCommand();
 
-      // Cursor and Claude have the same format — just verify it appears twice
+      // Cursor and Claude have the same format, just verify it appears twice
       const jsonMatches = consoleInfoSpy.mock.calls
         .flat()
         .filter((arg) => typeof arg === 'string' && arg.includes('"mcpServers"'));

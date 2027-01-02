@@ -70,7 +70,7 @@ function resolveLocalPath(filePath: string): string {
   return resolveToolPath(filePath);
 }
 
-// ── CSV helpers (hand-rolled, no external dependency — mirrors extract_from_file) ──
+// ── CSV helpers (hand-rolled, no external dependency, mirrors extract_from_file) ──
 
 /** Minimal RFC 4180-style CSV row parser, returning raw field values per row. */
 function parseCsvRows(text: string): string[][] {
@@ -225,7 +225,7 @@ function flattenInline(token: InlineToken): string {
 
 /**
  * Parse Markdown into a flat list of headings/paragraphs/bullets. Intentionally
- * lightweight — no full CommonMark fidelity (tables, nested lists, images are
+ * lightweight, no full CommonMark fidelity (tables, nested lists, images are
  * not specially handled), but structure (headings/paragraphs/lists) is never
  * silently dropped: unrecognized block types fall back to plain paragraphs.
  */

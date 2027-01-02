@@ -217,7 +217,7 @@ class TestApprovalManifestLoad:
         assert manifest.is_approved("bad_tool", "some_hash") is False
 
     def test_handles_missing_manifest_file(self, tmp_path: Path) -> None:
-        # No manifest file exists — should start fresh
+        # No manifest file exists, should start fresh
         manifest = ApprovalManifest(approval_dir=str(tmp_path), approval_secret="secret")
         assert manifest.get_all() == []
 

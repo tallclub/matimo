@@ -1,4 +1,4 @@
-# Commit Guidelines — Conventional Commits
+# Commit Guidelines, Conventional Commits
 
 Guidelines for writing clear, semantic commit messages.
 
@@ -43,16 +43,16 @@ test(loader): add tool loader tests
 
 Common scopes:
 
-- `executor` — Executor implementations
-- `schema` — Schema validation
-- `loader` — Tool loader
-- `cli` — Command-line interface
-- `mcp` — MCP server
-- `types` — Type definitions
-- `error` — Error handling
-- `tool` — Tool definitions
-- `test` — Testing infrastructure
-- `docs` — Documentation
+- `executor`, Executor implementations
+- `schema`, Schema validation
+- `loader`, Tool loader
+- `cli`, Command-line interface
+- `mcp`, MCP server
+- `types`, Type definitions
+- `error`, Error handling
+- `tool`, Tool definitions
+- `test`, Testing infrastructure
+- `docs`, Documentation
 
 ### Subject (required)
 
@@ -112,9 +112,9 @@ BREAKING CHANGE: Tool YAML format changed (see migration guide)
 
 **Format:**
 
-- `Closes #<issue>` — Automatically close issue when PR merges
-- `Refs #<issue>` — Reference without closing
-- `BREAKING CHANGE:` — Document breaking changes
+- `Closes #<issue>`, Automatically close issue when PR merges
+- `Refs #<issue>`, Reference without closing
+- `BREAKING CHANGE:`, Document breaking changes
 
 ---
 
@@ -537,9 +537,9 @@ pnpm add -D lint-staged
 
 ## See Also
 
-- [CONTRIBUTING.md](../../CONTRIBUTING.md) — Full contribution guide
-- [DEVELOPMENT_STANDARDS.md](../user-guide/DEVELOPMENT_STANDARDS.md) — Code quality standards
-- [Conventional Commits](https://www.conventionalcommits.org/) — Full specification
+- [CONTRIBUTING.md](../../CONTRIBUTING.md), Full contribution guide
+- [DEVELOPMENT_STANDARDS.md](../user-guide/DEVELOPMENT_STANDARDS.md), Code quality standards
+- [Conventional Commits](https://www.conventionalcommits.org/), Full specification
 
 ---
 

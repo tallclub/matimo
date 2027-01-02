@@ -4,7 +4,7 @@
 # agent-created tools are permitted at runtime.
 #
 # Developer-authored tools loaded from @matimo/* packages or explicit
-# trustedPaths are NEVER subject to this policy — only agent-proposed tools
+# trustedPaths are NEVER subject to this policy, only agent-proposed tools
 # go through the policy engine.
 #
 # Usage:

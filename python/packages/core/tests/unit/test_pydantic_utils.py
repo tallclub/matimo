@@ -2,7 +2,7 @@
 
 Regression coverage for: an array parameter with no declared `items` type
 used to map to bare `list`, which pydantic serializes as JSON-schema
-`{"type": "array", "items": {}}` — an `items` entry with no 'type' key.
+`{"type": "array", "items": {}}`, an `items` entry with no 'type' key.
 OpenAI's function-calling schema validator rejects that outright, most
 visibly once an optional array field's schema is wrapped in `anyOf`
 (observed via CrewAI's native OpenAI tool calling on `matimo_get_skill_content`).
@@ -48,7 +48,7 @@ class TestArrayItemsSchema:
         items_schema = schema["properties"]["scores"]["items"]
 
         # YAML 'number' maps to `int | float`, so pydantic renders items as an
-        # anyOf of concrete numeric types rather than a single 'type' — still
+        # anyOf of concrete numeric types rather than a single 'type', still
         # valid, since every branch carries its own 'type' key.
         types = {branch["type"] for branch in items_schema["anyOf"]}
         assert types == {"integer", "number"}

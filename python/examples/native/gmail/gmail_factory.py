@@ -60,7 +60,7 @@ AVAILABLE TOOLS:
 
 6. gmail-get-attachment
    Parameters: messageId (required), attachmentId (required)
-   Returns: { attachmentId, size, data } — data is base64url-encoded raw bytes
+   Returns: { attachmentId, size, data }, data is base64url-encoded raw bytes
    Example: Fetch the raw bytes of an attachment found on a message
 
 ============================================================================
@@ -85,7 +85,7 @@ load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 def describe_error(error: Exception) -> str:
     """Render a MatimoError with its underlying HTTP status/body, not just the
-    generic wrapper message — e.g. surfaces "401 Unauthorized: token expired"
+    generic wrapper message, e.g. surfaces "401 Unauthorized: token expired"
     instead of just "HTTP error executing tool 'gmail-list-messages'"."""
     if isinstance(error, MatimoError) and error.details:
         status = error.details.get("status_code")
@@ -239,7 +239,7 @@ async def run_factory_pattern_examples() -> None:
         try:
             # NOTE: we deliberately do NOT use query="has:attachment" here.
             # Gmail's `q` search param requires an app that has completed
-            # Google's OAuth verification review — unverified apps get a 403
+            # Google's OAuth verification review, unverified apps get a 403
             # ("Metadata scope does not support 'q' parameter") even with
             # gmail.readonly granted. Instead, scan recent messages
             # client-side for one that has an attachment.
@@ -274,7 +274,7 @@ async def run_factory_pattern_examples() -> None:
                     break
 
             if not found:
-                print(f"ℹ️  Scanned {len(candidates)} recent messages — none had an attachment. Skipping.")
+                print(f"ℹ️  Scanned {len(candidates)} recent messages, none had an attachment. Skipping.")
             else:
                 message_id, attachment_part = found
                 attachment_result = await matimo.execute(

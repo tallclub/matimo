@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-WEB TOOL — DECORATOR PATTERN
+WEB TOOL, DECORATOR PATTERN
 ============================================================================
 
 PATTERN: @tool Decorator
 ────────────────────────────────────────────────────────────────────────────
 Wraps Matimo tool calls in a class using the @tool("tool-name") decorator.
 The decorator intercepts method calls and routes them through Matimo
-automatically — the method body is never executed.
+automatically, the method body is never executed.
 
 Use this pattern when:
   ✅ Building class-based applications or services
@@ -26,7 +26,7 @@ USAGE:
 
 NOTE: @tool sends the method's own parameter names as the tool's parameters,
 so they must match the tool definition exactly (url, method, body, headers,
-timeout), and only the arguments you pass are sent — Python defaults are not.
+timeout), and only the arguments you pass are sent, Python defaults are not.
 
 ============================================================================
 """
@@ -43,7 +43,7 @@ load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 
 # ───────────────────────────────────────────────────────────────────────────
-# Service class — each method is auto-routed to the matching Matimo tool
+# Service class, each method is auto-routed to the matching Matimo tool
 # ───────────────────────────────────────────────────────────────────────────
 
 class APIClient:
@@ -75,7 +75,7 @@ class APIClient:
 
 async def main() -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Web Tool — Decorator Pattern                     ║")
+    print("║     Web Tool, Decorator Pattern                     ║")
     print("║     (@tool decorators for automatic execution)       ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 

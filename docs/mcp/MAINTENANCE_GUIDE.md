@@ -1,6 +1,6 @@
 # Maintaining the Copilot Provider Workflow
 
-For maintainers of the contributor workflow in [SETUP_GUIDE.md](SETUP_GUIDE.md): the Copilot agent, the skills it reads, and the MCP server it calls. The rule is simple — these files describe the SDK, so when the SDK changes, they change in the same pull request.
+For maintainers of the contributor workflow in [SETUP_GUIDE.md](SETUP_GUIDE.md): the Copilot agent, the skills it reads, and the MCP server it calls. The rule is simple, these files describe the SDK, so when the SDK changes, they change in the same pull request.
 
 ## The Pieces
 
@@ -56,5 +56,5 @@ The only difference should be the note in the repository copy saying it is a cop
 ## See Also
 
 - [SETUP_GUIDE.md](SETUP_GUIDE.md) · [QUICK_REFERENCE.md](QUICK_REFERENCE.md) · [NAVIGATION_MAP.md](NAVIGATION_MAP.md)
-- [ADDING_TOOLS.md](../tool-development/ADDING_TOOLS.md) — the manual workflow
-- [META_TOOLS.md](../api-reference/META_TOOLS.md) — meta-tool reference
+- [ADDING_TOOLS.md](../tool-development/ADDING_TOOLS.md), the manual workflow
+- [META_TOOLS.md](../api-reference/META_TOOLS.md), meta-tool reference

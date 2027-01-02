@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-MATIMO MCP SERVER — STDIO TRANSPORT
+MATIMO MCP SERVER, STDIO TRANSPORT
 ============================================================================
 
 PATTERN: MCP server exposing Matimo tools over stdio for Claude Desktop,

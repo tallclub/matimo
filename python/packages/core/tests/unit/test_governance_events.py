@@ -89,7 +89,7 @@ async def test_quarantine_without_on_hitl_ends_in_quarantine_rejected(tmp_path: 
         policy_config=PolicyConfig(enable_hitl=True, hitl_min_risk_level="low"),
         on_event=events.append,
     )
-    with pytest.raises(Exception):  # noqa: B017 — the event, not the error, is under test
+    with pytest.raises(Exception):  # noqa: B017, the event, not the error, is under test
         await matimo.execute("get_item", {})
 
     assert [e["type"] for e in events] == ["tool:quarantine_rejected"]

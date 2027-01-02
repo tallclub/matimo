@@ -1,4 +1,4 @@
-"""matimo_create_tool — create a new tool definition on disk."""
+"""matimo_create_tool, create a new tool definition on disk."""
 from __future__ import annotations
 
 import logging
@@ -64,7 +64,7 @@ async def run(params: dict, context: FunctionToolContext | None = None) -> dict:
     except Exception as exc:
         return {"success": False, "message": f"Schema validation failed: {exc}"}
 
-    # Content validation — hard fail on critical/high violations (matches TS behaviour)
+    # Content validation, hard fail on critical/high violations (matches TS behaviour)
     violations = validate_tool_content(tool_def, PolicyConfig())
     critical_or_high = [v for v in violations if v.severity in ("critical", "high")]
     if critical_or_high:

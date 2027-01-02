@@ -1,5 +1,5 @@
 """
-CrewAI integration — converts Matimo tools to CrewAI BaseTool subclasses.
+CrewAI integration, converts Matimo tools to CrewAI BaseTool subclasses.
 Mirrors the LangChain pattern, adapted to CrewAI's BaseTool API.
 
 Install with: pip install matimo[crewai]
@@ -97,7 +97,7 @@ def _make_crewai_tool(
         args_schema: type[pydantic.BaseModel] = ArgsSchema
 
         def _run(self, **kwargs: object) -> Any:  # noqa: ANN401
-            """Synchronous execution — runs async execute in an event loop."""
+            """Synchronous execution, runs async execute in an event loop."""
             # Returns Any: must match CrewAI BaseTool._run signature; results are arbitrary.
             call_kwargs: dict[str, Any] = {}
             if credentials is not None:
@@ -144,8 +144,8 @@ def _make_crewai_tool(
 # are not surfaced via MCP Resources. These helpers provide a spec-compliant
 # alternative that preserves the progressive disclosure model:
 #
-#   Level 1 — Discovery : get_skills_metadata()        → name + description only
-#   Level 2 — Activation: build_relevant_skill_prompt() → semantic search → load matched content
+#   Level 1, Discovery : get_skills_metadata()        → name + description only
+#   Level 2, Activation: build_relevant_skill_prompt() → semantic search → load matched content
 #
 # Mirrors: matimo/integrations/langchain.py (get_skills_metadata / build_relevant_skill_prompt).
 # Duplicated here (rather than re-exported) so CrewAI-only integrators don't pull in
@@ -155,7 +155,7 @@ def _make_crewai_tool(
 def get_skills_metadata(matimo: Matimo) -> list[dict[str, str]]:
     """Return Level-1 metadata (name + description) for all available skills.
 
-    Token-safe — only a few lines per skill. Include this in an agent's backstory
+    Token-safe, only a few lines per skill. Include this in an agent's backstory
     or task description so it knows what skills exist and can request them by name.
 
     Args:
@@ -232,6 +232,6 @@ async def build_relevant_skill_prompt(
 
     prompt_header = (
         header
-        or "The following skills are relevant to the current task — apply their guidelines:"
+        or "The following skills are relevant to the current task, apply their guidelines:"
     )
     return "\n\n".join([prompt_header, *blocks])

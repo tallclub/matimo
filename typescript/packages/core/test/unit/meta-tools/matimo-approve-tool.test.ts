@@ -142,7 +142,7 @@ execution:
     );
     expect(result.success).toBe(false);
     expect(result.message).toContain('invalid characters');
-    // No manifest write should have happened — approve() was never reached.
+    // No manifest write should have happened, approve() was never reached.
     expect(fs.existsSync(path.join(tmpDir, '.matimo-approvals.json'))).toBe(false);
 
     const backslashResult = await matimoApproveTool(

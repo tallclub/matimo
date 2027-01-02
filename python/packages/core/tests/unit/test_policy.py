@@ -79,7 +79,7 @@ class TestRiskClassifier:
         assert level in (RiskLevel.HIGH, RiskLevel.MEDIUM)  # At least bumped up
 
     def test_declared_risk_cannot_lower_automatic_risk(self) -> None:
-        # type: function is automatically CRITICAL — declaring 'low' must not downgrade it.
+        # type: function is automatically CRITICAL, declaring 'low' must not downgrade it.
         tool = ToolDefinition(
             name="f", description="func",
             execution=FunctionExecution(type="function", code="x.py"),
@@ -87,8 +87,15 @@ class TestRiskClassifier:
         )
         assert classify_risk(tool) == RiskLevel.CRITICAL
 
+    def test_invalid_declared_risk_fails_closed_critical(self) -> None:
+        # 'spicy' must not crash the gate or rank as low (doctor reads raw
+        # definitions; a medium write with a bogus risk stays gated).
+        tool = _make_http_tool(method="POST")
+        tool.risk = "spicy"
+        assert classify_risk(tool) == RiskLevel.CRITICAL
+
     def test_declared_risk_can_raise_automatic_risk(self) -> None:
-        # HTTP GET is automatically LOW — declaring 'high' should raise it.
+        # HTTP GET is automatically LOW, declaring 'high' should raise it.
         tool = _make_http_tool(method="GET")
         tool.risk = "high"
         assert classify_risk(tool) == RiskLevel.HIGH
@@ -189,7 +196,7 @@ class TestContentValidator:
         assert any(v.rule == "blocked-http-method" for v in violations)
 
     def test_forced_approval_blocked(self) -> None:
-        # A GET tool is clean — no violations
+        # A GET tool is clean, no violations
         engine = DefaultPolicyEngine()
         safe_tool = _make_http_tool(method="GET", requires_approval=False)
         violations = validate_tool_content(safe_tool, engine.config)
@@ -238,7 +245,7 @@ class TestDefaultPolicyEngine:
     def test_draft_tool_denied_for_prod_like_environment_strings(self) -> None:
         """
         _is_production() does a substring match ('prod' in environment), not an
-        exact 'prod' comparison — 'production', 'PRODUCTION', and
+        exact 'prod' comparison, 'production', 'PRODUCTION', and
         'production-us-east' must all trigger the production gate. This is the
         behavior TS's isProductionEnvironment() was brought in line with
         (Finding 6): Python never had the exact-string-miss bug.
@@ -413,7 +420,7 @@ class TestDefaultPolicyEngine:
     def test_can_create_rejects_hand_edited_approved_status(self) -> None:
         """
         A tool whose status was hand-edited to 'approved' (bypassing
-        matimo_approve_tool) must still be rejected by can_create() —
+        matimo_approve_tool) must still be rejected by can_create(),
         this is the anti-self-approval hole the whole check exists to close.
         """
         import tempfile
@@ -422,7 +429,33 @@ class TestDefaultPolicyEngine:
             name="forged_tool",
             description="forged",
             requires_approval=True,
-            status=ToolStatus.APPROVED,  # not 'draft' — self-declared, never legitimately approved
+            status=ToolStatus.APPROVED,  # not 'draft', self-declared, never legitimately approved
+            execution=HttpExecution(type="http", method="GET", url="https://api.example.com/data"),
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tool.set_definition_path(f"{tmpdir}/definition.yaml")
+            engine.register_untrusted_path(tmpdir)
+            ctx = PolicyContext(agent_id="a1")
+            result = engine.can_create(ctx, tool)
+        assert result.allowed is False
+
+    def test_can_create_rejects_hand_edited_approved_status_even_with_hitl(self) -> None:
+        """
+        With HITL quarantine enabled, a forged/edited `status: approved` must
+        still be denied outright, never quarantined. Quarantine would register
+        the tool and a generic HITL approval at execution time would re-sign
+        the edited definition without matimo_approve_tool's admin/creator
+        checks (post-approval edit voids approval).
+        """
+        import tempfile
+        engine = DefaultPolicyEngine(
+            config=PolicyConfig(enable_hitl=True, quarantine_risk_levels=["medium", "high"])
+        )
+        tool = ToolDefinition(
+            name="forged_tool",
+            description="forged",
+            requires_approval=True,
+            status=ToolStatus.APPROVED,
             execution=HttpExecution(type="http", method="GET", url="https://api.example.com/data"),
         )
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -435,7 +468,7 @@ class TestDefaultPolicyEngine:
     def test_can_reload_allows_the_same_tool_can_create_would_reject(self) -> None:
         """
         can_reload() skips the forced-approval/forced-draft-status rules, so the
-        exact tool that can_create() rejects above must be allowed by can_reload() —
+        exact tool that can_create() rejects above must be allowed by can_reload(),
         this is what makes the approve -> reload lifecycle work for a tool whose
         legitimate post-approval status is no longer 'draft'.
         """
@@ -682,7 +715,7 @@ class TestGetTierForTool:
 
 
 # ---------------------------------------------------------------------------
-# Content validator — extended coverage
+# Content validator, extended coverage
 # ---------------------------------------------------------------------------
 
 
@@ -779,7 +812,7 @@ class TestCheckSsrf:
         assert _check_ssrf("http://169.254.169.254/metadata") == "169.254.169.254"
 
     def test_private_ip_blocked(self) -> None:
-        # 10.0.0.1 is private — should be blocked
+        # 10.0.0.1 is private, should be blocked
         result = _check_ssrf("http://10.0.0.1/api")
         assert result == "10.0.0.1"
 
@@ -788,7 +821,7 @@ class TestCheckSsrf:
         assert result == "127.0.0.1"
 
     def test_public_ip_not_blocked(self) -> None:
-        # 8.8.8.8 is a public IP — should not be blocked
+        # 8.8.8.8 is a public IP, should not be blocked
         result = _check_ssrf("http://8.8.8.8/api")
         assert result is None
 
@@ -797,7 +830,7 @@ class TestCheckSsrf:
         assert result is None
 
     def test_placeholder_in_url_ignored(self) -> None:
-        # URL with placeholder in host — host after stripping should not match
+        # URL with placeholder in host, host after stripping should not match
         result = _check_ssrf("https://{HOST}/api")
         assert result is None  # stripped host is empty
 

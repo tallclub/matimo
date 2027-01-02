@@ -10,7 +10,7 @@ metadata:
   invocation: "Referenced by matimo-tool-creator agent for technical guidance"
 ---
 
-# Matimo Provider Creation — TypeScript & Python
+# Matimo Provider Creation, TypeScript & Python
 
 This skill teaches the comprehensive workflow for creating production-grade provider packages in **both TypeScript and Python SDKs** with identical patterns and full Matimo tool integration.
 
@@ -151,7 +151,7 @@ notes:
 
 Use `type: function` only when one HTTP call can't do the job.
 
-**TypeScript** — `tools/{tool}/definition.yaml` and `tools/{tool}/{tool}.ts`:
+**TypeScript**, `tools/{tool}/definition.yaml` and `tools/{tool}/{tool}.ts`:
 
 ```yaml
 name: {provider}_{action}
@@ -181,7 +181,7 @@ export default async function execute(
 }
 ```
 
-**Python** — same YAML with `code: ./{provider}_{action}.py`, and:
+**Python**, same YAML with `code: ./{provider}_{action}.py`, and:
 
 ```python
 from typing import Any
@@ -198,7 +198,7 @@ Agents can never create function or command tools; only maintainers add them her
 
 ## Part 3: Authentication Patterns (Identical)
 
-A `{PLACEHOLDER}` is filled from a credential when its name contains `TOKEN`, `KEY`, `SECRET`, `PASSWORD`, `CREDENTIAL`, `AUTH`, `BEARER` or `API_KEY`. Lookup order: the call's `credentials`, then `MATIMO_<NAME>`, then `<NAME>` in the environment. Do **not** declare the credential as a parameter — that would show it to the model.
+A `{PLACEHOLDER}` is filled from a credential when its name contains `TOKEN`, `KEY`, `SECRET`, `PASSWORD`, `CREDENTIAL`, `AUTH`, `BEARER` or `API_KEY`. Lookup order: the call's `credentials`, then `MATIMO_<NAME>`, then `<NAME>` in the environment. Do **not** declare the credential as a parameter, that would show it to the model.
 
 ### Pattern 1: API Key (Header)
 
@@ -254,8 +254,8 @@ authentication:
 
 Unit tests live in `typescript/packages/{provider}/test/unit/` and never call a live API. Write two kinds:
 
-1. **Definition tests** — read the YAML with `js-yaml` and check method, URL, required parameters, credential placeholder and governance fields. See `typescript/packages/mailchimp/test/unit/mailchimp-tools.test.ts`.
-2. **Execution tests** — `jest.mock('axios')`, load the tools with `MatimoInstance.init({ toolPaths: [TOOLS_DIR] })`, call `matimo.execute()`, and assert the request sent and the result. For tools that need approval, pass an `onApproval` that records and refuses, and assert nothing was sent.
+1. **Definition tests**, read the YAML with `js-yaml` and check method, URL, required parameters, credential placeholder and governance fields. See `typescript/packages/mailchimp/test/unit/mailchimp-tools.test.ts`.
+2. **Execution tests**, `jest.mock('axios')`, load the tools with `MatimoInstance.init({ toolPaths: [TOOLS_DIR] })`, call `matimo.execute()`, and assert the request sent and the result. For tools that need approval, pass an `onApproval` that records and refuses, and assert nothing was sent.
 
 Copy the working examples in [docs/tool-development/TESTING.md](../../../docs/tool-development/TESTING.md); they were run as real tests. Remember that a TypeScript HTTP tool returns `{ success, data, statusCode, headers }`.
 
@@ -286,7 +286,7 @@ Mark every async test with `@pytest.mark.asyncio`. See [docs/tool-development/TE
 
 ## Part 6: Matimo Tool Usage in Workflows
 
-### `matimo_validate_tool` — check one YAML before saving it
+### `matimo_validate_tool`, check one YAML before saving it
 
 ```json
 { "name": "matimo_validate_tool", "arguments": { "yaml_content": "name: provider_get_user\n..." } }
@@ -298,9 +298,9 @@ Returns:
 { "valid": true, "schemaErrors": [], "policyViolations": [], "riskLevel": "low" }
 ```
 
-Fix every `schemaErrors` entry. `policyViolations` apply the rules for *agent-created* tools, so a legitimate provider tool can trip some of them — for example `blocked-http-method` for a `DELETE`. Treat those as a prompt to check the governance fields, not as errors.
+Fix every `schemaErrors` entry. `policyViolations` apply the rules for *agent-created* tools, so a legitimate provider tool can trip some of them, for example `blocked-http-method` for a `DELETE`. Treat those as a prompt to check the governance fields, not as errors.
 
-### `pnpm validate-tools` — check the whole workspace
+### `pnpm validate-tools`, check the whole workspace
 
 ```json
 { "name": "execute", "arguments": { "command": "cd typescript && pnpm validate-tools" } }
@@ -393,7 +393,7 @@ async def run(params: dict[str, Any], context: Any = None) -> dict[str, Any]:
 **Location**: `packages/{provider}/README.md` (TS) or `python/packages/{provider}/README.md` (Python)
 
 ```markdown
-# @matimo/{provider} — {Provider} Tools for Matimo
+# @matimo/{provider}, {Provider} Tools for Matimo
 
 {Provider} integration for Matimo SDK. Perform actions like list users, create resources, send notifications.
 
@@ -485,7 +485,7 @@ See [CONTRIBUTING.md](../../CONTRIBUTING.md)
 
 ## License
 
-MIT — Part of the Matimo SDK
+MIT, Part of the Matimo SDK
 ```
 
 ---
@@ -522,9 +522,9 @@ Q: "Which tool should I use?"
 
 ## Key Principles
 
-✅ **Patterns are identical** across TS and Python — only language differs
+✅ **Patterns are identical** across TS and Python, only language differs
 ✅ **Validate every tool** with matimo_validate_tool and pnpm validate-tools
-✅ **Test thoroughly** — unit + integration tests mandatory
+✅ **Test thoroughly**, unit + integration tests mandatory
 ✅ **Reference existing tools** before creating new ones (Slack, Gmail examples)
-✅ **YAML first** — define once, execute everywhere
-✅ **No secrets in code** — all auth via environment variables and templating
+✅ **YAML first**, define once, execute everywhere
+✅ **No secrets in code**, all auth via environment variables and templating

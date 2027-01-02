@@ -67,7 +67,7 @@ function formatZodIssue(issue: { path: (string | number)[]; message: string; cod
       if (issue.received === 'undefined') {
         message = `Missing required field: \`${fieldPath}\``;
         if (validOptions) {
-          message += ` — must be one of: ${validOptions.map((v) => `'${v}'`).join(', ')}`;
+          message += `, must be one of: ${validOptions.map((v) => `'${v}'`).join(', ')}`;
         }
       } else {
         message = `Invalid type for \`${fieldPath}\`: expected ${issue.expected ?? 'unknown'}, got ${issue.received ?? 'unknown'}`;
@@ -78,21 +78,21 @@ function formatZodIssue(issue: { path: (string | number)[]; message: string; cod
     case 'invalid_enum_value':
       message = `Invalid value for \`${fieldPath}\``;
       if (validOptions) {
-        message += ` — must be one of: ${validOptions.map((v) => `'${v}'`).join(', ')}`;
+        message += `, must be one of: ${validOptions.map((v) => `'${v}'`).join(', ')}`;
       } else {
         message += ` (${issue.message})`;
       }
       break;
 
     case 'invalid_union':
-      // Discriminated union failure — most commonly execution.type
+      // Discriminated union failure, most commonly execution.type
       message = `Invalid value for \`${fieldPath}\``;
       if (fieldPath === 'execution' || fieldPath === 'root') {
-        message = `Missing or invalid \`execution.type\` — must be one of: ${EXECUTION_TYPE_OPTIONS.map((v) => `'${v}'`).join(', ')}`;
+        message = `Missing or invalid \`execution.type\`, must be one of: ${EXECUTION_TYPE_OPTIONS.map((v) => `'${v}'`).join(', ')}`;
         return { field: 'execution.type', message, validOptions: EXECUTION_TYPE_OPTIONS };
       }
       if (validOptions) {
-        message += ` — must be one of: ${validOptions.map((v) => `'${v}'`).join(', ')}`;
+        message += `, must be one of: ${validOptions.map((v) => `'${v}'`).join(', ')}`;
       } else {
         message += ` (${issue.message})`;
       }
@@ -144,7 +144,7 @@ export default async function matimoValidateTool(
     tool = validateToolDefinition(parsed);
   } catch (err) {
     result.valid = false;
-    // MatimoError carries raw Zod issues in details.issues — use them for structured output
+    // MatimoError carries raw Zod issues in details.issues, use them for structured output
     const matimoErr = err as { details?: { issues?: unknown[] }; message?: string };
     const rawIssues = matimoErr.details?.issues;
     if (Array.isArray(rawIssues) && rawIssues.length > 0) {

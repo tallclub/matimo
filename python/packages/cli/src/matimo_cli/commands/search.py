@@ -1,5 +1,5 @@
 """
-``matimo search`` — search for available Matimo tool packages.
+``matimo search``, search for available Matimo tool packages.
 
 Mirrors: packages/cli/src/commands/search.ts
 """

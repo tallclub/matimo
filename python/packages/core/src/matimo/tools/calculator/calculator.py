@@ -1,13 +1,13 @@
-"""Calculator tool — arithmetic operations and expression evaluation.
+"""Calculator tool, arithmetic operations and expression evaluation.
 
 Two mutually exclusive modes:
-  1. Binary/unary mode: {"operation": ..., "a": ..., "b": ...} — add/subtract/multiply/divide/
+  1. Binary/unary mode: {"operation": ..., "a": ..., "b": ...}, add/subtract/multiply/divide/
      power/modulo (binary) or sqrt/sin/cos/tan/log/log10 (unary, `b` ignored).
-  2. Expression mode: {"expression": "..."} — a full math expression string, e.g.
+  2. Expression mode: {"expression": "..."}, a full math expression string, e.g.
      "sqrt(16) + 2^3 - sin(pi/2)".
 
 Security: expression mode is evaluated with `simpleeval`, restricted to a whitelist of
-arithmetic operators (+, -, *, /, **, %, unary +/-) and a whitelist of math functions —
+arithmetic operators (+, -, *, /, **, %, unary +/-) and a whitelist of math functions,
 never `eval`/`exec`/`ast.literal_eval`. A fresh evaluator instance (with a fresh names/
 functions mapping) is created per call; nothing is reused or mutated across invocations.
 Expressions are capped at MAX_EXPRESSION_LENGTH characters.
@@ -59,7 +59,7 @@ UNARY_OPERATIONS = {"sqrt", "sin", "cos", "tan", "log", "log10"}
 
 VALID_OPERATIONS = sorted(BINARY_OPERATIONS | UNARY_OPERATIONS)
 
-# Restricted operator whitelist for expression mode: plain arithmetic only —
+# Restricted operator whitelist for expression mode: plain arithmetic only,
 # no comparisons, booleans, bitwise ops, or membership tests.
 _ALLOWED_AST_OPERATORS = (
     ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Pow, ast.Mod, ast.USub, ast.UAdd,
@@ -135,7 +135,7 @@ def _evaluate_expression(expression: str, precision: int | None) -> dict[str, An
     normalized_expression = expression.replace("^", "**")
 
     allowed_operators = {op: DEFAULT_OPERATORS[op] for op in _ALLOWED_AST_OPERATORS}
-    # Fresh evaluator + fresh names/functions mappings per call — never reused or
+    # Fresh evaluator + fresh names/functions mappings per call, never reused or
     # mutated across invocations.
     evaluator = SimpleEval(
         operators=allowed_operators,
@@ -224,7 +224,7 @@ def _evaluate_binary(
         elif normalized_op == "power":
             # Use the `**` operator (not math.pow) so 0**negative raises ZeroDivisionError
             # and a negative base with a fractional exponent yields complex rather than
-            # a domain ValueError — both are normalized into a clear CalculatorError below.
+            # a domain ValueError, both are normalized into a clear CalculatorError below.
             result = a_val**b_num
         elif normalized_op == "modulo":
             if b_num == 0:
@@ -293,7 +293,7 @@ async def run(params: dict[str, Any]) -> dict[str, Any]:
 
     if has_expression and (has_operation or has_operands):
         raise CalculatorError(
-            "Provide either `expression` OR `operation` (with `a`/`b`) — not both."
+            "Provide either `expression` OR `operation` (with `a`/`b`), not both."
         )
 
     if not has_expression and not has_operation:

@@ -1,5 +1,5 @@
 /**
- * Skill Registry — in-memory store and search for skills
+ * Skill Registry, in-memory store and search for skills
  *
  * Mirrors ToolRegistry but for skills. Provides discovery, search, and filtering.
  * Supports both substring matching (default) and semantic search via pluggable embeddings.
@@ -100,7 +100,7 @@ export class SkillRegistry {
   }
 
   /**
-   * Get selective skill content — only the sections an agent needs.
+   * Get selective skill content, only the sections an agent needs.
    * This prevents dumping entire SKILL.md files into the LLM context.
    *
    * @example
@@ -129,7 +129,7 @@ export class SkillRegistry {
   }
 
   /**
-   * List all skills (Level 1 discovery — minimal context)
+   * List all skills (Level 1 discovery, minimal context)
    */
   list(): SkillSummary[] {
     return Array.from(this.skills.values()).map((skill) => ({

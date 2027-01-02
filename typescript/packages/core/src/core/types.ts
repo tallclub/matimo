@@ -3,6 +3,10 @@
  */
 
 import { ParameterEncodingConfig } from '../encodings/parameter-encoding.js';
+import type {
+  TRUSTED_APPROVAL_OPTION,
+  TrustedApprovalOptions,
+} from '../approval/approval-handler.js';
 
 /**
  * Parameter definition for a tool
@@ -10,12 +14,22 @@ import { ParameterEncodingConfig } from '../encodings/parameter-encoding.js';
 export interface Parameter {
   type: 'string' | 'number' | 'boolean' | 'array' | 'object';
   // Required on top-level tool parameters by convention; optional here so nested
-  // items/properties sub-schemas (e.g. `items: { type: string }`) don't need one —
+  // items/properties sub-schemas (e.g. `items: { type: string }`) don't need one,
   // the parent array/object parameter's description already documents the field.
   description?: string;
   required?: boolean;
   enum?: (string | number | boolean)[];
+  /**
+   * Regular expression the supplied string value must match in full,
+   * enforced before policy/approval/execution. Provider tools use it to
+   * pin agent-supplied host parts to a single DNS label / provider
+   * domain, rejecting URL injection characters.
+   */
+  pattern?: string;
   default?: unknown;
+  /** Inclusive bounds for `type: number` parameters, enforced before execution. */
+  min?: number;
+  max?: number;
   items?: Parameter;
   properties?: Record<string, Parameter>;
 }
@@ -29,13 +43,13 @@ export interface AuthConfig {
   name?: string;
   scheme?: string;
   /**
-   * For type: basic — name of the environment variable holding the HTTP Basic Auth username.
+   * For type: basic, name of the environment variable holding the HTTP Basic Auth username.
    * HttpExecutor will read this env var and the password_env var, base64-encode them as
    * "username:password", and inject `Authorization: Basic <encoded>` automatically.
    */
   username_env?: string;
   /**
-   * For type: basic — name of the environment variable holding the HTTP Basic Auth password.
+   * For type: basic, name of the environment variable holding the HTTP Basic Auth password.
    * Used together with username_env to build the Authorization header automatically.
    */
   password_env?: string;
@@ -52,6 +66,12 @@ export interface HttpExecution {
   body?: unknown;
   params?: Record<string, string>;
   query_params?: Record<string, string>;
+  /**
+   * Hostnames this tool may call: exact hosts, or `*.example.com` for
+   * any subdomain. Enforced on the fully-resolved URL before headers
+   * (and credentials) are templated or sent.
+   */
+  allowed_hosts?: string[];
   parameter_encoding?: ParameterEncodingConfig[];
   timeout?: number;
 }
@@ -156,6 +176,16 @@ export interface ToolDefinition {
    */
   status?: 'draft' | 'approved' | 'deprecated';
   /**
+   * Diff-preview declaration: summary template and/or code hook shown to
+   * approvers and returned by `preview()`. See policy/preview.ts.
+   */
+  preview?: import('../policy/preview.js').PreviewDeclaration;
+  /**
+   * Undo/compensating-action declaration: a compensating tool (run through
+   * every execute() gate) or a code hook. See policy/preview.ts.
+   */
+  undo?: import('../policy/preview.js').UndoDeclaration;
+  /**
    * Internal: Path to the tool definition file (set by ToolLoader)
    * Used to resolve relative paths for function executors
    */
@@ -211,7 +241,7 @@ export interface ValidationResult {
  * // Single-tenant (reads from process.env)
  * await matimo.execute('slack-send-message', { channel: '#general', text: 'Hello' });
  *
- * // Multi-tenant (credentials supplied per call — never touches process.env)
+ * // Multi-tenant (credentials supplied per call, never touches process.env)
  * await matimo.execute('slack-send-message', { channel: '#general', text: 'Hello' }, {
  *   credentials: { SLACK_BOT_TOKEN: 'xoxb-tenant-a-token' },
  * });
@@ -233,7 +263,7 @@ export interface ExecuteOptions {
    *   (`{ ...process.env, ...credentials }`), so spawned scripts see them normally.
    * - **FunctionExecutor**: passed as `context.credentials` to the tool function.
    *
-   * When NOT provided the current behaviour is unchanged — credentials are read
+   * When NOT provided the current behaviour is unchanged, credentials are read
    * from `process.env` as before (fully backward-compatible).
    *
    * SECURITY: values are never logged, never persisted, and held only for the
@@ -246,19 +276,38 @@ export interface ExecuteOptions {
    */
   context?: import('../policy/types.js').PolicyContext;
   /**
-   * Skip approval check for this execution. Use when the caller (e.g., MCP layer)
-   * has already confirmed approval out-of-band, to avoid re-prompting the user.
+   * Skip approval check for this execution. Use when the caller has already
+   * confirmed approval out-of-band, to avoid re-prompting the user.
    * Does not override policy-level quarantine checks (pending_approval state).
    * Default: false
+   *
+   * Waiver strict mode (B4): ignored in the default `secure` governance
+   * mode and in production, a per-call flag cannot waive the approval
+   * gate there. Honoured only under explicit `legacy` governance outside
+   * production. Host integrations that obtain confirmation themselves
+   * (MCP elicitation / trustClientApproval) use an internal channel.
    */
   approved?: boolean;
   /**
-   * Approval callback for this call only. Takes precedence over the
-   * instance's `onApproval` and the global approval handler's callback.
-   * Used where one instance serves many users, e.g. the MCP server asks the
-   * human behind the current MCP session.
+   * Approval callback for this call only. In `legacy` governance outside
+   * production it takes precedence over the instance's `onApproval` and
+   * the global approval handler's callback; in waiver strict mode
+   * (`secure` governance or production) it is ignored, so a caller cannot
+   * supply its own approver. Configure the approver on the instance
+   * (`InitOptions.onApproval`) instead.
    */
   onApproval?: import('../approval/approval-handler.js').ApprovalCallback;
+  /** Internal: host-integration approval channel. Not public API. */
+  [TRUSTED_APPROVAL_OPTION]?: TrustedApprovalOptions;
+  /**
+   * Idempotency key for this call. A retry with the same key and params
+   * replays the first result instead of executing again (and skips
+   * approval, the first call already asked); a concurrent duplicate
+   * shares the in-flight call. Same key, different params throws
+   * IDEMPOTENCY_CONFLICT. Only successes are cached; records are
+   * in-memory with a TTL (see InitOptions.idempotencyTtlSeconds).
+   */
+  idempotencyKey?: string;
 }
 
 /**
@@ -346,7 +395,7 @@ export interface SkillDefinition {
   /**
    * Names of other skills this one depends on. Unscheduled placeholder for
    * future skill composition (a skill declaring it needs another loaded
-   * first) — nothing in the loader, registry, or meta-tools reads or
+   * first), nothing in the loader, registry, or meta-tools reads or
    * enforces this field today. Left in place intentionally; not active work.
    */
   dependsOn?: string[];

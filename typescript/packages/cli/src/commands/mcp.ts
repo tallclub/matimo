@@ -12,6 +12,8 @@
  *   matimo mcp --token my-secret                  # HTTP bearer token
  *   matimo mcp --tool-paths /path/to/tools         # custom tool paths
  *   matimo mcp --skill-paths /path/to/skills       # custom skill paths
+ *   matimo mcp --transport http --allowed-origins https://app.example.com
+ *   matimo mcp --transport http --max-body-bytes 1048576
  */
 
 interface McpArgs {
@@ -31,6 +33,8 @@ interface McpArgs {
   selfSigned?: boolean;
   certPath?: string;
   keyPath?: string;
+  allowedOrigins?: string[];
+  maxBodyBytes?: number;
 }
 
 function parseArgs(params: string[]): McpArgs {
@@ -149,6 +153,25 @@ function parseArgs(params: string[]): McpArgs {
         i++;
         break;
 
+      case '--allowed-origins':
+        args.allowedOrigins = requireValue('--allowed-origins', next)
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+        i++;
+        break;
+
+      case '--max-body-bytes': {
+        const value = Number(requireValue('--max-body-bytes', next));
+        if (!Number.isInteger(value) || value <= 0) {
+          console.error('❌ --max-body-bytes must be a positive integer');
+          process.exit(1);
+        }
+        args.maxBodyBytes = value;
+        i++;
+        break;
+      }
+
       case '--key':
         args.keyPath = requireValue('--key', next);
         args.https = true;
@@ -221,6 +244,8 @@ export async function mcpCommand(params: string[]): Promise<void> {
     selfSigned: args.selfSigned,
     certPath: args.certPath,
     keyPath: args.keyPath,
+    allowedOrigins: args.allowedOrigins,
+    maxBodyBytes: args.maxBodyBytes,
   });
 
   // Graceful shutdown

@@ -13,7 +13,7 @@ user-invokable: true
 
 Create production-grade provider packages for Matimo in **both** SDKs:
 - ✅ **Skill guidance** from `.github/skills/matimo-provider-creation/SKILL.md`
-- ✅ **Official API docs** for every endpoint, parameter and response — never guess
+- ✅ **Official API docs** for every endpoint, parameter and response, never guess
 - ✅ **Identical YAML** in TypeScript and Python
 - ✅ **Validation** with `matimo_validate_tool` (via MCP) and `pnpm validate-tools`
 - ✅ **Tests, examples and a SKILL.md** for every package
@@ -52,7 +52,7 @@ Output: { valid, schemaErrors, policyViolations, riskLevel }
 ```
 `policyViolations` describe the rules for *agent-created* tools. A provider tool can legitimately differ (for example `requires_approval: true` with `status` unset, or a `DELETE` method); fix every `schemaErrors` entry, and treat policy violations as a prompt to double-check, not a blocker.
 
-**C. Executors — only for `type: function`:** `<tool>.ts` and `<tool>.py` next to the YAML. HTTP tools need no code.
+**C. Executors, only for `type: function`:** `<tool>.ts` and `<tool>.py` next to the YAML. HTTP tools need no code.
 
 **D. Tests** (mock all HTTP):
 - `typescript/packages/<provider>/test/unit/<tool>.test.ts`

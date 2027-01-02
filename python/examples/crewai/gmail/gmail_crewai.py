@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-GMAIL TOOLS — CREWAI CREW
+GMAIL TOOLS, CREWAI CREW
 ============================================================================
 
 PATTERN: CrewAI Crew with an email management agent
@@ -55,7 +55,7 @@ load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 async def approve(request: ApprovalRequest) -> bool:
     """Ask in the terminal before any tool call that needs approval."""
-    print(f"\n🔒  Approval required — {request.tool_name}: {request.params}")
+    print(f"\n🔒  Approval required, {request.tool_name}: {request.params}")
     if not sys.stdin.isatty():
         print(
             "    ❌  Rejected: no terminal. Pre-approve with "
@@ -73,7 +73,7 @@ DEFAULT_TASK = (
 
 async def run(task: str) -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Gmail Tools — CrewAI Crew                          ║")
+    print("║     Gmail Tools, CrewAI Crew                          ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     for key, label in [("OPENAI_API_KEY", "OpenAI"), ("GMAIL_ACCESS_TOKEN", "Gmail access token")]:
@@ -117,7 +117,7 @@ async def run(task: str) -> None:
         verbose=True,
     )
 
-    # ── 4. Run crew (kickoff is synchronous — wrap in executor) ───────────────
+    # ── 4. Run crew (kickoff is synchronous, wrap in executor) ───────────────
     print(f"🎯  Task: {task}\n")
     print("─" * 60)
 

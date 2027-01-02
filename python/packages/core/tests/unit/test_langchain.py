@@ -161,7 +161,7 @@ class TestMatimoInitLangChainWrapper:
 
 
 class TestGetSkillsMetadata:
-    """Cover get_skills_metadata() function — lines 112-128."""
+    """Cover get_skills_metadata() function, lines 112-128."""
 
     def test_returns_empty_when_no_skills(self) -> None:
         """No skills → empty list."""
@@ -218,7 +218,7 @@ class TestGetSkillsMetadata:
 
 
 class TestBuildRelevantSkillPrompt:
-    """Cover build_relevant_skill_prompt() function — lines 131-194."""
+    """Cover build_relevant_skill_prompt() function, lines 131-194."""
 
     @pytest.mark.asyncio
     async def test_returns_empty_string_when_no_search_results(self) -> None:

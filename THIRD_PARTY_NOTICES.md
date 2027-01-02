@@ -1,14 +1,14 @@
 # Third-Party Notices
 
 Matimo (`matimo` core + `@matimo/*` provider packages) is MIT-licensed. That
-license governs Matimo's own source code — it does not extend to, and has no
+license governs Matimo's own source code, it does not extend to, and has no
 bearing on, the terms of any third-party API or platform a Matimo tool
 connects to. **Matimo is not affiliated with, endorsed by, or sponsored by
 any provider listed below.** Provider names are used solely to describe
 interoperability.
 
 Every credential below is supplied at runtime by the person or application
-deploying Matimo (bring-your-own-key / bring-your-own-account) — Matimo does
+deploying Matimo (bring-your-own-key / bring-your-own-account), Matimo does
 not embed, route through, or hold its own account with any of these
 providers. **Users are responsible for independently reading and complying
 with each provider's own Terms of Service, Privacy Policy, and API/Fair
@@ -25,7 +25,7 @@ Usage policies before connecting it to Matimo.**
 | [Notion](https://notion.so) | `@matimo/notion` | `NOTION_API_KEY` | [Notion API Terms](https://www.notion.so/notion-api-terms) |
 | [Mailchimp](https://mailchimp.com) | `@matimo/mailchimp` | `MAILCHIMP_API_KEY` | [Mailchimp Standard Terms of Use](https://mailchimp.com/legal/terms/) |
 | [Twilio](https://twilio.com) | `@matimo/twilio` | `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` | [Twilio Terms of Service](https://www.twilio.com/legal/tos) |
-| PostgreSQL (user-controlled infrastructure) | `@matimo/postgres` | Connection string, user-supplied | N/A — connects to infrastructure the user already controls, not a hosted third-party SaaS platform |
+| PostgreSQL (user-controlled infrastructure) | `@matimo/postgres` | Connection string, user-supplied | N/A, connects to infrastructure the user already controls, not a hosted third-party SaaS platform |
 
 ## Composio specifically
 
@@ -33,8 +33,8 @@ Usage policies before connecting it to Matimo.**
 to expose 449+ third-party actions (Asana, Jira, Linear, Google Workspace,
 Microsoft 365, and more) under Matimo's policy engine. See:
 
-- [`typescript/packages/composio/README.md`](./typescript/packages/composio/README.md) — rationale for the dependency and BYOK model
-- [`docs/COMPOSIO.md`](./docs/COMPOSIO.md) — usage reference
+- [`typescript/packages/composio/README.md`](./typescript/packages/composio/README.md), rationale for the dependency and BYOK model
+- [`docs/COMPOSIO.md`](./docs/COMPOSIO.md), usage reference
 
 ## Generated catalog data
 
@@ -42,13 +42,13 @@ Tool names, descriptions, and parameter schemas under
 `typescript/packages/composio/tools/composio_*/` were extracted from
 Composio's catalog API by `scripts/generate-tools.ts` and are redistributed
 as static files in the `@matimo/composio` package. This is a one-time,
-project-level extraction — distinct from the runtime BYOK credential each
+project-level extraction, distinct from the runtime BYOK credential each
 end user supplies to actually execute a tool.
 
 ## No bundled third-party client libraries
 
 None of the packages above depend on a vendor-published client SDK
-(`composio-core`, `@slack/web-api`, etc.) — every provider integration in
+(`composio-core`, `@slack/web-api`, etc.), every provider integration in
 Matimo is implemented as a `type: http` YAML definition calling the
 provider's REST API directly, so there is no third-party library license to
 reconcile against Matimo's own MIT license.

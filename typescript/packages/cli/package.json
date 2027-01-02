@@ -1,6 +1,6 @@
 {
   "name": "@matimo/cli",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "CLI tools for managing Matimo tool installations",
   "keywords": [
     "ai",
@@ -26,7 +26,8 @@
   ],
   "dependencies": {
     "@matimo/core": "workspace:*",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.15",
+    "js-yaml": "^5.4.2"
   },
   "devDependencies": {
     "@types/node": "^25.9.9",

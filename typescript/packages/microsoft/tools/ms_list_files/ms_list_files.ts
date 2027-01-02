@@ -1,5 +1,5 @@
 /**
- * ms_list_files — GET /drives/{drive_id}/items/{item_id}/children
+ * ms_list_files, GET /drives/{drive_id}/items/{item_id}/children
  * https://learn.microsoft.com/en-us/graph/api/driveitem-list-children
  */
 import { MatimoError, ErrorCode } from '@matimo/core/runtime';

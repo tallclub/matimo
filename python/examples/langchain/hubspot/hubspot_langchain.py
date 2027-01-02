@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-HUBSPOT TOOLS — LANGCHAIN REACT AGENT
+HUBSPOT TOOLS, LANGCHAIN REACT AGENT
 ============================================================================
 Converts HubSpot tools to LangChain StructuredTools and runs a ReAct loop.
 
@@ -30,7 +30,7 @@ load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 async def approve(request: ApprovalRequest) -> bool:
     """Ask in the terminal before any tool call that needs approval."""
-    print(f"\n🔒  Approval required — {request.tool_name}: {request.params}")
+    print(f"\n🔒  Approval required, {request.tool_name}: {request.params}")
     if not sys.stdin.isatty():
         print(
             "    ❌  Rejected: no terminal. Pre-approve with "
@@ -45,7 +45,7 @@ DEFAULT_TASK = "List the 5 most recently created HubSpot contacts and summarise 
 
 async def run(task: str) -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     HubSpot Tools — LangChain ReAct Agent              ║")
+    print("║     HubSpot Tools, LangChain ReAct Agent              ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     for key, label in [("OPENAI_API_KEY", "OpenAI"), ("MATIMO_HUBSPOT_API_KEY", "HubSpot key")]:

@@ -1,4 +1,4 @@
-"""Search tool — search files by name or content."""
+"""Search tool, search files by name or content."""
 from __future__ import annotations
 
 import logging

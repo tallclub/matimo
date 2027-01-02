@@ -13,7 +13,7 @@ const SEVERITY_RANK: Record<RiskLevel, number> = { low: 0, medium: 1, high: 2, c
 /**
  * Rank two risk levels and return the more severe one. Used so a tool's
  * self-declared `risk:` can only raise the automatically computed level,
- * never lower it — a `type: function` tool declaring `risk: low` must still
+ * never lower it, a `type: function` tool declaring `risk: low` must still
  * classify as `critical`.
  */
 export function maxRisk(a: RiskLevel, b: RiskLevel): RiskLevel {
@@ -22,7 +22,7 @@ export function maxRisk(a: RiskLevel, b: RiskLevel): RiskLevel {
 
 /**
  * Compute risk purely from a tool's execution type, HTTP method, and
- * approval requirement — ignores any self-declared `risk:` field.
+ * approval requirement, ignores any self-declared `risk:` field.
  *
  * - critical: arbitrary code execution (type: function)
  * - high: shell execution (type: command), HTTP DELETE, or explicit requires_approval
@@ -58,7 +58,7 @@ function classifyAutomaticRisk(tool: ToolDefinition): RiskLevel {
     return 'low';
   }
 
-  // Unknown execution type — treat as high
+  // Unknown execution type, treat as high
   return 'high';
 }
 
@@ -66,12 +66,15 @@ function classifyAutomaticRisk(tool: ToolDefinition): RiskLevel {
  * Classify the risk level of a tool based on its definition.
  *
  * A self-declared `risk:` field can only raise the automatically computed
- * risk level, never lower it — a `type: function` tool cannot downgrade
+ * risk level, never lower it, a `type: function` tool cannot downgrade
  * itself from `critical` to `low` by declaring `risk: low`.
  */
 export function classifyRisk(tool: ToolDefinition): RiskLevel {
   const automaticRisk = classifyAutomaticRisk(tool);
   if (tool.risk) {
+    // An unparseable declared risk must fail closed: ranking it would
+    // yield undefined comparisons and could ungate a medium write.
+    if (!(tool.risk in SEVERITY_RANK)) return 'critical';
     return maxRisk(automaticRisk, tool.risk as RiskLevel);
   }
   return automaticRisk;
@@ -85,7 +88,7 @@ export function classifyRisk(tool: ToolDefinition): RiskLevel {
  * is the worst case at creation time. Every function tool that reaches the
  * registry is developer-authored (canCreate/canReload reject agent-created
  * function tools unconditionally), so its declared `risk:` describes what the
- * call actually does — `calculator` is low, `execute` is critical. An
+ * call actually does, `calculator` is low, `execute` is critical. An
  * undeclared function tool is treated as `high`, and `requires_approval`
  * raises it to at least `high`.
  */
@@ -93,6 +96,7 @@ export function classifyExecutionRisk(tool: ToolDefinition): RiskLevel {
   if (tool.execution.type !== 'function') {
     return classifyRisk(tool);
   }
+  if (tool.risk && !(tool.risk in SEVERITY_RANK)) return 'critical';
   const declared = (tool.risk as RiskLevel | undefined) ?? 'high';
   return tool.requires_approval === true ? maxRisk(declared, 'high') : declared;
 }

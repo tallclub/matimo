@@ -1,0 +1,181 @@
+{
+  "description": "Idempotency semantics shared by the TypeScript and Python SDKs. Pure-function cases: params fingerprint canonical form, idempotency principal scoping (a key is scoped to its caller; different principals never share a record).",
+  "paramsFingerprint": [
+    {
+      "a": {
+        "amount": 42,
+        "currency": "USD"
+      },
+      "b": {
+        "amount": 42,
+        "currency": "USD"
+      },
+      "equal": true,
+      "name": "key order does not matter"
+    },
+    {
+      "a": {
+        "amount": 42
+      },
+      "b": {
+        "amount": 43
+      },
+      "equal": false,
+      "name": "different values differ"
+    },
+    {
+      "a": {
+        "outer": {
+          "x": 1,
+          "y": [
+            1,
+            2
+          ]
+        }
+      },
+      "b": {
+        "outer": {
+          "x": 1,
+          "y": [
+            1,
+            2
+          ]
+        }
+      },
+      "equal": true,
+      "name": "nested key order does not matter"
+    },
+    {
+      "a": {
+        "items": [
+          1,
+          2
+        ]
+      },
+      "b": {
+        "items": [
+          2,
+          1
+        ]
+      },
+      "equal": false,
+      "name": "array order matters"
+    }
+  ],
+  "idempotencyPrincipal": [
+    {
+      "a": {
+        "context": {
+          "agentId": "alice",
+          "environment": "prod",
+          "roles": [
+            "reader",
+            "writer"
+          ]
+        }
+      },
+      "b": {
+        "context": {
+          "agentId": "alice",
+          "environment": "prod",
+          "roles": [
+            "writer",
+            "reader"
+          ]
+        }
+      },
+      "equal": true,
+      "name": "same caller, role order does not matter"
+    },
+    {
+      "a": {
+        "context": {
+          "agentId": "alice",
+          "roles": [
+            "reader"
+          ]
+        }
+      },
+      "b": {
+        "context": {
+          "agentId": "bob",
+          "roles": [
+            "reader"
+          ]
+        }
+      },
+      "equal": false,
+      "name": "different agent is a different principal"
+    },
+    {
+      "a": {},
+      "b": {
+        "context": {
+          "agentId": "alice"
+        }
+      },
+      "equal": false,
+      "name": "anonymous host differs from named caller"
+    },
+    {
+      "name": "different tenant is a different principal",
+      "a": {
+        "context": {
+          "agentId": "child",
+          "metadata": {
+            "tenantId": "t1"
+          }
+        }
+      },
+      "b": {
+        "context": {
+          "agentId": "child",
+          "metadata": {
+            "tenantId": "t2"
+          }
+        }
+      },
+      "equal": false
+    },
+    {
+      "a": {
+        "context": {
+          "agentId": "alice"
+        },
+        "credentials": {
+          "TOKEN": "one"
+        }
+      },
+      "b": {
+        "context": {
+          "agentId": "alice"
+        },
+        "credentials": {
+          "TOKEN": "two"
+        }
+      },
+      "equal": false,
+      "name": "different credentials are a different principal"
+    },
+    {
+      "a": {
+        "context": {
+          "agentId": "alice",
+          "metadata": {
+            "requestId": "r1"
+          }
+        }
+      },
+      "b": {
+        "context": {
+          "agentId": "alice",
+          "metadata": {
+            "requestId": "r2"
+          }
+        }
+      },
+      "equal": true,
+      "name": "non-identity metadata does not rescope"
+    }
+  ]
+}

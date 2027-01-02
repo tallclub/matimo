@@ -8,7 +8,7 @@ import { MatimoInstance } from '../../src/matimo-instance';
  * Covers lines 616-701 (skill methods), 1001-1006 (reload rollback),
  * 1116 (getRegistry), 1163-1164 (reloadPolicy edge).
  */
-describe('MatimoInstance — Skill & Reload Coverage', () => {
+describe('MatimoInstance, Skill & Reload Coverage', () => {
   let tmpDir: string;
   let toolDir: string;
   let skillDir: string;

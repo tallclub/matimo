@@ -5,23 +5,23 @@ build-backend = "hatchling.build"
 [project]
 name = "matimo-examples"
 version = "0.1.0"
-description = "Matimo Python SDK examples — Factory, Decorator, and LangChain patterns"
+description = "Matimo Python SDK examples, Factory, Decorator, and LangChain patterns"
 readme = "README.md"
 requires-python = ">=3.11.5"
 dependencies = [
     # Core SDK (installs as `matimo` Python module)
-    "matimo-core>=0.5.0,<0.6.0",
+    "matimo-core>=0.6.0,<0.7.0",
     # Provider packages
-    "matimo-slack>=0.5.0,<0.6.0",
-    "matimo-bruno>=0.5.0,<0.6.0",
-    "matimo-github>=0.5.0,<0.6.0",
-    "matimo-gmail>=0.5.0,<0.6.0",
-    "matimo-hubspot>=0.5.0,<0.6.0",
-    "matimo-microsoft>=0.5.0,<0.6.0",
-    "matimo-notion>=0.5.0,<0.6.0",
-    "matimo-postgres>=0.5.0,<0.6.0",
-    "matimo-mailchimp>=0.5.0,<0.6.0",
-    "matimo-twilio>=0.5.0,<0.6.0",
+    "matimo-slack>=0.6.0,<0.7.0",
+    "matimo-bruno>=0.6.0,<0.7.0",
+    "matimo-github>=0.6.0,<0.7.0",
+    "matimo-gmail>=0.6.0,<0.7.0",
+    "matimo-hubspot>=0.6.0,<0.7.0",
+    "matimo-microsoft>=0.6.0,<0.7.0",
+    "matimo-notion>=0.6.0,<0.7.0",
+    "matimo-postgres>=0.6.0,<0.7.0",
+    "matimo-mailchimp>=0.6.0,<0.7.0",
+    "matimo-twilio>=0.6.0,<0.7.0",
     # LangChain integration
     "langchain-openai>=1.0",
     "langchain-core>=0.3",
@@ -51,7 +51,7 @@ matimo-postgres  = { workspace = true }
 matimo-mailchimp = { workspace = true }
 matimo-twilio    = { workspace = true }
 
-# Do not install examples/ itself as a wheel — it's a script-only project
+# Do not install examples/ itself as a wheel, it's a script-only project
 [tool.uv]
 package = false
 

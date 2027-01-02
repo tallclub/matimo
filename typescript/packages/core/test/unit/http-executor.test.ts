@@ -323,6 +323,174 @@ describe('HttpExecutor', () => {
       );
     });
 
+    it('encodes path params so they cannot inject segments, query or fragment', async () => {
+      const tool = {
+        name: 'url-encoding',
+        version: '1.0.0',
+        description: 'Test',
+        parameters: {
+          userId: { type: 'string' as const, description: 'User ID' },
+          postId: { type: 'string' as const, description: 'Post ID' },
+        },
+        execution: {
+          type: 'http' as const,
+          method: 'GET' as const,
+          url: 'https://api.example.com/users/{userId}/posts/{postId}',
+          allowed_hosts: ['api.example.com'],
+        },
+      };
+      mockedAxios.request.mockResolvedValue({ status: 200, data: {} });
+
+      await executor.execute(tool, {
+        userId: '../../admin?x=1#frag',
+        postId: 'a/b c@d',
+      });
+
+      expect(mockedAxios.request).toHaveBeenCalledWith(
+        expect.objectContaining({
+          url: 'https://api.example.com/users/..%2F..%2Fadmin%3Fx%3D1%23frag/posts/a%2Fb%20c%40d',
+        })
+      );
+    });
+
+    it.each([
+      ['..', '%2E%2E'],
+      ['.', '%2E'],
+      ['%2F', '%252F'],
+      ['a%2fb', 'a%252fb'],
+      ["café !*'()", 'caf%C3%A9%20%21%2A%27%28%29'],
+      ['a+b;c=d&e', 'a%2Bb%3Bc%3Dd%26e'],
+      ['report.pdf', 'report.pdf'],
+      ['~user-1_2', '~user-1_2'],
+      ['@evil.example', '%40evil.example'],
+    ])('encodes path param %j as %j', async (value, encoded) => {
+      const tool = {
+        name: 'url-encoding-table',
+        version: '1.0.0',
+        description: 'Test',
+        parameters: {
+          itemId: { type: 'string' as const, description: 'Item ID' },
+        },
+        execution: {
+          type: 'http' as const,
+          method: 'GET' as const,
+          url: 'https://api.example.com/items/{itemId}',
+          allowed_hosts: ['api.example.com'],
+        },
+      };
+      mockedAxios.request.mockResolvedValue({ status: 200, data: {} });
+
+      await executor.execute(tool, { itemId: value });
+
+      expect(mockedAxios.request).toHaveBeenCalledWith(
+        expect.objectContaining({ url: `https://api.example.com/items/${encoded}` })
+      );
+    });
+
+    it('encodes query placeholders in the URL template', async () => {
+      const tool = {
+        name: 'query-encoding',
+        version: '1.0.0',
+        description: 'Test',
+        parameters: {
+          q: { type: 'string' as const, description: 'Query' },
+        },
+        execution: {
+          type: 'http' as const,
+          method: 'GET' as const,
+          url: 'https://api.example.com/search?q={q}',
+        },
+      };
+      mockedAxios.request.mockResolvedValue({ status: 200, data: {} });
+
+      await executor.execute(tool, { q: 'a&b=c#d' });
+
+      expect(mockedAxios.request).toHaveBeenCalledWith(
+        expect.objectContaining({ url: 'https://api.example.com/search?q=a%26b%3Dc%23d' })
+      );
+    });
+
+    it('keeps host placeholders raw while encoding the path', async () => {
+      const tool = {
+        name: 'host-placeholder',
+        version: '1.0.0',
+        description: 'Test',
+        parameters: {
+          shop_domain: { type: 'string' as const, description: 'Shop domain' },
+          order_id: { type: 'string' as const, description: 'Order ID' },
+        },
+        execution: {
+          type: 'http' as const,
+          method: 'GET' as const,
+          url: 'https://{shop_domain}/admin/{order_id}.json',
+          allowed_hosts: ['*.myshopify.com'],
+        },
+      };
+      mockedAxios.request.mockResolvedValue({ status: 200, data: {} });
+
+      await executor.execute(tool, {
+        shop_domain: 'my-store.myshopify.com',
+        order_id: '1/2',
+      });
+
+      expect(mockedAxios.request).toHaveBeenCalledWith(
+        expect.objectContaining({
+          url: 'https://my-store.myshopify.com/admin/1%2F2.json',
+        })
+      );
+    });
+
+    it('never fills a template placeholder from the environment', async () => {
+      const tool = {
+        name: 'env-no-leak',
+        version: '1.0.0',
+        description: 'Test',
+        parameters: {},
+        execution: {
+          type: 'http' as const,
+          method: 'GET' as const,
+          url: 'https://api.example.com/data',
+          headers: { Authorization: 'Bearer {MY_API_TOKEN}' },
+        },
+      };
+      mockedAxios.request.mockResolvedValue({ status: 200, data: {} });
+      process.env.MY_API_TOKEN = 'env_token';
+      try {
+        await executor.execute(tool, {});
+      } finally {
+        delete process.env.MY_API_TOKEN;
+      }
+      const callArg = mockedAxios.request.mock.calls[0][0] as {
+        headers: Record<string, string>;
+      };
+      expect(callArg.headers.Authorization).not.toContain('env_token');
+    });
+
+    it('sends a string body raw, not as a quoted JSON string', async () => {
+      const tool = {
+        name: 'string-body',
+        version: '1.0.0',
+        description: 'Test',
+        parameters: {
+          fields_json: { type: 'string' as const, description: 'Fields JSON' },
+        },
+        execution: {
+          type: 'http' as const,
+          method: 'POST' as const,
+          url: 'https://api.example.com/records',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{fields_json}',
+        },
+      };
+      mockedAxios.request.mockResolvedValue({ status: 201, data: {} });
+
+      await executor.execute(tool, { fields_json: '{"Name": "Acme Corp"}' });
+
+      expect(mockedAxios.request).toHaveBeenCalledWith(
+        expect.objectContaining({ data: '{"Name": "Acme Corp"}' })
+      );
+    });
+
     it('should template body parameters', async () => {
       const tool = {
         name: 'body-template',
@@ -1253,7 +1421,7 @@ describe('HttpExecutor', () => {
     // Creation/approval-time validation only ever sees the raw URL with
     // {placeholders} blanked out, so `url: "http://{host}/{path}"` passes
     // unconditionally. These tests prove the executor itself blocks a
-    // blocked target once a real value is substituted in at execution time —
+    // blocked target once a real value is substituted in at execution time,
     // and that the HTTP client is never invoked when it does.
     const templatedTool = {
       name: 'templated-host',

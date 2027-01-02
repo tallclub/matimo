@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-EDIT TOOL — DECORATOR PATTERN
+EDIT TOOL, DECORATOR PATTERN
 ============================================================================
 
 PATTERN: @tool Decorator
 ────────────────────────────────────────────────────────────────────────────
 Wraps Matimo tool calls in a class using the @tool("tool-name") decorator.
 The decorator intercepts method calls and routes them through Matimo
-automatically — the method body is never executed.
+automatically, the method body is never executed.
 
 Use this pattern when:
   ✅ Building class-based applications or services
@@ -18,7 +18,7 @@ Use this pattern when:
 
 SETUP:
 ────────────────────────────────────────────────────────────────────────────
-  No API key required — edit is a built-in core tool.
+  No API key required, edit is a built-in core tool.
 
 USAGE:
 ────────────────────────────────────────────────────────────────────────────
@@ -29,7 +29,7 @@ USAGE:
 
 NOTE: @tool sends the method's own parameter names as the tool's parameters,
 so they must match the tool definition exactly (filePath, operation,
-content, startLine, endLine), and only the arguments you pass are sent —
+content, startLine, endLine), and only the arguments you pass are sent,
 Python defaults are not.
 
 ⚠️  WARNING: This tool modifies files on disk. Use with caution!
@@ -54,7 +54,7 @@ async def approve(request: ApprovalRequest) -> bool:
     """Ask in the terminal before each call that needs approval."""
     params = request.params
     print(
-        f"\n🔒 Approval required — {request.tool_name}: {params.get('operation')} "
+        f"\n🔒 Approval required, {request.tool_name}: {params.get('operation')} "
         f"{params.get('filePath')} (line {params.get('startLine')})"
     )
     if not sys.stdin.isatty():
@@ -64,7 +64,7 @@ async def approve(request: ApprovalRequest) -> bool:
 
 
 # ───────────────────────────────────────────────────────────────────────────
-# Service class — each method is auto-routed to the matching Matimo tool
+# Service class, each method is auto-routed to the matching Matimo tool
 # ───────────────────────────────────────────────────────────────────────────
 
 class FileEditor:
@@ -100,7 +100,7 @@ class FileEditor:
 
 async def main() -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Edit Tool — Decorator Pattern                    ║")
+    print("║     Edit Tool, Decorator Pattern                    ║")
     print("║     (@tool decorators for automatic execution)       ║")
     print("║     ⚠️  WARNING: This modifies files!                ║")
     print("╚════════════════════════════════════════════════════════╝\n")

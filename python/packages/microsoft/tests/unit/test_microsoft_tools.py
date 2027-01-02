@@ -250,7 +250,7 @@ class TestReadFile:
 
     @respx.mock
     async def test_decodes_non_utf8_bytes_with_replacement_characters(self) -> None:
-        # Latin-1 byte 0xFF is invalid UTF-8 — must not raise UnicodeDecodeError
+        # Latin-1 byte 0xFF is invalid UTF-8, must not raise UnicodeDecodeError
         respx.get(f"{GRAPH_BASE_URL}/drives/d1/items/i1").mock(
             return_value=httpx.Response(
                 200, json={"name": "latin.txt", "size": 3, "file": {"mimeType": "text/plain"}}
@@ -306,7 +306,7 @@ class TestReadFile:
 
         result = await read_file({**CONTEXT, "drive_id": "d1", "item_id": "i1"})
         assert result["content"] == ""
-        assert result["warning"] == "Binary file — text extraction not supported"
+        assert result["warning"] == "Binary file, text extraction not supported"
 
     @respx.mock
     async def test_maps_404_to_file_not_found(self) -> None:

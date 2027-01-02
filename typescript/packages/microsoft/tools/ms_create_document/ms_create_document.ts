@@ -1,5 +1,5 @@
 /**
- * ms_create_document — PUT /drives/{drive-id}/items/{parent-item-id}:/{filename}:/content
+ * ms_create_document, PUT /drives/{drive-id}/items/{parent-item-id}:/{filename}:/content
  * https://learn.microsoft.com/en-us/graph/api/driveitem-put-content
  *
  * Uses the "simple upload" by-path addressing syntax. Graph caps this endpoint at
@@ -74,7 +74,7 @@ export default async function execute(
 
   const token = getAccessToken(context);
 
-  // By-path addressing uses literal colons as delimiters — only the path SEGMENTS
+  // By-path addressing uses literal colons as delimiters, only the path SEGMENTS
   // (drive id, parent item id, filename) are percent-encoded, not the colons.
   const path =
     `/drives/${encodeURIComponent(driveId)}/items/${encodeURIComponent(parentItemId)}` +

@@ -34,9 +34,9 @@ parameters:
     required: false
     description: >
       Filter by the sent date (GMT). Accepts dates in formats:
-      YYYY-MM-DD — messages with this specific sent date
-      <=YYYY-MM-DD — messages with sent_date on or before this date
-      >=YYYY-MM-DD — messages with sent_date on or after this date
+      YYYY-MM-DD, messages with this specific sent date
+      <=YYYY-MM-DD, messages with sent_date on or before this date
+      >=YYYY-MM-DD, messages with sent_date on or after this date
   page_size:
     type: number
     required: false

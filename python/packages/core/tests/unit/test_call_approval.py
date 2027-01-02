@@ -1,4 +1,4 @@
-"""Per-call approval in Matimo.execute() — mirrors the approval step in
+"""Per-call approval in Matimo.execute(), mirrors the approval step in
 MatimoInstance.execute() (typescript/packages/core/src/matimo-instance.ts)."""
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ import pytest
 from matimo.approval.handler import ApprovalHandler, ApprovalRequest
 from matimo.core.models import (
     CommandExecution,
+    FunctionExecution,
     HttpExecution,
     Parameter,
     ParameterType,
@@ -56,6 +57,7 @@ def _matimo(
     events: list[dict[str, Any]] | None = None,
     policy: PolicyConfig | None = None,
     on_approval: Any = None,  # noqa: ANN401
+    governance_mode: Any = None,  # noqa: ANN401
 ) -> Matimo:
     reg = ToolRegistry()
     for tool in tools:
@@ -70,6 +72,7 @@ def _matimo(
         matimo_logger=MagicMock(),
         approval_handler=handler,
         on_approval=on_approval,
+        governance_mode=governance_mode,
     )
     matimo._dispatch = AsyncMock(return_value={"ok": True})  # type: ignore[method-assign]
     return matimo
@@ -121,9 +124,15 @@ class TestRequiresApprovalFlag:
         assert (request.tool_name, request.params) == ("wipe", {"sql": "x"})
         assert "tool:approval_granted" in [e["type"] for e in events]
 
-    async def test_approved_true_skips_the_prompt(self) -> None:
+    async def test_approved_true_skips_the_prompt_in_legacy_mode(self) -> None:
+        # Waiver strict mode (secure default) ignores approved=True; see
+        # test_waiver_strict_mode.py. Legacy is the explicit escape.
         handler = _handler(False)
-        matimo = _matimo(_http_tool("wipe", requires_approval=True), handler=handler)
+        matimo = _matimo(
+            _http_tool("wipe", requires_approval=True),
+            handler=handler,
+            governance_mode="legacy",
+        )
         assert await matimo.execute("wipe", {}, approved=True) == {"ok": True}
 
     async def test_approved_pattern_skips_the_prompt_case_insensitively(self) -> None:
@@ -150,7 +159,9 @@ class TestDestructiveContentScan:
         assert await matimo.execute("run_shell", {"command": "echo hi"}) == {"ok": True}
 
     async def test_destructive_sql_param_prompts(self) -> None:
-        matimo = _matimo(_http_tool("query", "POST"), handler=_handler(False))
+        matimo = _matimo(
+            _http_tool("query", "POST", requires_approval=False), handler=_handler(False)
+        )
         with pytest.raises(MatimoError, match="rejected"):
             await matimo.execute("query", {"sql": "drop table users"})
 
@@ -160,6 +171,7 @@ class TestDestructiveContentScan:
             description="note",
             parameters={"text": Parameter(type=ParameterType.STRING, description="t", required=True)},
             execution=HttpExecution(type="http", method="POST", url="https://api.example.com/n"),
+            requires_approval=False,
         )
         matimo = _matimo(tool, handler=_handler(False))
         assert await matimo.execute("note", {"text": "please delete me"}) == {"ok": True}
@@ -217,7 +229,7 @@ class TestApprovedFlagCannotBypassPolicy:
 
 
 class TestPerInstanceApprovalCallback:
-    """on_approval / set_approval_callback() — mirrors MatimoInstance onApproval."""
+    """on_approval / set_approval_callback(), mirrors MatimoInstance onApproval."""
 
     async def test_on_approval_takes_precedence_over_the_handler_callback(self) -> None:
         handler = _handler(False)
@@ -294,7 +306,7 @@ class TestAutoApproveWarning:
 
 
 class TestApprovalRequiredByDefinition:
-    """definition_requires_approval — mirrors definitionRequiresApproval() in TS."""
+    """definition_requires_approval, mirrors definitionRequiresApproval() in TS."""
 
     async def test_delete_needs_approval_by_default(self) -> None:
         matimo = _matimo(_http_tool("wipe", "DELETE"), handler=_handler())
@@ -312,7 +324,9 @@ class TestApprovalRequiredByDefinition:
 
 
 class TestPerCallApprovalCallback:
-    """execute(on_approval=...) — mirrors ExecuteOptions.onApproval in TS."""
+    """execute(on_approval=...) in legacy governance, mirrors
+    ExecuteOptions.onApproval in TS. Waiver strict mode (secure default)
+    ignores per-call callbacks; see test_waiver_strict_mode.py."""
 
     async def test_per_call_callback_wins(self) -> None:
         instance_callback = AsyncMock(return_value=False)
@@ -321,6 +335,7 @@ class TestPerCallApprovalCallback:
             _http_tool("wipe", requires_approval=True),
             handler=_handler(False),
             on_approval=instance_callback,
+            governance_mode="legacy",
         )
         assert await matimo.execute("wipe", {}, on_approval=per_call) == {"ok": True}
         per_call.assert_awaited_once()
@@ -328,7 +343,7 @@ class TestPerCallApprovalCallback:
 
     async def test_execute_tool_passes_it_through(self) -> None:
         per_call = AsyncMock(return_value=False)
-        matimo = _matimo(_http_tool("wipe", requires_approval=True), handler=_handler(True))
+        matimo = _matimo(_http_tool("wipe", requires_approval=True), handler=_handler(True), governance_mode="legacy")
         with pytest.raises(MatimoError, match="rejected"):
             await matimo.execute_tool("wipe", {}, on_approval=per_call)
         per_call.assert_awaited_once()
@@ -339,7 +354,8 @@ class TestPerCallApprovalCallback:
         async def cannot_ask(_request: ApprovalRequest) -> bool:
             raise MatimoError("no one to ask", ErrorCode.EXECUTION_FAILED)
 
-        matimo = _matimo(_http_tool("wipe", requires_approval=True), handler=_handler(), events=events)
+        matimo = _matimo(_http_tool("wipe", requires_approval=True), handler=_handler(), events=events,
+            governance_mode="legacy")
         with pytest.raises(MatimoError, match="no one to ask"):
             await matimo.execute("wipe", {}, on_approval=cannot_ask)
         assert [e["type"] for e in events] == ["tool:approval_denied"]
@@ -347,7 +363,7 @@ class TestPerCallApprovalCallback:
 
 
 class TestNeverPreApproved:
-    """matimo_approve_tool always reaches a human — mirrors NEVER_PRE_APPROVED_TOOLS in TS."""
+    """matimo_approve_tool always reaches a human, mirrors NEVER_PRE_APPROVED_TOOLS in TS."""
 
     def test_auto_approve_and_patterns_do_not_cover_it(self) -> None:
         handler = _handler()
@@ -374,3 +390,121 @@ class TestNeverPreApproved:
         with pytest.raises(MatimoError, match="rejected"):
             await matimo.execute("matimo_approve_tool", {})
         human.assert_awaited_once()
+
+
+class TestMediumWriteApproval:
+    """Secure mode gates medium writes by default (the two-gate trap):
+    wiring a refusing on_approval reviewer must block a POST / medium
+    function tool even without requires_approval or HITL quarantine."""
+
+    async def test_post_write_asks_the_reviewer(self) -> None:
+        handler = _handler(False)
+        matimo = _matimo(_http_tool("send_email", "POST"), handler=handler)
+        with pytest.raises(MatimoError, match="rejected by approval handler: send_email"):
+            await matimo.execute("send_email", {})
+        callback = handler.get_approval_callback()
+        assert isinstance(callback, AsyncMock)
+        callback.assert_awaited_once()
+        matimo._dispatch.assert_not_awaited()  # type: ignore[attr-defined]
+
+    async def test_post_write_runs_when_reviewer_approves(self) -> None:
+        matimo = _matimo(_http_tool("send_email", "POST"), handler=_handler(True))
+        assert await matimo.execute("send_email", {}) == {"ok": True}
+
+    async def test_post_write_fails_closed_without_a_reviewer(self) -> None:
+        matimo = _matimo(_http_tool("send_email", "POST"), handler=_handler())
+        with pytest.raises(MatimoError, match="requires approval: send_email"):
+            await matimo.execute("send_email", {})
+        matimo._dispatch.assert_not_awaited()  # type: ignore[attr-defined]
+
+    async def test_medium_function_tool_asks_the_reviewer(self) -> None:
+        tool = ToolDefinition(
+            name="send_email",
+            description="Send email",
+            risk="medium",
+            execution=FunctionExecution(type="function", code="./send_email.py"),
+        )
+        matimo = _matimo(tool, handler=_handler(False))
+        with pytest.raises(MatimoError, match="rejected by approval handler: send_email"):
+            await matimo.execute("send_email", {})
+        matimo._dispatch.assert_not_awaited()  # type: ignore[attr-defined]
+
+    async def test_low_function_tool_runs_unasked(self) -> None:
+        tool = ToolDefinition(
+            name="calculator",
+            description="Calculate",
+            risk="low",
+            execution=FunctionExecution(type="function", code="./calculator.py"),
+        )
+        matimo = _matimo(tool, handler=_handler(False))
+        assert await matimo.execute("calculator", {}) == {"ok": True}
+
+    async def test_explicit_false_opts_a_post_write_out(self) -> None:
+        matimo = _matimo(
+            _http_tool("send_email", "POST", requires_approval=False), handler=_handler(False)
+        )
+        assert await matimo.execute("send_email", {}) == {"ok": True}
+
+    async def test_legacy_mode_restores_the_old_default(self) -> None:
+        handler = _handler(False)
+        matimo = _matimo(_http_tool("send_email", "POST"), handler=handler, governance_mode="legacy")
+        assert await matimo.execute("send_email", {}) == {"ok": True}
+        callback = handler.get_approval_callback()
+        assert isinstance(callback, AsyncMock)
+        callback.assert_not_awaited()
+
+class TestApprovalRequestCarriesRiskAndRequester:
+    """Routing matches on risk and drops the requester; execute() must send both."""
+
+    async def test_risk_and_requester_reach_callback(self) -> None:
+        seen: list[ApprovalRequest] = []
+
+        async def approve(request: ApprovalRequest) -> bool:
+            seen.append(request)
+            return True
+
+        matimo = _matimo(
+            _command_tool(requires_approval=True), handler=_handler(), on_approval=approve
+        )
+        await matimo.execute(
+            "run_shell", {"command": "echo hi"}, context=PolicyContext(agent_id="agent-7")
+        )
+        assert seen[0].risk_level is not None
+        assert seen[0].risk_level.value == "high"  # command tool
+        assert seen[0].requester_id == "agent-7"
+
+    async def test_routed_callback_cannot_self_approve(self) -> None:
+        from matimo.approval.routing import (
+            ApprovalRoute,
+            ApproverTier,
+            RoutedApprovalOptions,
+            create_routed_approval_callback,
+        )
+        from matimo.policy.types import RiskLevel
+
+        async def approver(request: ApprovalRequest, ctx: dict[str, Any]) -> bool:
+            return True
+
+        routed = create_routed_approval_callback(
+            RoutedApprovalOptions(
+                routes=[
+                    ApprovalRoute(
+                        name="r",
+                        min_risk_level=RiskLevel.HIGH,
+                        tiers=[ApproverTier(["agent-7"])],
+                    )
+                ],
+                approvers={"agent-7": approver},
+            )
+        )
+        matimo = _matimo(
+            _command_tool(requires_approval=True), handler=_handler(), on_approval=routed
+        )
+        with pytest.raises(MatimoError, match="rejected"):
+            await matimo.execute(
+                "run_shell", {"command": "echo hi"}, context=PolicyContext(agent_id="agent-7")
+            )
+        # A different requester is approved by that approver.
+        assert await matimo.execute(
+            "run_shell", {"command": "echo hi"}, context=PolicyContext(agent_id="agent-8")
+        ) == {"ok": True}

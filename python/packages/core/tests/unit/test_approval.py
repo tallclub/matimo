@@ -64,7 +64,7 @@ class TestIsDestructive:
 
     def test_destructive_keyword_in_tags(self) -> None:
         handler = ApprovalHandler()
-        # The handler checks name — 'delete_something' contains 'delete'
+        # The handler checks name, 'delete_something' contains 'delete'
         assert handler.is_destructive("delete_something", {}) is True
 
 
@@ -181,7 +181,7 @@ class TestApprovalHandlerLoadPatterns:
 
     def test_whitespace_trimmed(self) -> None:
         with patch.dict(
-            os.environ, {"MATIMO_APPROVED_PATTERNS": "  get_* , list_*  "}
+            os.environ, {"MATIMO_APPROVED_PATTERNS": "  get_*, list_*  "}
         ):
             handler = ApprovalHandler()
             assert "get_*" in handler.approved_patterns

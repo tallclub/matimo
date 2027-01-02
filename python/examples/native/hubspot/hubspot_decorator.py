@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-HUBSPOT TOOLS — DECORATOR PATTERN
+HUBSPOT TOOLS, DECORATOR PATTERN
 ============================================================================
-@tool decorator pattern — each method auto-routes through Matimo.
+@tool decorator pattern, each method auto-routes through Matimo.
 
 SETUP:  Set MATIMO_HUBSPOT_API_KEY in .env
 USAGE:  make hubspot-decorator
@@ -46,7 +46,7 @@ class HubspotService:
 
 async def run() -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     HubSpot Tools — Decorator Pattern                  ║")
+    print("║     HubSpot Tools, Decorator Pattern                  ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     if not os.environ.get("MATIMO_HUBSPOT_API_KEY"):
@@ -66,7 +66,7 @@ async def run() -> None:
     contacts = data.get("results", data.get("contacts", []))
     for c in (contacts or [])[:3]:
         props = c.get("properties", {})
-        print(f"   • {props.get('firstname', '')} {props.get('lastname', '')} — {props.get('email', c.get('id', ''))}")
+        print(f"   • {props.get('firstname', '')} {props.get('lastname', '')}, {props.get('email', c.get('id', ''))}")
 
     print("\n🏢  Listing companies…")
     result = await svc.get_companies(limit=3)

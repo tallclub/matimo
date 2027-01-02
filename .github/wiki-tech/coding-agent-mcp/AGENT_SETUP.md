@@ -188,7 +188,7 @@ query Notion databases"
 
 | File | Purpose |
 |------|---------|
-| `.vscode/skills/matimo-tool-generator/SKILL.md` | Agent skill — teaches how to use Matimo tools via MCP |
+| `.vscode/skills/matimo-tool-generator/SKILL.md` | Agent skill, teaches how to use Matimo tools via MCP |
 
 ---
 

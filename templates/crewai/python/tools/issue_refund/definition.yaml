@@ -1,0 +1,23 @@
+name: issue_refund
+version: '1.0.0'
+risk: high
+description: Issue a customer refund through the payments API. Money-moving write; a human must approve every call.
+requires_approval: true
+parameters:
+  customer_id:
+    type: string
+    description: Customer to refund
+    required: true
+  amount_usd:
+    type: number
+    description: Refund amount in USD
+    required: true
+execution:
+  type: http
+  method: POST
+  url: 'https://api.example.com/refunds'
+  headers:
+    Content-Type: application/json
+  body:
+    customer_id: '{customer_id}'
+    amount_usd: '{amount_usd}'

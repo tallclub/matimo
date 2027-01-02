@@ -37,7 +37,7 @@ At a high level, creating a skill goes like this:
 
 ## Step 1: Capture Intent
 
-Start by understanding what the user wants. The current conversation might already contain a workflow to capture (e.g., they say "turn this into a skill"). If so, extract answers from the conversation first — the tools used, the sequence of steps, corrections the user made.
+Start by understanding what the user wants. The current conversation might already contain a workflow to capture (e.g., they say "turn this into a skill"). If so, extract answers from the conversation first, the tools used, the sequence of steps, corrections the user made.
 
 Key questions to answer:
 
@@ -77,10 +77,10 @@ If a similar skill exists, consider extending it rather than creating a duplicat
 
 ```
 skill-name/
-├── SKILL.md          (required — frontmatter + instructions)
-├── scripts/          (optional — executable code for deterministic tasks)
-├── references/       (optional — docs loaded into context as needed)
-└── assets/           (optional — templates, icons, files used in output)
+├── SKILL.md          (required, frontmatter + instructions)
+├── scripts/          (optional, executable code for deterministic tasks)
+├── references/       (optional, docs loaded into context as needed)
+└── assets/           (optional, templates, icons, files used in output)
 ```
 
 ### Required YAML Frontmatter
@@ -88,7 +88,7 @@ skill-name/
 ```yaml
 ---
 name: my-skill-name
-description: "What this skill does and WHEN to use it. Be specific and slightly pushy — include trigger phrases so agents know when to activate this skill."
+description: "What this skill does and WHEN to use it. Be specific and slightly pushy, include trigger phrases so agents know when to activate this skill."
 version: "1.0.0"
 license: "MIT"
 metadata:
@@ -114,11 +114,11 @@ metadata:
 
 ### Description Writing Guide
 
-The description is the **primary triggering mechanism** — it determines whether agents activate the skill. Make it specific and slightly "pushy":
+The description is the **primary triggering mechanism**, it determines whether agents activate the skill. Make it specific and slightly "pushy":
 
 **Bad:** `"Manage Slack messages."`
 
-**Good:** `"Send effective messages to Slack channels — text, markdown, blocks, threads, reactions — and handle common errors. USE THIS SKILL whenever the user wants to send a Slack message, post to a channel, create a thread, or react to messages, even if they don't explicitly mention Slack tools."`
+**Good:** `"Send effective messages to Slack channels, text, markdown, blocks, threads, reactions, and handle common errors. USE THIS SKILL whenever the user wants to send a Slack message, post to a channel, create a thread, or react to messages, even if they don't explicitly mention Slack tools."`
 
 Include:
 - What the skill does
@@ -192,15 +192,15 @@ How auth works for the tools in this skill.
 4. **Keep it under 500 lines.** If approaching this limit, split into references/ files with clear pointers.
 5. **Use tables for structured data.** Parameters, errors, and status values are clearest in tables.
 6. **Show the workflow sequence.** `Step 1 → Step 2 → Step 3` helps agents plan multi-tool operations.
-7. **Cover error recovery.** Every tool call can fail — teach agents how to handle each failure mode.
+7. **Cover error recovery.** Every tool call can fail, teach agents how to handle each failure mode.
 
 ### Progressive Disclosure Levels
 
 Skills use a three-level loading system:
 
-1. **Level 1 — Metadata** (name + description): Always in context (~100 words). Used for skill selection.
-2. **Level 2 — SKILL.md body**: In context when skill triggers (<500 lines). Full instructions.
-3. **Level 3 — Bundled resources**: Loaded on-demand (unlimited). Scripts, reference docs, assets.
+1. **Level 1, Metadata** (name + description): Always in context (~100 words). Used for skill selection.
+2. **Level 2, SKILL.md body**: In context when skill triggers (<500 lines). Full instructions.
+3. **Level 3, Bundled resources**: Loaded on-demand (unlimited). Scripts, reference docs, assets.
 
 Keep the most important information in the SKILL.md body. Move reference material, large examples, and scripts to bundled resources.
 
@@ -285,7 +285,7 @@ matimo_list_skills({
 })
 ```
 
-Returns Level 1 metadata for all skills — name, description, and optional fields.
+Returns Level 1 metadata for all skills, name, description, and optional fields.
 
 ### Read a Skill
 
@@ -332,7 +332,7 @@ When creating skills for a Matimo provider (Slack, GitHub, Notion, etc.):
 ```yaml
 ---
 name: slack-automated-notifications
-description: "Set up automated notification workflows in Slack — deployment alerts, monitoring notifications, scheduled reports. USE THIS whenever the user wants to build notification automation, alert systems, or scheduled Slack messages."
+description: "Set up automated notification workflows in Slack, deployment alerts, monitoring notifications, scheduled reports. USE THIS whenever the user wants to build notification automation, alert systems, or scheduled Slack messages."
 version: "1.0.0"
 license: "MIT"
 metadata:
@@ -422,7 +422,7 @@ Before finalizing a skill, verify:
 - [ ] **Error handling section** covers common failure modes
 - [ ] **Authentication section** if tools require auth
 - [ ] **Under 500 lines** (or uses references/ for overflow)
-- [ ] **Validated** with `matimo_validate_skill` — zero errors
+- [ ] **Validated** with `matimo_validate_skill`, zero errors
 
 ---
 
