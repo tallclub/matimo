@@ -116,7 +116,7 @@ feat(weather): add OpenWeatherMap tools (get-forecast, get-current-temp)
    - ✅ `docs(quickstart): clarify OAuth setup`
    - ❌ `Update stuff`, `Fix thing`, `Changes`
 5. **Describe WHAT and WHY** in PR description (see template)
-6. **Expect feedback** — don't be discouraged! Maintainers will help guide you.
+6. **Expect feedback**, don't be discouraged! Maintainers will help guide you.
 
 ---
 
@@ -516,7 +516,7 @@ notes:
   env: GITHUB_TOKEN
 ```
 
-## Third-Party Connectors — Credential Policy (BYOK)
+## Third-Party Connectors, Credential Policy (BYOK)
 
 Every provider package that talks to an external API or platform (Slack,
 Composio, HubSpot, a future Stripe/Zendesk/etc. connector) **must** follow a
@@ -524,7 +524,7 @@ bring-your-own-key (BYOK) / bring-your-own-account model:
 
 - The credential (API key, OAuth client ID/secret, connected-account ID,
   etc.) is always supplied at runtime by whoever deploys or configures
-  Matimo — via an environment variable or tool parameter — never hardcoded,
+  Matimo, via an environment variable or tool parameter, never hardcoded,
   never a Matimo-owned/shared account, and never routed through
   Matimo-operated infrastructure.
 - Grep the tool's `definition.yaml` and any executor code for literal
@@ -536,12 +536,12 @@ bring-your-own-key (BYOK) / bring-your-own-account model:
   provider's own Terms of Service.
 - If the connector is a thin wrapper over another platform's catalog (the way
   `@matimo/composio` wraps Composio), state that plainly in the package
-  README along with a non-affiliation disclaimer — see
+  README along with a non-affiliation disclaimer, see
   [`typescript/packages/composio/README.md`](./typescript/packages/composio/README.md)
   for the pattern to follow.
 
 This exists because Matimo's own MIT license only governs Matimo's source
-code — it says nothing about, and doesn't excuse anyone from, the terms of
+code, it says nothing about, and doesn't excuse anyone from, the terms of
 whatever third-party service a tool connects to. Keeping every connector on
 a BYOK model means that compliance relationship stays directly between the
 end user and the provider, where it belongs.

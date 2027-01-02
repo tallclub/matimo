@@ -1,21 +1,21 @@
 # Async Approval
 
 The synchronous `onApproval` / `on_approval` callback blocks the agent
-while a human decides. Async approval decouples the three moments —
-submit, decide, resume — so an agent can park, a human can decide from
+while a human decides. Async approval decouples the three moments,
+submit, decide, resume, so an agent can park, a human can decide from
 Slack/email/a queue minutes or hours later, and the call then executes
 exactly once.
 
-> ## ⚠️ Limits — read before wiring this up
+> ## ⚠️ Limits, read before wiring this up
 >
 > **1. The approver is a caller-supplied name; Matimo does not
 > authenticate it.** `approver: 'ops-lead'` and the `approver` passed to
 > approve/deny are plain strings. Named-approver enforcement and the
 > self-approval refusal are string comparisons only, and the token is
-> returned to the requester — so anyone holding `approvalId + token`
+> returned to the requester, so anyone holding `approvalId + token`
 > who supplies the named approver string can decide. Your application
 > **must** verify the approver's authenticated identity itself (session,
-> signed webhook, IdP principal — and check it equals the named
+> signed webhook, IdP principal, and check it equals the named
 > approver), and must never expose approve/deny to the requesting
 > agent. Without that, async approval is a speed bump, not a control.
 >
@@ -29,7 +29,7 @@ exactly once.
 > safe: persist the snapshot after every decision **and after every
 > resume**, in a single-writer durable store; discard superseded
 > snapshots; keep TTLs short. A crash between execution and persisting
-> the consumed state is a replay window — if that is unacceptable, do
+> the consumed state is a replay window, if that is unacceptable, do
 > not restore snapshots across restarts for that workflow.
 >
 > **3. Mandatory-human calls still prompt at resume.** `execute` with a
@@ -84,7 +84,7 @@ bounds both the decision and the resume.
   cannot be replayed with the same token. Snapshot import merges
   monotonically: re-importing an older snapshot can never revive a
   consumed, denied, or expired approval *in an instance that already
-  recorded that state* — see Limit 2 above for the restart-rollback
+  recorded that state*, see Limit 2 above for the restart-rollback
   replay this does not prevent.
 - **No self-approval, named approver enforced.** When `context.agentId`
   is set, the same identity cannot approve or deny the request
@@ -93,7 +93,7 @@ bounds both the decision and the resume.
   (`approval_approver_mismatch`).
 - **Waiver strict mode composition.** Resume presents the recorded
   decision over the internal trusted channel, not as the public
-  `approved: true` / `approved=True` waiver — in secure governance (or
+  `approved: true` / `approved=True` waiver, in secure governance (or
   production) that waiver is ignored, and an approved async request
   still executes. Public options cannot mint the trusted channel.
 - **Policy still applies.** A policy-denied call gets no token at
@@ -122,14 +122,14 @@ approval secret (`approvalSecret` / `approval_secret`, or
 `MATIMO_APPROVAL_SECRET`): unsigned, legacy (v1), tampered, or
 wrong-secret snapshots are rejected on import, as are records whose
 params were edited or whose decision was not made by the named
-approver. Set a stable secret to restore after a restart — without one
+approver. Set a stable secret to restore after a restart, without one
 an ephemeral per-instance secret is generated and snapshots verify only
 within that instance. Snapshots contain the approved params (store them
 like the call itself) but only token hashes. Hashes and signatures are
 identical across the TypeScript and Python SDKs, so a signed snapshot
 written by one (same secret) can be resumed by the other. Persist
 after every decision and every resume, single-writer, and discard
-superseded snapshots — restoring a pre-resume snapshot into a fresh
+superseded snapshots, restoring a pre-resume snapshot into a fresh
 instance replays the call (Limit 2).
 
 ## Events

@@ -4,10 +4,10 @@ Matimo's audit log is a hash-chained JSONL file (`JsonlFileSink`). Two
 features build on it, in both SDKs with the same format
 (`conformance/audit/evidence-otel.json`):
 
-- **Evidence export** — package the log into one JSON bundle an auditor can
+- **Evidence export**, package the log into one JSON bundle an auditor can
   check without Matimo installed. Not tamper-proof on its own: see the
   anchoring/signing note below.
-- **OpenTelemetry sink** — emit every governance event as a span, so
+- **OpenTelemetry sink**, emit every governance event as a span, so
   approvals, denials and executions land in your existing trace backend.
 
 ## Evidence bundle
@@ -40,7 +40,7 @@ recompute the hashes is detected. A bundle exported by either SDK
 verifies in the other.
 
 A log whose chain is already broken still exports, with
-`verification.valid: false` and the first bad line recorded — evidence of
+`verification.valid: false` and the first bad line recorded, evidence of
 tampering is still evidence. A line that is not JSON cannot be bundled and
 throws/raises.
 
@@ -49,8 +49,8 @@ anyone who can edit the bundle can recompute the entry hashes, the summary
 and `bundleHash`, and verification will pass. The bundle is tamper-evident
 only against a hash anchored or signed outside the bundle. To get evidence
 against the bundle holder, sign `bundleHash` (or the chain head) with a key
-they do not control and/or anchor it externally — a timestamping service,
-WORM/object-lock storage, or a transparency log — at export time, and
+they do not control and/or anchor it externally, a timestamping service,
+WORM/object-lock storage, or a transparency log, at export time, and
 verify against that anchor. Without an external anchor, verification only
 catches edits that did not recompute the hashes. It also cannot show
 entries were not deleted from the *end* of the log before export (tail
@@ -101,8 +101,8 @@ exists, `matimo.*` otherwise:
 
 Only scalar fields become attributes, and secret-named keys are redacted
 before anything reaches a span. Spans are instantaneous (created and ended
-per event); they mark that a governance decision happened, not its duration
-— `matimo.duration_ms` carries the tool's own runtime.
+per event); they mark that a governance decision happened, not its duration,
+`matimo.duration_ms` carries the tool's own runtime.
 
 Runnable examples (in-memory fake tracer, labelled; no collector or keys):
 `python/examples/native/policy/evidence_otel_demo.py` (`make evidence-otel`)

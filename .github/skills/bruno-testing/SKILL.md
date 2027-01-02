@@ -10,7 +10,7 @@ metadata:
   invocation: "Referenced by agents orchestrating API test workflows via Matimo"
 ---
 
-# Bruno Testing via Matimo — Autonomous API Validation
+# Bruno Testing via Matimo, Autonomous API Validation
 
 This skill teaches AI agents how to use Matimo's Bruno tools to build autonomous API testing workflows. Agents leverage this to discover collections, execute tests across environments, parse results, and make intelligent decisions about test status.
 
@@ -36,19 +36,19 @@ All 7 tools either wrap the Bruno CLI or programmatically manage collections. Ag
 
 ### **Tier 1: Essential (Always Available)**
 These 4 tools enable autonomous execution workflows:
-- `bruno_list_collections` — Discovery
-- `bruno_get_collection_info` — Validation
-- `bruno_run_collection` — Execution
-- `bruno_run_request` — Debugging
+- `bruno_list_collections`, Discovery
+- `bruno_get_collection_info`, Validation
+- `bruno_run_collection`, Execution
+- `bruno_run_request`, Debugging
 
 ### **Tier 2: Scalable (Bootstrapping)**
 These tools enable self-directed collection creation:
-- `bruno_import_openapi` — Auto-generate from API spec
-- `bruno_create_collection` — New project initialization
+- `bruno_import_openapi`, Auto-generate from API spec
+- `bruno_create_collection`, New project initialization
 
 ### **Tier 3: Advanced (Collection Building)**
 This tool enables step-by-step collection construction:
-- `bruno_add_request` — Add individual requests programmatically
+- `bruno_add_request`, Add individual requests programmatically
 
 ---
 
@@ -214,7 +214,7 @@ Agent sees: "Payment processing failed in staging"
    - Is endpoint 400? → Invalid parameters
    - Assertion failed? → Payload mismatch
   ↓
-Agent Output: "Request failed with 400 — missing 'payment_method' parameter"
+Agent Output: "Request failed with 400, missing 'payment_method' parameter"
 ```
 
 **Implementation Pattern:**
@@ -244,11 +244,11 @@ async function debugFailedTest(matimo: MatimoInstance) {
   // Analyze
   const statusCode = response.response.status;
   if (statusCode === 400) {
-    console.log('❌ Invalid request — check parameters');
+    console.log('❌ Invalid request, check parameters');
   } else if (statusCode === 500) {
-    console.log('❌ Server error — backend issue');
+    console.log('❌ Server error, backend issue');
   } else if (response.assertions.some((a: any) => !a.passed)) {
-    console.log('❌ Assertion failed — response mismatch');
+    console.log('❌ Assertion failed, response mismatch');
   }
   
   console.log('Response body:', response.response.body);
@@ -478,19 +478,19 @@ Agent via MCP → matimo_run_collection → returns JSON → agent parses → ne
 ## Part 8: Best Practices for Agent Workflows
 
 ✅ **DO:**
-- Use `bruno_list_collections` + `bruno_get_collection_info` before running — agents should validate structure first
-- Set `bail_on_failure: true` in CI/CD scenarios — fail fast
-- Use `tags` to run only critical tests during development — faster feedback
-- Parse `result.errors` to understand failures — don't ignore error array
-- Log report path — agents should know where results are stored
-- Use `parallel: true` for large collections — speed up execution
-- Run `bruno_run_request` for debugging — isolate issues
+- Use `bruno_list_collections` + `bruno_get_collection_info` before running, agents should validate structure first
+- Set `bail_on_failure: true` in CI/CD scenarios, fail fast
+- Use `tags` to run only critical tests during development, faster feedback
+- Parse `result.errors` to understand failures, don't ignore error array
+- Log report path, agents should know where results are stored
+- Use `parallel: true` for large collections, speed up execution
+- Run `bruno_run_request` for debugging, isolate issues
 
 ❌ **DON'T:**
-- Skip collection validation — Bruno may error if structure is corrupted
-- Use `sandbox_mode: 'developer'` in production — security risk (runs npm packages)
-- Ignore `tests_only` parameter — test collections can have many non-test requests
-- Assume all runs pass — always check `result.success` and `result.errors`
+- Skip collection validation, Bruno may error if structure is corrupted
+- Use `sandbox_mode: 'developer'` in production, security risk (runs npm packages)
+- Ignore `tests_only` parameter, test collections can have many non-test requests
+- Assume all runs pass, always check `result.success` and `result.errors`
 
 ---
 
@@ -575,10 +575,10 @@ async function autonomousAPITesting(matimo: MatimoInstance) {
 
 ⚠️ **Important for Agent Workflows:**
 
-1. **Never use `sandbox_mode: 'developer'` in production** — allows arbitrary npm package execution
-2. **Environment variables** — Bruno uses env vars for secrets; ensure agents don't log them
-3. **Report files** — Generated JSON reports may contain sensitive data (API keys in requests); restrict access
-4. **API Credentials** — Use Bruno's secure environment management, not hardcoded keys
+1. **Never use `sandbox_mode: 'developer'` in production**, allows arbitrary npm package execution
+2. **Environment variables**, Bruno uses env vars for secrets; ensure agents don't log them
+3. **Report files**, Generated JSON reports may contain sensitive data (API keys in requests); restrict access
+4. **API Credentials**, Use Bruno's secure environment management, not hardcoded keys
 
 ---
 

@@ -74,7 +74,7 @@
         "durationMs": 7,
         "riskLevel": "high",
         "errorCode": "AUTH_FAILED",
-        "error": "Missing token — «GITHUB_TOKEN»",
+        "error": "Missing token, «GITHUB_TOKEN»",
         "timestamp": "2026-09-30T10:00:01.000Z"
       },
       "expected": {
@@ -87,10 +87,10 @@
           "durationMs": 7,
           "riskLevel": "high",
           "errorCode": "AUTH_FAILED",
-          "error": "Missing token — «GITHUB_TOKEN»",
+          "error": "Missing token, «GITHUB_TOKEN»",
           "timestamp": "2026-09-30T10:00:01.000Z"
         },
-        "hash": "0cbab1cb910c5aaad25e8e18272cf5964cdfb81bf7992b5cb4bf0b27ea59330b"
+        "hash": "c061e72c80c9320b8528d56a787f9fd3edd92d8acd80c3cd443937f7e1773dcd"
       }
     },
     {
@@ -114,7 +114,7 @@
       },
       "expected": {
         "seq": 3,
-        "prevHash": "0cbab1cb910c5aaad25e8e18272cf5964cdfb81bf7992b5cb4bf0b27ea59330b",
+        "prevHash": "c061e72c80c9320b8528d56a787f9fd3edd92d8acd80c3cd443937f7e1773dcd",
         "event": {
           "type": "tools:reloaded",
           "loaded": 3,
@@ -133,20 +133,20 @@
             "tokenCount": "[REDACTED]"
           }
         },
-        "hash": "3e6078eb9941ad7464a00f2ee0c6941700292a74ce902c44d101be1e1e3fec1a"
+        "hash": "08eeaa9053848685fe98bfa66c702f22d8e60bec4eba74533a253f1ee3525602"
       }
     }
   ],
   "anchor": {
     "entries": 3,
-    "headHash": "3e6078eb9941ad7464a00f2ee0c6941700292a74ce902c44d101be1e1e3fec1a",
+    "headHash": "08eeaa9053848685fe98bfa66c702f22d8e60bec4eba74533a253f1ee3525602",
     "unsigned": {
       "version": 1,
       "entries": 3,
-      "headHash": "3e6078eb9941ad7464a00f2ee0c6941700292a74ce902c44d101be1e1e3fec1a"
+      "headHash": "08eeaa9053848685fe98bfa66c702f22d8e60bec4eba74533a253f1ee3525602"
     },
     "secret": "conformance-anchor-secret",
-    "signature": "7d64c81fbb482d724ee1fcd5b4a2eff121f0c86f63838ae49979c0812e9975a6",
+    "signature": "343b26d5f9e94211ffbf7285aba381396c59447ad589a70058d0538fb5b7ffeb",
     "truncation": {
       "keepEntries": 1,
       "valid": false,

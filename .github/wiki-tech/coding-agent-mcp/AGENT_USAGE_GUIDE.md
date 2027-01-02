@@ -403,13 +403,13 @@ Output: ✅ All passing
 
 ## Key Principles
 
-1. **Always use Matimo tools** — matamo_create_tool, matomo_validate_tool via MCP
-2. **Reference skill first** — Never hardcode patterns; use Skill § references
-3. **Validate everything** — Use matamo_validate_tool, execute tool for tests
-4. **Bilingual by default** — Generate TypeScript AND Python simultaneously
-5. **Show proofs** — Display validation outputs to user before "done"
-6. **Fix errors, don't suppress** — No /* eslint-disable */ or // @ts-ignore
-7. **Reference Skill § sections** — Instead of repeating details in agent responses
+1. **Always use Matimo tools**, matamo_create_tool, matomo_validate_tool via MCP
+2. **Reference skill first**, Never hardcode patterns; use Skill § references
+3. **Validate everything**, Use matamo_validate_tool, execute tool for tests
+4. **Bilingual by default**, Generate TypeScript AND Python simultaneously
+5. **Show proofs**, Display validation outputs to user before "done"
+6. **Fix errors, don't suppress**, No /* eslint-disable */ or // @ts-ignore
+7. **Reference Skill § sections**, Instead of repeating details in agent responses
 
 ---
 

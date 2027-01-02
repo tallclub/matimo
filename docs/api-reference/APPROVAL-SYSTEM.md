@@ -2,7 +2,7 @@
 
 Some tool calls should not run until a person says yes: deleting data, running a shell command, approving a tool an agent wrote. Matimo's approval system decides **which calls need a human**, and **who answers**. It works the same way in the TypeScript and Python SDKs and for every provider.
 
-> **Approval vs. HITL quarantine.** This page covers per-call approval (`onApproval`). The policy engine's separate, risk-based checkpoint — `enableHITL` + `hitlMinRiskLevel` + `onHITL` — is described in [Policy and Lifecycle](POLICY_AND_LIFECYCLE.md). When both apply, the HITL check runs first, then approval.
+> **Approval vs. HITL quarantine.** This page covers per-call approval (`onApproval`). The policy engine's separate, risk-based checkpoint, `enableHITL` + `hitlMinRiskLevel` + `onHITL`, is described in [Policy and Lifecycle](POLICY_AND_LIFECYCLE.md). When both apply, the HITL check runs first, then approval.
 
 ## When a call needs approval
 
@@ -11,7 +11,7 @@ A call needs approval when any of these is true:
 | Trigger | Example |
 |---------|---------|
 | The tool's YAML says `requires_approval: true` | `github-delete-repository`, `execute`, `matimo_create_tool` |
-| The YAML doesn't set `requires_approval`, and the tool's execution risk is medium or above — an HTTP `POST`/`PUT`/`PATCH`/`DELETE` write, a `type: command` tool, or a function tool declaring `risk: medium` or higher (secure mode, the default) | `slack_send_channel_message`, a `send_email` POST tool you define |
+| The YAML doesn't set `requires_approval`, and the tool's execution risk is medium or above, an HTTP `POST`/`PUT`/`PATCH`/`DELETE` write, a `type: command` tool, or a function tool declaring `risk: medium` or higher (secure mode, the default) | `slack_send_channel_message`, a `send_email` POST tool you define |
 | A destructive keyword appears in the call's `sql` argument, or in `command` for a command tool | `{ sql: 'DROP TABLE users' }` |
 
 `requires_approval: false` opts a tool out of the first two triggers. It does **not** turn off the keyword scan: a call whose `sql` contains `DELETE` still asks.
@@ -35,14 +35,14 @@ definition_requires_approval(tool, "secure")
 
 When a call needs approval, Matimo checks these in order and uses the first that applies:
 
-1. **Pre-approval** — the tool's name matches a pattern in `MATIMO_APPROVED_PATTERNS` (or `MATIMO_AUTO_APPROVE=true`). The call runs without asking. These are operator configuration, set outside the call.
+1. **Pre-approval**, the tool's name matches a pattern in `MATIMO_APPROVED_PATTERNS` (or `MATIMO_AUTO_APPROVE=true`). The call runs without asking. These are operator configuration, set outside the call.
 2. **`onApproval` passed to `MatimoInstance.init()`** (or set later with `setApprovalCallback`).
-3. **The process-wide handler's callback** — `getGlobalApprovalHandler().setApprovalCallback()`, kept for older code.
-4. **Nobody** — the call is rejected.
+3. **The process-wide handler's callback**, `getGlobalApprovalHandler().setApprovalCallback()`, kept for older code.
+4. **Nobody**, the call is rejected.
 
 ### Waiver strict mode
 
-Per-call waivers — `execute(tool, params, { approved: true })` (`approved=True`) and an `onApproval`/`on_approval` callback passed to that one `execute()` call — **cannot bypass this gate in the default `secure` governance mode, or in production under any mode**. They are ignored (with a warning log), and the host-configured approver above decides; with none configured, the call is rejected. Production means a policy-context `environment` containing `prod`, or `NODE_ENV`/`MATIMO_ENV` set to `production`/`prod`.
+Per-call waivers, `execute(tool, params, { approved: true })` (`approved=True`) and an `onApproval`/`on_approval` callback passed to that one `execute()` call, **cannot bypass this gate in the default `secure` governance mode, or in production under any mode**. They are ignored (with a warning log), and the host-configured approver above decides; with none configured, the call is rejected. Production means a policy-context `environment` containing `prod`, or `NODE_ENV`/`MATIMO_ENV` set to `production`/`prod`.
 
 The only escape is explicit: `governanceMode: 'legacy'` (`governance_mode="legacy"`) **outside production** restores the old behaviour, where a per-call callback takes precedence and `approved: true` skips the prompt. Migrating is usually better: move the reviewer to `init({ onApproval })`, where agent-influenced call sites cannot replace it.
 
@@ -122,7 +122,7 @@ Python's `ApprovalRequest` dataclass has the same fields in snake_case: `tool_na
 
 ### Naming the approver: requester ≠ approver
 
-The callback may return a bare boolean, or a decision naming who decided — `{ approved: true, approverId: 'alice' }` in TypeScript, `ApprovalDecision(approved=True, approver_id="alice")` (or an equivalent dict) in Python. When both identities are known and the approver is the requester (compared trimmed and case-insensitively), the approval is refused as self-approval and the call does not run. Only an exact `true`/`True` approves; truthy stand-ins fail closed. A granted approval's `tool:approval_granted` event carries `approverId`/`approver_id` when named. A bare boolean carries no approver identity, so there is nothing to compare — wiring the callback to a real, different human remains the host's job.
+The callback may return a bare boolean, or a decision naming who decided, `{ approved: true, approverId: 'alice' }` in TypeScript, `ApprovalDecision(approved=True, approver_id="alice")` (or an equivalent dict) in Python. When both identities are known and the approver is the requester (compared trimmed and case-insensitively), the approval is refused as self-approval and the call does not run. Only an exact `true`/`True` approves; truthy stand-ins fail closed. A granted approval's `tool:approval_granted` event carries `approverId`/`approver_id` when named. A bare boolean carries no approver identity, so there is nothing to compare, wiring the callback to a real, different human remains the host's job.
 
 ## Outcomes
 
@@ -157,7 +157,7 @@ An MCP server asks the person behind the client through an MCP elicitation reque
 | `MATIMO_AUTO_APPROVE` | `true` approves everything except `matimo_approve_tool` and `execute` calls with a `shell`, with a warning, test environments only |
 | `MATIMO_APPROVAL_SCAN_ALL_PARAMS` | `true` scans every string argument for destructive keywords |
 
-| `MATIMO_APPROVAL_SECRET` | HMAC secret that signs approvals. Without it each process makes a temporary one and approvals do not persist. Required — and must be strong (at least 32 characters, not a known weak/default value) — when `NODE_ENV` or `MATIMO_ENV` contains `prod` |
+| `MATIMO_APPROVAL_SECRET` | HMAC secret that signs approvals. Without it each process makes a temporary one and approvals do not persist. Required, and must be strong (at least 32 characters, not a known weak/default value), when `NODE_ENV` or `MATIMO_ENV` contains `prod` |
 | `MATIMO_APPROVAL_SECRET_STRICT` | `true` applies the production secret rules in any environment: missing, weak, default or short secrets are rejected instead of warned about |
 | `MATIMO_ENV` | Set to a value containing `prod` (e.g. `production`, `prod-eu`) to make a strong `MATIMO_APPROVAL_SECRET` mandatory (both SDKs also read `NODE_ENV`) |
 | `MATIMO_APPROVAL_DIR` | Python only. Directory that holds `.matimo-approvals.json`; defaults to the working directory. In TypeScript use the `approvalDir` option |
@@ -219,7 +219,7 @@ risk level and numeric-param threshold (e.g. `amount >= 1000`) fit; that
 tier's approvers are asked in parallel until `quorum` approve; silence past
 the tier SLA **escalates** to the next tier; exhausting every tier denies.
 An explicit denial is a decision and does not escalate. The requester
-(`requesterId` / `requester_id`) is dropped from every tier — nobody
+(`requesterId` / `requester_id`) is dropped from every tier, nobody
 approves their own call. `MatimoInstance.execute()` / `Matimo.execute()`
 populate both fields for you: risk from the tool definition (raised, never
 lowered, by any policy-decision risk) and requester from
@@ -249,8 +249,8 @@ Python mirrors it with `ApprovalRoute` / `ApproverTier` /
 ## Slack approvals (mock first, live needs a real token)
 
 `SlackApprovalHandler` posts a Block Kit Approve/Deny message and resolves
-from the button click. `MockSlackClient` needs **no token and no network**
-— it records messages in memory and tests/examples simulate the click via
+from the button click. `MockSlackClient` needs **no token and no network**,
+it records messages in memory and tests/examples simulate the click via
 `handleAction(payload)`; use it in CI and demos.
 
 > ⚠️ **Live Slack requires a real bot token.** `createSlackWebClient()`
@@ -270,7 +270,7 @@ Matimo as MCP *server* is covered in [MCP](../MCP.md). To govern someone
 else's MCP server, wrap its client: `governMcpClient(client, options)`
 (Python: `govern_mcp_client`). Denied tools are hidden from `listTools`
 and blocked on direct call; risk comes from name heuristics first and MCP
-annotations last — annotations are the server's own claim, so a
+annotations last, annotations are the server's own claim, so a
 `readOnlyHint` can never downgrade a payment/write/destructive name
 (`send_payment` claiming read-only is still `high` and still asks) and
 cannot make an unknown tool `low` (unknown tools are `medium`, never
@@ -297,14 +297,14 @@ assumed read-only); `destructiveHint` only raises risk. Calls at/above
 `EmailApprovalChannel`, `TeamsApprovalChannel` (Adaptive Card webhook),
 `TelegramApprovalChannel` (Bot API `sendMessage` shape), and
 `MobilePushApprovalChannel` (FCM/APNs-agnostic) build a provider-shaped
-payload and hand it to a **sender you inject** — your SMTP/API client,
+payload and hand it to a **sender you inject**, your SMTP/API client,
 webhook POST, bot client, or push service. Matimo never holds provider
 credentials and never calls a provider itself: live delivery needs your
 credentials (mail account, Teams incoming webhook URL, Telegram bot token
 + chat id, push device tokens) and your sender. Secret-named params are
-deep-redacted in every payload — nested objects, arrays and header maps
+deep-redacted in every payload, nested objects, arrays and header maps
 (`headers.Authorization`, `user.password`) included, case-insensitively,
-plus credential-looking string fragments (Bearer tokens, `password=…`) — and every channel **fails closed**: sender
+plus credential-looking string fragments (Bearer tokens, `password=…`), and every channel **fails closed**: sender
 error or an unrecognisable response means not approved.
 `MultiChannelApprovalChannel` asks several channels (`any` / `all`), and
 `createApprovalCallback` / `create_approval_callback` adapts a channel to
@@ -316,6 +316,6 @@ Examples (mock senders, executed): `typescript/examples/tools/policy/approval-ch
 
 ## See Also
 
-- [Policy and Lifecycle](POLICY_AND_LIFECYCLE.md) — risk levels, HITL quarantine, execution gates, migration to 0.2.0
+- [Policy and Lifecycle](POLICY_AND_LIFECYCLE.md), risk levels, HITL quarantine, execution gates, migration to 0.2.0
 - Runnable demos (no API keys): `typescript/examples/tools/policy/approval-modes-demo.ts`, `python/examples/native/policy/approval_modes_demo.py`
 - Provider examples: `typescript/examples/tools/postgres/postgres-with-approval.ts`, `typescript/examples/tools/github/github-with-approval.ts`

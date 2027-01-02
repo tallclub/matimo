@@ -4,15 +4,15 @@ Instructions for AI coding agents (Cursor, GitHub Copilot, Windsurf, Codex, etc.
 
 ## What this repo is
 
-Matimo is a policy-governed tool-execution SDK for AI agents: every tool call — built-in, third-party, or agent-created — passes through a policy engine (risk classification, security rules, human-in-the-loop approval) before it runs. MIT licensed, dual TypeScript + Python implementation with feature parity.
+Matimo is a policy-governed tool-execution SDK for AI agents: every tool call, built-in, third-party, or agent-created, passes through a policy engine (risk classification, security rules, human-in-the-loop approval) before it runs. MIT licensed, dual TypeScript + Python implementation with feature parity.
 
 Full narrative and API surface: [README.md](./README.md). Deep architecture: [docs/architecture/OVERVIEW.md](./docs/architecture/OVERVIEW.md).
 
 ## Repo layout
 
 ```
-typescript/     pnpm workspace — packages/{core,cli,slack,github,gmail,notion,hubspot,postgres,twilio,mailchimp,microsoft,bruno,stripe,shopify,zendesk,salesforce,composio}
-python/         uv workspace  — packages/{core,cli,matimo,<same providers except composio>} — mirrors typescript/
+typescript/     pnpm workspace, packages/{core,cli,slack,github,gmail,notion,hubspot,postgres,twilio,mailchimp,microsoft,bruno,stripe,shopify,zendesk,salesforce,composio}
+python/         uv workspace, packages/{core,cli,matimo,<same providers except composio>}, mirrors typescript/
 docs/           getting-started, api-reference, architecture, tool-development, framework-integrations, mcp, skills
 typescript/examples/, python/examples/   usage examples per integration pattern (factory, decorator, LangChain, CrewAI, MCP)
 ```
@@ -36,21 +36,21 @@ make lint / make format / make typecheck
 make validate-tools
 ```
 
-Never run `npm install` inside `typescript/` (it uses `pnpm-lock.yaml`) or `pnpm`/`npm` inside `python/` (it uses `uv`/`uv.lock`) — don't cross-contaminate package managers.
+Never run `npm install` inside `typescript/` (it uses `pnpm-lock.yaml`) or `pnpm`/`npm` inside `python/` (it uses `uv`/`uv.lock`), don't cross-contaminate package managers.
 
 ## Conventions an agent must follow
 
-- Conventional Commits, lower-case type: `feat, fix, docs, style, refactor, perf, test, chore, ci, revert, example`. Enforced by a commitlint pre-commit hook (husky) — don't bypass with `--no-verify`.
+- Conventional Commits, lower-case type: `feat, fix, docs, style, refactor, perf, test, chore, ci, revert, example`. Enforced by a commitlint pre-commit hook (husky), don't bypass with `--no-verify`.
 - TypeScript: strict mode, ESM (`"type": "module"`), Node ≥22.19, pnpm ≥8.
 - Python: version pinned in `python/.python-version`; ruff for lint/format; mypy strict on `packages/core/src`.
-- Every tool (built-in or agent-created) needs an explicit risk classification (`low`/`medium`/`high`/`critical`) in its YAML definition — see [docs/api-reference/POLICY_AND_LIFECYCLE.md](./docs/api-reference/POLICY_AND_LIFECYCLE.md).
-- New provider package → mirror an existing one exactly (`slack` or `github` are the reference implementations) in **both** languages. Don't let TS and Python drift — ship new features to both unless told otherwise.
-- 4,400+ tests, 95%+ coverage target across TS + Python — don't drop coverage on new code.
-- Don't hand-edit `pnpm-lock.yaml` / `uv.lock` — regenerate via the package manager.
+- Every tool (built-in or agent-created) needs an explicit risk classification (`low`/`medium`/`high`/`critical`) in its YAML definition, see [docs/api-reference/POLICY_AND_LIFECYCLE.md](./docs/api-reference/POLICY_AND_LIFECYCLE.md).
+- New provider package → mirror an existing one exactly (`slack` or `github` are the reference implementations) in **both** languages. Don't let TS and Python drift, ship new features to both unless told otherwise.
+- 4,400+ tests, 95%+ coverage target across TS + Python, don't drop coverage on new code.
+- Don't hand-edit `pnpm-lock.yaml` / `uv.lock`, regenerate via the package manager.
 
 ## CLI commands available to an agent (`@matimo/cli`, bin name `matimo`)
 
-These are the real commands as implemented in `typescript/packages/cli/src/commands/` (mirrored in `python/packages/cli/src/matimo_cli/commands/`). There is no `matimo init` or `matimo check-security` command — don't assume either exists.
+These are the real commands as implemented in `typescript/packages/cli/src/commands/` (mirrored in `python/packages/cli/src/matimo_cli/commands/`). There is no `matimo init` or `matimo check-security` command, don't assume either exists.
 
 ```bash
 matimo list                # show installed @matimo/* packages
@@ -91,7 +91,7 @@ result = await matimo.execute('slack_send_channel_message', {
 })
 ```
 
-To add a new governed capability at runtime rather than hand-writing an ungoverned script, use the meta-tools (`matimo_create_tool`, `matimo_create_skill`, `matimo_reload_tools`) documented in [docs/api-reference/META_TOOLS.md](./docs/api-reference/META_TOOLS.md) — new tools are policy-validated, start as drafts, and run only after a human approves them with `matimo_approve_tool` (or `matimo review approve`).
+To add a new governed capability at runtime rather than hand-writing an ungoverned script, use the meta-tools (`matimo_create_tool`, `matimo_create_skill`, `matimo_reload_tools`) documented in [docs/api-reference/META_TOOLS.md](./docs/api-reference/META_TOOLS.md), new tools are policy-validated, start as drafts, and run only after a human approves them with `matimo_approve_tool` (or `matimo review approve`).
 
 ## MCP
 
@@ -114,8 +114,8 @@ Matimo ships a first-party MCP server (stdio and Streamable HTTP transports) exp
 
 - Don't add a provider without a matching risk classification per tool.
 - Don't let TS and Python SDKs drift.
-- Don't bypass the policy engine when generating code that calls Matimo — route through `matimo.execute(...)`, not raw provider SDKs, when Matimo is already a dependency.
-- Shadow mode (`enforcement: 'shadow'` / `enforcement="shadow"`) observes gate decisions without asking an approver, but allowed calls still execute for real — never describe it as a dry run, and never confuse the OSS behaviour with the hosted platform's Shadow Mode.
-- Diff preview + undo (`preview:`/`undo:` in tool YAML): preview is pure/declarative — `preview.code` is never executed, so no user code runs before the approve/deny decision; approvers see the declarative diff, and `undo()` runs the compensating action through the same gates — never describe undo as bypassing approval, and never claim it survives a restart (records are in-memory).
-- Attenuated delegation (`matimo.delegate(...)`) only narrows: never widen a child grant, and never let caller-supplied context override the delegated identity. Idempotency-key replays skip approval because the first call already asked — say so when describing them.
+- Don't bypass the policy engine when generating code that calls Matimo, route through `matimo.execute(...)`, not raw provider SDKs, when Matimo is already a dependency.
+- Shadow mode (`enforcement: 'shadow'` / `enforcement="shadow"`) observes gate decisions without asking an approver, but allowed calls still execute for real, never describe it as a dry run, and never confuse the OSS behaviour with the hosted platform's Shadow Mode.
+- Diff preview + undo (`preview:`/`undo:` in tool YAML): preview is pure/declarative, `preview.code` is never executed, so no user code runs before the approve/deny decision; approvers see the declarative diff, and `undo()` runs the compensating action through the same gates, never describe undo as bypassing approval, and never claim it survives a restart (records are in-memory).
+- Attenuated delegation (`matimo.delegate(...)`) only narrows: never widen a child grant, and never let caller-supplied context override the delegated identity. Idempotency-key replays skip approval because the first call already asked, say so when describing them.
 - Don't invent CLI subcommands that aren't listed above.

@@ -1,4 +1,4 @@
-# Matimo Python SDK — Complete Implementation Plan & Architecture
+# Matimo Python SDK, Complete Implementation Plan & Architecture
 
 > **✅ STATUS: COMPLETED** (Released in v0.1.0 - May 1, 2026)
 >
@@ -19,7 +19,7 @@
 This document was created during the alpha phase (pre-v0.1.0-alpha.14) as an AI-agent-ready specification for implementing the entire Python SDK from scratch. It provided complete architectural guidance, ensuring feature parity with the TypeScript SDK.
 
 **Key milestones achieved:**
-- ✅ v0.1.0-alpha.14 (Apr 10, 2026): Python SDK official launch — 995 tests, 96.89% coverage
+- ✅ v0.1.0-alpha.14 (Apr 10, 2026): Python SDK official launch, 995 tests, 96.89% coverage
 - ✅ v0.1.0 stable (May 1, 2026): Production-ready GA release
 - ✅ Full TypeScript/Python feature parity
 - ✅ LangChain, CrewAI, and MCP integrations
@@ -348,7 +348,7 @@ class ToolDefinition(BaseModel):
 - Use `Field(..., discriminator="type")` for the execution union so Pydantic picks the right model based on `execution.type`.
 - Set `extra = "allow"` on `ToolDefinition` because real YAML files contain fields like `notes:` not in the core schema.
 - The `_definition_path` field is set programmatically after loading, not from YAML.
-- `Parameter` is self-referential (items, properties) — Pydantic v2 handles this with `from __future__ import annotations`.
+- `Parameter` is self-referential (items, properties), Pydantic v2 handles this with `from __future__ import annotations`.
 
 ---
 
@@ -689,7 +689,7 @@ class CommandExecutor:
         return s
 ```
 
-### 7.3 FunctionExecutor (Python-Native Only — Zero Node.js)
+### 7.3 FunctionExecutor (Python-Native Only, Zero Node.js)
 
 **Mirrors:** `packages/core/src/executors/function-executor.ts`
 **File:** `src/matimo/executors/function_executor.py`
@@ -844,7 +844,7 @@ class FunctionExecutor:
 
 #### What about existing .ts-only function tools?
 
-When a Python user installs `matimo-slack` (pip), all 16 Slack tools are `type: http` — they work
+When a Python user installs `matimo-slack` (pip), all 16 Slack tools are `type: http`, they work
 immediately with zero Node.js. The only function-type tools are in `packages/core/tools/`
 (calculator, search, etc.) which are developer utilities.
 
@@ -852,10 +852,10 @@ immediately with zero Node.js. The only function-type tools are in `packages/cor
 
 | Scenario | Action |
 |---|---|
-| HTTP tools (Slack, GitHub, Gmail, HubSpot, etc.) | **No action** — work out of the box in Python |
-| Command tools (postgres, etc.) | **No action** — subprocess works natively |
+| HTTP tools (Slack, GitHub, Gmail, HubSpot, etc.) | **No action**, work out of the box in Python |
+| Command tools (postgres, etc.) | **No action**, subprocess works natively |
 | Function tools with `.ts` only | Add a `.py` sibling implementing `run(params) -> dict` |
-| Function tools with `.py` already | **No action** — works directly |
+| Function tools with `.py` already | **No action**, works directly |
 
 For the core function tools, add these Python siblings:
 
@@ -1031,9 +1031,9 @@ Mirrors: `packages/core/src/encodings/parameter-encoding.ts`
 ### File: `src/matimo/encodings/parameter_encoding.py`
 
 Support the three encoding types from TS:
-1. `mime_rfc2822_base64url` — For Gmail API (to, subject, body → base64url MIME message)
-2. `json_compact` — JSON.stringify equivalent
-3. `url_encoded` — URL encode parameters
+1. `mime_rfc2822_base64url`, For Gmail API (to, subject, body → base64url MIME message)
+2. `json_compact`, JSON.stringify equivalent
+3. `url_encoded`, URL encode parameters
 
 ```python
 import base64
@@ -1088,7 +1088,7 @@ Mirrors: `packages/core/src/integrations/langchain.ts`
 
 ```python
 """
-LangChain integration — converts Matimo tools to LangChain tools.
+LangChain integration, converts Matimo tools to LangChain tools.
 Lazy-imports langchain to avoid hard dependency.
 """
 from __future__ import annotations
@@ -1193,7 +1193,7 @@ def convert_tools_to_langchain(
 
 ### File: `src/matimo/integrations/crewai.py`
 
-Same pattern — wrap Matimo tools as CrewAI `BaseTool` subclasses.
+Same pattern, wrap Matimo tools as CrewAI `BaseTool` subclasses.
 
 ```python
 def convert_tools_to_crewai(tools, matimo, secrets=None):
@@ -1203,7 +1203,7 @@ def convert_tools_to_crewai(tools, matimo, secrets=None):
     except ImportError:
         raise ImportError("CrewAI not installed. Install: pip install crewai")
 
-    # Similar pattern to LangChain — create subclass per tool
+    # Similar pattern to LangChain, create subclass per tool
     # with _run() that calls matimo.execute()
     ...
 ```
@@ -1218,7 +1218,7 @@ Mirrors: `packages/core/src/matimo-instance.ts` (MatimoInstance class).
 
 ```python
 """
-Matimo — Main entry point for the Python SDK.
+Matimo, Main entry point for the Python SDK.
 Mirrors: packages/core/src/matimo-instance.ts
 """
 from __future__ import annotations
@@ -1242,7 +1242,7 @@ logger = logging.getLogger("matimo")
 
 class Matimo:
     """
-    Matimo SDK — Universal AI tool execution.
+    Matimo SDK, Universal AI tool execution.
     API mirrors MatimoInstance from the TypeScript SDK.
     """
 
@@ -1382,7 +1382,7 @@ def get_tools_path() -> str:
     return str(Path(__file__).parent / "tools")
 ```
 
-**`matimo_slack/tools/`** — contains the YAML files (copied from `packages/slack/tools/` at build time).
+**`matimo_slack/tools/`**, contains the YAML files (copied from `packages/slack/tools/` at build time).
 
 ### Discovery in `ToolLoader.auto_discover_packages()`:
 
@@ -1584,17 +1584,17 @@ pytest tests/ -v
 
 ## 19. Examples
 
-### 19.1 `examples/factory_example.py` — Direct Tool Execution
+### 19.1 `examples/factory_example.py`, Direct Tool Execution
 
 ```python
-"""Simplest usage — direct tool execution without any AI framework."""
+"""Simplest usage, direct tool execution without any AI framework."""
 import asyncio
 import os
 from matimo import Matimo
 
 
 async def main():
-    # Initialize — auto-discovers all installed matimo-* packages (pip)
+    # Initialize, auto-discovers all installed matimo-* packages (pip)
     m = Matimo.init(auto_discover=True)
     print(f"Loaded {len(m.list_tools())} tools")
 
@@ -1629,7 +1629,7 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-### 19.2 `examples/langchain_slack_agent.py` — Full LangChain Slack Agent
+### 19.2 `examples/langchain_slack_agent.py`, Full LangChain Slack Agent
 
 ```python
 """
@@ -1716,7 +1716,7 @@ async def main():
         handle_parsing_errors=True,
     )
 
-    # 5. Interactive loop — the agent handles multi-step tasks autonomously
+    # 5. Interactive loop, the agent handles multi-step tasks autonomously
     print("\n=== Slack Agent Ready ===")
     print("Try: 'List all channels', 'Search for messages about deployment',")
     print("     'Send hello to #general', 'What's the topic of #engineering?'")
@@ -1745,7 +1745,7 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-### 19.3 `examples/langchain_github_agent.py` — Full LangChain GitHub Agent
+### 19.3 `examples/langchain_github_agent.py`, Full LangChain GitHub Agent
 
 ```python
 """
@@ -1857,16 +1857,16 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-### 19.4 `examples/crewai_project_manager.py` — Full CrewAI Multi-Agent Example
+### 19.4 `examples/crewai_project_manager.py`, Full CrewAI Multi-Agent Example
 
 ```python
 """
 CrewAI multi-agent system using Matimo tools.
 
 Three agents collaborate to manage a project:
-1. GitHub Agent — reads issues, PRs, and codebase
-2. Slack Agent — communicates status to team channels
-3. Report Agent — synthesizes findings into a report
+1. GitHub Agent, reads issues, PRs, and codebase
+2. Slack Agent, communicates status to team channels
+3. Report Agent, synthesizes findings into a report
 
 Setup:
     pip install matimo matimo-slack matimo-github crewai crewai-tools langchain-openai
@@ -1935,7 +1935,7 @@ def main():
     # 3. Define agents
     github_agent = Agent(
         role="GitHub Project Analyst",
-        goal="Analyze the state of the GitHub repository — open issues, recent PRs, "
+        goal="Analyze the state of the GitHub repository, open issues, recent PRs, "
              "code alerts, and overall health.",
         backstory="You are a senior developer who monitors repository health. "
                   "You read issues, check PRs, and look for code quality alerts.",
@@ -1959,7 +1959,7 @@ def main():
         goal="Synthesize information from the GitHub analyst into a concise weekly report.",
         backstory="You are a technical writer who creates clear, actionable project reports "
                   "from raw data. You highlight blockers, progress, and next steps.",
-        tools=[],  # No tools — pure reasoning
+        tools=[],  # No tools, pure reasoning
         verbose=True,
         allow_delegation=False,
     )
@@ -2019,16 +2019,16 @@ if __name__ == "__main__":
     main()
 ```
 
-### 19.5 `examples/async_fastapi_example.py` — Async FastAPI Tool Server
+### 19.5 `examples/async_fastapi_example.py`, Async FastAPI Tool Server
 
 ```python
 """
 Expose Matimo tools as a REST API using FastAPI.
 
 This creates endpoints for:
-- GET /tools — list all available tools
-- POST /execute/{tool_name} — execute a tool with JSON parameters
-- GET /tools/search?q=slack — search tools by keyword
+- GET /tools, list all available tools
+- POST /execute/{tool_name}, execute a tool with JSON parameters
+- GET /tools/search?q=slack, search tools by keyword
 
 Setup:
     pip install matimo matimo-slack matimo-github fastapi uvicorn
@@ -2182,7 +2182,7 @@ build-backend = "hatchling.build"
 [project]
 name = "matimo"
 version = "0.1.0"
-description = "Universal AI agent tools SDK — define once in YAML, use everywhere"
+description = "Universal AI agent tools SDK, define once in YAML, use everywhere"
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.11"
@@ -2252,11 +2252,11 @@ An AI agent should implement files in this exact order to minimize unresolved de
 | 12 | `src/matimo/instance.py` | ALL above | `test_instance.py` |
 | 13 | `src/matimo/integrations/langchain.py` | `models.py`, `instance.py` | `test_langchain.py` |
 | 14 | `src/matimo/integrations/crewai.py` | `models.py`, `instance.py` | (optional) |
-| 15 | `src/matimo/__init__.py` | ALL above | — |
-| 16 | `pyproject.toml` | — | — |
-| 17 | Test fixtures | Real YAML from `packages/*/tools/` | — |
-| 18 | Examples | ALL above | — |
-| 19 | CI workflow | — | — |
+| 15 | `src/matimo/__init__.py` | ALL above | - |
+| 16 | `pyproject.toml` | - | - |
+| 17 | Test fixtures | Real YAML from `packages/*/tools/` | - |
+| 18 | Examples | ALL above | - |
+| 19 | CI workflow | - | - |
 
 ---
 
@@ -2295,7 +2295,7 @@ An AI agent should implement files in this exact order to minimize unresolved de
 ## Summary
 
 - **YAML is shared**: Zero tool definition duplication
-- **Zero Node.js dependency**: Python SDK is fully native — HTTP via httpx, commands via subprocess, functions via importlib
+- **Zero Node.js dependency**: Python SDK is fully native, HTTP via httpx, commands via subprocess, functions via importlib
 - **Dual-file convention**: Function tools coexist as `.ts` + `.py` in same directory; Python SDK auto-resolves
 - **~400-500 lines** of core Python code: loader + registry + 3 executors + auth + instance
 - **Same API surface**: Matimo.init(), .execute(), .list_tools(), convert_tools_to_langchain()

@@ -1,17 +1,17 @@
-# 🎯 Complete Agent-Skill-Tool System — Index & Guide
+# 🎯 Complete Agent-Skill-Tool System, Index & Guide
 
 ## What You Have Now
 
 A **production-ready, context-efficient, bilingual system** for creating Matomo tool providers using Matomo's own MCP tools.
 
 **New files created:**
-- ✅ `matimo-provider-creation/SKILL.md` — Core skill (400+ lines)
-- ✅ `matimo-tool-creator-refactored.agent.md` — New agent (200 lines)
-- ✅ `AGENT_SKILL_TOOL_MAP.md` — Architecture diagram
-- ✅ `AGENT_USAGE_GUIDE.md` — How agents use the system
-- ✅ `SYSTEM_COMPLETE.md` — Implementation overview
-- ✅ `BEFORE_AFTER_COMPARISON.md` — Benefits breakdown
-- ✅ `THIS_FILE.md` — Navigation guide
+- ✅ `matimo-provider-creation/SKILL.md`, Core skill (400+ lines)
+- ✅ `matimo-tool-creator-refactored.agent.md`, New agent (200 lines)
+- ✅ `AGENT_SKILL_TOOL_MAP.md`, Architecture diagram
+- ✅ `AGENT_USAGE_GUIDE.md`, How agents use the system
+- ✅ `SYSTEM_COMPLETE.md`, Implementation overview
+- ✅ `BEFORE_AFTER_COMPARISON.md`, Benefits breakdown
+- ✅ `THIS_FILE.md`, Navigation guide
 
 ---
 
@@ -288,26 +288,26 @@ Tools are designed to prevent guessing:
 
 ### For First-Time Users
 ```
-1. AGENT_SKILL_TOOL_MAP.md (5 min) — architecture overview
-2. AGENT_USAGE_GUIDE.md (10 min) — learn by example
-3. Request your first tool (30 min) — hands-on
-4. Read SYSTEM_COMPLETE.md (10 min) — understand what happened
+1. AGENT_SKILL_TOOL_MAP.md (5 min), architecture overview
+2. AGENT_USAGE_GUIDE.md (10 min), learn by example
+3. Request your first tool (30 min), hands-on
+4. Read SYSTEM_COMPLETE.md (10 min), understand what happened
 ```
 
 ### For Agents (AI)
 ```
-1. .github/agents/matimo-tool-creator-refactored.agent.md (2 min) — your instructions
-2. .github/skills/matimo-provider-creation/SKILL.md (5 min) — technical ref
-3. AGENT_USAGE_GUIDE.md (3 min) — workflow steps
+1. .github/agents/matimo-tool-creator-refactored.agent.md (2 min), your instructions
+2. .github/skills/matimo-provider-creation/SKILL.md (5 min), technical ref
+3. AGENT_USAGE_GUIDE.md (3 min), workflow steps
 4. Execute workflow with validation gates
 ```
 
 ### For Maintainers
 ```
-1. SYSTEM_COMPLETE.md (5 min) — overview
-2. BEFORE_AFTER_COMPARISON.md (10 min) — improvements
-3. AGENT_SKILL_TOOL_MAP.md (5 min) — architecture
-4. .github/skills/matimo-provider-creation/SKILL.md (20 min) — deep dive
+1. SYSTEM_COMPLETE.md (5 min), overview
+2. BEFORE_AFTER_COMPARISON.md (10 min), improvements
+3. AGENT_SKILL_TOOL_MAP.md (5 min), architecture
+4. .github/skills/matimo-provider-creation/SKILL.md (20 min), deep dive
 ```
 
 ---
@@ -328,18 +328,18 @@ Tools are designed to prevent guessing:
 ## 🎁 What You Get
 
 ### Immediate Benefits
-✅ **77% smaller agent** — context efficient
-✅ **Bilingual support** — TypeScript & Python equal
-✅ **MCP-native** — uses Matamo's own tools
-✅ **Validated creation** — no broken tools
-✅ **Reusable skill** — shared by multiple agents
+✅ **77% smaller agent**, context efficient
+✅ **Bilingual support**, TypeScript & Python equal
+✅ **MCP-native**, uses Matamo's own tools
+✅ **Validated creation**, no broken tools
+✅ **Reusable skill**, shared by multiple agents
 
 ### Long-Term Benefits
-✅ **Easier maintenance** — change skill once, agents inherit
-✅ **Faster tool creation** — 75% quicker (automated)
-✅ **Zero hallucinations** — validation gates prevent errors
-✅ **Scalable** — add new providers easily
-✅ **Matamo building Matamo** — self-maintaining system
+✅ **Easier maintenance**, change skill once, agents inherit
+✅ **Faster tool creation**, 75% quicker (automated)
+✅ **Zero hallucinations**, validation gates prevent errors
+✅ **Scalable**, add new providers easily
+✅ **Matamo building Matamo**, self-maintaining system
 
 ---
 

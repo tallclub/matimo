@@ -1,6 +1,6 @@
 # Agent Preflight API
 
-"Can I do this?" — answered before anything runs.
+"Can I do this?", answered before anything runs.
 
 `preflight()` evaluates every gate `execute()` would apply (tool lookup,
 policy, parameter sanity, HITL quarantine, per-call approval, host limits)
@@ -55,14 +55,14 @@ wire = check.to_dict()  # identical JSON keys to the TypeScript result
 
 ## Options
 
-- `context` — policy context (agentId, environment, roles). A string
+- `context`, policy context (agentId, environment, roles). A string
   `context.metadata.approver` is used as the approver label when
   `approver` is not given.
-- `approver` — label for whoever would approve (a person, role, or queue).
-- `limits` — host maximums for numeric parameters. Above the limit, a
+- `approver`, label for whoever would approve (a person, role, or queue).
+- `limits`, host maximums for numeric parameters. Above the limit, a
   human must decide even if the tool would otherwise run unasked, and the
   safe alternative caps the value at the limit.
-- `current` — current state the params would change; `diff` is computed
+- `current`, current state the params would change; `diff` is computed
   against it.
 
 ## Limits of preflight
@@ -71,5 +71,5 @@ Preflight mirrors the gates, it does not reserve anything: policy,
 quarantine manifest, and pre-approvals are read at check time and can
 change before `execute()`. Parameter checking is top-level sanity
 (required, primitive type, enum); execute-time validation still applies.
-A preflight `allow` is not an approval token — use the async approval
+A preflight `allow` is not an approval token, use the async approval
 flow when a human's decision must be carried across time.

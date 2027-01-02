@@ -1,17 +1,17 @@
 ---
 name: matimo-tool-generator
-description: Coding agents use this skill to work on the Matimo repository with Matimo's own MCP tools — validating tool and skill definitions, finding patterns, and running checks — and to know which meta-tools are for runtime agents instead.
+description: Coding agents use this skill to work on the Matimo repository with Matimo's own MCP tools, validating tool and skill definitions, finding patterns, and running checks, and to know which meta-tools are for runtime agents instead.
 metadata:
   category: "Tool Development"
   difficulty: "advanced"
   domain: "Matimo SDK Maintenance"
   user-invokable: "true"
-  invocation: "When user asks to create tools, skills, or extend Matimo — use this skill + Matimo MCP tools"
+  invocation: "When user asks to create tools, skills, or extend Matimo, use this skill + Matimo MCP tools"
 ---
 
 # Working on Matimo with Matimo's MCP Tools
 
-This skill is for **coding agents changing this repository** (adding tools, skills or provider packages) while connected to Matimo's MCP server — usually the Python example server, `python/examples/mcp/src/server_http.py`, at `http://localhost:3101/mcp`. Setup: `docs/mcp/SETUP_GUIDE.md`.
+This skill is for **coding agents changing this repository** (adding tools, skills or provider packages) while connected to Matimo's MCP server, usually the Python example server, `python/examples/mcp/src/server_http.py`, at `http://localhost:3101/mcp`. Setup: `docs/mcp/SETUP_GUIDE.md`.
 
 ## Two kinds of tool, two workflows
 
@@ -33,7 +33,7 @@ Never use `matimo_create_tool` for the repo. It forces `status: draft` and `requ
 | `search`, `read` | `query`, `directory` / `filePath` | matching files / file content | Yes |
 | `edit` | `filePath`, `operation`, `content` | result | Yes |
 | `execute` | `command` | stdout, stderr, exit code | Yes |
-| `matimo_reload_tools` | — | `{ loaded, removed, revalidated, rejected }` | Yes |
+| `matimo_reload_tools` | - | `{ loaded, removed, revalidated, rejected }` | Yes |
 
 "Asks the user" means the tool declares `requires_approval: true`; the server asks the person in the MCP client (an elicitation prompt) before it runs. Say what you are about to do before calling one. If the user declines, do not retry the same call.
 

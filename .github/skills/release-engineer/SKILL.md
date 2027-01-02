@@ -1,6 +1,6 @@
 ---
 name: release-engineer
-description: Matimo release engineering skill. Covers the full release lifecycle — version bump, branch/PR creation, quality gates, Copilot review, documentation updates, and tag-triggered publish. Use when preparing any Matimo release.
+description: Matimo release engineering skill. Covers the full release lifecycle, version bump, branch/PR creation, quality gates, Copilot review, documentation updates, and tag-triggered publish. Use when preparing any Matimo release.
 metadata:
   category: "Release Management"
   difficulty: "advanced"
@@ -15,16 +15,16 @@ metadata:
 
 | Item | How to Verify |
 |------|---|
-| Current TS version | Read all 11 `typescript/packages/*/package.json` — must match exactly |
-| Current Python version | Read all 12 `python/packages/*/pyproject.toml` — note: `core` may differ from providers |
+| Current TS version | Read all 11 `typescript/packages/*/package.json`, must match exactly |
+| Current Python version | Read all 12 `python/packages/*/pyproject.toml`, note: `core` may differ from providers |
 | Release triggers | TS: `git tag v*.*.*` → npm-release.yml; Python: `git tag python/v*` → publish-python.yml |
 | CI branch targets | See `.github/workflows/ci.yml` on_push branches |
 | Coverage requirement | **95%+ both SDKs** (enforced in CI; Python fails under 95%) |
-| Test count | Always read from `ci.yml` test-python matrix and pnpm test output — do not assume |
+| Test count | Always read from `ci.yml` test-python matrix and pnpm test output, do not assume |
 
 ---
 
-## Part 1 — Version Numbering Convention
+## Part 1, Version Numbering Convention
 
 ### TypeScript  
 - Pre-release: `0.X.Y-alpha.N` (example: `0.1.0-alpha.15`)
@@ -72,18 +72,18 @@ python/packages/bruno/pyproject.toml
 
 ---
 
-## Part 2 — Quality Gates (All Must Pass Before PR)
+## Part 2, Quality Gates (All Must Pass Before PR)
 
 Run these commands from their respective directories and confirm zero failures.
 
 ### TypeScript (cwd: `typescript/`)
 ```bash
 pnpm install --frozen-lockfile          # dependencies locked
-pnpm lint                               # ESLint — zero warnings
-pnpm format:check                       # Prettier — zero diffs
-pnpm build                              # tsc — zero errors
-pnpm test:coverage                      # Jest — 95%+ all thresholds
-pnpm validate-tools                     # YAML tool schema — all valid
+pnpm lint                               # ESLint, zero warnings
+pnpm format:check                       # Prettier, zero diffs
+pnpm build                              # tsc, zero errors
+pnpm test:coverage                      # Jest, 95%+ all thresholds
+pnpm validate-tools                     # YAML tool schema, all valid
 ```
 
 **Expected thresholds** (from `jest.config.cjs`):
@@ -108,7 +108,7 @@ uv run pytest packages/core/tests/ \
 
 ---
 
-## Part 3 — Release Branch Convention
+## Part 3, Release Branch Convention
 
 ```
 release/vN.N.N-alpha.N      # e.g. release/v0.1.0-alpha.15
@@ -121,9 +121,9 @@ Check current HEAD: confirm no unrelated WIP changes on the branch.
 
 ---
 
-## Part 4 — PR Template Requirements
+## Part 4, PR Template Requirements
 
-PR title format: `release: vN.N.N-alpha.N — <one-line theme>`
+PR title format: `release: vN.N.N-alpha.N, <one-line theme>`
 
 PR description must include all sections from `.github/PULL_REQUEST_TEMPLATE.md`:
 - [ ] Type of change: **Release**
@@ -140,7 +140,7 @@ PR target branch: **`main`**
 
 ---
 
-## Part 5 — Documentation Files to Update
+## Part 5, Documentation Files to Update
 
 Every release touches these files (verify each one):
 
@@ -158,29 +158,29 @@ Every release touches these files (verify each one):
 
 ---
 
-## Part 6 — Copilot Review Handling
+## Part 6, Copilot Review Handling
 
 After PR is created:
 1. Wait for Copilot review comments on the PR.
 2. For each comment: read → understand → implement fix in the affected file.
 3. Run the relevant quality gate again for the changed module.
-4. Commit fixes with message: `fix(release): address Copilot review — <summary>`
+4. Commit fixes with message: `fix(release): address Copilot review, <summary>`
 5. Re-request review after all comments are resolved.
 
 **Never dismiss a comment without either fixing it or explaining why it does not apply.**
 
 ---
 
-## Part 7 — Git Tagging & Publish
+## Part 7, Git Tagging & Publish
 
 Only after the PR is **merged to main**:
 
 ```bash
-# TypeScript publish — triggers npm-release.yml
+# TypeScript publish, triggers npm-release.yml
 git tag v0.1.0-alpha.15
 git push origin v0.1.0-alpha.15
 
-# Python publish — triggers publish-python.yml
+# Python publish, triggers publish-python.yml
 git tag python/v0.1.0a15
 git push origin python/v0.1.0a15
 ```
@@ -189,7 +189,7 @@ Verify CI passes on both tag pushes before declaring release complete.
 
 ---
 
-## Part 8 — Security Audit Checklist
+## Part 8, Security Audit Checklist
 
 Run before every release:
 
@@ -213,26 +213,26 @@ All `high` or `critical` vulnerabilities must be resolved before tagging.
 
 ---
 
-## Part 9 — Commit Message Convention
+## Part 9, Commit Message Convention
 
 ```
-release: vN.N.N-alpha.N — <one-line theme>
+release: vN.N.N-alpha.N, <one-line theme>
 chore(release): bump versions to vN.N.N-alpha.N
 docs(release): update RELEASES.md and ROADMAP.md for vN.N.N-alpha.N
-fix(release): address Copilot review — <brief description>
+fix(release): address Copilot review, <brief description>
 ```
 
 ---
 
-## Part 10 — Common Pitfalls (Do Not Repeat)
+## Part 10, Common Pitfalls (Do Not Repeat)
 
 | Pitfall | Guard |
 |---------|-------|
 | Python pyproject.toml versions out of sync | Read ALL 12 files; verify versions match or have deliberate reason |
-| Assumed Python version consistency | `python/packages/core` may have `.postN` that others don't — always read the actual files first |
+| Assumed Python version consistency | `python/packages/core` may have `.postN` that others don't, always read the actual files first |
 | Skipped version verification | Use `grep "version" <file>` on ALL 22 files before and after bumping |
 | Release notes missing tool count | Always derive from actual commits: `git log main..HEAD --oneline` |
 | Roadmap not updated to reflect release | Must update "Current Status" section with actual released version |
 | PR merged before Copilot review | Always wait for and resolve all review comments |
-| Tag pushed before PR merged | Tags trigger CI publish — only tag after merge to main is confirmed |
+| Tag pushed before PR merged | Tags trigger CI publish, only tag after merge to main is confirmed |
 | Forgot a provider package file | Verify the full count: 11 TS + 12 Python = 23 total files (core may differ) |

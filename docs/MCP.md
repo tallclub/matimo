@@ -45,7 +45,7 @@ Expose your Matimo tools to AI assistants via the [Model Context Protocol](https
 | HTTP transport (remote / Docker) | ✅ | ✅ |
 | Auth parameter filtering | ✅ | ✅ |
 | Approval via MCP elicitation (`_matimo_approved` only with `trustClientApproval`) | ✅ | ✅ |
-| `context` option — policy context (agent id, roles) for every MCP call | ✅ | ✅ |
+| `context` option, policy context (agent id, roles) for every MCP call | ✅ | ✅ |
 | Pre-resolved secrets (memory storage) | ✅ | ✅ |
 | Skill resources (MCP resources/list) | ✅ | ✅ |
 | Bearer token auth (HTTP) | ✅ | ✅ |
@@ -61,7 +61,7 @@ Both have identical capabilities and security features. Choose based on your lan
 
 **Implementation details:**
 - **TypeScript:** `typescript/packages/core/src/mcp/`, see [mcp-server.ts](https://github.com/tallclub/matimo/blob/main/typescript/packages/core/src/mcp/mcp-server.ts)
-- **Python:** `python/packages/core/src/matimo/mcp/` — see [README.md](../python/packages/core/src/matimo/mcp/README.md)
+- **Python:** `python/packages/core/src/matimo/mcp/`, see [README.md](../python/packages/core/src/matimo/mcp/README.md)
 
 ---
 
@@ -167,8 +167,8 @@ That's it. All installed `matimo-*` tools are auto-discovered and exposed over s
 
 ### Prerequisites
 
-- **Node.js 22.19+** — [Download](https://nodejs.org/)
-- **npm or pnpm** — comes with Node.js
+- **Node.js 22.19+**, [Download](https://nodejs.org/)
+- **npm or pnpm**, comes with Node.js
 
 ### Install packages
 
@@ -305,7 +305,7 @@ Found 22 tools across 2 package(s):
 ```
 
 4. Restart Claude Desktop
-5. Look for the 🔨 tools icon in the chat — your Matimo tools should appear
+5. Look for the 🔨 tools icon in the chat, your Matimo tools should appear
 
 > **Important:** Claude Desktop can start commands from the root directory (`/`), not your project folder. Matimo looks for `@matimo/*` packages in the `node_modules` above the working directory first, then above where `@matimo/core` itself is installed, so install `@matimo/cli` and the tool packages in the same project and it will still find them. If tools still aren't detected, point at your own tool folders with `"args": ["matimo", "mcp", "--tool-paths", "/path/to/your/tools"]`. There is no `MATIMO_CWD` setting.
 
@@ -370,7 +370,7 @@ Create `.windsurf/mcp.json` in your project root:
 ```
 
 5. Restart Claude Desktop
-6. Look for the 🔨 tools icon — your Matimo tools should appear
+6. Look for the 🔨 tools icon, your Matimo tools should appear
 
 ### Cursor (Python)
 
@@ -523,9 +523,9 @@ Both TypeScript and Python SDKs discover tools identically via **entry points + 
 
 When you call `MatimoInstance.init(autoDiscover: true)` or `Matimo.init(auto_discover=True)`:
 
-1. **Entry Points Discovery** — Scans installed `@matimo/*` (TypeScript) or `matimo-*` (Python) packages
-2. **Filesystem Scan** — Recursively scans `toolPaths` for tool definitions (YAML or JavaScript/Python files)
-3. **Registry** — Registers all discovered tools so they're available over MCP
+1. **Entry Points Discovery**, Scans installed `@matimo/*` (TypeScript) or `matimo-*` (Python) packages
+2. **Filesystem Scan**, Recursively scans `toolPaths` for tool definitions (YAML or JavaScript/Python files)
+3. **Registry**, Registers all discovered tools so they're available over MCP
 
 #### Auto-Discovered Tool Inventory
 
@@ -698,7 +698,7 @@ HTTP mode runs a stateful HTTP server for remote access, Docker containers, or M
 | `POST` | `/mcp` (or `/`) | Yes | Start a new MCP session (JSON-RPC initialize) |
 | `GET` | `/mcp` (or `/`) | Yes | Open SSE stream for an existing session (`Mcp-Session-Id` header required) |
 | `DELETE` | `/mcp` (or `/`) | Yes | Close an existing session (`Mcp-Session-Id` header required) |
-| `GET` | `/health` | No | Health check — returns `{"status":"ok","tools":<count>}` |
+| `GET` | `/health` | No | Health check, returns `{"status":"ok","tools":<count>}` |
 | `OPTIONS` | `*` | No | CORS preflight |
 
 ### Bearer Token Authentication
@@ -717,7 +717,7 @@ Clients must include `Authorization: Bearer <token>` in every request (except `/
 # Test health (no auth needed)
 curl http://localhost:3000/health
 
-# Test auth — initialize a new session
+# Test auth, initialize a new session
 curl -H "Authorization: Bearer <token>" \
      -H "Content-Type: application/json" \
      -H "Accept: application/json, text/event-stream" \
@@ -739,7 +739,7 @@ The HTTP transport validates `Origin` (the MCP spec's DNS-rebinding defence) and
 never sends a wildcard CORS grant:
 
 - **Default: no browser origin is allowed.** Any request with an `Origin` header
-  gets `403` — before auth, preflight and `/health` — until you allowlist that
+  gets `403`, before auth, preflight and `/health`, until you allowlist that
   exact origin with `--allowed-origins https://app.example.com` (comma-separated)
   or the `allowedOrigins` / `allowed_origins` server option. Matching is exact
   scheme + host + port; subdomains and suffix tricks do not match, and a wildcard
@@ -787,8 +787,8 @@ npx matimo mcp --transport http --self-signed
 
 - Generates an RSA 2048 key + X.509 certificate via `openssl` (key via Node.js `crypto`)
 - SAN covers `DNS:localhost` and `IP:127.0.0.1`, valid for 365 days
-- Cached in `.matimo/certs/` — reused across restarts
-- Because the cert is self-signed, clients won't trust it by default — see
+- Cached in `.matimo/certs/`, reused across restarts
+- Because the cert is self-signed, clients won't trust it by default, see
   [HTTPS client can't connect (self-signed cert)](#https-client-cant-connect-self-signed-cert)
   for options ranked by security
 
@@ -860,7 +860,7 @@ The MCP server needs API keys and tokens to call tool APIs. Matimo supports four
 ### How It Works
 
 1. On startup, the server scans all tool definitions for auth placeholders (e.g., `{SLACK_BOT_TOKEN}`)
-2. The secret resolver chain resolves each placeholder — **first resolver to return a value wins**
+2. The secret resolver chain resolves each placeholder, **first resolver to return a value wins**
 3. Resolved secrets are seeded into `process.env` so tool execution works seamlessly
 
 ### Resolver: `env` (Default)
@@ -934,19 +934,19 @@ npx matimo mcp --secrets env,aws
 
 ## Tool Filtering
 
-### Allowlist — only expose specific tools
+### Allowlist, only expose specific tools
 
 ```bash
 npx matimo mcp --tools slack_send_channel_message,slack-list-channels
 ```
 
-### Denylist — expose everything except certain tools
+### Denylist, expose everything except certain tools
 
 ```bash
 npx matimo mcp --exclude postgres-execute-sql
 ```
 
-### Both — allowlist first, then denylist filters the result
+### Both, allowlist first, then denylist filters the result
 
 ```bash
 npx matimo mcp --tools slack_send_channel_message,slack_send_dm --exclude slack_send_dm
@@ -956,20 +956,20 @@ npx matimo mcp --tools slack_send_channel_message,slack_send_dm --exclude slack_
 
 ## Approval over MCP
 
-An MCP server is usually driven by a model, so the model must never be able to approve its own calls. When a call needs approval — the tool declares `requires_approval: true`, it is an HTTP `DELETE` or a command tool (the 0.2.0 secure default), or a `sql`/`command` argument contains a destructive keyword ([details](api-reference/APPROVAL-SYSTEM.md)) — Matimo asks the **person using the client**:
+An MCP server is usually driven by a model, so the model must never be able to approve its own calls. When a call needs approval, the tool declares `requires_approval: true`, it is an HTTP `DELETE` or a command tool (the 0.2.0 secure default), or a `sql`/`command` argument contains a destructive keyword ([details](api-reference/APPROVAL-SYSTEM.md)), Matimo asks the **person using the client**:
 
 1. The server sends an MCP **elicitation** request to the client: the tool name, its description and the arguments, with a single yes/no field.
 2. The client shows it to its user, and the call runs only if they accept.
-3. A client that does not support elicitation gets an error result saying there is no one to ask — never a hint that the model could approve the call itself.
+3. A client that does not support elicitation gets an error result saying there is no one to ask, never a hint that the model could approve the call itself.
 
 Options for clients without elicitation:
 
 | Option | Effect |
 |--------|--------|
 | `MATIMO_APPROVED_PATTERNS="get_*,list_*"` on the server | Matching tools never ask |
-| `trustClientApproval: true` (`trust_client_approval=True`) | Tools that need approval advertise an optional `_matimo_approved` argument, and a call with `_matimo_approved: true` counts as approved. Only for clients that confirm every call with their user themselves — the argument comes from the client and model. |
+| `trustClientApproval: true` (`trust_client_approval=True`) | Tools that need approval advertise an optional `_matimo_approved` argument, and a call with `_matimo_approved: true` counts as approved. Only for clients that confirm every call with their user themselves, the argument comes from the client and model. |
 
-`context` (`PolicyContext`) sets the identity and roles every call from this server is checked with — for example `{ agentId: 'claude-desktop', roles: ['admin'] }` on a single-user local server, so that user can approve agent-written tools with `matimo_approve_tool`. Without it, calls carry no roles. The model cannot set this context; it comes only from the server's options. See [Where roles come from](api-reference/POLICY_AND_LIFECYCLE.md#where-roles-come-from).
+`context` (`PolicyContext`) sets the identity and roles every call from this server is checked with, for example `{ agentId: 'claude-desktop', roles: ['admin'] }` on a single-user local server, so that user can approve agent-written tools with `matimo_approve_tool`. Without it, calls carry no roles. The model cannot set this context; it comes only from the server's options. See [Where roles come from](api-reference/POLICY_AND_LIFECYCLE.md#where-roles-come-from).
 
 `trustClientApproval` and `context` are programmatic options (below); the `matimo mcp` CLI does not set them.
 
@@ -981,9 +981,9 @@ HITL quarantine is separate from elicitation: with `enableHITL` / `enable_hitl` 
 
 ### Standard MCP annotations
 
-Every tool Matimo registers over MCP carries the protocol's standard [tool annotations](https://modelcontextprotocol.io/specification/2025-06-18/server/tools#annotations) — `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint` — plus a humanized `title` (`slack_get_channel_history` → `"Slack Get Channel History"`). Clients that understand these hints (Claude Desktop, Cursor, etc.) can use them to decide when to prompt a user before invoking a tool, independent of Matimo's own policy gate.
+Every tool Matimo registers over MCP carries the protocol's standard [tool annotations](https://modelcontextprotocol.io/specification/2025-06-18/server/tools#annotations), `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`, plus a humanized `title` (`slack_get_channel_history` → `"Slack Get Channel History"`). Clients that understand these hints (Claude Desktop, Cursor, etc.) can use them to decide when to prompt a user before invoking a tool, independent of Matimo's own policy gate.
 
-Annotations are derived from `execution.type` and HTTP method, not from the aggregate policy risk tier — the two can diverge (a GET and a DELETE tool can share a risk tier while having opposite `readOnlyHint`/`destructiveHint`):
+Annotations are derived from `execution.type` and HTTP method, not from the aggregate policy risk tier, the two can diverge (a GET and a DELETE tool can share a risk tier while having opposite `readOnlyHint`/`destructiveHint`):
 
 | Execution | `readOnlyHint` | `destructiveHint` | `idempotentHint` | `openWorldHint` |
 | --- | --- | --- | --- | --- |
@@ -1012,7 +1012,7 @@ Failed tool calls return `isError: true` with a `structuredContent` field carryi
 }
 ```
 
-This applies uniformly to every error path: a thrown `MatimoError` (its `code`/`details.statusCode`/`details.retryable` map directly), any other exception (`code: "UNKNOWN_ERROR"`), and an approval-rejection response (`code: "EXECUTION_FAILED"`) — so a client can always branch on `structuredContent.code` rather than parsing the text. See the [Error Codes Reference](./api-reference/ERRORS.md) for the full code list and what `retryable` means for each.
+This applies uniformly to every error path: a thrown `MatimoError` (its `code`/`details.statusCode`/`details.retryable` map directly), any other exception (`code: "UNKNOWN_ERROR"`), and an approval-rejection response (`code: "EXECUTION_FAILED"`), so a client can always branch on `structuredContent.code` rather than parsing the text. See the [Error Codes Reference](./api-reference/ERRORS.md) for the full code list and what `retryable` means for each.
 
 ---
 
@@ -1114,10 +1114,10 @@ Tool Call Flow:
       → Auth injection (from process.env)
       → Executor (HTTP / Command / Function)
       → Validate response against output_schema
-      → Response-size guardrail (truncates oversized results — see Tool Execution Flow in
+      → Response-size guardrail (truncates oversized results, see Tool Execution Flow in
         docs/architecture/OVERVIEW.md)
       → Return as MCP content
-        (errors return isError: true + structuredContent — see Tool Metadata & Error
+        (errors return isError: true + structuredContent, see Tool Metadata & Error
         Responses above)
 ```
 
@@ -1166,8 +1166,8 @@ The Python MCP implementation mirrors TypeScript with full feature parity:
 
 1. **Language:** Python uses async/await throughout; TypeScript uses top-level await
 2. **HTTP:** Python uses pure-ASGI with async context management; TypeScript uses Node HTTP + Node streams
-3. **Secret storage:** Both store in memory **after resolution**, never written back to process env — Python uses `dict[str, str]`, TypeScript uses `Record<string, string>`
-4. **Test coverage:** Both at 95%+ — 995 Python tests, 2001 TypeScript tests
+3. **Secret storage:** Both store in memory **after resolution**, never written back to process env, Python uses `dict[str, str]`, TypeScript uses `Record<string, string>`
+4. **Test coverage:** Both at 95%+, 995 Python tests, 2001 TypeScript tests
 
 For full implementation details, see [python/packages/core/src/matimo/mcp/README.md](../python/packages/core/src/matimo/mcp/README.md).
 
@@ -1204,7 +1204,7 @@ npm install @matimo/core @matimo/cli @matimo/slack
 
 #### "Tool requires approval"
 
-The call needs a person's approval and the client cannot ask one (it does not support MCP elicitation). Use a client that supports elicitation, pre-approve the tool on the server with `MATIMO_APPROVED_PATTERNS`, or — only if the client confirms every call with its user — start the server with `trustClientApproval: true`. See [Approval over MCP](#approval-over-mcp).
+The call needs a person's approval and the client cannot ask one (it does not support MCP elicitation). Use a client that supports elicitation, pre-approve the tool on the server with `MATIMO_APPROVED_PATTERNS`, or, only if the client confirms every call with its user, start the server with `trustClientApproval: true`. See [Approval over MCP](#approval-over-mcp).
 
 #### Self-signed certificate fails to generate
 
@@ -1231,7 +1231,7 @@ ordered from **most** to **least** secure.
 
 ---
 
-#### ✅ Option 1 — Use a locally trusted certificate (recommended)
+#### ✅ Option 1, Use a locally trusted certificate (recommended)
 
 [`mkcert`](https://github.com/FiloSottile/mkcert) creates certificates signed by a local CA that
 your OS and browser trust automatically. No bypass needed, no security warnings.
@@ -1256,7 +1256,7 @@ All clients (curl, Node.js, browsers) on the same machine now connect without an
 
 ---
 
-#### ✅ Option 2 — Use a CA-trusted certificate
+#### ✅ Option 2, Use a CA-trusted certificate
 
 For staging or shared environments, use a certificate from a public CA (e.g. Let's Encrypt) or
 your organisation's internal CA. Pass it to the server:
@@ -1267,18 +1267,18 @@ npx matimo mcp --transport http --cert cert.pem --key key.pem
 
 ---
 
-#### ⚠️ Option 3 — Narrow TLS bypass for development clients only
+#### ⚠️ Option 3, Narrow TLS bypass for development clients only
 
 If you can't use a trusted certificate, scope the bypass to **only** the MCP connection rather
 than the entire Node process.
 
-**curl** — the `-k` / `--insecure` flag applies to that request only:
+**curl**, the `-k` / `--insecure` flag applies to that request only:
 
 ```bash
 curl -k https://localhost:3000/health
 ```
 
-**Node.js** — pass a custom `https.Agent` scoped to your MCP client.
+**Node.js**, pass a custom `https.Agent` scoped to your MCP client.
 Never set `process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'`; it disables certificate validation
 globally for every HTTPS request in the process, including requests to OpenAI, Slack, or any
 other service.
@@ -1286,7 +1286,7 @@ other service.
 ```ts
 import https from 'https';
 
-// ⚠️ Development only — never use rejectUnauthorized: false in production
+// ⚠️ Development only, never use rejectUnauthorized: false in production
 const devAgent = new https.Agent({ rejectUnauthorized: false });
 
 const client = new MultiServerMCPClient({
@@ -1375,7 +1375,7 @@ pip install matimo matimo-slack matimo-github
 
 Cause: Logging to stdout during stdio transport interferes with JSON-RPC
 
-**Solution:** Already fixed in the implementation — `start()` suppresses the matimo logger in stdio mode. If you see this error, check for custom log handlers writing to stdout:
+**Solution:** Already fixed in the implementation, `start()` suppresses the matimo logger in stdio mode. If you see this error, check for custom log handlers writing to stdout:
 
 ```python
 # ❌ DON'T do this

@@ -1,4 +1,4 @@
-# ✅ Matimo Self-Maintaining Agent System — VERIFIED
+# ✅ Matimo Self-Maintaining Agent System, VERIFIED
 
 ## What Just Happened
 
@@ -174,7 +174,7 @@ I will:
 | `.vscode/skills/matimo-tool-generator/SKILL.md` | Agent skill for creating tools | ✅ Created via `matimo_create_skill` tool |
 | `.github/skills/matimo-tool-generator/SKILL.md` | Copy in main repo (for reference) | To be synced |
 | `AGENT_SETUP.md` | Quick reference guide | ✅ Created manually |
-| `AGENT_SETUP_VERIFIED.md` | This file — proof it works! | ✅ You're reading it! |
+| `AGENT_SETUP_VERIFIED.md` | This file, proof it works! | ✅ You're reading it! |
 
 ---
 

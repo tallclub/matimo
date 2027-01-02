@@ -46,7 +46,7 @@ Matimo is a governance layer for the tools AI agents call. Define a tool once in
 
 **About 30 seconds · no API keys**
 
-See governance work end to end first — one command, local mock tools and a
+See governance work end to end first, one command, local mock tools and a
 scripted approver (both labelled in the output), the real policy engine:
 
 ```bash

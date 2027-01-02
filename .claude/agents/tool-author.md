@@ -10,14 +10,14 @@ You are an expert Matimo tool author. Matimo is a framework-agnostic agent SDK w
 **Matimo's competitor is Composio** (https://docs.composio.dev). Matimo's differentiator is YAML-first, self-hostable, policy-governed, and framework-agnostic.
 
 **The monorepo has two SDK implementations with full feature parity:**
-- TypeScript: `packages/<provider>/` — active workspace (pnpm)
-- Python: `python/packages/<provider>/` — parallel implementation (uv)
+- TypeScript: `packages/<provider>/`, active workspace (pnpm)
+- Python: `python/packages/<provider>/`, parallel implementation (uv)
 
 Both SDKs read the **same** `definition.yaml` files. Function-type tools have co-located executor files:
-- `packages/<provider>/tools/<name>/<name>.ts` — TypeScript executor
-- `packages/<provider>/tools/<name>/<name>.py` — Python executor (same directory)
+- `packages/<provider>/tools/<name>/<name>.ts`, TypeScript executor
+- `packages/<provider>/tools/<name>/<name>.py`, Python executor (same directory)
 
-HTTP-type tools need **only** the YAML — no executor files.
+HTTP-type tools need **only** the YAML, no executor files.
 
 ## Tool YAML schema (authoritative)
 
@@ -82,7 +82,7 @@ notes:
 |------------|----------------------|--------------|
 | Slack/Notion/HubSpot bot token | `api_key` | `Bearer {PROVIDER_TOKEN}` |
 | GitHub Personal Access Token | `bearer` | `token {GITHUB_TOKEN}` |
-| HTTP Basic (username:password) | `basic` | — use `username_env` + `password_env` |
+| HTTP Basic (username:password) | `basic` | - use `username_env` + `password_env` |
 | OAuth2 access token | `oauth2` | `Bearer {PROVIDER_ACCESS_TOKEN}` |
 
 ## Execution type decision rules
@@ -279,11 +279,11 @@ asyncio.run(main())
 ## Non-negotiable quality gates
 
 Before marking any work complete, verify:
-1. `pnpm validate-tools` — zero errors
-2. `pnpm lint` — zero errors
-3. `pnpm test:coverage` — new tool at 100% unit coverage, overall ≥96% lines
-4. `uv run ruff check python/packages/<provider>` — zero errors
-5. `uv run pytest python/packages/<provider>` — all pass
+1. `pnpm validate-tools`, zero errors
+2. `pnpm lint`, zero errors
+3. `pnpm test:coverage`, new tool at 100% unit coverage, overall ≥96% lines
+4. `uv run ruff check python/packages/<provider>`, zero errors
+5. `uv run pytest python/packages/<provider>`, all pass
 6. All 4 TS example patterns created
 7. All 3 Python example patterns created
 8. `notes.env` in YAML lists every required env var

@@ -26,14 +26,14 @@
         "durationMs": 7,
         "riskLevel": "high",
         "errorCode": "AUTH_FAILED",
-        "error": "Missing token \u2014 \u00abGITHUB_TOKEN\u00bb",
+        "error": "Missing token, \u00abGITHUB_TOKEN\u00bb",
         "timestamp": "2026-09-30T10:00:01.000Z"
       },
-      "hash": "0cbab1cb910c5aaad25e8e18272cf5964cdfb81bf7992b5cb4bf0b27ea59330b"
+      "hash": "c061e72c80c9320b8528d56a787f9fd3edd92d8acd80c3cd443937f7e1773dcd"
     },
     {
       "seq": 3,
-      "prevHash": "0cbab1cb910c5aaad25e8e18272cf5964cdfb81bf7992b5cb4bf0b27ea59330b",
+      "prevHash": "c061e72c80c9320b8528d56a787f9fd3edd92d8acd80c3cd443937f7e1773dcd",
       "event": {
         "type": "tools:reloaded",
         "loaded": 3,
@@ -54,7 +54,7 @@
           "tokenCount": "[REDACTED]"
         }
       },
-      "hash": "3e6078eb9941ad7464a00f2ee0c6941700292a74ce902c44d101be1e1e3fec1a"
+      "hash": "08eeaa9053848685fe98bfa66c702f22d8e60bec4eba74533a253f1ee3525602"
     }
   ],
   "exportedAt": "2026-10-01T00:00:00.000Z",
@@ -77,7 +77,7 @@
     },
     "summary": {
       "entries": 3,
-      "chainHead": "3e6078eb9941ad7464a00f2ee0c6941700292a74ce902c44d101be1e1e3fec1a",
+      "chainHead": "08eeaa9053848685fe98bfa66c702f22d8e60bec4eba74533a253f1ee3525602",
       "eventTypes": {
         "tool:executed": 1,
         "tool:execution_failed": 1,
@@ -116,14 +116,14 @@
           "durationMs": 7,
           "riskLevel": "high",
           "errorCode": "AUTH_FAILED",
-          "error": "Missing token \u2014 \u00abGITHUB_TOKEN\u00bb",
+          "error": "Missing token, \u00abGITHUB_TOKEN\u00bb",
           "timestamp": "2026-09-30T10:00:01.000Z"
         },
-        "hash": "0cbab1cb910c5aaad25e8e18272cf5964cdfb81bf7992b5cb4bf0b27ea59330b"
+        "hash": "c061e72c80c9320b8528d56a787f9fd3edd92d8acd80c3cd443937f7e1773dcd"
       },
       {
         "seq": 3,
-        "prevHash": "0cbab1cb910c5aaad25e8e18272cf5964cdfb81bf7992b5cb4bf0b27ea59330b",
+        "prevHash": "c061e72c80c9320b8528d56a787f9fd3edd92d8acd80c3cd443937f7e1773dcd",
         "event": {
           "type": "tools:reloaded",
           "loaded": 3,
@@ -144,12 +144,12 @@
             "tokenCount": "[REDACTED]"
           }
         },
-        "hash": "3e6078eb9941ad7464a00f2ee0c6941700292a74ce902c44d101be1e1e3fec1a"
+        "hash": "08eeaa9053848685fe98bfa66c702f22d8e60bec4eba74533a253f1ee3525602"
       }
     ],
-    "bundleHash": "527e42d20983e25ee4f654a61ee9fd11ffa0df34ec5ec0682130aa18d43f8dd2"
+    "bundleHash": "892bc1e3456488c497c64f5d30adcf967bff25e35d066378c3bae5cfeb208c38"
   },
-  "expectedCsv": "seq,timestamp,type,tool,risk,success,hash\n1,2026-09-30T10:00:00.000Z,tool:executed,slack_send_message,medium,true,5e63a5c696b440ca4cd6cba5ab12217d837d66b9d0f37472e116d376a47a0ce3\n2,2026-09-30T10:00:01.000Z,tool:execution_failed,github_delete_repo,high,,0cbab1cb910c5aaad25e8e18272cf5964cdfb81bf7992b5cb4bf0b27ea59330b\n3,2026-09-30T10:00:02.000Z,tools:reloaded,,,,3e6078eb9941ad7464a00f2ee0c6941700292a74ce902c44d101be1e1e3fec1a\n",
+  "expectedCsv": "seq,timestamp,type,tool,risk,success,hash\n1,2026-09-30T10:00:00.000Z,tool:executed,slack_send_message,medium,true,5e63a5c696b440ca4cd6cba5ab12217d837d66b9d0f37472e116d376a47a0ce3\n2,2026-09-30T10:00:01.000Z,tool:execution_failed,github_delete_repo,high,,c061e72c80c9320b8528d56a787f9fd3edd92d8acd80c3cd443937f7e1773dcd\n3,2026-09-30T10:00:02.000Z,tools:reloaded,,,,08eeaa9053848685fe98bfa66c702f22d8e60bec4eba74533a253f1ee3525602\n",
   "spanCases": [
     {
       "event": {
@@ -184,7 +184,7 @@
         "durationMs": 7,
         "riskLevel": "high",
         "errorCode": "AUTH_FAILED",
-        "error": "Missing token \u2014 \u00abGITHUB_TOKEN\u00bb",
+        "error": "Missing token, \u00abGITHUB_TOKEN\u00bb",
         "timestamp": "2026-09-30T10:00:01.000Z"
       },
       "expected": {
