@@ -104,7 +104,9 @@ export function redactSensitiveText(text: string): string {
   );
   out = out.replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/g, ERROR_REDACTED);
   // scheme://user:password@host → scheme://[REDACTED]@host
-  out = out.replace(/([a-z][a-z0-9+.-]*:\/\/)[^/@\s]+@/gi, `$1${ERROR_REDACTED}@`);
+  // Only the last scheme character is matched: a `[a-z][a-z0-9+.-]*` prefix makes
+  // this quadratic on a long run of letters.
+  out = out.replace(/([a-z0-9+.-]:\/\/)[^/@\s]+@/gi, `$1${ERROR_REDACTED}@`);
   // ?api_key=…&token=… (and #fragment equivalents)
   out = out.replace(
     /([?&#](?:access_token|refresh_token|id_token|auth_token|api[_-]?key|apikey|api[_-]?secret|access[_-]?key|private[_-]?key|session[_-]?key|client_secret|token|secret|password|passwd|auth|credential|signature|key)=)[^&#\s]*/gi,

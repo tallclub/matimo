@@ -238,3 +238,18 @@ describe('provider credential shapes (Stripe/Shopify regression)', () => {
     );
   });
 });
+
+describe('redactSensitiveText on long input', () => {
+  it('stays linear on a long run of scheme characters', () => {
+    const text = 'a'.repeat(200_000);
+    const started = Date.now();
+    // Output is cut at 10,000 characters, after every pattern has run on the full text.
+    expect(redactSensitiveText(text)).toBe(`${text.slice(0, 10_000)}…[truncated]`);
+    expect(Date.now() - started).toBeLessThan(5000);
+  });
+
+  it('still redacts userinfo after a very long scheme', () => {
+    const prefix = 'a'.repeat(100);
+    expect(redactSensitiveText(`${prefix}://alice:pw@host`)).toBe(`${prefix}://[REDACTED]@host`);
+  });
+});

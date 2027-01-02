@@ -8,6 +8,7 @@ typescript/packages/core/test/unit/errors/error-redaction.test.ts).
 from __future__ import annotations
 
 import json
+import time
 import traceback
 from pathlib import Path
 from typing import Any
@@ -242,3 +243,16 @@ def test_non_secret_text_preserved() -> None:
     assert redact_sensitive_text("basic training, token count: 5") == "basic training, token count: 5"
     plain = "tool refund failed with status 404 for order 1234"
     assert redact_sensitive_text(plain) == plain
+
+
+def test_redaction_stays_linear_on_long_scheme_run() -> None:
+    text = "a" * 200_000
+    started = time.perf_counter()
+    # Output is cut at 10,000 characters, after every pattern has run on the full text.
+    assert redact_sensitive_text(text) == text[:10_000] + "…[truncated]"
+    assert time.perf_counter() - started < 5
+
+
+def test_redacts_userinfo_after_very_long_scheme() -> None:
+    prefix = "a" * 100
+    assert redact_sensitive_text(f"{prefix}://alice:pw@host") == f"{prefix}://[REDACTED]@host"

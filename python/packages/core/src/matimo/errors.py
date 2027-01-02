@@ -67,7 +67,9 @@ _REDACT_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     ),
     (re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----"), ERROR_REDACTED),
     # scheme://user:password@host
-    (re.compile(r"([a-z][a-z0-9+.-]*://)[^/@\s]+@", re.IGNORECASE), rf"\1{ERROR_REDACTED}@"),
+    # Only the last scheme character is matched: a ``[a-z][a-z0-9+.-]*`` prefix
+    # makes this quadratic on a long run of letters.
+    (re.compile(r"([a-z0-9+.-]://)[^/@\s]+@", re.IGNORECASE), rf"\1{ERROR_REDACTED}@"),
     # ?api_key=…&token=… (and #fragment equivalents)
     (
         re.compile(
