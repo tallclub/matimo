@@ -9,10 +9,12 @@ A call needs a human's approval when its tool declares
 that does not declare `requires_approval: false` (the 0.2.0 secure default),
 or when its `sql`/`command` contains a destructive keyword.
 
-Who decides, in order: `execute(..., on_approval=...)` for one call, then the
-instance's `on_approval`, then the process-wide handler. With none of them,
-the call is rejected. Tools matched by MATIMO_APPROVED_PATTERNS skip the
-question.
+Who decides: the instance's `on_approval`, then the process-wide handler.
+With none of them, the call is rejected. Tools matched by
+MATIMO_APPROVED_PATTERNS skip the question. Per-call waivers
+(`approved=True`, per-call `on_approval`) are ignored in secure mode and
+production (waiver strict mode); they work only under explicit
+`governance_mode="legacy"` outside production — see waiver_strict_mode_demo.
 
 Separately, `enable_hitl` quarantines every call whose risk is at or above
 `hitl_min_risk_level` until `on_hitl` approves it, and function tools receive
@@ -150,7 +152,7 @@ async def main() -> None:
         await attempt(secure, "shell_echo")
         await attempt(secure, "delete_post")
 
-        print("\n4. A per-call on_approval overrides the instance callback")
+        print("\n4. Waiver strict mode: a per-call on_approval cannot override the host")
         await attempt(secure, "delete_post", on_approval=decline("per-call callback"))
 
         print("\n5. requires_approval: false opts a DELETE tool out")

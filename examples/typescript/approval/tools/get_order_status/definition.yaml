@@ -1,0 +1,10 @@
+name: get_order_status
+description: Read order status (mock)
+version: '1.0.0'
+risk: low
+parameters:
+  order_id: {type: string, required: true, description: Order id}
+execution:
+  type: function
+  code: './get_order_status.ts'
+  timeout: 10000

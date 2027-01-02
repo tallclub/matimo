@@ -155,11 +155,56 @@ enum:
 
 `examples` lists sample values. `items` describes the element type of an `array` parameter, and `properties` describes the fields of an `object` parameter. Both nest.
 
-#### No min, max or pattern keys
+#### pattern (optional)
 
-There is no `validation:` block. A key Matimo doesn't know, such as `minLength`, `min` or `pattern`, is ignored when the YAML loads, so it enforces nothing. State limits in the `description` instead, and enforce them in the API the tool calls.
+A regular expression a string parameter's value must match in full. Unlike
+the descriptive fields below, `pattern` **is enforced**: `execute()` checks
+it before policy, approval and execution, in both SDKs, and rejects a
+non-matching (or non-string) value with `INVALID_PARAMETER`. Provider tools
+use it to pin agent-supplied host parts to a single DNS label / provider
+domain, so URL injection characters (`/ ? # @ :`, whitespace) can never move
+a request — and its credential header — to an attacker-chosen host.
 
-`MatimoInstance.execute()` does not check arguments against `type`, `required` or `enum` either (only a missing `{placeholder}` in an HTTP URL is rejected). Those fields describe the tool to the model: the LangChain adapter turns them into a Zod schema, and the MCP server publishes them as the tool's `inputSchema`. `default` is applied only by the LangChain adapter.
+```yaml
+parameters:
+  instance:
+    type: string
+    required: true
+    pattern: '^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$'
+    description: Host prefix, e.g. acme for acme.salesforce.com.
+```
+
+#### allowed_hosts (HTTP execution, optional)
+
+`execution.allowed_hosts` lists the hostnames an HTTP tool may call: exact
+hosts, or `*.example.com` for any subdomain of `example.com` (not
+`example.com` itself). The HTTP executor checks the fully-resolved URL
+against it — https only, no userinfo — before headers/credentials are
+templated or sent, and again on every redirect hop (TypeScript). Declare it
+on any tool whose URL contains an agent-supplied host part, and on
+credential-bearing tools generally:
+
+```yaml
+execution:
+  type: http
+  method: POST
+  url: 'https://{instance}.salesforce.com/services/data/v60.0/sobjects/{object_type}'
+  allowed_hosts: ['*.salesforce.com']
+```
+
+#### No min/max keys
+
+There is no `validation:` block. A key Matimo doesn't know, such as
+`minLength` or `min`, is ignored when the YAML loads, so it enforces
+nothing. State limits in the `description` instead, and enforce them in the
+API the tool calls.
+
+`MatimoInstance.execute()` does not check arguments against `type`,
+`required` or `enum` (only `pattern`, above, and a missing `{placeholder}`
+in an HTTP URL are rejected). Those fields describe the tool to the model:
+the LangChain adapter turns them into a Zod schema, and the MCP server
+publishes them as the tool's `inputSchema`. `default` is applied only by
+the LangChain adapter.
 
 ### Examples
 
@@ -790,7 +835,7 @@ notes:
 
 1. **Naming** — Lowercase and globally unique; new tools use `snake_case` (`slack_send_channel_message`), though older packages use kebab-case
 2. **Description** — Clear, one sentence explaining purpose
-3. **Parameters** — A description on every parameter; use `enum` for fixed values and state limits in the description (there are no min/max/pattern keys)
+3. **Parameters** — A description on every parameter; use `enum` for fixed values, `pattern` for enforced string shape (especially host parts), and state other limits in the description (there are no min/max keys)
 4. **Output Schema** — Document the response fields the caller needs
 5. **Authentication** — `{UPPER_CASE}` placeholders filled from the environment; never hardcode a secret
 6. **Governance** — `requires_approval: true` on anything destructive, and `risk:` on function tools
