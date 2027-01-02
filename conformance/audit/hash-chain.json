@@ -1,5 +1,5 @@
 {
-  "description": "JsonlFileSink hash chain and secret redaction, asserted by both SDKs. hash = sha256_hex(prevHash + canonicalJson({seq, event})) where canonicalJson sorts object keys at every level with no whitespace and the event is redacted first. The first entry's prevHash is genesisPrevHash.",
+  "description": "JsonlFileSink hash chain and secret redaction, asserted by both SDKs. hash = sha256_hex(prevHash + canonicalJson({seq, event})) where canonicalJson sorts object keys at every level with no whitespace and the event is redacted first. The first entry's prevHash is genesisPrevHash. The sink also maintains a chain-head anchor {version, entries, headHash[, signature]} (sidecar <log>.anchor.json by default) so tail truncation is detected: a log shorter than its anchor, or whose head at the anchored seq differs, is invalid. signature = HMAC-SHA256 hex over 'matimo-audit-anchor:v1:{entries}:{headHash}' with the anchor secret.",
   "genesisPrevHash": "0000000000000000000000000000000000000000000000000000000000000000",
   "redacted": "[REDACTED]",
   "canonicalJsonExample": {
@@ -136,5 +136,21 @@
         "hash": "3e6078eb9941ad7464a00f2ee0c6941700292a74ce902c44d101be1e1e3fec1a"
       }
     }
-  ]
+  ],
+  "anchor": {
+    "entries": 3,
+    "headHash": "3e6078eb9941ad7464a00f2ee0c6941700292a74ce902c44d101be1e1e3fec1a",
+    "unsigned": {
+      "version": 1,
+      "entries": 3,
+      "headHash": "3e6078eb9941ad7464a00f2ee0c6941700292a74ce902c44d101be1e1e3fec1a"
+    },
+    "secret": "conformance-anchor-secret",
+    "signature": "7d64c81fbb482d724ee1fcd5b4a2eff121f0c86f63838ae49979c0812e9975a6",
+    "truncation": {
+      "keepEntries": 1,
+      "valid": false,
+      "reasonContains": "tail truncated"
+    }
+  }
 }

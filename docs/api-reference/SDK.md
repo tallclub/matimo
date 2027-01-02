@@ -59,7 +59,7 @@ static async init(options?: InitOptions | string): Promise<MatimoInstance>
 | `policyConfig` | `PolicyConfig` | Options for the built-in `DefaultPolicyEngine` |
 | `policyFile` | `string` | Path to a `policy.yaml` |
 | `trustedPaths` / `untrustedPaths` | `string[]` | Which directories hold developer tools and agent-written tools; untrusted tools must pass the content rules |
-| `governanceMode` | `'secure' \| 'legacy'` | `'secure'` (default): HTTP DELETE and command tools ask on every call. `'legacy'`: pre-0.2.0 defaults |
+| `governanceMode` | `'secure' \| 'legacy'` | `'secure'` (default): medium-risk-or-above tools ask on every call. `'legacy'`: earlier defaults |
 | `onApproval` | `ApprovalCallback` | This instance's reviewer for calls that need approval ([Approval System](APPROVAL-SYSTEM.md)) |
 | `onHITL` | `HITLCallback` | Decides calls quarantined by `policyConfig.enableHITL` |
 | `hitlTimeoutMs` | `number` | Reject a quarantined call when `onHITL` takes longer |
@@ -125,9 +125,12 @@ interface ExecuteOptions {
   credentials?: Record<string, string>;
   /** Who is calling: checked by the policy engine (environment, roles, agentId). */
   context?: PolicyContext;
-  /** Skip the approval prompt for this call only; policy denials and HITL still apply. */
+  /** Skip the approval prompt for this call only — honoured only in legacy
+   * governance outside production (waiver strict mode); policy denials and
+   * HITL still apply. */
   approved?: boolean;
-  /** Reviewer for this call only; takes precedence over the instance's onApproval. */
+  /** Reviewer for this call only — honoured only in legacy governance
+   * outside production; ignored in secure mode/production. */
   onApproval?: ApprovalCallback;
 }
 ```
@@ -139,8 +142,8 @@ interface ExecuteOptions {
 - `options.timeout` (number, optional) - Execution timeout in milliseconds
 - `options.credentials` (object, optional) - Per-call credential overrides (see Multi-tenant Usage below)
 - `options.context` (PolicyContext, optional) - The caller's identity, environment and roles, e.g. `{ agentId: 'agent-7', environment: 'production', roles: ['operator'] }`. Function tools receive it as `context.policyContext`
-- `options.approved` (boolean, optional) - The host already confirmed this call; skips only the approval prompt
-- `options.onApproval` (ApprovalCallback, optional) - Reviewer for this one call
+- `options.approved` (boolean, optional) - Skips only the approval prompt, and only in legacy governance outside production (waiver strict mode)
+- `options.onApproval` (ApprovalCallback, optional) - Reviewer for this one call, honoured only in legacy governance outside production; configure the instance `onApproval` instead
 
 **Returns:** `Promise<unknown>` - Tool result (validated against output schema). If the raw result exceeds the effective response-size cap (`output_schema.max_response_size`, else `defaultMaxResponseSize`, else a built-in 256 KB), it is truncated rather than rejected — see [Response Size Guardrail](../architecture/OVERVIEW.md#tool-execution-flow).
 
@@ -856,7 +859,7 @@ Every option is a direct keyword-only argument on `init()` itself — there is n
 | `audit_sink` | `AuditSink` | `None` | Durable destination for the same events, e.g. `JsonlFileSink(path)` |
 | `on_hitl` | `async Callable[[HITLRequest], bool]` | `None` | Decides calls quarantined by `policy_config.enable_hitl` |
 | `on_approval` | `async Callable[[ApprovalRequest], bool]` | `None` | This instance's reviewer for calls that need approval |
-| `governance_mode` | `'secure' \| 'legacy'` | `None` (secure) | `'legacy'` restores the pre-0.2.0 approval defaults |
+| `governance_mode` | `'secure' \| 'legacy'` | `None` (secure) | `'legacy'` restores the earlier approval defaults |
 | `hitl_timeout_ms` | `int` | `None` | Timeout for the HITL callback; `None` waits indefinitely |
 | `log_level` | `str` | `None` | `'debug' \| 'info' \| 'warn' \| 'error' \| 'silent'` (resolved from env/defaults when unset) |
 | `log_format` | `str` | `None` | `'simple' \| 'json'` (resolved from env/defaults when unset) |

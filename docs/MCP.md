@@ -663,6 +663,12 @@ npx matimo mcp --exclude postgres-execute-sql
 # HTTP with explicit bearer token
 npx matimo mcp --transport http --token my-secret-token
 
+# HTTP for a browser client: allowlist its exact origin (no wildcard CORS)
+npx matimo mcp --transport http --allowed-origins https://app.example.com
+
+# HTTP with a larger request-body cap (default 1 MiB)
+npx matimo mcp --transport http --max-body-bytes 4194304
+
 # HTTPS with auto-generated self-signed certificate
 npx matimo mcp --transport http --self-signed
 
@@ -726,6 +732,29 @@ curl -H "Authorization: Bearer <token>" \
 
 > **Tip:** For production, set a fixed token with `MATIMO_MCP_TOKEN` or `--token` so it survives server restarts.
 
+### Origin allowlist, CORS and body cap
+
+Browser requests always carry an `Origin` header; non-browser MCP clients do not.
+The HTTP transport validates `Origin` (the MCP spec's DNS-rebinding defence) and
+never sends a wildcard CORS grant:
+
+- **Default: no browser origin is allowed.** Any request with an `Origin` header
+  gets `403` — before auth, preflight and `/health` — until you allowlist that
+  exact origin with `--allowed-origins https://app.example.com` (comma-separated)
+  or the `allowedOrigins` / `allowed_origins` server option. Matching is exact
+  scheme + host + port; subdomains and suffix tricks do not match, and a wildcard
+  (`*`) entry is refused at startup.
+- An allowlisted origin gets an exact `Access-Control-Allow-Origin` echo (with
+  `Vary: Origin`) on preflight and responses. Requests with no `Origin` are
+  unaffected and get no CORS grant; the bearer token still applies.
+- **Request bodies are capped** at 1 MiB by default (`--max-body-bytes`, or
+  `maxBodyBytes` / `max_body_bytes`). A larger `POST` gets `413`, whether the
+  size is declared in `Content-Length` or streamed chunked.
+
+> **Breaking change (0.6.0):** browser clients that relied on the previous
+> wildcard CORS must now be allowlisted, and clients sending POST bodies over
+> the cap must raise it.
+
 ### MCP Spec Compliance Notes
 
 Matimo HTTP mode is built on the official `@modelcontextprotocol/sdk` and implements the
@@ -735,6 +764,7 @@ specification. The following areas are fully compliant:
 - ✅ Stateful sessions via `Mcp-Session-Id` (SDK-managed)
 - ✅ Per-session `McpServer` instance (not shared across clients)
 - ✅ Bearer token authentication
+- ✅ `Origin` validation against an exact allowlist (no wildcard CORS), request-body cap
 - ✅ `POST /mcp` for JSON-RPC, `GET /mcp` for SSE, `DELETE /mcp` for session close
 - ✅ `isError: true` in tool failure responses
 - ✅ stdio mode: no non-JSON-RPC output on stdout (logger silenced)
@@ -743,7 +773,6 @@ Known gaps against the spec (tracked for a future release):
 
 | Gap | Spec requirement | Impact |
 |-----|-----------------|--------|
-| `Origin` header not validated | [Spec §2.0.1](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports#security-warning): servers **MUST** validate `Origin` to prevent DNS rebinding | Local-only servers using `--self-signed` are lower risk; production servers behind a reverse proxy should add `Origin` validation at the proxy layer |
 | `MCP-Protocol-Version` header not enforced | [Spec §2.7](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports#protocol-version-header): invalid version must return `400` | No impact with current MCP SDK clients; all known clients send a valid version |
 
 ### HTTPS
@@ -944,6 +973,8 @@ Options for clients without elicitation:
 
 `trustClientApproval` and `context` are programmatic options (below); the `matimo mcp` CLI does not set them.
 
+HITL quarantine is separate from elicitation: with `enableHITL` / `enable_hitl` on, quarantined calls are decided by the server's `onHITL` / `on_hitl` handler, not by the MCP client. An MCP server configured with HITL on but no handler **refuses to start** with an error naming the fix, instead of silently denying every quarantined call.
+
 ---
 
 ## Tool Metadata & Error Responses
@@ -1046,6 +1077,9 @@ await server.stop();
 | `approvalSecret` / `approvalDir` | `string` | env / cwd | Where `matimo_approve_tool` approvals are signed and stored |
 | `trustClientApproval` | `boolean` | `false` | Accept `_matimo_approved: true` from the client ([Approval over MCP](#approval-over-mcp)) |
 | `context` | `PolicyContext` | none | Identity and roles applied to every call |
+| `onHITL` | `HITLCallback` | none | Decides HITL-quarantined calls; required when `policyConfig.enableHITL` is true (startup error otherwise) |
+| `allowedOrigins` | `string[]` | `[]` | Exact browser origins allowed on HTTP; any other `Origin` gets `403`, no wildcard CORS |
+| `maxBodyBytes` | `number` | `1048576` | HTTP request-body cap in bytes; larger POSTs get `413` |
 
 Python's `MCPServerOptions` has the same options in snake_case. Two defaults differ: `port` is `3100` and `auto_discover` is `False` in Python.
 

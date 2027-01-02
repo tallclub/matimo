@@ -1,0 +1,248 @@
+{
+  "description": "Credential redaction for MatimoError message/details/cause (redactSensitiveText / redact_sensitive_text and sanitizeErrorValue / sanitize_error_value). Both SDKs' test suites run every case; expected output must match exactly. Provider-key fixtures use shortened suffixes so secret scanning does not flag fake keys; full-length keys are assembled at runtime in both unit suites.",
+  "text_cases": [
+    {
+      "name": "url_userinfo",
+      "input": "connect https://alice:s3cr3t-pw@api.example.com/v1 failed",
+      "expected": "connect https://[REDACTED]@api.example.com/v1 failed"
+    },
+    {
+      "name": "query_api_key",
+      "input": "GET https://api.example.com/v1?api_key=abc123xyz&page=2",
+      "expected": "GET https://api.example.com/v1?api_key=[REDACTED]&page=2"
+    },
+    {
+      "name": "query_token_and_key",
+      "input": "https://x.test/cb?token=tok123&key=key456&ok=1",
+      "expected": "https://x.test/cb?token=[REDACTED]&key=[REDACTED]&ok=1"
+    },
+    {
+      "name": "bearer",
+      "input": "Authorization: Bearer abc.def-123_456 rejected",
+      "expected": "Authorization: Bearer [REDACTED] rejected"
+    },
+    {
+      "name": "basic",
+      "input": "sent Basic dXNlcjpwYXNz to proxy",
+      "expected": "sent Basic [REDACTED] to proxy"
+    },
+    {
+      "name": "key_value",
+      "input": "login failed password=hunter2 user=ada",
+      "expected": "login failed password=[REDACTED] user=ada"
+    },
+    {
+      "name": "json_pair",
+      "input": "{\"client_secret\": \"shhh-do-not-log\", \"grant_type\": \"x\"}",
+      "expected": "{\"client_secret\": [REDACTED], \"grant_type\": \"x\"}"
+    },
+    {
+      "name": "jwt",
+      "input": "token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.signaturepart expired",
+      "expected": "token [REDACTED] expired"
+    },
+    {
+      "name": "openai_key",
+      "input": "key sk-live-1234567890abcdef was rejected",
+      "expected": "key [REDACTED] was rejected"
+    },
+    {
+      "name": "github_token",
+      "input": "ghp_1234567890abcdefghij1234 leaked",
+      "expected": "[REDACTED] leaked"
+    },
+    {
+      "name": "plain_text_unchanged",
+      "input": "tool refund failed with status 404 for order 1234",
+      "expected": "tool refund failed with status 404 for order 1234"
+    },
+    {
+      "name": "stripe_live_key",
+      "input": "provider rejected sk_live_AaBbCcDdEeFf for order 1234",
+      "expected": "provider rejected [REDACTED] for order 1234"
+    },
+    {
+      "name": "stripe_test_key",
+      "input": "provider rejected sk_test_BbCcDdEeFfGg for order 1234",
+      "expected": "provider rejected [REDACTED] for order 1234"
+    },
+    {
+      "name": "stripe_restricted_key",
+      "input": "rk_live_AaBbCcDdEeFf leaked",
+      "expected": "[REDACTED] leaked"
+    },
+    {
+      "name": "stripe_webhook_secret",
+      "input": "whsec_AAAAAAAAAAAAAAAAAAAAAAAA leaked",
+      "expected": "[REDACTED] leaked"
+    },
+    {
+      "name": "shopify_admin_token",
+      "input": "shopify rejected shpat_cCcCcCcCcCcC for shop demo",
+      "expected": "shopify rejected [REDACTED] for shop demo"
+    },
+    {
+      "name": "shopify_custom_app_token",
+      "input": "shpca_dDdDdDdDdDdD leaked",
+      "expected": "[REDACTED] leaked"
+    },
+    {
+      "name": "anthropic_key",
+      "input": "sk-ant-api03-AAAAAAAAAAAAAAAAAAAAAAAA leaked",
+      "expected": "[REDACTED] leaked"
+    },
+    {
+      "name": "google_api_key",
+      "input": "AIzaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA leaked",
+      "expected": "[REDACTED] leaked"
+    },
+    {
+      "name": "header_x_access_key",
+      "input": "X-Access-Key: genericvalue123 rejected",
+      "expected": "X-Access-Key: [REDACTED] rejected"
+    },
+    {
+      "name": "header_shopify_access_token",
+      "input": "X-Shopify-Access-Token: shpat_cCcCcCcCcCcC rejected",
+      "expected": "X-Shopify-Access-Token: [REDACTED] rejected"
+    },
+    {
+      "name": "lowercase_bearer_header",
+      "input": "Authorization: bearer abcdef123456 rejected",
+      "expected": "Authorization: bearer [REDACTED] rejected"
+    },
+    {
+      "name": "url_path_stripe_key",
+      "input": "POST https://api.example.com/v1/sk_live_AaBbCcDdEeFf/charge failed",
+      "expected": "POST https://api.example.com/v1/[REDACTED]/charge failed"
+    },
+    {
+      "name": "query_access_token_shopify",
+      "input": "https://shop.example.com/admin?access_token=shpat_cCcCcCcCcCcC&page=2",
+      "expected": "https://shop.example.com/admin?access_token=[REDACTED]&page=2"
+    },
+    {
+      "name": "pem_private_key",
+      "input": "key -----BEGIN PRIVATE KEY-----\nABC123SECRET\n-----END PRIVATE KEY----- done",
+      "expected": "key [REDACTED] done"
+    },
+    {
+      "name": "publishable_key_preserved",
+      "input": "publishable pk_live_AAAAAAAAAAAAAAAAAAAAAAAA is public",
+      "expected": "publishable pk_live_AAAAAAAAAAAAAAAAAAAAAAAA is public"
+    },
+    {
+      "name": "prefix_mentions_preserved",
+      "input": "sk_live_ mode and shpat_ prefix are not keys",
+      "expected": "sk_live_ mode and shpat_ prefix are not keys"
+    },
+    {
+      "name": "plain_prose_preserved",
+      "input": "basic training for token count: 5 and secret recipe: soup",
+      "expected": "basic training for token count: 5 and secret recipe: soup"
+    }
+  ],
+  "value_cases": [
+    {
+      "name": "axios_config_shape",
+      "input": {
+        "config": {
+          "url": "https://api.example.com",
+          "headers": {
+            "Authorization": "Bearer abc",
+            "X-Api-Key": "k"
+          },
+          "auth": {
+            "username": "u",
+            "password": "p"
+          },
+          "proxy": {
+            "host": "proxy.local",
+            "auth": {
+              "username": "pu",
+              "password": "pp"
+            }
+          }
+        },
+        "status": 401
+      },
+      "expected": {
+        "config": {
+          "url": "https://api.example.com",
+          "headers": "[REDACTED]",
+          "auth": "[REDACTED]",
+          "proxy": "[REDACTED]"
+        },
+        "status": 401
+      }
+    },
+    {
+      "name": "nested_secret_keys",
+      "input": {
+        "user": "ada",
+        "apiKey": "sk-x",
+        "nested": [
+          {
+            "refresh_token": "r"
+          },
+          {
+            "note": "password=hunter2"
+          }
+        ]
+      },
+      "expected": {
+        "user": "ada",
+        "apiKey": "[REDACTED]",
+        "nested": [
+          {
+            "refresh_token": "[REDACTED]"
+          },
+          {
+            "note": "password=[REDACTED]"
+          }
+        ]
+      }
+    },
+    {
+      "name": "author_not_redacted",
+      "input": {
+        "author": "ada",
+        "authority": "admin"
+      },
+      "expected": {
+        "author": "ada",
+        "authority": "admin"
+      }
+    },
+    {
+      "name": "nested_provider_keys",
+      "input": {
+        "order": "1234",
+        "nested": {
+          "note": "stripe sk_live_AaBbCcDdEeFf failed",
+          "url": "https://api.example.com/v1/sk_test_BbCcDdEeFfGg",
+          "hdr": "X-Shopify-Access-Token: shpat_cCcCcCcCcCcC"
+        }
+      },
+      "expected": {
+        "order": "1234",
+        "nested": {
+          "note": "stripe [REDACTED] failed",
+          "url": "https://api.example.com/v1/[REDACTED]",
+          "hdr": "X-Shopify-Access-Token: [REDACTED]"
+        }
+      }
+    },
+    {
+      "name": "secret_as_key",
+      "input": {
+        "sk_live_AaBbCcDdEeFf": "x",
+        "ok": 1
+      },
+      "expected": {
+        "[REDACTED]": "x",
+        "ok": 1
+      }
+    }
+  ]
+}

@@ -11,7 +11,7 @@ Full narrative and API surface: [README.md](./README.md). Deep architecture: [do
 ## Repo layout
 
 ```
-typescript/     pnpm workspace — packages/{core,cli,slack,github,gmail,notion,hubspot,postgres,twilio,mailchimp,microsoft,bruno,composio}
+typescript/     pnpm workspace — packages/{core,cli,slack,github,gmail,notion,hubspot,postgres,twilio,mailchimp,microsoft,bruno,stripe,shopify,zendesk,salesforce,composio}
 python/         uv workspace  — packages/{core,cli,matimo,<same providers except composio>} — mirrors typescript/
 docs/           getting-started, api-reference, architecture, tool-development, framework-integrations, mcp, skills
 typescript/examples/, python/examples/   usage examples per integration pattern (factory, decorator, LangChain, CrewAI, MCP)
@@ -56,10 +56,12 @@ These are the real commands as implemented in `typescript/packages/cli/src/comma
 matimo list                # show installed @matimo/* packages
 matimo search <query>      # find available tools/providers
 matimo install <provider>  # install a @matimo/<provider> package
-matimo doctor              # diagnose setup issues (missing packages, bad config, etc.)
+matimo doctor              # diagnose config/policy gaps, tool definitions, reviewer wiring, audit log + anchor (--strict --json for CI)
+matimo demo                # zero-credential governance demo (local mocks, scripted approver); --json for machine-readable output
 matimo review list         # show tools awaiting HITL approval
 matimo review approve <name>   # approve a pending agent-created tool (needs MATIMO_APPROVAL_SECRET)
 matimo review reject <name>    # reject/revoke a tool's approval
+matimo simulate --calls <file> [--policy <policy.yaml>] [--tools <tools.json>] [--json] [--fail-on-change]  # replay recorded calls/audit log against a candidate policy; never executes
 matimo mcp                 # start the MCP server (stdio by default)
 matimo mcp --transport http --port 3000    # HTTP mode for remote/Docker
 matimo mcp setup           # interactive wizard that writes MCP client config (Claude Desktop, Cursor, Windsurf)
@@ -113,4 +115,7 @@ Matimo ships a first-party MCP server (stdio and Streamable HTTP transports) exp
 - Don't add a provider without a matching risk classification per tool.
 - Don't let TS and Python SDKs drift.
 - Don't bypass the policy engine when generating code that calls Matimo — route through `matimo.execute(...)`, not raw provider SDKs, when Matimo is already a dependency.
+- Shadow mode (`enforcement: 'shadow'` / `enforcement="shadow"`) observes gate decisions without asking an approver, but allowed calls still execute for real — never describe it as a dry run, and never confuse the OSS behaviour with the hosted platform's Shadow Mode.
+- Diff preview + undo (`preview:`/`undo:` in tool YAML): preview is pure/declarative — `preview.code` is never executed, so no user code runs before the approve/deny decision; approvers see the declarative diff, and `undo()` runs the compensating action through the same gates — never describe undo as bypassing approval, and never claim it survives a restart (records are in-memory).
+- Attenuated delegation (`matimo.delegate(...)`) only narrows: never widen a child grant, and never let caller-supplied context override the delegated identity. Idempotency-key replays skip approval because the first call already asked — say so when describing them.
 - Don't invent CLI subcommands that aren't listed above.

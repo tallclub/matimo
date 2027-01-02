@@ -40,7 +40,7 @@ export enum ErrorCode {
   AUTH_FAILED = 'AUTH_FAILED', // Missing credentials, or HTTP 401/403
   TOOL_NOT_FOUND = 'TOOL_NOT_FOUND', // Tool not in registry
   FILE_NOT_FOUND = 'FILE_NOT_FOUND', // Tool file or directory missing
-  VALIDATION_FAILED = 'VALIDATION_FAILED', // Raised by a tool's own input checks
+  VALIDATION_FAILED = 'VALIDATION_FAILED', // Arguments violate the tool's declared parameters (checked before approval/execution)
   RATE_LIMIT_EXCEEDED = 'RATE_LIMIT_EXCEEDED', // HTTP 429
   TIMEOUT = 'TIMEOUT', // Request timed out
   NETWORK_ERROR = 'NETWORK_ERROR', // No HTTP response (DNS, connection refused)
@@ -73,6 +73,40 @@ const authErr = new MatimoError('Missing API token', ErrorCode.AUTH_FAILED, {
   env: 'GMAIL_ACCESS_TOKEN',
 });
 ```
+
+### Errors never carry credentials
+
+`MatimoError` sanitises its message, `details` and `cause` in the
+constructor, in both SDKs. This matters most for HTTP failures: the raw
+AxiosError (TypeScript) or httpx exception (Python) carries the request —
+`Authorization` and `X-Api-Key` headers, basic-auth and proxy credentials,
+cookies, and URLs with embedded passwords or `?api_key=…`. None of that is
+retained. The cause becomes a plain error holding only the original name,
+a redacted message, and safe scalar fields (`code`, `status`/`status_code`,
+`retryable`); `details` is a deep copy with secret-named keys (`headers`,
+`auth`, `proxy`, `token`, `password`, …) replaced by `[REDACTED]` and
+credential-shaped text (Bearer/Basic values, URL userinfo, JWTs, PEM
+private keys, header-like `X-Api-Key:` / `X-Shopify-Access-Token:` pairs,
+and known API-key shapes — Stripe `sk_live_`/`sk_test_`/`rk_live_`/
+`whsec_`, Shopify `shpat_` and siblings, OpenAI/Anthropic, GitHub/GitLab,
+Slack, AWS, Google, npm, PyPI, SendGrid, Hugging Face) redacted in
+strings. Publishable keys (`pk_live_…`) are public by design and are not
+redacted.
+
+Two consequences to code against:
+
+- `error.cause` / `error.__cause__` is **never the original thrown
+  object**. Do not reach into `cause.config` or `cause.request`; they are
+  gone by design. In Python, do not re-attach the raw exception with
+  `raise … from exc` — that overwrites the sanitised cause.
+- `error.details` is a redacted copy, not the object you passed in.
+
+The helpers are exported for reuse: `redactSensitiveText`,
+`sanitizeErrorValue`, `sanitizeErrorCause` (TypeScript) and
+`redact_sensitive_text`, `sanitize_error_value`, `sanitize_error_cause`
+(Python). Redaction is defence in depth, not a licence to put secrets in
+error messages: it covers known shapes and key names, not arbitrary
+secret values.
 
 ---
 
@@ -238,7 +272,7 @@ See [Tool Specification](../tool-development/YAML_TOOLS.md) for correct YAML for
 
 ### VALIDATION_FAILED
 
-Raised by a tool's own code when it rejects its input (for example, the Microsoft tools check required fields before calling Graph). Matimo itself does not raise it; `createValidationError()` builds one.
+Raised by Matimo before a call reaches policy, human approval (including MCP elicitation) or execution, when the arguments violate the tool's declared `parameters`: a required field is missing, a value has the wrong type (strictly — `"42"` is not a number), an `enum` or `min`/`max` bound is violated, or a nested array item / object property is invalid. Every violation is listed at once, e.g. `Invalid parameters for tool 'refund_create': customer_id: missing required parameter; amount_usd: expected number, received string`, with the structured list in `error.details.errors` (`field`, `code`, `message`, `expectedType`, `receivedType` — never the received value). Unknown extra parameters are allowed (auth placeholders are injected after validation). A tool's own code can also raise it via `createValidationError()`.
 
 ```typescript
 if (error.code === 'VALIDATION_FAILED') {
@@ -497,7 +531,7 @@ Non-`MatimoError` exceptions (including ones from a tool's own code) are caught 
 | `INVALID_PARAMETER`   | `ErrorCode.INVALID_PARAMETER`    | A parameter could not be encoded         | No        | Pass the parameters the encoding needs  |
 | `EXECUTION_FAILED`    | `ErrorCode.EXECUTION_FAILED`     | HTTP error other than 401/403/429, tool error, approval refused | 5xx only | Check tool error details |
 | `INVALID_SCHEMA`      | `ErrorCode.INVALID_SCHEMA`       | Bad tool definition, missing URL parameter | No      | Fix tool YAML, run `validate-tools`     |
-| `VALIDATION_FAILED`   | `ErrorCode.VALIDATION_FAILED`    | A tool's own input check failed          | No        | Pass the values the tool asks for       |
+| `VALIDATION_FAILED`   | `ErrorCode.VALIDATION_FAILED`    | Arguments violate the declared parameters | No        | Fix the fields named in the message     |
 | `AUTH_FAILED`         | `ErrorCode.AUTH_FAILED`          | Missing credentials, or HTTP 401/403     | No        | Set `MATIMO_<NAME>` / `<NAME>`          |
 | `FILE_NOT_FOUND`      | `ErrorCode.FILE_NOT_FOUND`       | File/dir missing                         | No        | Verify paths exist                      |
 | `RATE_LIMIT_EXCEEDED` | `ErrorCode.RATE_LIMIT_EXCEEDED`  | HTTP 429                                 | Yes       | Wait and retry                          |

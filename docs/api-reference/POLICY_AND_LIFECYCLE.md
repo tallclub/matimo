@@ -20,6 +20,7 @@
   - [InitOptions (Full Configuration)](#initoptions-full-configuration)
   - [Execution Events](#execution-events)
   - [Audit Sink](#audit-sink)
+  - [Shadow Mode (Observe Before Enforcing)](#shadow-mode-observe-before-enforcing)
   - [Immutability](#immutability)
 - [Content Validator](#content-validator)
   - [How It Integrates with Policy](#how-it-integrates-with-policy)
@@ -55,6 +56,7 @@
   - [SHA-256 Integrity Tracking](#sha-256-integrity-tracking)
   - [HMAC Approval Manifest](#hmac-approval-manifest)
 - [RBAC & Access Control](#rbac--access-control)
+- [Policy Simulator / Replay](#policy-simulator--replay)
 - [Audit Events](#audit-events)
 - [MCP Integration](#mcp-integration)
   - [MCP + Policy Engine](#mcp--policy-engine)
@@ -368,6 +370,13 @@ protectedNamespaces:
 #   legacy: the pre-0.2.0 behaviour, where they don't ask
 # See "Upgrading to 0.2.0" below.
 governanceMode: secure
+
+# Enforcement
+#   enforce: gate decisions block / ask a human (default)
+#   shadow:  gates are evaluated and recorded, no approver is asked;
+#            allowed calls execute, would-approve / would-block calls
+#            are withheld. See "Shadow Mode" below.
+enforcement: enforce
 ```
 
 **Notes:**
@@ -426,6 +435,14 @@ interface PolicyConfig {
    * Default: 'secure'.
    */
   governanceMode?: 'secure' | 'legacy';
+
+  /**
+   * 'enforce': gate decisions block / ask a human. 'shadow': gates are
+   * evaluated and recorded, no approver is asked; allowed calls execute,
+   * would-approve / would-block calls are withheld and returned as shadow
+   * decisions. InitOptions.enforcement overrides it. Default: 'enforce'.
+   */
+  enforcement?: 'enforce' | 'shadow';
 }
 ```
 
@@ -536,14 +553,16 @@ const matimo = await MatimoInstance.init({
   auditSink: new JsonlFileSink('./logs/matimo-audit.jsonl'),
 });
 
-verifyAuditLog('./logs/matimo-audit.jsonl'); // { valid: true, entries: 42 }
+verifyAuditLog('./logs/matimo-audit.jsonl');
+// { valid: true, entries: 42, headHash: '…', anchored: true, anchorEntries: 42 }
 ```
 
 ```python
 from matimo import Matimo, JsonlFileSink, verify_audit_log
 
 matimo = await Matimo.init(auto_discover=True, audit_sink=JsonlFileSink("./logs/matimo-audit.jsonl"))
-verify_audit_log("./logs/matimo-audit.jsonl")  # AuditLogVerification(valid=True, entries=42)
+verify_audit_log("./logs/matimo-audit.jsonl")
+# AuditLogVerification(valid=True, entries=42, head_hash='…', anchored=True, anchor_entries=42)
 ```
 
 `JsonlFileSink` writes one line per event:
@@ -555,10 +574,36 @@ verify_audit_log("./logs/matimo-audit.jsonl")  # AuditLogVerification(valid=True
 - `hash` is `sha256(prevHash + canonicalJson({seq, event}))`. Canonical JSON sorts
   keys at every level and has no whitespace. The first line's `prevHash` is 64 zeros.
 - Editing, deleting or reordering a line makes `verifyAuditLog` / `verify_audit_log`
-  report the first bad line. Anyone who can write the file can also rewrite the
-  whole chain, so ship the file (or its latest hash) somewhere append-only if you
-  need tamper evidence against the host itself.
-- Opening an existing log continues its chain from the last line.
+  report the first bad line.
+- **Tail truncation is detected by chain-head anchoring.** A hash chain alone
+  cannot see its own tail being cut — the shorter chain still verifies — so
+  after every write the sink updates an anchor committing to
+  `{entries, headHash}`, by default in a sidecar file
+  (`./logs/matimo-audit.jsonl.anchor.json`, written atomically). Verification
+  checks the log against the anchor: a log shorter than its anchor, a
+  same-length rewritten chain, and a deleted log are all invalid, and opening
+  such a log with a new sink is refused instead of re-anchoring the tampered
+  head. `anchored: true` in the result means an anchor commits to exactly
+  this head.
+- The anchor is only as trustworthy as where it lives: anyone who can rewrite
+  both files can forge a matching pair. For tamper evidence against the host
+  itself, sign the anchor (`anchorSecret` / `anchor_secret`, or the
+  `MATIMO_AUDIT_ANCHOR_SECRET` environment variable; HMAC-SHA256), move it
+  (`anchorPath` / `anchor_path`), back it with append-only storage (a custom
+  `AuditAnchorStore`), or publish `sink.anchor()` externally and verify with
+  `verifyAuditLog(path, { anchor })` / `verify_audit_log(path, anchor=...)`.
+  A signed anchor verified without its secret, or an unsigned anchor when a
+  secret is configured, is invalid.
+- A legacy log with no anchor still verifies, but reports `anchored: false`;
+  pass `requireAnchor: true` / `require_anchor=True` to reject unanchored
+  logs. A crash between appending a line and updating the anchor leaves the
+  log one entry ahead of its anchor — valid but `anchored: false`, unless
+  `strictAnchor` / `strict_anchor` is set. Anchoring can be disabled with
+  `anchorStore: null` / `anchor_store=False`, which makes tail truncation
+  undetectable again.
+- Opening an existing log continues its chain from the last line. A legacy
+  unanchored log is adopted as-is: its pre-anchor history cannot be proven,
+  but every entry from the first new write on is anchored.
 - Values under secret-named keys (`password`, `token`, `apiKey`, `authorization`,
   `client_secret`, `cookie`, ...) are written as `[REDACTED]`.
 - A log written by either SDK verifies in the other. Both are tested against
@@ -568,6 +613,91 @@ verify_audit_log("./logs/matimo-audit.jsonl")  # AuditLogVerification(valid=True
 
 For another destination (a database, a SIEM, a queue), implement
 `write(event)`. It may return a promise in TypeScript.
+
+### Shadow Mode (Observe Before Enforcing)
+
+`enforcement: 'shadow'` is for the week before you turn governance on. Every
+gate a call would face — policy, HITL quarantine, per-call approval — is
+evaluated exactly as under enforcement, but **no real approver is ever asked**
+(neither `onApproval`/`on_approval` nor `onHITL`/`on_hitl` is called, and
+nothing is written to the approval manifest):
+
+| Gate outcome | Shadow behaviour |
+|---|---|
+| Allowed | **Executes for real** and returns the normal result. Shadow mode is not a dry run and not a sandbox. |
+| Would require approval (approval gate or quarantine) | Withheld — not executed. `execute()` returns a shadow decision instead of asking or throwing. |
+| Would be blocked (policy denial) | Withheld — not executed. `execute()` returns a shadow decision instead of throwing `POLICY_DENIED`. |
+
+Gate precedence is enforcement order — policy denial first, then quarantine,
+then per-call approval — so `gate` names the first gate that would have
+stopped the call. Two bypasses behave exactly as under enforcement, because
+no human would have been asked anyway: a quarantined tool whose current
+definition already has a signed manifest approval passes quarantine, and an
+approval that would be bypassed (pre-approved pattern, `MATIMO_AUTO_APPROVE`,
+or the caller's `approved` flag) does not withhold the call. A
+mandatory-human call (`execute` with a `shell`) can never bypass, so it is
+always withheld in shadow mode. An unknown tool still throws
+`TOOL_NOT_FOUND` — that is not a gate decision.
+
+```typescript
+const matimo = await MatimoInstance.init({
+  autoDiscover: true,
+  enforcement: 'shadow', // or PolicyConfig / policy.yaml: enforcement: shadow
+  auditSink: new JsonlFileSink('./logs/matimo-audit.jsonl'),
+});
+
+const result = await matimo.execute('refund_create', { amount_usd: 1850 });
+// Withheld, approver never asked:
+// {
+//   shadow: true, success: false, executed: false,
+//   decision: 'would_require_approval', gate: 'approval',
+//   toolName: 'refund_create', riskLevel: 'high',
+//   reason: "Tool 'refund_create' requires approval before execution",
+//   redactedParams: { amount_usd: 1850 }, timestamp: '...',
+// }
+```
+
+```python
+matimo = await Matimo.init(auto_discover=True, enforcement="shadow")
+result = await matimo.execute("refund_create", {"amount_usd": 1850})
+# Same dict, same keys as TypeScript: result["decision"] == "would_require_approval",
+# result["executed"] is False, result["success"] is False.
+```
+
+Configure it at init (`enforcement` / `enforcement=`), in `PolicyConfig`, or
+as `enforcement: shadow` in `policy.yaml`; the init option wins, and
+`getEnforcement()` / `get_enforcement()` reports the mode in force. An
+unknown value throws at init instead of being guessed at. Starting in shadow
+mode logs a warning, because allowed calls still run.
+
+Every shadow call — allowed ones included — emits one
+`tool:shadow_decision` audit event (`toolName`, `agentId`?, `decision`,
+`gate`, `executed`, `riskLevel`, `reason`, `redactedParams`, `timestamp`;
+snake_case keys in Python). `executed` means "not withheld": an allowed
+call then ends in the usual `tool:executed` / `tool:execution_failed`.
+Withheld calls emit **only** the shadow event — there is no
+`tool:execution_denied` or approval event for them — so the audit log's
+shadow decisions are the report you review before flipping to `'enforce'`.
+Params are recorded only as `redactedParams`, with secret-named values
+replaced by `[REDACTED]` (the same `redactSecrets` / `redact_secrets` the
+audit sink applies).
+
+Check `shadow` / `executed` / `success` on a result before treating it as a
+completed call: a withheld decision has `success: false` so generic result
+handling does not mistake it for one.
+
+> This is the open-source SDK behaviour only. It is not the hosted Matimo
+> platform's Shadow Mode, and using it does not provision or describe any
+> platform feature.
+
+Runnable examples: `pnpm policy:shadow`
+(`typescript/examples/tools/policy/shadow-mode-demo.ts`), `make shadow-mode`
+(`python/examples/native/policy/shadow_mode_demo.py`), and the Colab
+notebook `docs/notebooks/11_shadow_mode.ipynb`. The decision shape is
+shared by both SDKs and tested against
+[`conformance/policy/shadow-mode.json`](../../conformance/policy/shadow-mode.json);
+`classifyShadowDecision` / `classify_shadow_decision` is exported for hosts
+that evaluate gates themselves.
 
 ### Immutability
 
@@ -993,10 +1123,11 @@ matimo.execute('tool_name', params)
          │ no
          ▼
    ask, first one that is set:
-   1. execute(..., { onApproval })      per call
-   2. init({ onApproval })              per instance
-   3. getGlobalApprovalHandler()        process-wide (older code)
-   4. none                              → rejected
+   1. init({ onApproval })              per instance
+   2. getGlobalApprovalHandler()        process-wide (older code)
+   3. none                              → rejected
+   (per-call waivers — approved: true, execute({ onApproval }) — count
+    only in legacy governance outside production: waiver strict mode)
          │
     ┌────┴────┐
     │approved │rejected
@@ -1074,7 +1205,7 @@ request — a yes/no form the client shows its user:
 MCP Client → tools/call { name: 'tool_name', arguments: { ... } }
                 │
                 ▼
-          matimo.execute(..., { onApproval: <ask this session's user> })
+          matimo.execute(..., <internal trusted channel: ask this session's user>)
                 │  call needs approval? (requires_approval, DELETE/command,
                 │  destructive keyword — see APPROVAL-SYSTEM.md)
                 ▼ yes
@@ -1433,6 +1564,174 @@ interface PolicyContext {
 
 ---
 
+## Policy Simulator / Replay
+
+Before tightening a policy, replay what already happened through it. `simulatePolicy` (TypeScript) / `simulate_policy` (Python) takes recorded calls plus a candidate policy and reports, per call, what the candidate policy **would** have done — `would_allow`, `would_require_approval`, or `would_block` — plus the diff against the decision recorded at the time and summary counts. It **never executes a tool**, never asks a human, and reads no environment variables: the same input always produces the same report in both SDKs (asserted by `conformance/policy/policy-simulator.json`).
+
+Gates are evaluated in `execute()` order: unknown tool → policy deny (draft/deprecated/production role rules) → HITL quarantine → per-call approval (mandatory human approval, `requires_approval` / secure-mode default, destructive keyword in the scanned `command`/`sql` content) → allow. Each result names the gate that decided it (`unknown_tool`, `policy`, `hitl`, `approval`, `none`).
+
+```typescript
+import { parseRecordedCalls, simulatePolicy, formatSimulationReport } from '@matimo/core';
+
+const calls = parseRecordedCalls(callsJsonlText); // recorded calls or an audit log
+const report = simulatePolicy(calls, {
+  policy: { enableHITL: true, quarantineRiskLevels: ['medium'] },
+  tools, // definitions for calls that only name their tool
+});
+console.log(formatSimulationReport(report));
+console.log(report.summary); // { total, wouldAllow, wouldRequireApproval, wouldBlock, changed, ... }
+```
+
+```python
+from matimo import PolicyConfig, format_simulation_report, parse_recorded_calls, simulate_policy
+
+calls = parse_recorded_calls(calls_jsonl_text)
+report = simulate_policy(
+    calls,
+    policy=PolicyConfig(enable_hitl=True, quarantine_risk_levels=["medium"]),
+    tools=tools,
+)
+print(format_simulation_report(report))
+print(report.summary.to_dict())
+```
+
+**Input formats.** Recorded calls as a JSON array, a `{"calls": [...]}` object, one object, or JSONL. Each call embeds its tool definition (`tool`) or names one (`toolName`/`tool_name`) to resolve against the supplied tools, and may carry `params`, a caller `context` (`agentId`, `environment`, `roles`), `timestamp`, and `recordedDecision`. Audit logs replay too — `JsonlFileSink` lines or bare events, camelCase or snake_case — but events carry no params or tool definitions, so tools must be supplied and keyword scanning cannot run for them. Approval/quarantine marker events annotate the next terminal event for the same tool instead of becoming calls of their own, so a call that ran after approval records `would_require_approval`, not `would_allow`.
+
+**Not modelled**, because they are runtime state rather than policy: `MATIMO_AUTO_APPROVE` / `MATIMO_APPROVED_PATTERNS` pre-approvals, the approval manifest, human answers, and `MATIMO_APPROVAL_SCAN_ALL_PARAMS` (pass `scanAllParams: true` / `scan_all_params=True` instead). `would_require_approval` means "a human decision or a pre-approval would be needed", not "a human would say no".
+
+**CLI**, for gating policy changes in CI:
+
+```bash
+matimo simulate --calls calls.jsonl --policy policy.yaml [--tools tools.json]
+                [--json] [--fail-on-change] [--scan-all-params]
+# exit 0: simulated (nothing changed, with --fail-on-change)
+# exit 1: usage / file / parse error
+# exit 2: --fail-on-change and at least one call would be decided differently
+```
+
+Runnable examples: `typescript/examples/tools/policy/policy-simulator-demo.ts` (`pnpm policy:simulate`), `python/examples/native/policy/policy_simulator_demo.py` (`make policy-simulator`), and the Colab notebook `docs/notebooks/12_policy_simulator.ipynb`.
+## Diff Preview & Undo
+
+A tool can declare what a call will change, and how to take it back, in its YAML:
+
+```yaml
+preview:
+  summary: "Set {id} to {value}"   # {param} templates, secrets redacted
+undo:
+  tool: set_status                 # compensating tool, OR code: "./undo.js"
+  description: Restore the previous status
+  params:                          # templates from the original call
+    id: "{params.id}"
+    value: "{result.previous}"     # whole-placeholder templates keep types
+```
+
+- `matimo.preview(tool, params)` / `await matimo.preview(tool, params)` computes the
+  diff without executing: summary, `changes` (redacted params as `set` entries), and
+  whether the call is reversible. Preview is **pure and declarative**: it never runs
+  `preview.code` or any other user code, so computing a preview cannot cause side
+  effects before a human approve/deny decision. A legacy `preview.code` declaration
+  is flagged (`previewCodeNotExecuted` / `preview_code_not_executed`), never run —
+  declare a `summary` template instead. Policy still applies — a denied context gets
+  no preview. Tools without a `preview:` block preview generically (redacted params,
+  no claimed before-state).
+- When a call needs approval and the tool declares a preview, the approval request
+  carries it (`request.preview`), so the human decides on the diff, not raw params.
+  A declared preview that fails to compute blocks the call — approving blind is
+  worse than not approving.
+- `executeTracked()` / `execute_tracked()` returns a receipt whose `executionId` /
+  `execution_id` is the audit trace id. Plain `execute()` records undoable calls too.
+- `matimo.undo(executionId)` runs the compensating action. A compensating tool goes
+  through `execute()`, so policy, quarantine and approval gates all apply to the undo
+  itself — undo is not a bypass. Each execution can be undone once
+  (`UNDO_NOT_AVAILABLE` afterwards); a failed undo leaves it undoable.
+  `listUndoable()` / `list_undoable()` lists what can still be undone.
+- Execution records are in-memory only (bounded FIFO, `maxExecutionRecords` /
+  `max_execution_records`, default 1000; only tools declaring `undo:` are recorded,
+  with their params and result). Undo does not survive a restart.
+- `undo.code` hooks are arbitrary code, like `type: function` tools, run only when
+  `undo()` is explicitly called: the content validator blocks them (and legacy
+  `preview.code`) on agent-created tools unless function tools are allowed. A
+  compensating-tool undo and a summary-template preview are safe to declare.
+- Events: `tool:previewed`, `tool:undone`, `tool:undo_failed`.
+
+Examples: `typescript/examples/tools/policy/diff-preview-undo-demo.ts`,
+`python/examples/native/policy/diff_preview_undo_demo.py`, notebook
+`docs/notebooks/13_diff_preview_undo.ipynb`.
+## Attenuated Delegation & Idempotency Keys
+
+### Delegation
+
+`matimo.delegate(...)` hands a sub-agent strictly narrower permissions; `child.delegate(...)`
+can only narrow further. Widening throws `DELEGATION_DENIED` naming every problem.
+
+```typescript
+const researcher = matimo.delegate({
+  agentId: 'researcher-1',
+  tools: ['search_*'],        // exact names, prefix*, or *
+  maxRisk: 'low',             // execution-risk ceiling
+  roles: ['reader'],          // must be a subset of the parent's
+  expiresInSeconds: 600,      // a child cannot outlive its parent
+  maxCalls: 50,               // shared budget across the chain
+});
+await researcher.execute('search_web', { query: 'matimo' });
+const helper = researcher.delegate({ agentId: 'researcher-1a', maxCalls: 5 });
+researcher.revoke();          // revokes descendants too
+```
+
+```python
+researcher = matimo.delegate(
+    agent_id="researcher-1", tools=["search_*"], max_risk="low",
+    roles=["reader"], max_calls=50)
+await researcher.execute("search_web", {"query": "matimo"})
+```
+
+- The host is the authority for root grants; only child delegations are
+  attenuation-checked. Tool patterns are exact names, `prefix*`, or `*` — the shapes
+  whose subset relation is decidable without enumerating tools.
+- Delegated calls still pass policy, quarantine and approval gates, under the
+  delegated identity: caller-supplied context cannot escalate agentId/roles/environment,
+  and caller-supplied `approved` / `onApproval` (`approved` / `on_approval`) are
+  stripped — a sub-agent cannot approve its own call.
+- Every delegated call is re-checked (revoked, expiry, budget, pattern, risk ceiling)
+  before the instance gates. An admitted call reserves budget from every capped grant
+  in its chain before executing, whether it then succeeds or fails. A `maxCalls`
+  budget caps the **whole subtree** under that grant, wherever in the chain it was
+  set: a 2-call grant makes at most 2 calls in total across all its descendants and
+  concurrent calls, never 2 per child.
+- `listTools()` / `list_tools()` shows what the grant allows. Events:
+  `delegation:created`, `delegation:revoked`, `tool:delegation_denied`.
+- Grants are in-memory; delegation does not survive a restart.
+
+### Idempotency keys
+
+```typescript
+await matimo.execute('charge_card', { amount: 42 }, { idempotencyKey: 'order-7' });
+await matimo.execute('charge_card', { amount: 42 }, { idempotencyKey: 'order-7' });
+// replay: first result returned, tool ran once, approval not re-asked
+```
+
+```python
+await matimo.execute("charge_card", {"amount": 42}, idempotency_key="order-7")
+```
+
+- Same key + same params replays; a concurrent duplicate shares the in-flight call
+  (one execution, one approval prompt). Same key + different params throws
+  `IDEMPOTENCY_CONFLICT` — never a silent second execution. Params are fingerprinted
+  by SHA-256 of canonical JSON, so key order does not matter.
+- Only successful results are cached: a call that throws or reports
+  `{ success: false }` frees its key for a genuine retry.
+- Keys are scoped to the calling principal (agent, roles, environment, identity
+  metadata such as the delegation id, and a hash of per-call credentials): the same
+  key from a different caller is a different record that executes and is approved on
+  its own — one caller can never replay or learn another caller's result.
+- Records are in-memory with a TTL (`idempotencyTtlSeconds` /
+  `idempotency_ttl_seconds`, default 3600) and a size cap; idempotency does not
+  survive a restart. Event: `tool:idempotent_replay`.
+
+Examples: `typescript/examples/tools/policy/delegation-idempotency-demo.ts`,
+`python/examples/native/policy/delegation_idempotency_demo.py`, notebook
+`docs/notebooks/14_delegation_idempotency.ipynb`.
+
 ## Audit Events
 
 Every policy decision and every run emits a structured event to `onEvent` and to the `auditSink`. The execution events are described in [Execution Events](#execution-events); the full list with fields is in [TYPES.md](TYPES.md). `tool:created`, `tool:approved` and `tool:revoked` are declared in the type but not emitted yet.
@@ -1470,7 +1769,7 @@ MCP Client → POST /mcp (tools/call)
   │
   ▼ MCPServer handler
   │
-  ▼ matimo.execute(toolName, params, { onApproval: <elicitation for this session> })
+  ▼ matimo.execute(toolName, params, <internal trusted channel: elicitation>)
   │
   ├─ Policy check (canExecute): gates, HITL quarantine
   ├─ Approval, if the call needs it: elicitation prompt to the client's user
@@ -1963,6 +2262,91 @@ the old default, and nothing else. Both SDKs assert the same table,
 - Function tools receive the caller's policy context: `(params, { credentials, policyContext })`
   in TypeScript, `run(params, context)` in Python.
 - The MCP server's `context` option sets the policy context for every MCP call.
+
+---
+
+## Policy Packs
+
+Built-in, ready-made rule sets for common workflows: `refunds`, `support`,
+`finance`, and `exports`. A pack is ordered data; the first rule whose
+tool-name glob matches and whose optional parameter condition (numeric
+threshold or equality) holds decides the call as `allow`,
+`require_approval`, or `block`. No match falls back to the pack default
+(`allow` for built-ins, so a pack only adds gates). Evaluate several packs
+together and the most restrictive decision wins. Thresholds are starting
+points: build a tuned copy with `createPolicyPack` / `create_policy_pack`.
+Packs advise your gate; they do not replace the policy engine.
+
+Money units: thresholds are in major currency units (e.g. dollars), except
+the `stripe_*` rules, whose `amount` is in minor units (cents for
+USD-style currencies) with thresholds scaled to match — a $150 Stripe
+refund is `amount: 15000` and is not blocked by the "over 10000" rule.
+Params named `*_cents` / `*_minor` / `*_paise` are converted from minor
+units before comparison. For zero-decimal currencies (e.g. JPY) Stripe
+amounts are already major units; copy the pack and retune. Read rules are
+default-deny (`isReadOnlyToolName` / `is_read_only_tool_name`): a name is
+only allowed as a read when it contains a known read verb and every
+segment is a recognised read verb, domain noun or provider name. Writes
+named like reads — `update_refund_status`, `mark_refund_status_paid`,
+`reset_refund_status`, `override_refund_status`, or any verb nobody
+listed — therefore require approval instead of matching a read rule, as
+does an ambiguous verb-less name like `refund_status`. The trade-off is
+deliberate: an unrecognised provider prefix (e.g. `acme_get_refund_status`)
+also goes to approval rather than `allow`.
+
+```typescript
+import { evaluatePolicyPacks } from '@matimo/core';
+// Stripe amount is in cents: 75000 = $750.
+const d = evaluatePolicyPacks(['refunds', 'exports'], 'stripe_create_refund', { amount: 75000 });
+// d.decision === 'require_approval', d.ruleId === 'refunds.approve-stripe-over-500'
+```
+
+```python
+from matimo import evaluate_policy_packs
+# Stripe amount is in cents: 75000 = $750.
+d = evaluate_policy_packs(["refunds", "exports"], "stripe_create_refund", {"amount": 75000})
+# d.decision == "require_approval", d.rule_id == "refunds.approve-stripe-over-500"
+```
+
+Examples: `typescript/examples/tools/policy/policy-packs-demo.ts`,
+`python/examples/native/policy/policy_packs_demo.py`, notebook
+`docs/notebooks/21_policy_packs.ipynb`.
+## Budgets, Spend Caps, Rate Limits, Kill Switch
+
+`BudgetGuard` is an in-memory, single-process guard: global and per-tool
+spend caps, global and per-tool rate limits (calls per window), an
+optional fixed reset window for caps, and a shareable `KillSwitch`.
+
+**Wired into `execute()`:** pass `budgetGuard` (TypeScript) /
+`budget_guard` (Python) to `init()` and every `execute()` call is checked
+after policy/HITL and before approval (a human is never asked to approve
+a call the budget would deny), then atomically checked-and-recorded
+right before the tool runs. A denied call never runs and is not counted;
+an allowed call is counted at that gate even if execution later fails
+(conservative for money movement — the tool may have charged before
+erroring). Denials throw `POLICY_DENIED` with `budgetCode`/`budget_code`
+in the error details and emit `tool:execution_denied`. The amount
+charged is the per-call `budgetAmount` / `budget_amount`, else
+`params.amount`, else 0 — consulted only when a spend cap applies to the
+tool or the host supplied it explicitly. `matimo.engageKillSwitch()` /
+`engage_kill_switch()` stops all subsequent `execute()` calls until
+released, and `MATIMO_KILL_SWITCH=1` at init installs a kill-only guard
+even when no guard was supplied, so the env var is a real emergency
+stop. Without a guard (and without the env var), `execute()` is
+unguarded, as before.
+
+Amounts and caps must be finite, non-negative numbers: NaN, Infinity,
+negative or non-numeric values throw instead of silently disabling a
+cap. Standalone use still works: `check` never counts a call;
+`checkAndRecord` / `check_and_record` counts only allowed calls and
+returns a decision (`ok`, `kill_switch`, `spend_cap`, `tool_spend_cap`,
+`rate_limit`, `tool_rate_limit`) with spent/remaining/calls. It is not a
+distributed limiter — multi-process deployments need a shared store in
+front of the same decision shape.
+
+Examples: `typescript/examples/tools/policy/budgets-demo.ts`,
+`python/examples/native/policy/budgets_demo.py`, notebook
+`docs/notebooks/15_budgets_kill_switch.ipynb`.
 
 ---
 

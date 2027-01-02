@@ -1,0 +1,242 @@
+{
+  "description": "Evidence bundle + OpenTelemetry span mapping, asserted by both SDKs. Entries are the hash-chain.json entries; bundleHash = sha256_hex(canonicalJson(bundle without bundleHash)).",
+  "entries": [
+    {
+      "seq": 1,
+      "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "event": {
+        "type": "tool:executed",
+        "toolName": "slack_send_message",
+        "agentId": "agent-1",
+        "traceId": "6f1c2b1e-0000-4000-8000-000000000001",
+        "durationMs": 42,
+        "success": true,
+        "riskLevel": "medium",
+        "timestamp": "2026-09-30T10:00:00.000Z"
+      },
+      "hash": "5e63a5c696b440ca4cd6cba5ab12217d837d66b9d0f37472e116d376a47a0ce3"
+    },
+    {
+      "seq": 2,
+      "prevHash": "5e63a5c696b440ca4cd6cba5ab12217d837d66b9d0f37472e116d376a47a0ce3",
+      "event": {
+        "type": "tool:execution_failed",
+        "toolName": "github_delete_repo",
+        "traceId": "6f1c2b1e-0000-4000-8000-000000000002",
+        "durationMs": 7,
+        "riskLevel": "high",
+        "errorCode": "AUTH_FAILED",
+        "error": "Missing token \u2014 \u00abGITHUB_TOKEN\u00bb",
+        "timestamp": "2026-09-30T10:00:01.000Z"
+      },
+      "hash": "0cbab1cb910c5aaad25e8e18272cf5964cdfb81bf7992b5cb4bf0b27ea59330b"
+    },
+    {
+      "seq": 3,
+      "prevHash": "0cbab1cb910c5aaad25e8e18272cf5964cdfb81bf7992b5cb4bf0b27ea59330b",
+      "event": {
+        "type": "tools:reloaded",
+        "loaded": 3,
+        "removed": 0,
+        "rejected": [
+          "bad_tool"
+        ],
+        "timestamp": "2026-09-30T10:00:02.000Z",
+        "metadata": {
+          "apiKey": "[REDACTED]",
+          "nested": [
+            {
+              "client_secret": "[REDACTED]",
+              "ok": 1.5
+            }
+          ],
+          "X-Auth-Token": "[REDACTED]",
+          "tokenCount": "[REDACTED]"
+        }
+      },
+      "hash": "3e6078eb9941ad7464a00f2ee0c6941700292a74ce902c44d101be1e1e3fec1a"
+    }
+  ],
+  "exportedAt": "2026-10-01T00:00:00.000Z",
+  "metadata": {
+    "exporter": "conformance",
+    "apiKey": "sk-live-123"
+  },
+  "expectedBundle": {
+    "format": "matimo-evidence/1",
+    "exportedAt": "2026-10-01T00:00:00.000Z",
+    "metadata": {
+      "exporter": "conformance",
+      "apiKey": "[REDACTED]"
+    },
+    "verification": {
+      "valid": true,
+      "entries": 3,
+      "headHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "anchored": false
+    },
+    "summary": {
+      "entries": 3,
+      "chainHead": "3e6078eb9941ad7464a00f2ee0c6941700292a74ce902c44d101be1e1e3fec1a",
+      "eventTypes": {
+        "tool:executed": 1,
+        "tool:execution_failed": 1,
+        "tools:reloaded": 1
+      },
+      "tools": [
+        "github_delete_repo",
+        "slack_send_message"
+      ],
+      "firstTimestamp": "2026-09-30T10:00:00.000Z",
+      "lastTimestamp": "2026-09-30T10:00:02.000Z"
+    },
+    "entries": [
+      {
+        "seq": 1,
+        "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "event": {
+          "type": "tool:executed",
+          "toolName": "slack_send_message",
+          "agentId": "agent-1",
+          "traceId": "6f1c2b1e-0000-4000-8000-000000000001",
+          "durationMs": 42,
+          "success": true,
+          "riskLevel": "medium",
+          "timestamp": "2026-09-30T10:00:00.000Z"
+        },
+        "hash": "5e63a5c696b440ca4cd6cba5ab12217d837d66b9d0f37472e116d376a47a0ce3"
+      },
+      {
+        "seq": 2,
+        "prevHash": "5e63a5c696b440ca4cd6cba5ab12217d837d66b9d0f37472e116d376a47a0ce3",
+        "event": {
+          "type": "tool:execution_failed",
+          "toolName": "github_delete_repo",
+          "traceId": "6f1c2b1e-0000-4000-8000-000000000002",
+          "durationMs": 7,
+          "riskLevel": "high",
+          "errorCode": "AUTH_FAILED",
+          "error": "Missing token \u2014 \u00abGITHUB_TOKEN\u00bb",
+          "timestamp": "2026-09-30T10:00:01.000Z"
+        },
+        "hash": "0cbab1cb910c5aaad25e8e18272cf5964cdfb81bf7992b5cb4bf0b27ea59330b"
+      },
+      {
+        "seq": 3,
+        "prevHash": "0cbab1cb910c5aaad25e8e18272cf5964cdfb81bf7992b5cb4bf0b27ea59330b",
+        "event": {
+          "type": "tools:reloaded",
+          "loaded": 3,
+          "removed": 0,
+          "rejected": [
+            "bad_tool"
+          ],
+          "timestamp": "2026-09-30T10:00:02.000Z",
+          "metadata": {
+            "apiKey": "[REDACTED]",
+            "nested": [
+              {
+                "client_secret": "[REDACTED]",
+                "ok": 1.5
+              }
+            ],
+            "X-Auth-Token": "[REDACTED]",
+            "tokenCount": "[REDACTED]"
+          }
+        },
+        "hash": "3e6078eb9941ad7464a00f2ee0c6941700292a74ce902c44d101be1e1e3fec1a"
+      }
+    ],
+    "bundleHash": "527e42d20983e25ee4f654a61ee9fd11ffa0df34ec5ec0682130aa18d43f8dd2"
+  },
+  "expectedCsv": "seq,timestamp,type,tool,risk,success,hash\n1,2026-09-30T10:00:00.000Z,tool:executed,slack_send_message,medium,true,5e63a5c696b440ca4cd6cba5ab12217d837d66b9d0f37472e116d376a47a0ce3\n2,2026-09-30T10:00:01.000Z,tool:execution_failed,github_delete_repo,high,,0cbab1cb910c5aaad25e8e18272cf5964cdfb81bf7992b5cb4bf0b27ea59330b\n3,2026-09-30T10:00:02.000Z,tools:reloaded,,,,3e6078eb9941ad7464a00f2ee0c6941700292a74ce902c44d101be1e1e3fec1a\n",
+  "spanCases": [
+    {
+      "event": {
+        "type": "tool:executed",
+        "toolName": "slack_send_message",
+        "agentId": "agent-1",
+        "traceId": "6f1c2b1e-0000-4000-8000-000000000001",
+        "durationMs": 42,
+        "success": true,
+        "riskLevel": "medium",
+        "timestamp": "2026-09-30T10:00:00.000Z"
+      },
+      "expected": {
+        "name": "matimo.tool:executed",
+        "attributes": {
+          "matimo.event.type": "tool:executed",
+          "gen_ai.tool.name": "slack_send_message",
+          "matimo.agent.id": "agent-1",
+          "matimo.trace_id": "6f1c2b1e-0000-4000-8000-000000000001",
+          "matimo.duration_ms": 42,
+          "matimo.success": true,
+          "matimo.risk_level": "medium"
+        },
+        "status": "ok"
+      }
+    },
+    {
+      "event": {
+        "type": "tool:execution_failed",
+        "toolName": "github_delete_repo",
+        "traceId": "6f1c2b1e-0000-4000-8000-000000000002",
+        "durationMs": 7,
+        "riskLevel": "high",
+        "errorCode": "AUTH_FAILED",
+        "error": "Missing token \u2014 \u00abGITHUB_TOKEN\u00bb",
+        "timestamp": "2026-09-30T10:00:01.000Z"
+      },
+      "expected": {
+        "name": "matimo.tool:execution_failed",
+        "attributes": {
+          "matimo.event.type": "tool:execution_failed",
+          "gen_ai.tool.name": "github_delete_repo",
+          "matimo.trace_id": "6f1c2b1e-0000-4000-8000-000000000002",
+          "matimo.duration_ms": 7,
+          "matimo.risk_level": "high",
+          "error.type": "AUTH_FAILED"
+        },
+        "status": "error"
+      }
+    },
+    {
+      "event": {
+        "type": "tool:approval_denied",
+        "tool_name": "edit",
+        "agent_id": "agent-9",
+        "reason": "no",
+        "timestamp": "2026-09-30T10:00:03.000Z"
+      },
+      "expected": {
+        "name": "matimo.tool:approval_denied",
+        "attributes": {
+          "matimo.event.type": "tool:approval_denied",
+          "gen_ai.tool.name": "edit",
+          "matimo.agent.id": "agent-9"
+        },
+        "status": "error"
+      }
+    },
+    {
+      "event": {
+        "type": "tools:reloaded",
+        "loaded": 3,
+        "removed": 0,
+        "rejected": [
+          "bad"
+        ],
+        "timestamp": "2026-09-30T10:00:02.000Z"
+      },
+      "expected": {
+        "name": "matimo.tools:reloaded",
+        "attributes": {
+          "matimo.event.type": "tools:reloaded",
+          "matimo.tools.loaded": 3,
+          "matimo.tools.removed": 0
+        },
+        "status": "ok"
+      }
+    }
+  ]
+}
