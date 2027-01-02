@@ -11,6 +11,8 @@ requires-python = ">=3.11.5"
 dependencies = [
     # Core SDK (installs as `matimo` Python module)
     "matimo-core>=0.6.0,<0.7.0",
+    # doctor_demo.py runs `python -m matimo_cli doctor`
+    "matimo-cli>=0.6.0,<0.7.0",
     # Provider packages
     "matimo-slack>=0.6.0,<0.7.0",
     "matimo-bruno>=0.6.0,<0.7.0",
@@ -40,6 +42,7 @@ dev = ["rich>=13.0"]
 
 [tool.uv.sources]
 matimo-core      = { workspace = true }
+matimo-cli       = { workspace = true }
 matimo-slack     = { workspace = true }
 matimo-bruno     = { workspace = true }
 matimo-github    = { workspace = true }

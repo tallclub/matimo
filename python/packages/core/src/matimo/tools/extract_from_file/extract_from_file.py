@@ -14,6 +14,7 @@ import httpx
 from docx import Document
 from pypdf import PdfReader
 
+from matimo.core.http_client import async_client
 from matimo.errors import ErrorCode, MatimoError
 from matimo.policy.file_roots import enforce_file_roots
 from matimo.policy.ssrf import is_blocked_url, ssrf_event_hooks
@@ -122,7 +123,7 @@ async def _load_remote_file(
         )
 
     try:
-        async with httpx.AsyncClient(
+        async with async_client(
             follow_redirects=True, timeout=timeout_ms / 1000.0, event_hooks=ssrf_event_hooks()
         ) as client:
             response = await client.get(

@@ -57,6 +57,7 @@ parameters:
 execution:
   type: function
   code: './web.py'
+  timeout: 120000
 
 output_schema:
   type: object

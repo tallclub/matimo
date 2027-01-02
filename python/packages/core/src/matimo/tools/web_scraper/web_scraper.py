@@ -24,6 +24,7 @@ from lxml.html import HtmlElement
 from markdownify import MarkdownConverter
 from readability import Document
 
+from matimo.core.http_client import async_client
 from matimo.errors import ErrorCode, MatimoError
 from matimo.policy.ssrf import is_blocked_url, ssrf_event_hooks
 
@@ -152,7 +153,7 @@ def _is_allowed_by_robots(disallow: list[str], allow: list[str], pathname: str) 
 
 async def _fetch_robots_rules(origin: str, timeout_s: float) -> tuple[list[str], list[str]]:
     try:
-        async with httpx.AsyncClient(timeout=min(timeout_s, 5.0), event_hooks=ssrf_event_hooks()) as client:
+        async with async_client(timeout=min(timeout_s, 5.0), event_hooks=ssrf_event_hooks()) as client:
             response = await client.get(
                 f"{origin}/robots.txt",
                 headers={"User-Agent": f"Matimo/1.0 (AI Agent Tool SDK; {ROBOTS_USER_AGENT})"},
@@ -173,7 +174,7 @@ async def _fetch_page(url: str, max_size_bytes: float, timeout_s: float) -> tupl
     Returns (resolved_url, html, status_code, content_type).
     """
     current_url = url
-    async with httpx.AsyncClient(
+    async with async_client(
         follow_redirects=False, timeout=timeout_s, event_hooks=ssrf_event_hooks()
     ) as client:
         for _ in range(MAX_REDIRECTS + 1):

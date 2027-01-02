@@ -47,6 +47,31 @@ from matimo.decorators import set_global_matimo_instance, tool
 load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 
+# Failure accounting: an operation that is denied or fails must not exit 0.
+# Non-interactive runs reject approvals (no terminal to ask), so they exit
+# nonzero with this message instead of printing errors and "completing".
+# To run unattended for real, pre-approve the tool, for example:
+#   MATIMO_APPROVED_PATTERNS="<tool-name>" python <this-file>
+_FAILURES: list[str] = []
+
+
+def _fail(message: object = "") -> None:
+    _FAILURES.append(str(message))
+    print(message)
+
+
+def _exit_if_failed() -> None:
+    if _FAILURES:
+        print(
+            f"\nExample FAILED: {len(_FAILURES)} operation(s) did not succeed "
+            "(approval denied or error, see above). Run in a terminal to "
+            "approve interactively, or pre-approve with "
+            "MATIMO_APPROVED_PATTERNS."
+        )
+        sys.exit(1)
+
+
+
 # ───────────────────────────────────────────────────────────────────────────
 # Service class, each method is auto-routed to the matching Matimo tool
 # ───────────────────────────────────────────────────────────────────────────
@@ -117,12 +142,13 @@ async def main() -> None:
             print(f"Word count: {metadata.get('word_count')}")
             print(f"Extracted text: {result1.get('extracted_text')}")
         else:
-            print(f"Error: {result1.get('error')}")
+            _fail(f"Error: {result1.get('error')}")
         print("---\n")
 
+        _exit_if_failed()
         print("✅  Decorator example completed successfully")
     except Exception as error:
-        print(f"❌  Error: {error}\n")
+        _fail(f"❌  Error: {error}\n")
     finally:
         if sample_txt.exists():
             sample_txt.unlink()
@@ -130,3 +156,4 @@ async def main() -> None:
 
 if __name__ == "__main__":
     asyncio.run(main())
+    _exit_if_failed()

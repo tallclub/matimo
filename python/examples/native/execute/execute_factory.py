@@ -63,6 +63,31 @@ from matimo import ApprovalRequest, Matimo
 load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 
+# Failure accounting: an operation that is denied or fails must not exit 0.
+# Non-interactive runs reject approvals (no terminal to ask), so they exit
+# nonzero with this message instead of printing errors and "completing".
+# To run unattended for real, pre-approve the tool, for example:
+#   MATIMO_APPROVED_PATTERNS="<tool-name>" python <this-file>
+_FAILURES: list[str] = []
+
+
+def _fail(message: object = "") -> None:
+    _FAILURES.append(str(message))
+    print(message)
+
+
+def _exit_if_failed() -> None:
+    if _FAILURES:
+        print(
+            f"\nExample FAILED: {len(_FAILURES)} operation(s) did not succeed "
+            "(approval denied or error, see above). Run in a terminal to "
+            "approve interactively, or pre-approve with "
+            "MATIMO_APPROVED_PATTERNS."
+        )
+        sys.exit(1)
+
+
+
 async def approve(request: ApprovalRequest) -> bool:
     """
     execute declares requires_approval: true, so every call is shown to a human
@@ -72,7 +97,7 @@ async def approve(request: ApprovalRequest) -> bool:
     via = f" (through shell: {shell}; this call always asks)" if shell else ""
     print(f"\n🔒 Approval required: {request.tool_name}: {request.params.get('command')} {' '.join(request.params.get('args') or [])}{via}")
     if not sys.stdin.isatty():
-        print('   ❌ Rejected: no terminal. Pre-approve with MATIMO_APPROVED_PATTERNS="execute"')
+        _fail('   ❌ Rejected: no terminal. Pre-approve with MATIMO_APPROVED_PATTERNS="execute"')
         return False
     return input("   Approve? (y/n): ").strip().lower() in ("y", "yes")
 
@@ -108,9 +133,9 @@ async def main() -> None:
 
             stderr = version_result.get("stderr", "")
             if stderr:
-                print(f"Errors: {stderr[:100]}")
+                _fail(f"Errors: {stderr[:100]}")
         except Exception as e:
-            print(f"Error in Example 1: {e}")
+            _fail(f"Error in Example 1: {e}")
         print("---\n")
 
         # Example 2: Get the repo root (the closest cross-platform equivalent
@@ -128,7 +153,7 @@ async def main() -> None:
             stdout = toplevel_result.get("stdout", "").strip()
             print(f"Output: {stdout}")
         except Exception as e:
-            print(f"Error in Example 2: {e}")
+            _fail(f"Error in Example 2: {e}")
         print("---\n")
 
         # Example 3: Show the latest commit subject
@@ -145,7 +170,7 @@ async def main() -> None:
             stdout = log_result.get("stdout", "").strip()
             print(f"Output: {stdout}")
         except Exception as e:
-            print(f"Error in Example 3: {e}")
+            _fail(f"Error in Example 3: {e}")
         print("---\n")
 
         # Example 4: List changed files in the working tree
@@ -162,7 +187,7 @@ async def main() -> None:
             stdout = status_result.get("stdout", "").strip()
             print(f"Output: {stdout}" if stdout else "Output: (clean working tree)")
         except Exception as e:
-            print(f"Error in Example 4: {e}")
+            _fail(f"Error in Example 4: {e}")
         print("---\n")
 
         # Example 5: Count total commits (no shell pipe needed, `execute`
@@ -182,7 +207,7 @@ async def main() -> None:
             stdout = count_result.get("stdout", "").strip()
             print(f"Commit count: {stdout}")
         except Exception as e:
-            print(f"Error in Example 5: {e}")
+            _fail(f"Error in Example 5: {e}")
         print("---\n")
 
         # Example 6: `args` are appended to the command, one argument each, so a
@@ -200,7 +225,7 @@ async def main() -> None:
             print(f"Success: {args_result.get('success', False)}")
             print(f"Output: {args_result.get('stdout', '').strip()}")
         except Exception as e:
-            print(f"Error in Example 6: {e}")
+            _fail(f"Error in Example 6: {e}")
         print("---\n")
 
         # Example 7: opt in to a shell for a pipe. The command is a full shell
@@ -222,12 +247,13 @@ async def main() -> None:
                 print(f"Success: {shell_result.get('success', False)}")
                 print(f"Commit count: {shell_result.get('stdout', '').strip()}")
             except Exception as e:
-                print(f"Example 7 not run: {e}")
+                _fail(f"Example 7 not run: {e}")
             print("---\n")
 
     except Exception as error:
-        print(f"❌  Error executing command: {error}\n")
+        _fail(f"❌  Error executing command: {error}\n")
 
 
 if __name__ == "__main__":
     asyncio.run(main())
+    _exit_if_failed()

@@ -49,6 +49,31 @@ from matimo.decorators import set_global_matimo_instance, tool
 load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 
+# Failure accounting: an operation that is denied or fails must not exit 0.
+# Non-interactive runs reject approvals (no terminal to ask), so they exit
+# nonzero with this message instead of printing errors and "completing".
+# To run unattended for real, pre-approve the tool, for example:
+#   MATIMO_APPROVED_PATTERNS="<tool-name>" python <this-file>
+_FAILURES: list[str] = []
+
+
+def _fail(message: object = "") -> None:
+    _FAILURES.append(str(message))
+    print(message)
+
+
+def _exit_if_failed() -> None:
+    if _FAILURES:
+        print(
+            f"\nExample FAILED: {len(_FAILURES)} operation(s) did not succeed "
+            "(approval denied or error, see above). Run in a terminal to "
+            "approve interactively, or pre-approve with "
+            "MATIMO_APPROVED_PATTERNS."
+        )
+        sys.exit(1)
+
+
+
 async def approve(request: ApprovalRequest) -> bool:
     """
     execute declares requires_approval: true, so every call is shown to a human
@@ -56,7 +81,7 @@ async def approve(request: ApprovalRequest) -> bool:
     """
     print(f"\n🔒 Approval required, {request.tool_name}: {request.params.get('command')} {' '.join(request.params.get('args') or [])}")
     if not sys.stdin.isatty():
-        print('   ❌ Rejected: no terminal. Pre-approve with MATIMO_APPROVED_PATTERNS="execute"')
+        _fail('   ❌ Rejected: no terminal. Pre-approve with MATIMO_APPROVED_PATTERNS="execute"')
         return False
     return input("   Approve? (y/n): ").strip().lower() in ("y", "yes")
 
@@ -150,8 +175,9 @@ async def main() -> None:
         print("---\n")
 
     except Exception as error:
-        print(f"❌  Error: {error}\n")
+        _fail(f"❌  Error: {error}\n")
 
 
 if __name__ == "__main__":
     asyncio.run(main())
+    _exit_if_failed()

@@ -23,6 +23,31 @@ from matimo import ApprovalRequest, Matimo
 from matimo.decorators import set_global_matimo_instance, tool
 
 
+# Failure accounting: an operation that is denied or fails must not exit 0.
+# Non-interactive runs reject approvals (no terminal to ask), so they exit
+# nonzero with this message instead of printing errors and "completing".
+# To run unattended for real, pre-approve the tool, for example:
+#   MATIMO_APPROVED_PATTERNS="<tool-name>" python <this-file>
+_FAILURES: list[str] = []
+
+
+def _fail(message: object = "") -> None:
+    _FAILURES.append(str(message))
+    print(message)
+
+
+def _exit_if_failed() -> None:
+    if _FAILURES:
+        print(
+            f"\nExample FAILED: {len(_FAILURES)} operation(s) did not succeed "
+            "(approval denied or error, see above). Run in a terminal to "
+            "approve interactively, or pre-approve with "
+            "MATIMO_APPROVED_PATTERNS."
+        )
+        sys.exit(1)
+
+
+
 class Workspace:
     @tool("write")
     async def write(self, filePath: str, content: str) -> Any: ...
@@ -94,6 +119,7 @@ def main() -> None:
     with tempfile.TemporaryDirectory(prefix="matimo-file-decorator-") as folder:
         os.environ["MATIMO_FILE_ROOTS"] = folder
         asyncio.run(demo(Path(folder)))
+        _exit_if_failed()
 
 
 if __name__ == "__main__":

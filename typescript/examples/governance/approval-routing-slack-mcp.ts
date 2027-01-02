@@ -1,5 +1,5 @@
 /**
- * Features 8–10 demo, no keys, no network, no real Slack token.
+ * Features 8-10 demo, no keys, no network, no real Slack token.
  *
  *   cd typescript && pnpm install && pnpm build
  *   npx tsx examples/governance/approval-routing-slack-mcp.ts
@@ -13,6 +13,7 @@
  *    runs unasked, its write tool needs approval, its delete tool is
  *    hidden from the agent entirely.
  */
+import assert from 'node:assert';
 import {
   MockSlackClient,
   SlackApprovalHandler,
@@ -20,6 +21,21 @@ import {
   governMcpClient,
   SLACK_APPROVE_ACTION,
 } from '@matimo/core';
+
+/** The Approve button's value (the request id) from the posted blocks. */
+function approveButtonValue(messages: MockSlackClient['messages']): string | undefined {
+  for (const message of messages) {
+    const blocks = (message.blocks ?? []) as Array<{
+      elements?: Array<{ action_id?: string; value?: string }>;
+    }>;
+    for (const block of blocks) {
+      for (const element of block.elements ?? []) {
+        if (element.action_id === SLACK_APPROVE_ACTION) return element.value;
+      }
+    }
+  }
+  return undefined;
+}
 
 async function main(): Promise<void> {
   // --- 9. Slack mock as the finance approver's channel -------------------
@@ -45,7 +61,10 @@ async function main(): Promise<void> {
     approvers: {
       // Ops lead never answers (on leave) → SLA breach → escalation.
       'ops-lead': () => new Promise<boolean>(() => undefined),
-      finance: (request) => slackHandler.callback(request),
+      finance: async (request) => {
+        const result = await slackHandler.callback(request);
+        return typeof result === 'boolean' ? result : result.approved;
+      },
     },
     onEvent: (e) =>
       console.log(`[routing] ${e.type}${e.tier !== undefined ? ` tier=${e.tier}` : ''}`),
@@ -60,16 +79,32 @@ async function main(): Promise<void> {
   });
 
   // Simulate finance clicking Approve in Slack (mock: no token, no network).
+  // The request id is an unguessable req-<uuid>, carried in the Approve
+  // button's value in the posted message; read it from there, exactly as
+  // a real Slack interactivity payload would deliver it. Hardcoding an
+  // id like 'req-1' never matches, the tier times out, and the interval
+  // keeps the process alive forever.
   const clicker = setInterval(() => {
+    const requestId = approveButtonValue(slack.messages);
+    if (!requestId) return;
     const clicked = slackHandler.handleAction({
       user: { id: 'U_FINANCE' },
-      actions: [{ action_id: SLACK_APPROVE_ACTION, value: 'req-1' }],
+      actions: [{ action_id: SLACK_APPROVE_ACTION, value: requestId }],
     });
     if (clicked) clearInterval(clicker);
   }, 100);
 
-  console.log('refund approved:', await decision);
+  let approved: boolean;
+  try {
+    const result = await decision;
+    approved = typeof result === 'boolean' ? result : result.approved;
+  } finally {
+    clearInterval(clicker);
+  }
+  console.log('refund approved:', approved);
   console.log('slack messages posted (mock):', slack.messages.length);
+  assert.equal(approved, true, 'finance approval via Slack mock must approve');
+  assert.equal(slack.messages.length, 1);
 
   // --- 10. Govern a third-party MCP server --------------------------------
   const thirdParty = {
@@ -91,17 +126,16 @@ async function main(): Promise<void> {
     },
     onEvent: (e) => console.log(`[mcp] ${e.type} ${e.toolName ?? ''}`),
   });
-  console.log(
-    'visible tools:',
-    (await governed.listTools()).map((t) => t.name)
-  );
+  const visible = (await governed.listTools()).map((t) => t.name);
+  console.log('visible tools:', visible);
+  assert.deepEqual(visible, ['search_issues', 'create_issue']);
   console.log(await governed.callTool('search_issues', { q: 'bug' })); // read: unasked
   console.log(await governed.callTool('create_issue', { title: 'hi' })); // write: approved
-  try {
-    await governed.callTool('delete_repository', {});
-  } catch (error) {
-    console.log('delete blocked:', (error as Error).message);
-  }
+  await assert.rejects(governed.callTool('delete_repository', {}), /not permitted/);
+  console.log('delete blocked: yes');
 }
 
-void main();
+main().catch((error: unknown) => {
+  console.error('Example failed:', error instanceof Error ? error.message : error);
+  process.exit(1);
+});

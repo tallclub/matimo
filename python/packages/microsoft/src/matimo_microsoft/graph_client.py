@@ -20,7 +20,7 @@ import os
 from typing import Any, Literal
 
 import httpx
-
+from matimo.core.http_client import async_client
 from matimo.errors import ErrorCode, MatimoError
 
 GRAPH_BASE_URL = "https://graph.microsoft.com/v1.0"
@@ -187,7 +187,7 @@ async def graph_request(
     }
 
     attempt = 0
-    async with httpx.AsyncClient(timeout=30.0) as client:
+    async with async_client(timeout=30.0) as client:
         while True:
             try:
                 response = await client.request(
