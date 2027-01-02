@@ -11,7 +11,7 @@ const matimo = await MatimoInstance.init({
   autoDiscover: true,     // built-in tools + every installed @matimo/* package
   toolPaths: ['./tools'], // optional: your own tools
 });
-console.log(matimo.listTools().length); // e.g. 159 with all providers installed
+console.log(matimo.listTools().length); // e.g. 183 with all providers installed
 ```
 
 ```python
@@ -131,6 +131,6 @@ Agents can also search for themselves with the `matimo_search_tools` and `matimo
 
 ## Next Steps
 
-- [SDK Patterns](./SDK_PATTERNS.md) — factory, decorator and LangChain usage
-- [Tool Specification](../tool-development/TOOL_SPECIFICATION.md) — the fields you can filter on
-- [Authentication](./AUTHENTICATION.md) — credentials per provider
+- [SDK Patterns](./SDK_PATTERNS.md), factory, decorator and LangChain usage
+- [Tool Specification](../tool-development/TOOL_SPECIFICATION.md), the fields you can filter on
+- [Authentication](./AUTHENTICATION.md), credentials per provider

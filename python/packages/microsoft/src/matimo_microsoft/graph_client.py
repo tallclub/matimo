@@ -8,9 +8,9 @@ Conventions (mirrors matimo-slack and matimo-gmail):
   from credentials by the function executor) or the MICROSOFT_GRAPH_ACCESS_TOKEN
   environment variable as a fallback.
 - Every Graph error is normalized into a MatimoError with the closest matching
-  ErrorCode (Matimo has no per-provider error classes — see matimo.errors).
+  ErrorCode (Matimo has no per-provider error classes, see matimo.errors).
 - Unlike the TypeScript executor, Python's MatimoInstance.execute() re-raises
-  MatimoError rather than converting it to {success: False} — every failure path
+  MatimoError rather than converting it to {success: False}, every failure path
   here raises directly.
 """
 from __future__ import annotations
@@ -20,7 +20,7 @@ import os
 from typing import Any, Literal
 
 import httpx
-
+from matimo.core.http_client import async_client
 from matimo.errors import ErrorCode, MatimoError
 
 GRAPH_BASE_URL = "https://graph.microsoft.com/v1.0"
@@ -35,7 +35,7 @@ ResponseType = Literal["json", "bytes"]
 
 def get_access_token(params: dict[str, Any]) -> str:
     """
-    Resolve the delegated Graph access token. Matimo never exchanges OAuth codes —
+    Resolve the delegated Graph access token. Matimo never exchanges OAuth codes,
     the token must already be present in the merged params (credentials) or the
     environment.
     """
@@ -47,7 +47,7 @@ def get_access_token(params: dict[str, Any]) -> str:
         raise MatimoError(
             "Microsoft Graph access token is missing. Provide it via "
             "credentials.MICROSOFT_GRAPH_ACCESS_TOKEN or the MICROSOFT_GRAPH_ACCESS_TOKEN "
-            "environment variable. Matimo never performs the OAuth exchange itself — "
+            "environment variable. Matimo never performs the OAuth exchange itself, "
             "connect Microsoft in Nova first.",
             ErrorCode.AUTH_FAILED,
             {"provider": "microsoft", "placeholder": "MICROSOFT_GRAPH_ACCESS_TOKEN"},
@@ -75,7 +75,7 @@ def _parse_retry_after_seconds(retry_after_header: str | None) -> float | None:
     """
     Parse a `Retry-After` header into delta-seconds, returning None when it's
     absent or not a numeric delay. Per RFC 9110 §10.2.3, `Retry-After` MAY be
-    an HTTP-date instead of delta-seconds — float() raises ValueError on that
+    an HTTP-date instead of delta-seconds, float() raises ValueError on that
     (unlike JS's Number(), which yields NaN), so the conversion must be guarded
     to avoid crashing error mapping for 429 responses.
     """
@@ -96,7 +96,7 @@ def map_graph_error(
     """
     Map a Microsoft Graph HTTP error response onto a MatimoError using the closest
     matching ErrorCode (Matimo has no CredentialError/NotFoundError/ProviderError
-    classes — see matimo.errors):
+    classes, see matimo.errors):
       401/403 -> AUTH_FAILED         ("Microsoft Graph access denied. Check connection status in Nova.")
       404     -> FILE_NOT_FOUND      (details.resourceType identifies what was missing)
       429     -> RATE_LIMIT_EXCEEDED (details.retryAfterSeconds carries Retry-After)
@@ -187,7 +187,7 @@ async def graph_request(
     }
 
     attempt = 0
-    async with httpx.AsyncClient(timeout=30.0) as client:
+    async with async_client(timeout=30.0) as client:
         while True:
             try:
                 response = await client.request(

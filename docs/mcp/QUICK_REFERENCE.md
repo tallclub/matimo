@@ -1,4 +1,4 @@
-# Provider Packages with Copilot — Quick Reference
+# Provider Packages with Copilot, Quick Reference
 
 One page for the contributor workflow in [SETUP_GUIDE.md](SETUP_GUIDE.md).
 
@@ -29,7 +29,7 @@ In Copilot Chat, choose **Matimo Tool Creator** and describe the provider and it
 | `execute` | `command`, optional `args`, `cwd`, `timeout`, `shell` | **Yes**, and always when `shell` is set |
 | `edit` | `filePath`, `operation`, `content` | **Yes** |
 | `matimo_create_skill` | `name`, `content`, `target_dir` | **Yes** |
-| `matimo_reload_tools` | — | **Yes** |
+| `matimo_reload_tools` | - | **Yes** |
 
 `matimo_create_tool` and `matimo_approve_tool` are for agents creating their own runtime tools, not for provider packages.
 

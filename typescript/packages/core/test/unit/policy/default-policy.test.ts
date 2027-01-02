@@ -121,7 +121,7 @@ describe('DefaultPolicyEngine', () => {
       const tool = makeTool({
         execution: { type: 'http', method: 'GET', url: 'https://api.example.com' },
         requires_approval: true,
-        status: 'approved', // Should be 'draft' — triggers forced-draft-status violation
+        status: 'approved', // Should be 'draft', triggers forced-draft-status violation
       });
       const engine = new DefaultPolicyEngine({ enableHITL: false });
       const result = engine.canCreate({}, tool);
@@ -132,20 +132,25 @@ describe('DefaultPolicyEngine', () => {
       }
     });
 
-    it('should quarantine tools with medium violations when HITL enabled', () => {
-      // Tool that tries to bypass forced-draft-status constraint
+    it('should deny a claimed approval even when HITL quarantine is enabled', () => {
+      // A tool claiming status 'approved' without a signed approval record is
+      // forged or was edited after approval (which voids it). Quarantining it
+      // would register it and let a generic HITL approval at execution time
+      // re-sign the edited definition, so it is denied outright.
       const tool = makeTool({
         execution: { type: 'http', method: 'GET', url: 'https://api.example.com' },
         requires_approval: true,
-        status: 'approved', // Should be 'draft' — triggers forced-draft-status violation
+        status: 'approved', // Should be 'draft', triggers forced-draft-status violation
       });
-      const engine = new DefaultPolicyEngine({ enableHITL: true });
+      const engine = new DefaultPolicyEngine({
+        enableHITL: true,
+        quarantineRiskLevels: ['medium', 'high'],
+      });
       const result = engine.canCreate({}, tool);
-      expect(result.allowed).toBe('pending_approval');
-      if (result.allowed === 'pending_approval') {
+      expect(result.allowed).toBe(false);
+      if (!result.allowed) {
         expect(result.reason).toContain('forced-draft-status');
         expect(result.riskLevel).toBe('medium');
-        expect(result.toolName).toBe(tool.name);
       }
     });
 
@@ -154,7 +159,7 @@ describe('DefaultPolicyEngine', () => {
       const tool = makeTool({
         execution: { type: 'http', method: 'GET', url: 'https://api.example.com' },
         requires_approval: true, // Has approval, but wrong status
-        status: 'approved', // Should be 'draft' — forced-draft-status violation (medium)
+        status: 'approved', // Should be 'draft', forced-draft-status violation (medium)
       });
       const engine = new DefaultPolicyEngine({ enableHITL: false });
       const result = engine.canCreate({}, tool);
@@ -169,8 +174,8 @@ describe('DefaultPolicyEngine', () => {
       // Tool with both high (forced-approval) and medium (forced-draft-status) violations
       const tool = makeTool({
         execution: { type: 'http', method: 'GET', url: 'https://api.example.com' },
-        requires_approval: false, // Missing approval — forced-approval violation (high)
-        status: 'approved', // Should be 'draft' — forced-draft-status violation (medium)
+        requires_approval: false, // Missing approval, forced-approval violation (high)
+        status: 'approved', // Should be 'draft', forced-draft-status violation (medium)
       });
       const engine = new DefaultPolicyEngine({ enableHITL: false });
       const result = engine.canCreate({}, tool);
@@ -203,7 +208,7 @@ describe('DefaultPolicyEngine', () => {
 
   describe('canReload', () => {
     it('allows a tool that canCreate would reject for status: approved (post-approval state)', () => {
-      // Same tool as the canCreate 'forced-draft-status' test above — canReload must
+      // Same tool as the canCreate 'forced-draft-status' test above, canReload must
       // accept it, since that's exactly what a legitimately-approved tool looks like
       // on reload. This is what makes the approve -> reload lifecycle work.
       const tool = makeTool({

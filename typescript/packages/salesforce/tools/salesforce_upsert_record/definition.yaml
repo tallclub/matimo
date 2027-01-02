@@ -1,0 +1,67 @@
+name: salesforce_upsert_record
+version: '1.0.0'
+description: Create or update a record by external id. Always requires human approval.
+risk: high
+requires_approval: true
+
+parameters:
+  instance:
+    type: string
+    required: true
+    pattern: '^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:(?:\.(?:sandbox|develop|scratch|demo|patch|free|trailblaze))?\.my)?$'
+    description: Salesforce host without .salesforce.com, e.g. acme.my for acme.my.salesforce.com, or acme--uat.sandbox.my for a sandbox. The request host is pinned to *.salesforce.com.
+  object_type:
+    type: string
+    required: true
+    description: sObject API name.
+  external_id_field:
+    type: string
+    required: true
+    description: External id field API name.
+  external_id:
+    type: string
+    required: true
+    description: External id value.
+  fields_json:
+    type: string
+    required: true
+    description: JSON object string of field API names to values.
+
+execution:
+  type: http
+  method: PATCH
+  url: 'https://{instance}.salesforce.com/services/data/v60.0/sobjects/{object_type}/{external_id_field}/{external_id}'
+  allowed_hosts: ['*.salesforce.com']
+  headers:
+    Authorization: 'Bearer {MATIMO_SALESFORCE_ACCESS_TOKEN}'
+    Content-Type: application/json
+  body: '{fields_json}'
+  timeout: 30000
+
+authentication:
+  type: bearer
+  location: header
+  name: Authorization
+  notes:
+    env: MATIMO_SALESFORCE_ACCESS_TOKEN
+
+output_schema:
+  type: object
+  properties:
+    success: { type: boolean }
+    data: { type: object }
+    statusCode: { type: number }
+  required: [success, statusCode]
+
+error_handling:
+  retry: 0
+
+examples:
+  - name: 'salesforce_upsert_record example'
+    params:
+      instance: 'acme.my'
+      object_type: 'Account'
+      external_id_field: 'External_Id__c'
+      external_id: 'EXT-1'
+      fields_json: '{"Name": "Acme Corp"}'
+    expected_result: 'Record id when created; empty success when updated.'

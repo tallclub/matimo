@@ -4,11 +4,11 @@
 
 | | TypeScript | Python |
 |---|---|---|
-| Latest release | **0.5.0** (2026-12-07) | **0.5.0** (2026-12-07) |
+| Latest release | **0.6.0** (2027-01-02) | **0.6.0** (2027-01-02) |
 | Install | `npm install matimo` | `pip install matimo` |
 | Runtime | Node 22.19+ | Python 3.11.5+ |
 
-0.5.0 adds tools for files and commands (`write`, `find_files`, `notebook_edit`, `execute_start`, `execute_output`, `execute_stop`), makes `search` match the same files in both SDKs and work on Windows, and fixes three security problems. 0.4.0 puts both SDKs on one version number (Python has no 0.3.0) and hardens security: HTTP MCP servers bind `127.0.0.1` by default, the Python MCP server needs a bearer token, network tools refuse hostnames that resolve to internal addresses, redirects are re-checked on every hop, and `execute` takes `args` and an opt-in `shell` that always asks a human. 0.3.0 raised the Node floor to 22.19. **0.2.0** (both SDKs) made governance **secure by default**: HTTP DELETE and command tools ask a human, each instance has its own approval callback, MCP servers ask the client's user through elicitation, and a hash-chained audit log records every call. See [Release Notes](RELEASES.md) and the [migration guide](api-reference/POLICY_AND_LIFECYCLE.md#upgrading-to-020).
+0.6.0 asks for approval on medium-risk writes by default and adds shadow mode, a policy simulator, async approvals and governed Stripe, Shopify, Zendesk and Salesforce writes. 0.5.0 adds tools for files and commands (`write`, `find_files`, `notebook_edit`, `execute_start`, `execute_output`, `execute_stop`), makes `search` match the same files in both SDKs and work on Windows, and fixes three security problems. 0.4.0 puts both SDKs on one version number (Python has no 0.3.0) and hardens security: HTTP MCP servers bind `127.0.0.1` by default, the Python MCP server needs a bearer token, network tools refuse hostnames that resolve to internal addresses, redirects are re-checked on every hop, and `execute` takes `args` and an opt-in `shell` that always asks a human. 0.3.0 raised the Node floor to 22.19. **0.2.0** (both SDKs) made governance **secure by default**: HTTP DELETE and command tools ask a human, each instance has its own approval callback, MCP servers ask the client's user through elicitation, and a hash-chained audit log records every call. See [Release Notes](RELEASES.md) and the [migration guide](api-reference/POLICY_AND_LIFECYCLE.md#upgrading-to-020).
 
 ### What ships today
 
@@ -22,7 +22,7 @@
 - CLI: `install`, `list`, `search`, `mcp`, `mcp setup`, `doctor`, `review`, `help`, `version`
 
 **Providers**
-- 129 tools across 10 native packages: Slack, GitHub, Gmail, Notion, HubSpot, Mailchimp, Postgres, Twilio, Bruno CLI and Microsoft Graph. Together with the 30 built-in core tools, an instance with every package installed loads 159 tools
+- 153 tools across 14 native packages: Slack, GitHub, Gmail, Notion, HubSpot, Mailchimp, Postgres, Twilio, Bruno CLI, Microsoft Graph, Stripe, Shopify, Zendesk and Salesforce. Together with the 30 built-in core tools, an instance with every package installed loads 183 tools
 - `@matimo/composio`: 449 governed tools across 14 Composio toolkits (Jira, Linear, Asana, Google Workspace, Microsoft 365 and more). **TypeScript only today**
 
 **Quality**
@@ -47,6 +47,7 @@
 | 2026-10-13 | TypeScript `0.3.0` | Node 22.19+, security advisories patched, Composio toolkit version |
 | 2026-10-30 | `0.4.0` (both) | One version for both SDKs, security hardening, `execute` `args` and `shell`, `MATIMO_FILE_ROOTS` |
 | 2026-12-07 | `0.5.0` (both) | File and code tools, `search` fixed on Windows and aligned across SDKs, security fixes |
+| 2027-01-02 | `0.6.0` (both) | Medium writes gated by default, shadow mode, policy simulator, async approvals, governed write tools |
 
 Per-release details are in [Release Notes](RELEASES.md).
 
@@ -67,7 +68,7 @@ These items are open today. Each was checked against the code when this page was
 - [ ] Python: `get_tools_by_tag`, `get_required_credentials`, `reload_policy`, `set_hitl_callback` and `get_skill_resource`, which TypeScript already has
 - [ ] One meaning for `allow_command_tools` / `allow_function_tools` on untrusted tools in both SDKs
 - [ ] A policy context passed through the LangChain and CrewAI adapters
-- [ ] Dynamic tool filtering helpers. With every provider installed, `autoDiscover` loads 159 tools, above OpenAI's limit of 128 per request, so pick a subset by provider, tag or search (see [Tool Discovery](user-guide/TOOL_DISCOVERY.md))
+- [ ] Dynamic tool filtering helpers. With every provider installed, `autoDiscover` loads 183 tools, above OpenAI's limit of 128 per request, so pick a subset by provider, tag or search (see [Tool Discovery](user-guide/TOOL_DISCOVERY.md))
 
 **Builder features**
 - [ ] Adapters for the OpenAI, Anthropic, Vercel AI and other agent SDKs (see [Vercel AI SDK](framework-integrations/VERCEL_AI.md) for the current workaround)

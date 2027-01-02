@@ -8,7 +8,7 @@
  *   pnpm generate:composio --toolkits=JIRA,LINEAR,ASANA [--force-refresh]
  *
  * Requires COMPOSIO_API_KEY in the environment (used only at generation
- * time, to call Composio's catalog API — generated tools resolve it again
+ * time, to call Composio's catalog API, generated tools resolve it again
  * at execution time via Matimo's auth-parameter injection).
  */
 
@@ -20,7 +20,7 @@ import { validateToolDefinition, type Parameter, type RiskLevel } from '@matimo/
 
 // Both `pnpm generate:composio` (tsx) and Jest resolve `process.cwd()` to the
 // `typescript/` workspace root, so paths are anchored there rather than via
-// `import.meta.url` / `__dirname` — which conflict across ESM and ts-jest's
+// `import.meta.url` / `__dirname`, which conflict across ESM and ts-jest's
 // CommonJS transform (TS1343).
 const PACKAGE_ROOT = path.join(process.cwd(), 'packages/composio');
 
@@ -72,7 +72,7 @@ const LOW_RISK_PATTERN = /GET|LIST|FETCH|SEARCH|READ|FIND/;
  *
  * Destructive patterns are checked first: an ambiguous name that also looks
  * destructive (e.g. "ARCHIVE_AND_GET") should still be flagged `high`.
- * Anything that matches none of the patterns defaults to `medium` —
+ * Anything that matches none of the patterns defaults to `medium`,
  * an unnecessary approval prompt is preferable to a silent destructive write.
  */
 export function classifyComposioActionRisk(actionSlug: string): RiskLevel {
@@ -199,7 +199,7 @@ export function buildToolDefinition(
   const name = `composio_${slugLower}`;
 
   // Composio's `/tools/execute/{slug}` endpoint requires the `arguments` key
-  // to be present in the request body (even as `{}`) — but Matimo's HTTP
+  // to be present in the request body (even as `{}`), but Matimo's HTTP
   // executor drops empty nested objects after templating, which would strip
   // `arguments` entirely for actions with no, or all-optional and unfilled,
   // parameters. This literal marker (baked in at generation time, not a

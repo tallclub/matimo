@@ -1,4 +1,4 @@
-"""matimo_reload_tools — hot-reload tool registry from configured paths.
+"""matimo_reload_tools, hot-reload tool registry from configured paths.
 
 NOTE: Actual reload is intercepted by Matimo.execute() which calls instance.reload().
 This fallback is only reached in environments without the interception.

@@ -1,5 +1,5 @@
 """
-Matimo Decorator Pattern — AI Agent with @tool Decorators.
+Matimo Decorator Pattern, AI Agent with @tool Decorators.
 Mirrors: typescript/examples/tools/agents/decorator-pattern-agent.ts
 
 The agent receives a prompt, uses OpenAI to decide which tool to use,
@@ -31,7 +31,7 @@ load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 class DecoratorPatternAgent:
     """
-    Decorator Pattern Agent — @tool decorators intercept method calls
+    Decorator Pattern Agent, @tool decorators intercept method calls
     and execute the corresponding Matimo tool automatically.
     """
 

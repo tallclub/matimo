@@ -1,6 +1,6 @@
 ---
 name: notion
-description: "Guide to the Notion tools — search, list and query databases, create and update pages, comments, and users."
+description: "Guide to the Notion tools, search, list and query databases, create and update pages, comments, and users."
 version: "1.0.0"
 license: "MIT"
 metadata:
@@ -81,11 +81,11 @@ When the response has `has_more: true`, call again with `start_cursor` set to `n
 
 ## Creating Pages
 
-`notion_create_page` with `parent` — exactly one of `{ "database_id": "..." }` (a new row) or `{ "page_id": "..." }` (a sub-page) — and any of:
+`notion_create_page` with `parent`, exactly one of `{ "database_id": "..." }` (a new row) or `{ "page_id": "..." }` (a sub-page), and any of:
 
-- `markdown` — page content as Markdown; the simplest way to add content
-- `properties` — values matching the database's schema
-- `children` — block objects (max 100), `icon`, `cover`, `template`, `position`
+- `markdown`, page content as Markdown; the simplest way to add content
+- `properties`, values matching the database's schema
+- `children`, block objects (max 100), `icon`, `cover`, `template`, `position`
 
 **A database row:**
 ```json
@@ -136,4 +136,4 @@ When the response has `has_more: true`, call again with `start_cursor` set to `n
 | 404 `Not Found` | Page/DB not shared with integration | Share the page with your integration |
 | 400 `Validation error` | Bad property format | Match the database schema types |
 | 409 `Conflict` | Concurrent edits | Retry with latest version |
-| 429 `Rate limited` | Too many requests | 3 requests/second — use backoff |
+| 429 `Rate limited` | Too many requests | 3 requests/second, use backoff |

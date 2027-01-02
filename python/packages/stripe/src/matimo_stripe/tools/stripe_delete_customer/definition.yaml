@@ -1,0 +1,45 @@
+name: stripe_delete_customer
+version: '1.0.0'
+description: Permanently delete a customer and cancel their subscriptions. Always requires human approval.
+risk: critical
+requires_approval: true
+
+parameters:
+  customer_id:
+    type: string
+    required: true
+    description: Customer id (cus_...).
+
+execution:
+  type: http
+  method: DELETE
+  url: 'https://api.stripe.com/v1/customers/{customer_id}'
+  allowed_hosts: ['api.stripe.com']
+  headers:
+    Authorization: 'Bearer {MATIMO_STRIPE_API_KEY}'
+    Content-Type: application/x-www-form-urlencoded
+  timeout: 30000
+
+authentication:
+  type: bearer
+  location: header
+  name: Authorization
+  notes:
+    env: MATIMO_STRIPE_API_KEY
+
+output_schema:
+  type: object
+  properties:
+    success: { type: boolean }
+    data: { type: object }
+    statusCode: { type: number }
+  required: [success, statusCode]
+
+error_handling:
+  retry: 0
+
+examples:
+  - name: 'stripe_delete_customer example'
+    params:
+      customer_id: 'cus_123'
+    expected_result: 'Deleted customer object with deleted: true.'

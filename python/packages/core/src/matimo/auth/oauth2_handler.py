@@ -1,5 +1,5 @@
 """
-OAuth2Handler — Provider-Agnostic OAuth2 Flow Manager.
+OAuth2Handler, Provider-Agnostic OAuth2 Flow Manager.
 
 Mirrors: packages/core/src/auth/oauth2-handler.ts
 
@@ -30,6 +30,7 @@ from matimo.auth.oauth2_config import (
     TokenResponse,
 )
 from matimo.auth.oauth2_provider_loader import OAuth2ProviderLoader
+from matimo.core.http_client import async_client
 from matimo.core.models import OAuth2Endpoints
 from matimo.errors import ErrorCode, MatimoError
 
@@ -85,7 +86,7 @@ class OAuth2Handler:
         Resolve OAuth2 endpoints with layered configuration.
 
         Priority (highest → lowest):
-          1. config.endpoints — user provided at runtime
+          1. config.endpoints, user provided at runtime
           2. Environment variables: OAUTH_{PROVIDER}_AUTH_URL, …
           3. YAML definition from provider loader
         """
@@ -160,7 +161,7 @@ class OAuth2Handler:
     ) -> OAuth2Token:
         """Exchange an authorization code for an access token."""
         try:
-            async with httpx.AsyncClient() as client:
+            async with async_client() as client:
                 response = await client.post(
                     self._endpoints.token_url,
                     json={
@@ -175,23 +176,27 @@ class OAuth2Handler:
                 token_response = TokenResponse.model_validate(response.json())
                 return self._parse_token_response(token_response, user_id)
         except httpx.HTTPStatusError as exc:
-            raise MatimoError(
+            # cause=exc is sanitised by MatimoError; `from exc` would
+            # re-attach the raw httpx exception (request body holds client_secret).
+            raise MatimoError(  # noqa: B904
                 "Failed to exchange authorization code for token",
                 ErrorCode.AUTH_FAILED,
                 details={
                     "provider": self._config.provider,
                     "status_code": exc.response.status_code,
                 },
-            ) from exc
+                cause=exc,
+            )
         except Exception as exc:
-            raise MatimoError(
+            raise MatimoError(  # noqa: B904
                 "Failed to exchange authorization code for token",
                 ErrorCode.AUTH_FAILED,
                 details={
                     "provider": self._config.provider,
                     "error": str(exc),
                 },
-            ) from exc
+                cause=exc,
+            )
 
     async def refresh_token_if_needed(
         self, user_id: str, current_token: OAuth2Token
@@ -202,13 +207,13 @@ class OAuth2Handler:
 
         if not current_token.refresh_token:
             raise MatimoError(
-                f"Cannot refresh token for user: {user_id} — no refresh_token available",
+                f"Cannot refresh token for user: {user_id}, no refresh_token available",
                 ErrorCode.AUTH_FAILED,
                 details={"user_id": user_id, "provider": self._config.provider},
             )
 
         try:
-            async with httpx.AsyncClient() as client:
+            async with async_client() as client:
                 response = await client.post(
                     self._endpoints.token_url,
                     json={
@@ -226,7 +231,7 @@ class OAuth2Handler:
                     existing_refresh_token=current_token.refresh_token,
                 )
         except Exception as exc:
-            raise MatimoError(
+            raise MatimoError(  # noqa: B904
                 "Failed to refresh token",
                 ErrorCode.AUTH_FAILED,
                 details={
@@ -234,7 +239,8 @@ class OAuth2Handler:
                     "provider": self._config.provider,
                     "error": str(exc),
                 },
-            ) from exc
+                cause=exc,
+            )
 
     async def revoke_token(self, token: OAuth2Token) -> None:
         """Revoke a token (logout). No-op if provider lacks a revoke URL."""
@@ -242,7 +248,7 @@ class OAuth2Handler:
             return
 
         try:
-            async with httpx.AsyncClient() as client:
+            async with async_client() as client:
                 await client.post(
                     self._endpoints.revoke_url,
                     json={
@@ -252,7 +258,7 @@ class OAuth2Handler:
                     },
                 )
         except Exception:  # noqa: BLE001, S110
-            # Intentionally silent — token may already be revoked before this call
+            # Intentionally silent, token may already be revoked before this call
             pass
 
     def is_token_valid(self, token: OAuth2Token) -> bool:

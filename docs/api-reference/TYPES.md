@@ -312,7 +312,7 @@ Every governance decision and tool run is emitted to `onEvent` (and to `auditSin
 | `tools:reloaded` | `loaded`, `removed`, `rejected` | Tools were reloaded |
 | `skills:reloaded` | `loaded`, `removed` | Skills were reloaded |
 | `skill:created` | `skillName`, `source` | `matimo_create_skill` wrote a skill |
-| `policy:reloaded` | — | `reloadPolicy()` swapped the policy engine (TypeScript only) |
+| `policy:reloaded` | - | `reloadPolicy()` swapped the policy engine (TypeScript only) |
 
 Every event also has an ISO-8601 `timestamp`. `tool:created`, `tool:approved` and `tool:revoked` are declared in the type but not emitted yet.
 

@@ -1,4 +1,4 @@
-"""matimo_get_skill_sections — inventory a skill's sections and token costs."""
+"""matimo_get_skill_sections, inventory a skill's sections and token costs."""
 from __future__ import annotations
 
 import logging

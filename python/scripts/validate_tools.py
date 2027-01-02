@@ -90,7 +90,7 @@ def main() -> None:
     print("\nValidating Matimo Python tool definitions…\n")
 
     if not PACKAGES_DIR.exists():
-        print("packages/ directory not found — nothing to validate.")
+        print("packages/ directory not found, nothing to validate.")
         sys.exit(0)
 
     walk(PACKAGES_DIR)

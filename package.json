@@ -1,7 +1,7 @@
 {
   "name": "matimo-repo",
   "private": true,
-  "description": "Matimo monorepo — shared tooling (commitlint, husky)",
+  "description": "Matimo monorepo, shared tooling (commitlint, husky)",
   "scripts": {
     "prepare": "husky install",
     "build": "pnpm --dir typescript build",

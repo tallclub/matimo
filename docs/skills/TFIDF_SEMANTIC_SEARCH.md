@@ -14,14 +14,14 @@ Matimo uses **TF-IDF (Term Frequency–Inverse Document Frequency)** as the defa
 
 TF-IDF is a statistical measure that evaluates how important a word is to a document in a collection of documents. It consists of two parts:
 
-**1. Term Frequency (TF)** — How often a term appears in a document
+**1. Term Frequency (TF)**, How often a term appears in a document
 ```
 TF(term, doc) = (1 + log(count of term in doc)) if count > 0 else 0
 ```
 - Sublinear scaling prevents high-frequency words from dominating
 - Logarithm dampens the effect of repeated terms
 
-**2. Inverse Document Frequency (IDF)** — How rare the term is across all documents
+**2. Inverse Document Frequency (IDF)**, How rare the term is across all documents
 ```
 IDF(term) = log((total documents + 1) / (documents containing term + 1)) + 1
 ```
@@ -29,7 +29,7 @@ IDF(term) = log((total documents + 1) / (documents containing term + 1)) + 1
 - Smoothing constants prevent division by zero
 - Common words (like "the", "and") get low IDF scores
 
-**3. TF-IDF Score** — Product of TF and IDF
+**3. TF-IDF Score**, Product of TF and IDF
 ```
 TF-IDF(term, doc) = TF(term, doc) × IDF(term)
 ```
@@ -37,17 +37,17 @@ TF-IDF(term, doc) = TF(term, doc) × IDF(term)
 ### Why TF-IDF for Skills?
 
 ✅ **Pros:**
-- **Zero dependencies** — Pure JavaScript, works out of the box
-- **Fast** — O(n) on document size, O(m) on query size (m = vocabulary size)
-- **Deterministic** — Same ranking every time (no API calls)
-- **Transparent** — Easy to debug; you can see term weights
-- **Good enough** — Accurately ranks 10–200 documents
+- **Zero dependencies**, Pure JavaScript, works out of the box
+- **Fast**, O(n) on document size, O(m) on query size (m = vocabulary size)
+- **Deterministic**, Same ranking every time (no API calls)
+- **Transparent**, Easy to debug; you can see term weights
+- **Good enough**, Accurately ranks 10–200 documents
 
 ❌ **Cons:**
-- **Bag-of-words** — Ignores word order and semantics ("dog bites man" vs "man bites dog" score identically)
-- **No synonyms** — "tool creation" and "build tool" considered different terms
-- **Limited context** — Can't understand if similar words have different meanings
-- **Doesn't scale** — For 1000+ skills or multi-language, use neural embeddings
+- **Bag-of-words**, Ignores word order and semantics ("dog bites man" vs "man bites dog" score identically)
+- **No synonyms**, "tool creation" and "build tool" considered different terms
+- **Limited context**, Can't understand if similar words have different meanings
+- **Doesn't scale**, For 1000+ skills or multi-language, use neural embeddings
 
 ---
 
@@ -75,23 +75,23 @@ export class TfIdfEmbeddingProvider implements EmbeddingProvider {
 
 **Methods:**
 
-- **`fit(documents: string[])`** — Build vocabulary and IDF weights from all skill files
+- **`fit(documents: string[])`**, Build vocabulary and IDF weights from all skill files
   - Tokenizes each document (lowercase, splits on non-alphanumeric)
   - Counts document frequency for each term
   - Pre-computes IDF weights for fast lookup
   - Must be called once before embedding
 
-- **`embed(text: string): Promise<number[]>`** — Convert text to TF-IDF vector
+- **`embed(text: string): Promise<number[]>`**, Convert text to TF-IDF vector
   - Tokenizes query
   - Computes TF weights
   - Multiplies by pre-computed IDF
-  - Returns **L2-normalized vector** — each element divided by vector magnitude, so final length = 1 (preserves direction, removes length bias)
+  - Returns **L2-normalized vector**, each element divided by vector magnitude, so final length = 1 (preserves direction, removes length bias)
 
-- **`embedBatch(texts: []): Promise<number[][]>`** — VectorBatch embedding
+- **`embedBatch(texts: []): Promise<number[][]>`**, VectorBatch embedding
   - Maps `embed()` over array of texts
   - Useful for embedding all skills at startup
 
-- **`embedSync(text: string): number[]`** — Synchronous version (internal use)
+- **`embedSync(text: string): number[]`**, Synchronous version (internal use)
   - No async overhead in hot path
 
 #### 2. Cosine Similarity
@@ -129,7 +129,7 @@ const STOPWORDS = new Set([
 - Reduces vocabulary size by ~40–60%
 - Improves ranking by removing irrelevant matches
 
-#### 4. Result Mapping Optimization — O(1) Lookup
+#### 4. Result Mapping Optimization, O(1) Lookup
 
 ```typescript
 // OLD APPROACH (O(n²) complexity):

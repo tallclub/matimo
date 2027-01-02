@@ -1,0 +1,51 @@
+name: shopify_delete_product
+version: '1.0.0'
+description: Permanently delete a product from the store. Always requires human approval.
+risk: critical
+requires_approval: true
+
+parameters:
+  shop_domain:
+    type: string
+    required: true
+    pattern: '^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.myshopify\.com$'
+    description: Shop domain, e.g. my-store.myshopify.com. Must be a *.myshopify.com host; no scheme, path, port or other domain.
+  product_id:
+    type: number
+    required: true
+    description: Product id.
+
+execution:
+  type: http
+  method: DELETE
+  url: 'https://{shop_domain}/admin/api/2026-07/products/{product_id}.json'
+  allowed_hosts: ['*.myshopify.com']
+  headers:
+    X-Shopify-Access-Token: '{MATIMO_SHOPIFY_ACCESS_TOKEN}'
+    Content-Type: application/json
+  timeout: 30000
+
+authentication:
+  type: bearer
+  location: header
+  name: X-Shopify-Access-Token
+  notes:
+    env: MATIMO_SHOPIFY_ACCESS_TOKEN
+
+output_schema:
+  type: object
+  properties:
+    success: { type: boolean }
+    data: { type: object }
+    statusCode: { type: number }
+  required: [success, statusCode]
+
+error_handling:
+  retry: 0
+
+examples:
+  - name: 'shopify_delete_product example'
+    params:
+      shop_domain: 'my-store.myshopify.com'
+      product_id: 123456789
+    expected_result: 'Empty success response; the product is gone.'

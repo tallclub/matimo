@@ -1,0 +1,65 @@
+name: zendesk_update_ticket
+version: '1.0.0'
+description: Update a ticket status or priority. Always requires human approval.
+risk: medium
+requires_approval: true
+require_any_of: [status, priority]
+
+parameters:
+  subdomain:
+    type: string
+    required: true
+    pattern: '^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$'
+    description: Zendesk subdomain, e.g. acme for acme.zendesk.com. Single DNS label only (lowercase letters, digits, hyphens); the request host is pinned to *.zendesk.com.
+  ticket_id:
+    type: number
+    required: true
+    description: Ticket id.
+  status:
+    type: string
+    required: false
+    description: new, open, pending, hold, solved or closed.
+  priority:
+    type: string
+    required: false
+    description: low, normal, high or urgent.
+
+execution:
+  type: http
+  method: PUT
+  url: 'https://{subdomain}.zendesk.com/api/v2/tickets/{ticket_id}.json'
+  allowed_hosts: ['*.zendesk.com']
+  headers:
+    Authorization: 'Bearer {MATIMO_ZENDESK_ACCESS_TOKEN}'
+    Content-Type: application/json
+  body:
+    ticket:
+      status: '{status}'
+      priority: '{priority}'
+  timeout: 30000
+
+authentication:
+  type: bearer
+  location: header
+  name: Authorization
+  notes:
+    env: MATIMO_ZENDESK_ACCESS_TOKEN
+
+output_schema:
+  type: object
+  properties:
+    success: { type: boolean }
+    data: { type: object }
+    statusCode: { type: number }
+  required: [success, statusCode]
+
+error_handling:
+  retry: 0
+
+examples:
+  - name: 'zendesk_update_ticket example'
+    params:
+      subdomain: 'acme'
+      ticket_id: 12345
+      status: 'solved'
+    expected_result: 'Updated ticket object.'

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Matimo — Interactive Autonomous Agent
+ * Matimo, Interactive Autonomous Agent
  *
  * A true ReAct agent that takes natural language missions and autonomously:
  *   1. Discovers available skills & tools at startup via autoDiscover
@@ -115,10 +115,10 @@ async function interactiveApproval(request: {
   return approved;
 }
 
-/** HITL callback — shown when policy quarantines a tool */
+/** HITL callback, shown when policy quarantines a tool */
 async function hitlApproval(request: HITLRequest): Promise<boolean> {
   console.info('\n    ┌──────────────────────────────────────────────────────────────┐');
-  console.info('    │  ⏸️  HITL QUARANTINE — HUMAN REVIEW REQUIRED                 │');
+  console.info('    │  ⏸️  HITL QUARANTINE, HUMAN REVIEW REQUIRED                 │');
   console.info('    ├──────────────────────────────────────────────────────────────┤');
   console.info(`    │  Tool:        ${request.toolName}`);
   console.info(`    │  Risk Level:  ${request.riskLevel}`);
@@ -137,23 +137,23 @@ async function hitlApproval(request: HITLRequest): Promise<boolean> {
 const AGENT_SYSTEM_PROMPT = `You are an autonomous AI agent powered by the Matimo SDK.
 
 Your capabilities:
-1. **Tools** — You have access to various tools to accomplish tasks (HTTP requests, calculations, data operations, etc.)
+1. **Tools**, You have access to various tools to accomplish tasks (HTTP requests, calculations, data operations, etc.)
    - Use the available tools to complete your mission
    - Call tools based on what you need to accomplish
    - Handle tool responses and build on them
 
-2. **Skills** — You can discover and learn from domain knowledge at runtime
+2. **Skills**, You can discover and learn from domain knowledge at runtime
    - Use matimo_list_skills to discover available skills and expertise
    - Use matimo_get_skill to load full skill content for deep context
    - Skills come from @matimo/* providers (slack, gmail, hubspot, etc.) and core
    - Skills teach you strategies, best practices, and domain-specific patterns
 
-3. **Policy Engine** — Security rules govern your tool usage
+3. **Policy Engine**, Security rules govern your tool usage
    - Respect security policies and use only allowed tools
    - If a tool is quarantined, it needs human review before execution
    - Some tools require human confirmation before execution
 
-4. **Tool Creation** — You can create new tools at runtime
+4. **Tool Creation**, You can create new tools at runtime
    - Use matimo_validate_tool to check tool YAML before creating
    - Use matimo_create_tool to create new tools (requires approval)
    - New tools go through policy validation and HITL review
@@ -166,13 +166,13 @@ Your approach:
 - Continue until the mission is complete
 - If you get stuck, try alternative approaches
 
-You decide what tools to use — use your judgment and the available tools to complete your mission efficiently.`.trim();
+You decide what tools to use, use your judgment and the available tools to complete your mission efficiently.`.trim();
 
 // ─── Provider-scoped tool activation ────────────────────────────────────
 //
 // OpenAI rejects a `tools` array longer than 128 entries. Auto-discovery across
 // all @matimo/* provider packages easily exceeds that (@matimo/hubspot alone
-// ships 50 tools). Binding every tool up front isn't just over budget — it also
+// ships 50 tools). Binding every tool up front isn't just over budget, it also
 // defeats the progressive disclosure this example already demonstrates for
 // skills (see getSkillsMetadata / buildRelevantSkillPrompt above).
 //
@@ -278,7 +278,7 @@ async function runMission(
           );
 
           // Loading a provider skill activates that provider's tools for
-          // subsequent iterations — the on-demand half of the progressive
+          // subsequent iterations, the on-demand half of the progressive
           // disclosure model described above.
           if (
             toolCall.name === 'matimo_get_skill' &&
@@ -322,7 +322,7 @@ async function runMission(
 
 async function main(): Promise<void> {
   console.info('\n╔════════════════════════════════════════════════════════════════════╗');
-  console.info('║    Matimo — Interactive Agent: Skills + Policy + HITL + Tools    ║');
+  console.info('║    Matimo, Interactive Agent: Skills + Policy + HITL + Tools    ║');
   console.info('║    Autonomous LangChain ReAct Agent with Matimo Integration       ║');
   console.info('╚════════════════════════════════════════════════════════════════════╝');
 
@@ -358,7 +358,7 @@ async function main(): Promise<void> {
     console.info(`    • hitlMinRiskLevel:        ${policyConfig.hitlMinRiskLevel}`);
     console.info(`    • quarantineRiskLevels:    ${policyConfig.quarantineRiskLevels!.join(', ')}`);
 
-    // autoDiscover: true — discovers all @matimo/* tools AND skills automatically
+    // autoDiscover: true, discovers all @matimo/* tools AND skills automatically
     // Core tools (matimo_list_skills, matimo_get_skill, matimo_create_tool, etc.)
     // Core skills (tool-discovery, skill-creator, policy-validation, etc.)
     // Provider skills (@matimo/slack, @matimo/gmail, @matimo/hubspot, etc.)
@@ -388,7 +388,7 @@ async function main(): Promise<void> {
     setGlobalMatimoInstance(matimo);
 
     const tools = matimo.listTools();
-    status(`Matimo initialized — ${tools.length} tools loaded`);
+    status(`Matimo initialized, ${tools.length} tools loaded`);
     status(`Policy engine active: ${matimo.hasPolicy()}`);
 
     const skills = matimo.listSkills();
@@ -400,7 +400,7 @@ async function main(): Promise<void> {
     const llm = new ChatOpenAI({ model: 'gpt-4o-mini', temperature: 0 });
 
     // Provider names come from the loaded provider skills (everything except
-    // the 6 core SDK-level skills) — matches the `{provider}_{action}` tool
+    // the 6 core SDK-level skills), matches the `{provider}_{action}` tool
     // naming convention, so it stays correct as packages are added/removed.
     const CORE_SKILL_NAMES = new Set([
       'meta-tools-lifecycle',
@@ -417,12 +417,12 @@ async function main(): Promise<void> {
       (t) => isProviderTool(t.name, providerNames) === undefined
     );
     status(
-      `LLM (gpt-4o-mini) ready — ${coreTools.length} core tools bound, ${providerNames.size} provider tool sets activate on demand`
+      `LLM (gpt-4o-mini) ready, ${coreTools.length} core tools bound, ${providerNames.size} provider tool sets activate on demand`
     );
 
     // Non-MCP progressive disclosure:
-    //   Level 1 (startup) — inject skill metadata so the agent is aware of all skills.
-    //   Level 2 (per-request) — call buildRelevantSkillPrompt(matimo, query) in the ReAct
+    //   Level 1 (startup), inject skill metadata so the agent is aware of all skills.
+    //   Level 2 (per-request), call buildRelevantSkillPrompt(matimo, query) in the ReAct
     //   loop to load only the skills that are semantically relevant to each user message.
     //   The agent can also use matimo_list_skills / matimo_get_skill tools for the same
     //   progressive disclosure pattern during the loop.
@@ -441,13 +441,13 @@ async function main(): Promise<void> {
     // ── Demo: Semantic Skill Discovery (matimo_search_skills) ───────
     //
     // matimo_search_skills ranks skills by meaning instead of requiring an
-    // exact name match — useful when the agent doesn't know a skill's exact
+    // exact name match, useful when the agent doesn't know a skill's exact
     // name yet. This scripted step proves the search-then-load pattern
     // before handing control to the interactive mission below.
 
     header('DEMO: Semantic Skill Discovery Before Loading');
     console.info(
-      `    ${INFO} Goal: "Find the skill most relevant to rate limiting" — agent discovers matimo_search_skills before matimo_get_skill.\n`
+      `    ${INFO} Goal: "Find the skill most relevant to rate limiting", agent discovers matimo_search_skills before matimo_get_skill.\n`
     );
     await runMission(
       llm,

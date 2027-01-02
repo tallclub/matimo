@@ -78,10 +78,10 @@ examples:
       team_id: '11111111-1111-1111-1111-111111111111'
       channel_id: '19:abcdefgh@thread.tacv2'
       reply_to_message_id: '1700000000000'
-      text: 'Following up — this is now resolved.'
+      text: 'Following up, this is now resolved.'
 
 notes:
   caution: >-
-    Posts a real message visible to the channel's members. Marked risk: medium —
+    Posts a real message visible to the channel's members. Marked risk: medium,
     review the policy tier configuration if your deployment requires HITL approval
     for Teams writes as well.

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-SLACK TOOLS — DECORATOR PATTERN
+SLACK TOOLS, DECORATOR PATTERN
 ============================================================================
 
 PATTERN: @tool Decorator
 ────────────────────────────────────────────────────────────────────────────
 Wraps Matimo tool calls in a class using the @tool("tool-name") decorator.
 The decorator intercepts method calls and routes them through Matimo
-automatically — the method body is never executed.
+automatically, the method body is never executed.
 
 Use this pattern when:
   ✅ Building class-based applications or services
@@ -18,7 +18,7 @@ Use this pattern when:
 
 SETUP:
 ────────────────────────────────────────────────────────────────────────────
-  Same as factory — set SLACK_BOT_TOKEN in .env
+  Same as factory, set SLACK_BOT_TOKEN in .env
 
 USAGE:
 ────────────────────────────────────────────────────────────────────────────
@@ -44,7 +44,7 @@ load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 
 # ---------------------------------------------------------------------------
-# Service class — each method is auto-routed to the matching Matimo tool
+# Service class, each method is auto-routed to the matching Matimo tool
 # ---------------------------------------------------------------------------
 
 class SlackService:
@@ -82,7 +82,7 @@ class SlackService:
 
 async def run() -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Slack Tools — Decorator Pattern                    ║")
+    print("║     Slack Tools, Decorator Pattern                    ║")
     print("║     (@tool decorators for automatic execution)         ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
@@ -129,15 +129,15 @@ async def run() -> None:
     if first_channel:
         result = await service.send_message(
             channel=first_channel,
-            text=f"👋 Hello from Matimo! Decorator pattern — {__import__('datetime').datetime.utcnow().isoformat()}Z",
+            text=f"👋 Hello from Matimo! Decorator pattern, {__import__('datetime').datetime.utcnow().isoformat()}Z",
         )
         r = (result or {}).get("data", result) or {}
         if r.get("ok"):
-            print(f"✅  Sent — ts={r.get('ts')}")
+            print(f"✅  Sent, ts={r.get('ts')}")
         else:
             print(f"❌  {r.get('error', 'unknown error')}")
     else:
-        print("⚠️   Skipped — no channel available")
+        print("⚠️   Skipped, no channel available")
 
     # ── Example 3: Get history ────────────────────────────────────────────────
     print(f"\n📜  Example 3: Get Channel History from #{first_name}")
@@ -154,7 +154,7 @@ async def run() -> None:
         else:
             print(f"❌  {r.get('error', 'no messages')}")
     else:
-        print("⚠️   Skipped — no channel available")
+        print("⚠️   Skipped, no channel available")
 
     # ── Example 4: Set topic ──────────────────────────────────────────────────
     print(f"\n🏷️   Example 4: Set Channel Topic for #{first_name}")
@@ -162,7 +162,7 @@ async def run() -> None:
     if first_channel:
         result = await service.set_topic(
             channel=first_channel,
-            topic="🎯 Matimo Testing — Decorator Pattern",
+            topic="🎯 Matimo Testing, Decorator Pattern",
         )
         r = (result or {}).get("data", result) or {}
         if r.get("ok"):
@@ -170,7 +170,7 @@ async def run() -> None:
         else:
             print(f"❌  {r.get('error', 'unknown error')}")
     else:
-        print("⚠️   Skipped — no channel available")
+        print("⚠️   Skipped, no channel available")
 
     print("\n" + "═" * 60)
     print("✨  Decorator Pattern example complete!\n")

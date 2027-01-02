@@ -16,6 +16,31 @@ from dotenv import load_dotenv
 from matimo import Matimo
 
 
+# Failure accounting: an operation that is denied or fails must not exit 0.
+# Non-interactive runs reject approvals (no terminal to ask), so they exit
+# nonzero with this message instead of printing errors and "completing".
+# To run unattended for real, pre-approve the tool, for example:
+#   MATIMO_APPROVED_PATTERNS="<tool-name>" python <this-file>
+_FAILURES: list[str] = []
+
+
+def _fail(message: object = "") -> None:
+    _FAILURES.append(str(message))
+    print(message)
+
+
+def _exit_if_failed() -> None:
+    if _FAILURES:
+        print(
+            f"\nExample FAILED: {len(_FAILURES)} operation(s) did not succeed "
+            "(approval denied or error, see above). Run in a terminal to "
+            "approve interactively, or pre-approve with "
+            "MATIMO_APPROVED_PATTERNS."
+        )
+        sys.exit(1)
+
+
+
 def create_approval_callback():
     """Create an interactive approval callback for file operations"""
 
@@ -46,7 +71,7 @@ def create_approval_callback():
             print(f'   End Line: {request.params["endLine"]}')
 
         if not is_interactive:
-            print('\n❌ REJECTED - Non-interactive environment (no terminal)')
+            _fail('\n❌ REJECTED - Non-interactive environment (no terminal)')
             print('\n💡 To pre-approve this tool in CI/scripts:')
             print('   export MATIMO_APPROVED_PATTERNS="edit"')
             print('\n' + '=' * 70 + '\n')
@@ -60,7 +85,7 @@ def create_approval_callback():
         if approved:
             print('   ✅ Operation APPROVED by user')
         else:
-            print('   ❌ Operation REJECTED by user')
+            _fail('   ❌ Operation REJECTED by user')
         print('=' * 70 + '\n')
 
         return approved
@@ -125,9 +150,9 @@ async def main():
                     modified_content = f.read()
                 print(modified_content)
             else:
-                print(f'Edit denied: {result.get("error")}')
+                _fail(f'Edit denied: {result.get("error")}')
         except Exception as e:
-            print(f'Error: {e}')
+            _fail(f'Error: {e}')
         
         print('---\n')
 
@@ -153,16 +178,16 @@ async def main():
                     final_content = f.read()
                 print(final_content)
             else:
-                print(f'Insert denied: {insert_result.get("error")}')
+                _fail(f'Insert denied: {insert_result.get("error")}')
         except Exception as e:
-            print(f'Error: {e}')
+            _fail(f'Error: {e}')
         
         print('---\n')
 
     except Exception as error:
-        print(f'Error editing file: {error}')
+        _fail(f'Error editing file: {error}')
         if hasattr(error, 'message'):
-            print(f'Error message: {error.message}')
+            _fail(f'Error message: {error.message}')
     
     finally:
         # Clean up temporary file
@@ -170,8 +195,9 @@ async def main():
             try:
                 temp_file.unlink()
             except Exception as e:
-                print(f'Warning: Could not delete temp file: {e}')
+                _fail(f'Warning: Could not delete temp file: {e}')
 
 
 if __name__ == '__main__':
     asyncio.run(main())
+    _exit_if_failed()

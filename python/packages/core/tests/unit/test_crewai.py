@@ -146,7 +146,7 @@ class TestCrewAIImportError:
             except ImportError:
                 pass  # Expected
             except Exception:  # noqa: S110
-                pass  # Module already imported — ImportError path may not be reachable
+                pass  # Module already imported, ImportError path may not be reachable
 
 
 class TestCrewAISecretExclusion:

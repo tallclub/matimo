@@ -2,7 +2,7 @@ name: matimo_get_skill
 version: '1.0.0'
 risk: low
 description: >-
-  Level 2 activation / Level 3 resource access — read a skill's SKILL.md
+  Level 2 activation / Level 3 resource access, read a skill's SKILL.md
   content and metadata, or read a specific bundled resource file (scripts,
   references, assets). Returns frontmatter fields, markdown instructions, and
   a listing of bundled resources per the Agent Skills specification.
@@ -55,7 +55,7 @@ output_schema:
     resources:
       type: object
       description: >-
-        Bundled resources listing (scripts, references, assets, other) —
+        Bundled resources listing (scripts, references, assets, other),
         only included when reading SKILL.md, not when reading a specific file
     message:
       type: string

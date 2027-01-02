@@ -1,10 +1,10 @@
-# Composio Terms of Service — Snapshot, 2026-08-11
+# Composio Terms of Service, Snapshot, 2026-08-11
 
 **Source:** https://composio.dev/terms
 **Fetched:** 2026-08-11, via AI summarization tool (see reliability warning
-in [README.md](./README.md) — this is NOT a verbatim capture)
-**Related:** Fair Usage Policy is referenced by the ToS by name but — see
-finding below — could not be located as a published document as of this
+in [README.md](./README.md), this is NOT a verbatim capture)
+**Related:** Fair Usage Policy is referenced by the ToS by name but, see
+finding below, could not be located as a published document as of this
 snapshot date.
 
 ---
@@ -44,8 +44,8 @@ Also surfaced in this pass (not covered by extraction #1's narrower query):
 - **Liability Limits**: consequential damages and lost profits excluded.
 - **Governing Law**: Delaware.
 - **Co-Marketing**: "Customers agree to participate in marketing activities
-  using their name and logo" (scope/applicability — e.g. whether this
-  applies to free/API-only usage vs. a separate enterprise order form — was
+  using their name and logo" (scope/applicability, e.g. whether this
+  applies to free/API-only usage vs. a separate enterprise order form, was
   not determined).
 - **Contact**: tech@composio.dev.
 
@@ -64,12 +64,12 @@ primary source directly rather than trusting either summary above.**
 
 ---
 
-## Fair Usage Policy — searched for, not found as a published document
+## Fair Usage Policy, searched for, not found as a published document
 
 The ToS references "our Fair Usage Policy" twice (see quotes above) as the
 standard access/usage is measured against, but **the phrase is not a
 hyperlink** on the `/terms` page (confirmed by direct inspection of every
-link on that page — only two hyperlinks exist on the whole page: composio.dev
+link on that page, only two hyperlinks exist on the whole page: composio.dev
 itself and YouTube's ToS). Attempted direct URL guesses that all returned
 HTTP 404: `composio.dev/fair-usage-policy`,
 `composio.dev/acceptable-use-policy`, `composio.dev/legal/fair-usage-policy`,
@@ -81,6 +81,6 @@ Policy document could be located.** Either it isn't published publicly (e.g.
 shown only inside the authenticated dashboard, or provided on request), or
 it doesn't exist as a separate document despite being referenced by name in
 a binding contract term. Both possibilities are worth raising directly with
-Composio rather than guessing further — a contract term that references an
+Composio rather than guessing further, a contract term that references an
 undefined/unpublished policy is itself a point worth clarifying, since it
 means the actual usage limits are effectively undefined from the outside.

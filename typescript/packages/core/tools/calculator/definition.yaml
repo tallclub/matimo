@@ -7,14 +7,14 @@ description: >
   sin, cos, tan, log, and log10; (2) expression mode using a single `expression` string that
   supports full precedence, parentheses, and the constants `pi`/`e`, e.g.
   "sqrt(16) + 2^3 - sin(pi/2)". Exactly one of `expression` OR (`operation` + `a`) must be
-  provided — supplying both, or neither, is an error. An optional `precision` rounds the final
+  provided, supplying both, or neither, is an error. An optional `precision` rounds the final
   numeric result to a given number of decimal places.
 
 parameters:
   operation:
     type: string
     description: >
-      The operation to perform (binary/unary mode only — omit when using `expression`).
+      The operation to perform (binary/unary mode only, omit when using `expression`).
       Binary (require `a` and `b`): add (addition, sum, plus, +), subtract (subtraction, minus,
       -), multiply (multiplication, times, product, *), divide (division, /), power (pow,
       exponent, ^, **), modulo (mod, remainder, %). Unary (require only `a`; `b` is optional and
@@ -40,7 +40,7 @@ parameters:
       A full math expression to evaluate instead of `operation`/`a`/`b`, e.g.
       "sqrt(16) + 2^3 - sin(pi/2)". Supports +, -, *, /, ^ (power), % (modulo), parentheses, the
       functions sqrt/sin/cos/tan/log/log10, and the constants pi and e. Maximum length: 500
-      characters. Evaluated using a sandboxed expression parser — never raw eval.
+      characters. Evaluated using a sandboxed expression parser, never raw eval.
     required: false
   precision:
     type: number
@@ -119,7 +119,7 @@ examples:
       a: 2
       b: 10
   - name: 'Square root'
-    description: 'Square root of 144 (unary — `b` omitted)'
+    description: 'Square root of 144 (unary, `b` omitted)'
     params:
       operation: 'sqrt'
       a: 144

@@ -24,7 +24,7 @@ function estimateTokens(text: string): number {
 }
 
 /**
- * Load only specific sections of a skill — thin wrapper around
+ * Load only specific sections of a skill, thin wrapper around
  * `MatimoInstance.getSkillContent()`, exposed as an agent-callable
  * meta-tool for token-efficient, selective context loading.
  *

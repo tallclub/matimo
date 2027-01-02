@@ -83,13 +83,13 @@ asyncio.run(setup())
 
 A tool arrives in Agno with `requires_confirmation=True` when either of these holds:
 
-1. **Its definition needs approval on every call:** it declares `requires_approval: true`, or it is an HTTP `DELETE` or `type: command` tool without `requires_approval: false` (the 0.2.0 default in `secure` governance mode; `legacy` mode has no such default).
+1. **Its definition needs approval on every call:** it declares `requires_approval: true`, or its execution risk is medium or above without `requires_approval: false` (the default in `secure` governance mode; `legacy` mode has no such default).
 2. **Its execution risk is in `confirm_risk_levels`** (default `high` and `critical`), as computed by `classify_execution_risk()`:
 
 | Execution risk | How it is reached | Agno behavior by default |
 |---|---|---|
 | `low` | HTTP GET, or a function tool declaring `risk: low` | Runs immediately |
-| `medium` | HTTP POST, PUT, PATCH, or a function tool declaring `risk: medium` | Runs immediately |
+| `medium` | HTTP POST, PUT, PATCH, or a function tool declaring `risk: medium` | `requires_confirmation=True`, run pauses (secure mode; in `legacy` mode it runs immediately unless `medium` is in `confirm_risk_levels`) |
 | `high` | HTTP DELETE, an HTTP tool with `requires_approval: true`, `type: command`, a function tool declaring `risk: high` or no `risk:`, or a function tool with `requires_approval: true` | `requires_confirmation=True`, run pauses |
 | `critical` | A tool declaring `risk: critical` | `requires_confirmation=True`, run pauses |
 
@@ -100,7 +100,7 @@ A call the human confirms in Agno reaches `Matimo.execute()` with `approved=True
 Change the set with `confirm_risk_levels`:
 
 ```python
-# Also pause on writes
+# Also pause on medium-risk tools in legacy mode (secure mode already pauses on them)
 MatimoTools(matimo, tools, confirm_risk_levels=["medium", "high", "critical"])
 
 # Never pause in Agno; every approval goes to Matimo's on_approval callback instead
@@ -355,7 +355,7 @@ See [MCP Server](../MCP.md) for transports and client configuration.
 
 **`ImportError: agno is required for the Agno integration`:** install the extra with `pip install "matimo[agno]"`.
 
-**The run never pauses on a destructive tool:** check the tool's execution risk and whether its definition needs approval. Only `high` and `critical` pause by default, and HTTP POST classifies as `medium`. Declare `requires_approval: true` or `risk: high` in the YAML, or pass `confirm_risk_levels=["medium", "high", "critical"]`.
+**The run never pauses on a destructive tool:** check the tool's execution risk, whether its definition needs approval, and the governance mode. In secure mode medium-risk-or-above tools pause by default; in `legacy` mode only `high` and `critical` do. Declare `requires_approval: true` in the YAML, or pass `confirm_risk_levels=["medium", "high", "critical"]`.
 
 ```python
 from matimo import classify_execution_risk, definition_requires_approval

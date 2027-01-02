@@ -1,4 +1,4 @@
-"""matimo_list_user_tools — list all user-created tools in a directory."""
+"""matimo_list_user_tools, list all user-created tools in a directory."""
 from __future__ import annotations
 
 import logging

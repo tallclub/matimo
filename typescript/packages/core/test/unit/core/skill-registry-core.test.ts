@@ -20,7 +20,7 @@ function makeSkill(
   };
 }
 
-describe('SkillRegistry — Core Methods', () => {
+describe('SkillRegistry, Core Methods', () => {
   let registry: SkillRegistry;
 
   beforeEach(() => {

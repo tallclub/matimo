@@ -1,4 +1,4 @@
-"""Matimo microsoft provider — exposes the path to YAML tool definitions."""
+"""Matimo microsoft provider, exposes the path to YAML tool definitions."""
 from __future__ import annotations
 
 import importlib.resources

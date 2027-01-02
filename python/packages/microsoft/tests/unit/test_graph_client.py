@@ -88,7 +88,7 @@ class TestMapGraphError:
 
     def test_maps_429_with_http_date_retry_after_falls_back_to_none(self) -> None:
         # RFC 9110 §10.2.3 allows Retry-After to be an HTTP-date instead of
-        # delta-seconds — must not raise ValueError out of error mapping.
+        # delta-seconds, must not raise ValueError out of error mapping.
         error = map_graph_error(
             429, {}, httpx.Headers({"Retry-After": "Fri, 31 Dec 1999 23:59:59 GMT"}), "Resource"
         )

@@ -1,6 +1,6 @@
 # Meta-Tools Reference
 
-> Complete reference for all built-in Matimo meta-tools — the tools that manage other tools.
+> Complete reference for all built-in Matimo meta-tools, the tools that manage other tools.
 
 ## Overview
 
@@ -65,25 +65,25 @@ I want to...
 
 | Meta-Tool | When to Use | What Happens If You Skip It |
 |-----------|-------------|-----------------------------|
-| `matimo_validate_tool` | Before `matimo_create_tool` — catch errors early without writing to disk | Tool creation may fail mid-write with a less clear error |
+| `matimo_validate_tool` | Before `matimo_create_tool`, catch errors early without writing to disk | Tool creation may fail mid-write with a less clear error |
 | `matimo_create_tool` | Agent proposes a new capability (weather lookup, data fetch) | Tool never exists; agent can't use the new capability |
-| `matimo_approve_tool` | After creation — a human promotes the draft to `approved` | Tool stays a draft: it loads, but every call fails with `Draft tool ... requires admin role` |
-| `matimo_reload_tools` | After create+approve — make new tools available without restart | Agent can't call the new tool until the process is restarted |
+| `matimo_approve_tool` | After creation, a human promotes the draft to `approved` | Tool stays a draft: it loads, but every call fails with `Draft tool ... requires admin role` |
+| `matimo_reload_tools` | After create+approve, make new tools available without restart | Agent can't call the new tool until the process is restarted |
 | `matimo_list_user_tools` | Agent wants to audit what it has created this session | Agent re-creates duplicates, wastes tool slots |
-| `matimo_get_tool_status` | Before using a tool the agent created — verify it's approved | Agent calls a draft tool and hits an approval gate error |
-| `matimo_get_tool` | Before editing or cloning an existing tool — inspect its full YAML | Agent guesses at the schema and may overwrite/duplicate incompatibly |
+| `matimo_get_tool_status` | Before using a tool the agent created, verify it's approved | Agent calls a draft tool and hits an approval gate error |
+| `matimo_get_tool` | Before editing or cloning an existing tool, inspect its full YAML | Agent guesses at the schema and may overwrite/duplicate incompatibly |
 | `matimo_search_tools` | Agent needs to find a relevant tool without listing the entire registry | Agent misses an existing tool and creates a redundant duplicate |
 | `matimo_list_skills` | At session start or when agent needs domain knowledge | Agent misses available expertise, gives generic responses |
 | `matimo_get_skill` | When agent needs specific domain knowledge for a task | Agent works without guidelines, prone to API misuse |
 | `matimo_create_skill` | Team wants to package reusable agent expertise | Knowledge scattered in system prompts, not reusable |
-| `matimo_validate_skill` | After creating a skill — verify spec compliance | Skill may fail to load or have invalid frontmatter silently |
+| `matimo_validate_skill` | After creating a skill, verify spec compliance | Skill may fail to load or have invalid frontmatter silently |
 | `matimo_search_skills` | Agent needs to find the right skill by meaning, not exact name | Agent falls back to `matimo_list_skills` and guesses from titles alone |
-| `matimo_get_skill_sections` | Before loading a large skill — check its shape and size first | Agent loads the whole skill and burns context budget on irrelevant sections |
+| `matimo_get_skill_sections` | Before loading a large skill, check its shape and size first | Agent loads the whole skill and burns context budget on irrelevant sections |
 | `matimo_get_skill_content` | Agent only needs specific sections of a skill | Agent must load (and pay for) the entire skill via `matimo_get_skill` |
 
 ### Typical Agent Workflows
 
-**Workflow A — Agent creates and uses a new tool (full lifecycle)**
+**Workflow A, Agent creates and uses a new tool (full lifecycle)**
 ```
 1. matimo_validate_tool   → Check the YAML would be accepted (no approval needed)
 2. matimo_create_tool     → Write the draft to disk (needs human ✅)
@@ -93,32 +93,32 @@ I want to...
 ```
 Calling the tool between steps 2 and 3 (after a reload) fails: a draft runs only for an `admin` caller outside production.
 
-**Workflow B — Agent discovers and applies skills**
+**Workflow B, Agent discovers and applies skills**
 ```
-1. matimo_list_skills     → See available skills (free — no approval)
-2. matimo_get_skill       → Load the relevant one (free — no approval)
+1. matimo_list_skills     → See available skills (free, no approval)
+2. matimo_get_skill       → Load the relevant one (free, no approval)
 3. Agent applies guidelines from skill content in its response
 ```
 
-**Workflow C — Agent audits what it built**
+**Workflow C, Agent audits what it built**
 ```
 1. matimo_list_user_tools  → List all tools created this session
 2. matimo_get_tool_status  → Check approval state for each tool
 3. matimo_reload_tools     → Ensure approved tools are live
 ```
 
-**Workflow D — Agent discovers before creating (avoid duplicates)**
+**Workflow D, Agent discovers before creating (avoid duplicates)**
 ```
-1. matimo_search_tools     → Check if a similar tool already exists (free — no approval)
-2. matimo_get_tool         → Inspect the full YAML if a close match is found (free — no approval)
+1. matimo_search_tools     → Check if a similar tool already exists (free, no approval)
+2. matimo_get_tool         → Inspect the full YAML if a close match is found (free, no approval)
 3. matimo_create_tool      → Only create if nothing suitable exists (needs human ✅)
 ```
 
-**Workflow E — Agent discovers and selectively loads a skill (progressive disclosure)**
+**Workflow E, Agent discovers and selectively loads a skill (progressive disclosure)**
 ```
-1. matimo_search_skills       → Find the most relevant skill by meaning (free — no approval)
-2. matimo_get_skill_sections  → Check the skill's section inventory and token estimates (free — no approval)
-3. matimo_get_skill_content   → Load only the sections needed for the task (free — no approval)
+1. matimo_search_skills       → Find the most relevant skill by meaning (free, no approval)
+2. matimo_get_skill_sections  → Check the skill's section inventory and token estimates (free, no approval)
+3. matimo_get_skill_content   → Load only the sections needed for the task (free, no approval)
 ```
 
 ---
@@ -127,7 +127,7 @@ Calling the tool between steps 2 and 3 (after a reload) fails: a draft runs only
 
 Validate a tool definition YAML string against the Matimo schema and policy rules. Returns schema errors, policy violations, and risk classification. `valid` is `true` exactly when `matimo_create_tool` would accept the definition: the check applies the fields creation forces (`requires_approval: true`, `status: draft`), so leave those out of the YAML.
 
-**Does not require approval** — safe for agents to call freely.
+**Does not require approval**, safe for agents to call freely.
 
 ### Parameters
 
@@ -183,10 +183,10 @@ execution:
 
 ### What It Checks
 
-1. **YAML syntax** — can the content be parsed?
-2. **Schema validation** — does it match the `ToolDefinition` Zod schema? (name, version, description, execution, parameters)
-3. **Content rules** — runs the 9 content validator rules with the **default** policy (see [POLICY_AND_LIFECYCLE.md](POLICY_AND_LIFECYCLE.md#9-security-rules)). Only critical and high violations make it invalid. The running instance's `allowedDomains`, `allowedHttpMethods` and `allowedCredentials` apply when the tool loads, so check `rejected` from `matimo_reload_tools` too.
-4. **Risk classification** — assigns a risk level from the execution type and HTTP method
+1. **YAML syntax**, can the content be parsed?
+2. **Schema validation**, does it match the `ToolDefinition` Zod schema? (name, version, description, execution, parameters)
+3. **Content rules**, runs the 9 content validator rules with the **default** policy (see [POLICY_AND_LIFECYCLE.md](POLICY_AND_LIFECYCLE.md#9-security-rules)). Only critical and high violations make it invalid. The running instance's `allowedDomains`, `allowedHttpMethods` and `allowedCredentials` apply when the tool loads, so check `rejected` from `matimo_reload_tools` too.
+4. **Risk classification**, assigns a risk level from the execution type and HTTP method
 
 ### Error Cases
 
@@ -204,17 +204,17 @@ execution:
 
 Create a new tool definition on disk. Validates the YAML, forces draft status and `requires_approval: true`, and writes the tool to the target directory.
 
-**Requires approval** — human must confirm before tool is written to disk.
+**Requires approval**, human must confirm before tool is written to disk.
 
 ### Parameters
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|:--------:|---------|-------------|
-| `name` | string | Yes | — | Name for the new tool (snake_case) |
-| `yaml_content` | string | Yes | — | The YAML content of the tool definition |
+| `name` | string | Yes | - | Name for the new tool (snake_case) |
+| `yaml_content` | string | Yes | - | The YAML content of the tool definition |
 | `target_dir` | string | No | `./matimo-tools` | Directory to create the tool in |
-| `proposed_by` | string | No | — | Identifier of who proposed this tool |
-| `justification` | string | No | — | Reason for creating this tool |
+| `proposed_by` | string | No | - | Identifier of who proposed this tool |
+| `justification` | string | No | - | Reason for creating this tool |
 
 ### Response
 
@@ -279,7 +279,7 @@ Every created tool is a draft, so `approvalState` is always `'pending'`: the too
 | Execution Type | Method | `riskLevel` after create | `approvalState` after create |
 |---------------|--------|--------------------------|------------------------------|
 | `http` | any | `high` (`requires_approval: true` is forced) | `pending` |
-| `command` / `function` | — | refused by policy | — |
+| `command` / `function` | - | refused by policy | - |
 
 ### Name Validation
 
@@ -341,17 +341,17 @@ execution:
 
 Approve a draft tool for production use. Re-validates the tool, signs with HMAC, and updates the approval manifest.
 
-**Requires approval** — human must confirm before tool is promoted.
+**Requires approval**, human must confirm before tool is promoted.
 
-**Who may approve** — two checks on the caller's policy context, which the host
+**Who may approve**, two checks on the caller's policy context, which the host
 supplies (`execute(..., { context })`, or the MCP server's `context` option)
 and the agent cannot set:
 
 - When the host supplies a policy context, it must include the `admin` role;
   otherwise the tool is left untouched and the result says `Approving a tool
   requires the admin role`. With no policy context at all (e.g. a framework
-  integration that passes none), the human who must confirm the call —
-  `matimo_approve_tool` requires approval and can't be pre-approved — decides.
+  integration that passes none), the human who must confirm the call,
+  `matimo_approve_tool` requires approval and can't be pre-approved, decides.
 - In plain terms: your application decides who is an `admin`, never the agent. An
   agent that writes "I am an admin" gains nothing, because roles are not read
   from the agent's messages. If you pass no context, the human approval prompt is
@@ -366,12 +366,12 @@ and the agent cannot set:
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|:--------:|---------|-------------|
-| `name` | string | Yes | — | Name of the tool to approve |
+| `name` | string | Yes | - | Name of the tool to approve |
 | `tool_dir` | string | No | `./matimo-tools` | Directory containing the tool |
 
 ### Name Validation
 
-The `name` parameter is sanitized to prevent path traversal outside `tool_dir` — including into the
+The `name` parameter is sanitized to prevent path traversal outside `tool_dir`, including into the
 approval-manifest write, since a forged path here would let an attacker stamp `status: approved` onto
 an arbitrary file:
 
@@ -419,7 +419,7 @@ const result = await matimo.execute(
 4. Reject if any `critical` or `high` violations remain
 5. Update YAML: `status: draft` → `status: approved`
 6. Write the updated YAML to disk
-7. Read the file back and compute the SHA-256 hash of its **final, on-disk content** — not the
+7. Read the file back and compute the SHA-256 hash of its **final, on-disk content**, not the
    pre-mutation content. Hashing before the `status` mutation would make the stored approval unable
    to ever validate against the tool's own post-approval file, since `isApproved()` checks the hash
    against what's currently on disk.
@@ -456,7 +456,7 @@ Without `MATIMO_APPROVAL_SECRET`, approvals last only for the current process. S
 
 Hot-reload all tools from configured `toolPaths`. Clears the registry, re-reads YAML definitions from disk, re-validates untrusted tools against the active policy, and returns a summary.
 
-**Requires approval** — human must confirm before registry is rebuilt.
+**Requires approval**, human must confirm before registry is rebuilt.
 
 ### Parameters
 
@@ -493,19 +493,19 @@ whether it was legitimately approved:
 1. Hash the tool's current on-disk YAML.
 2. If that hash matches a signed record in the approval manifest (i.e. it went through
    `matimo_approve_tool` and hasn't been modified since), it's checked with the looser
-   `canReload()`/`can_reload()` gate — which skips only the two rules whose purpose is
+   `canReload()`/`can_reload()` gate, which skips only the two rules whose purpose is
    "a *new proposal* cannot self-declare approval/non-draft status," since a real approval
    legitimately changed those fields. All other content rules (SSRF, credentials, namespace,
    HTTP method/domain) still apply in full.
-3. Otherwise — including a tool hand-edited to `status: approved` without ever going through
-   `matimo_approve_tool` — it falls back to the stricter `canCreate()`/`can_create()` gate, the
+3. Otherwise, including a tool hand-edited to `status: approved` without ever going through
+   `matimo_approve_tool`, it falls back to the stricter `canCreate()`/`can_create()` gate, the
    same one used for brand-new proposals. This is what keeps the anti-self-approval hole closed:
    forging `status: approved` in the YAML directly, with no matching manifest record, still gets
    rejected on reload.
 
 Without this distinction, a legitimately approved tool's own post-approval `status`/`requires_approval`
 fields would trip the "new proposal" rules on every subsequent reload, and the tool could never
-actually be used — the create → approve → reload → execute lifecycle would silently fail on its
+actually be used, the create → approve → reload → execute lifecycle would silently fail on its
 own second step.
 
 ### Why This Meta-Tool Exists
@@ -563,13 +563,13 @@ MCP reload automatically sends a `notifications/tools/list_changed` notification
 
 Get the current status, risk level, and approval state of a specific tool by name. Works for both draft and approved tools.
 
-**Requires approval** — reads from the approval manifest (sensitive metadata).
+**Requires approval**, reads from the approval manifest (sensitive metadata).
 
 ### Parameters
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|:--------:|---------|-------------|
-| `name` | string | Yes | — | Name of the tool to check |
+| `name` | string | Yes | - | Name of the tool to check |
 | `tool_dir` | string | No | `./matimo-tools` | Directory containing the tool |
 
 ### Name Validation
@@ -630,20 +630,20 @@ if (result.found) {
 
 ## matimo_get_tool
 
-Retrieve the full definition of a tool — both the raw YAML source and its parsed, schema-validated fields. Use this before editing or cloning a tool, so the agent works from the actual definition rather than guessing at its shape.
+Retrieve the full definition of a tool, both the raw YAML source and its parsed, schema-validated fields. Use this before editing or cloning a tool, so the agent works from the actual definition rather than guessing at its shape.
 
-**Does not require approval** — read-only operation.
+**Does not require approval**, read-only operation.
 
 ### Parameters
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|:--------:|---------|-------------|
-| `name` | string | Yes | — | Name of the tool to retrieve |
+| `name` | string | Yes | - | Name of the tool to retrieve |
 | `tool_dir` | string | No | `./matimo-tools` | Directory containing the tool |
 
 ### Name Validation
 
-The `name` parameter is sanitized to prevent path traversal outside `tool_dir` — without this, a
+The `name` parameter is sanitized to prevent path traversal outside `tool_dir`, without this, a
 crafted name could read arbitrary files on disk (e.g. `../../.env`) and return their contents as
 `yaml_content`:
 
@@ -697,7 +697,7 @@ if (result.found && result.definition) {
 ### Notes
 
 - `definition` is only present when the on-disk YAML parses and passes schema validation; the internal `_definitionPath` field is stripped from the returned object.
-- `yaml_content` is always returned when the tool is found, even if the definition itself is invalid — useful for surfacing the raw source to fix errors.
+- `yaml_content` is always returned when the tool is found, even if the definition itself is invalid, useful for surfacing the raw source to fix errors.
 
 ---
 
@@ -705,13 +705,13 @@ if (result.found && result.definition) {
 
 Search the loaded tool registry by keyword. Matches against tool names, descriptions, and tags, and returns each match's risk level. Use this to discover whether a suitable tool already exists before creating a new one.
 
-**Does not require approval** — read-only operation.
+**Does not require approval**, read-only operation.
 
 ### Parameters
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|:--------:|---------|-------------|
-| `query` | string | Yes | — | Search keyword — matched against tool names, descriptions, and tags |
+| `query` | string | Yes | - | Search keyword, matched against tool names, descriptions, and tags |
 | `limit` | number | No | `20` | Maximum number of results to return |
 
 ### Response
@@ -754,7 +754,7 @@ const result = await matimo.execute('matimo_search_tools', {
 
 List all user-created tools in a directory with risk classification, approval status, and metadata.
 
-**Does not require approval** — safe for agents to call freely.
+**Does not require approval**, safe for agents to call freely.
 
 ### Parameters
 
@@ -825,7 +825,7 @@ const approvedOnly = await matimo.execute('matimo_list_user_tools', {
 
 Create a new skill definition (SKILL.md) on disk. Validates the YAML frontmatter against the Agent Skills spec, writes the file, and emits a `skill:created` event on the owning instance.
 
-**Requires approval** — human must confirm before skill is written.
+**Requires approval**, human must confirm before skill is written.
 
 The skill is not in the registry until the instance reloads its skills (`reloadSkills()`, or `addSkillPath()` + `reloadSkills()` for a new directory).
 
@@ -833,8 +833,8 @@ The skill is not in the registry until the instance reloads its skills (`reloadS
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|:--------:|---------|-------------|
-| `name` | string | Yes | — | Skill directory name: lowercase letters, digits and single hyphens, at most 64 characters, matching the frontmatter `name` |
-| `content` | string | Yes | — | Markdown content with YAML frontmatter |
+| `name` | string | Yes | - | Skill directory name: lowercase letters, digits and single hyphens, at most 64 characters, matching the frontmatter `name` |
+| `content` | string | Yes | - | Markdown content with YAML frontmatter |
 | `target_dir` | string | No | the instance's `defaultSkillWriteDir`, else `./matimo-tools/skills` | Directory to create the skill in |
 
 ### Response
@@ -907,13 +907,13 @@ matimo-tools/
 
 List all skills (SKILL.md files) in a directory. Returns each skill's name, description, and file path from its YAML frontmatter.
 
-**Does not require approval** — read-only operation.
+**Does not require approval**, read-only operation.
 
 ### Parameters
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|:--------:|---------|-------------|
-| `skills_dir` | string | No | — | Extra directory to scan; its skills are added to the ones below |
+| `skills_dir` | string | No | - | Extra directory to scan; its skills are added to the ones below |
 
 Which skills are listed: the global instance's skills (in Python, the instance executing the call), which is everything it loaded plus any registered with `registerSkill()`; with no instance, the skills shipped in installed `@matimo/*` packages. Skills in `skills_dir` are always added.
 
@@ -953,13 +953,13 @@ Skills with missing or invalid frontmatter are skipped.
 
 Read the full content of a skill (SKILL.md) by name. Returns the skill's frontmatter metadata and complete markdown content so the agent can use it as instructions or context.
 
-**Does not require approval** — read-only operation.
+**Does not require approval**, read-only operation.
 
 ### Parameters
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|:--------:|---------|-------------|
-| `name` | string | Yes | — | Name of the skill (matches the skill's directory name) |
+| `name` | string | Yes | - | Name of the skill (matches the skill's directory name) |
 | `skills_dir` | string | No | `./matimo-tools/skills` | Directory containing skills |
 
 ### Response
@@ -1012,13 +1012,13 @@ Spec-compliant name rules:
 
 Validate an existing skill against the [Agent Skills specification](https://agentskills.io/specification). Checks SKILL.md existence, frontmatter validity, name rules, and directory structure.
 
-**Does not require approval** — read-only validation.
+**Does not require approval**, read-only validation.
 
 ### Parameters
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|:--------:|---------|-------------|
-| `name` | string | Yes | — | Name of the skill to validate |
+| `name` | string | Yes | - | Name of the skill to validate |
 | `skills_dir` | string | No | `./matimo-tools/skills` | Directory containing skills |
 
 ### Response
@@ -1073,13 +1073,13 @@ if (result.valid) {
 
 Relevance search across all loaded skills by natural language query. Ranks skills by keyword overlap (TF-IDF by default, or a custom embedding provider if one is configured). Use this to discover which skill to load before calling `matimo_get_skill` or `matimo_get_skill_content`.
 
-**Does not require approval** — read-only operation.
+**Does not require approval**, read-only operation.
 
 ### Parameters
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|:--------:|---------|-------------|
-| `query` | string | Yes | — | Natural language search query (e.g. `"rate limiting and retries"`) |
+| `query` | string | Yes | - | Natural language search query (e.g. `"rate limiting and retries"`) |
 | `limit` | number | No | `10` | Maximum number of results to return |
 | `min_score` | number | No | `0.1` | Minimum cosine similarity score (0-1) a result must meet |
 
@@ -1110,18 +1110,18 @@ const result = await matimo.execute('matimo_search_skills', {
 ### Internal Flow
 
 1. Requires an active global Matimo instance (via `setGlobalMatimoInstance`/`set_global_matimo_instance`, same as the `@tool` decorator; in Python the instance executing the call counts, so `matimo.execute('matimo_search_skills', ...)` needs no registration), returns a clear failure message if none is available.
-2. Delegates to `MatimoInstance.semanticSearchSkills()` / `Matimo.semantic_search_skills()`, which ranks by TF-IDF cosine similarity over each skill's `name` + `description` **only** — the skill `body` is not indexed for ranking.
+2. Delegates to `MatimoInstance.semanticSearchSkills()` / `Matimo.semantic_search_skills()`, which ranks by TF-IDF cosine similarity over each skill's `name` + `description` **only**, the skill `body` is not indexed for ranking.
 3. Flattens each `{ skill, score }` hit into `{ name, description, relevanceScore }` and truncates to `limit`.
 
-> **Note:** because ranking is based on name+description text overlap, a near-duplicate corpus (skills with very similar descriptions) can collapse TF-IDF's IDF term to near-zero for every result — a varied corpus produces more meaningful scores.
+> **Note:** because ranking is based on name+description text overlap, a near-duplicate corpus (skills with very similar descriptions) can collapse TF-IDF's IDF term to near-zero for every result, a varied corpus produces more meaningful scores.
 
 ---
 
 ## matimo_get_skill_sections
 
-Inventory a skill's Markdown sections and their approximate token costs, without loading the full content. Progressive disclosure Level 2.5 — use this to decide which sections to load via `matimo_get_skill_content` before spending context budget on the whole file.
+Inventory a skill's Markdown sections and their approximate token costs, without loading the full content. Progressive disclosure Level 2.5, use this to decide which sections to load via `matimo_get_skill_content` before spending context budget on the whole file.
 
-**Does not require approval** — read-only operation.
+**Does not require approval**, read-only operation.
 
 ### Parameters
 
@@ -1165,7 +1165,7 @@ const result = await matimo.execute('matimo_get_skill_sections', { name: 'slack'
 
 ### Internal Flow
 
-1. Requires an active global Matimo instance — same requirement as `matimo_search_skills`.
+1. Requires an active global Matimo instance, same requirement as `matimo_search_skills`.
 2. Delegates to `MatimoInstance.getSkillSections()` / `Matimo.get_skill_sections()`, which walks the skill's parsed Markdown heading tree and returns each section's dotted heading path, nesting level, and a word-count-based token estimate.
 3. Returns `null` from the underlying method (surfaced here as `success: false`) if no loaded skill matches `name`.
 
@@ -1173,17 +1173,17 @@ const result = await matimo.execute('matimo_get_skill_sections', { name: 'slack'
 
 ## matimo_get_skill_content
 
-Load only specific sections of a skill instead of the entire SKILL.md — token-efficient context loading. Pair with `matimo_get_skill_sections` to first inventory a skill's sections, then request only the ones needed.
+Load only specific sections of a skill instead of the entire SKILL.md, token-efficient context loading. Pair with `matimo_get_skill_sections` to first inventory a skill's sections, then request only the ones needed.
 
-**Does not require approval** — read-only operation.
+**Does not require approval**, read-only operation.
 
 ### Parameters
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|:--------:|---------|-------------|
-| `name` | string | Yes | — | Name of the skill to load content from (must match a loaded skill's name) |
+| `name` | string | Yes | - | Name of the skill to load content from (must match a loaded skill's name) |
 | `sections` | array | No | all sections | Only return sections matching these heading paths (case-insensitive partial match, e.g. `["Messaging", "Error Handling"]`) |
-| `max_tokens` | number | No | unbounded | Maximum total tokens to return — content is truncated once the budget is hit |
+| `max_tokens` | number | No | unbounded | Maximum total tokens to return, content is truncated once the budget is hit |
 | `include_preamble` | boolean | No | `true` | Whether to include the intro content before the first heading |
 | `max_depth` | number | No | unbounded | Depth limit for nested section inclusion (`1` = top-level only) |
 
@@ -1219,11 +1219,11 @@ const content = await matimo.execute('matimo_get_skill_content', {
 
 ### Internal Flow
 
-1. Requires an active global Matimo instance — same requirement as `matimo_search_skills`.
+1. Requires an active global Matimo instance, same requirement as `matimo_search_skills`.
 2. Delegates to `MatimoInstance.getSkillContent()` / `Matimo.get_skill_content()`, passing through `sections`/`max_tokens`/`include_preamble`/`max_depth` as `SkillContentOptions`.
-3. When `max_tokens` is set, the underlying section-tree walk budget-checks **each individual section node** (pre-order), not the whole rendered subtree at once — a skill can be truncated to a partial prefix rather than returning empty content the moment any single top-level section exceeds the budget.
+3. When `max_tokens` is set, the underlying section-tree walk budget-checks **each individual section node** (pre-order), not the whole rendered subtree at once, a skill can be truncated to a partial prefix rather than returning empty content the moment any single top-level section exceeds the budget.
 4. Returns `null` from the underlying method (surfaced here as `success: false`) if no loaded skill matches `name`.
-5. `tokensUsed` is computed locally in the tool wrapper via a words÷0.75 heuristic — the same estimate used for `matimo_get_skill_sections`' `tokenEstimate` field.
+5. `tokensUsed` is computed locally in the tool wrapper via a words÷0.75 heuristic, the same estimate used for `matimo_get_skill_sections`' `tokenEstimate` field.
 
 ---
 
@@ -1371,7 +1371,7 @@ typescript/packages/core/tools/
 
 ## See Also
 
-- [Policy & Lifecycle Guide](POLICY_AND_LIFECYCLE.md) — Complete policy engine and lifecycle documentation
-- [Tool Specification](../tool-development/TOOL_SPECIFICATION.md) — YAML tool definition format reference
-- [Adding Tools](../tool-development/ADDING_TOOLS.md) — How to add new tool providers
-- [Approval System](APPROVAL-SYSTEM.md) — Approval handler configuration
+- [Policy & Lifecycle Guide](POLICY_AND_LIFECYCLE.md), Complete policy engine and lifecycle documentation
+- [Tool Specification](../tool-development/TOOL_SPECIFICATION.md), YAML tool definition format reference
+- [Adding Tools](../tool-development/ADDING_TOOLS.md), How to add new tool providers
+- [Approval System](APPROVAL-SYSTEM.md), Approval handler configuration

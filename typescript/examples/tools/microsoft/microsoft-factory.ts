@@ -34,13 +34,13 @@
  *
  * AVAILABLE TOOLS:
  * ─────────────────────────────────────────────────────────────────────────
- * 1. ms_search_knowledge      Search SharePoint/OneDrive/sites — POST /search/query
- * 2. ms_read_file             Read a file's contents — GET /drives/{id}/items/{id}/content
- * 3. ms_list_files            List a folder's children — GET /drives/{id}/items/{id}/children
- * 4. ms_get_email             List inbox messages — GET /me/messages
+ * 1. ms_search_knowledge      Search SharePoint/OneDrive/sites, POST /search/query
+ * 2. ms_read_file             Read a file's contents, GET /drives/{id}/items/{id}/content
+ * 3. ms_list_files            List a folder's children, GET /drives/{id}/items/{id}/children
+ * 4. ms_get_email             List inbox messages, GET /me/messages
  * 5. ms_send_email            Send an email (HIGH risk, requires approval)
- * 6. ms_send_teams_message    Post to a Teams channel — POST /teams/{id}/channels/{id}/messages
- * 7. ms_create_document       Upload a small file (≤4 MB) — PUT .../content
+ * 6. ms_send_teams_message    Post to a Teams channel, POST /teams/{id}/channels/{id}/messages
+ * 7. ms_create_document       Upload a small file (≤4 MB), PUT .../content
  * 8. ms_create_calendar_event Create a calendar event, optionally a Teams meeting
  * 9. ms_publish_to_sharepoint Create + publish a SharePoint page (HIGH risk, requires approval)
  *
@@ -56,7 +56,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /**
  * Function-tool failures resolve as `{ success: false, error, code, details }`
- * rather than throwing — callers must check `success` before treating the
+ * rather than throwing, callers must check `success` before treating the
  * result as the expected success payload (see FunctionExecutor.handleError).
  */
 function isToolFailure(
@@ -71,7 +71,7 @@ function isToolFailure(
 }
 
 function printFailure(label: string, result: { error: string; code?: string }) {
-  console.info(`❌ ${label} — ${result.code ?? 'ERROR'}: ${result.error}`);
+  console.info(`❌ ${label}, ${result.code ?? 'ERROR'}: ${result.error}`);
 }
 
 async function runFactoryPatternExamples() {
@@ -134,7 +134,7 @@ async function runFactoryPatternExamples() {
         };
         console.info(`✅ Found ${total_count ?? 0} result(s):`);
         (results ?? []).slice(0, 3).forEach((hit, idx) => {
-          console.info(`   ${idx + 1}. ${hit.name} — ${hit.web_url}`);
+          console.info(`   ${idx + 1}. ${hit.name}, ${hit.web_url}`);
         });
       }
     } catch (error) {
@@ -145,7 +145,7 @@ async function runFactoryPatternExamples() {
     console.info('\n📁 Example 2: List Files in a Drive Folder');
     console.info('─'.repeat(60));
     if (!driveId) {
-      console.info('⊘ Skipping — pass --drive:<drive_id> or set TEST_DRIVE_ID to try this');
+      console.info('⊘ Skipping, pass --drive:<drive_id> or set TEST_DRIVE_ID to try this');
     } else {
       try {
         const listResult = await matimo.execute(
@@ -184,7 +184,7 @@ async function runFactoryPatternExamples() {
         const { messages } = emailResult as { messages?: Array<{ subject: string; from: string }> };
         console.info(`✅ Found ${messages?.length ?? 0} unread message(s):`);
         (messages ?? []).slice(0, 3).forEach((msg, idx) => {
-          console.info(`   ${idx + 1}. "${msg.subject}" — from ${msg.from}`);
+          console.info(`   ${idx + 1}. "${msg.subject}", from ${msg.from}`);
         });
       }
     } catch (error) {
@@ -198,7 +198,7 @@ async function runFactoryPatternExamples() {
       const eventResult = await matimo.execute(
         'ms_create_calendar_event',
         {
-          subject: 'Matimo Factory Pattern — Sync',
+          subject: 'Matimo Factory Pattern, Sync',
           start: '2026-06-15T09:00:00',
           end: '2026-06-15T09:30:00',
           timezone: 'UTC',

@@ -1,3 +1,46 @@
+## v0.6.0 (TypeScript and Python) - Governed Writes, Shadow Mode and Policy Simulation
+
+> **Release**: Writes that change data now ask a human by default, and you can try a policy in shadow mode or replay it against recorded calls before enforcing it. Read the table below before upgrading.
+
+**Released**: 2027-01-02
+**Scope**: `typescript/` - every package `0.5.0` → `0.6.0`. `python/` - every package `0.5.0` → `0.6.0`; provider packages require `matimo-core>=0.6.0,<0.7.0`. There is no 0.5.1: the work queued for it ships here because it changes behaviour.
+**Severity**: 🔴 **Minor bump with behaviour changes**.
+
+### ⚠️ Behaviour changes
+
+| Before | 0.6.0 |
+| --- | --- |
+| Medium-risk writes (`POST`, `PUT`, `PATCH`) ran without asking unless the tool set `requires_approval` | Secure mode asks the `onApproval` / `on_approval` reviewer, and refuses the call if there is none. Opt out per tool with `requires_approval: false`, or use `governanceMode: 'legacy'` outside production |
+| A caller could pass `approved: true` or its own `onApproval` to `execute` | Ignored in secure mode and in production. Set the reviewer in `init` |
+| `error.cause` was the original thrown object | A sanitised copy, and `error.details` is redacted, so credentials do not reach logs |
+| A weak or short `MATIMO_APPROVAL_SECRET` was accepted in production | Startup fails. Rotate the secret (32 characters or more) and re-approve tools |
+| The MCP HTTP server allowed any browser origin | Exact origin allowlist (`allowedOrigins` / `allowed_origins`); request bodies are capped at 1 MiB |
+| An MCP server with quarantine on and no HITL handler silently denied calls | It refuses to start and names the fix (`onHITL` / `on_hitl`) |
+| Editing an approved agent-created tool could keep it approved | The edit voids the approval |
+| Arguments were not checked before approval | Types and required fields are validated first |
+
+### ✨ New
+
+- **Shadow mode**: `enforcement: 'shadow'` records what would be asked or blocked and withholds those calls.
+- **Policy simulator**: `simulatePolicy` / `simulate_policy` and `matimo simulate` replay calls against a candidate policy without executing them.
+- **Approvals**: asynchronous approve-later-and-resume, approver routing with escalation, and Slack, email, Teams, Telegram and mobile-push channels.
+- **Agent tooling**: preflight (`canI` / `can_i`), diff preview and undo, idempotency keys, structured denials with a safe alternative.
+- **Audit**: truncation detection, evidence bundle export and an OpenTelemetry sink.
+- **Governed write tools** for Stripe, Shopify, Zendesk and Salesforce, plus policy packs for refunds, support, finance and exports.
+- `matimo demo` (no credentials needed), a much larger `matimo doctor`, and framework templates.
+
+### 🐛 Fixed
+
+- The `web` tool reports the response size in bytes.
+
+### Not yet live-tested
+
+The approval channels and the Stripe, Shopify, Zendesk and Salesforce tools are tested against mocks only, not against real accounts. Shadow mode here is SDK behaviour, not the hosted platform's Shadow Mode.
+
+The full list is in the [CHANGELOG](https://github.com/tallclub/matimo/blob/main/CHANGELOG.md).
+
+---
+
 ## v0.5.0 (TypeScript and Python) - File and Code Tools, Search Fixed on Windows 🔍
 
 > **Release**: Six new tools for files and commands, and a `search` tool that matches files by the same rules in both SDKs and works on Windows. Read the table below before upgrading.
@@ -422,19 +465,19 @@ No `feat:` commits touch `python/` in this batch (the audit-events feature above
 
 ---
 
-## v0.1.7 — Composio Google Workspace Expansion: Gmail, Sheets, Docs, Forms, Meet 📇
+## v0.1.7, Composio Google Workspace Expansion: Gmail, Sheets, Docs, Forms, Meet 📇
 
 > **Release**: Five new Composio-backed Google Workspace toolkits (Gmail, Sheets, Docs, Forms, Meet) adding 107 governed tools, plus explicit BYOK compliance documentation for the Composio dependency, two small fixes, and a flaky-test timeout fix.
 
 **Released**: August 11, 2026
-**Scope**: `typescript/` workspace — all 13 packages (`core`, `cli`, `bruno`, `slack`, `gmail`, `github`, `hubspot`, `notion`, `mailchimp`, `microsoft`, `postgres`, `twilio`, `composio`) bumped to `0.1.7` in lockstep. Python untouched this release.
-**Severity**: 🟢 **Additive** — new tools and documentation only, no breaking changes to existing package APIs
+**Scope**: `typescript/` workspace, all 13 packages (`core`, `cli`, `bruno`, `slack`, `gmail`, `github`, `hubspot`, `notion`, `mailchimp`, `microsoft`, `postgres`, `twilio`, `composio`) bumped to `0.1.7` in lockstep. Python untouched this release.
+**Severity**: 🟢 **Additive**, new tools and documentation only, no breaking changes to existing package APIs
 
 ---
 
 ### ✨ **Composio: 5 new Google Workspace toolkits**
 
-`@matimo/composio`'s generated catalog grows from 342 → 449 tools across 9 → 14 toolkits: Gmail (23), Google Sheets (36), Google Docs (32), Google Forms (7), and Google Meet (9). Same governed-access model as every other `composio_*` tool — bring-your-own `COMPOSIO_API_KEY` + `composio_connected_account_id`, risk-classified, policy-gated.
+`@matimo/composio`'s generated catalog grows from 342 → 449 tools across 9 → 14 toolkits: Gmail (23), Google Sheets (36), Google Docs (32), Google Forms (7), and Google Meet (9). Same governed-access model as every other `composio_*` tool, bring-your-own `COMPOSIO_API_KEY` + `composio_connected_account_id`, risk-classified, policy-gated.
 
 ### 🧪 **Gmail: example coverage**
 
@@ -448,23 +491,23 @@ Documented `@matimo/composio`'s bring-your-own-key credential model explicitly: 
 
 - Provider sub-package manifests were missing an explicit `license: MIT` field, silently triggering an npm/pnpm publish warning on everything but `core`
 - CI now pins `uv run ruff` (locked `0.15.9`) instead of the floating `uv tool run ruff`, which pulled an unpinned version and flagged findings never enforced for these packages
-- HITL integration tests (`matimo-instance-hitl-paths.test.ts`) given headroom above Jest's 5000ms default — they drive a real `type: command` child-process spawn plus approval-manifest disk I/O with no prior margin, which could exceed the default under CI load even though the logic itself was correct
+- HITL integration tests (`matimo-instance-hitl-paths.test.ts`) given headroom above Jest's 5000ms default, they drive a real `type: command` child-process spawn plus approval-manifest disk I/O with no prior margin, which could exceed the default under CI load even though the logic itself was correct
 
 ---
 
-## v0.1.6 — Document & Web Tooling: web_scraper, convert_to_file, extract_from_file 🛠️
+## v0.1.6, Document & Web Tooling: web_scraper, convert_to_file, extract_from_file 🛠️
 
 > **Release**: Three new core tools for pulling content into an agent's context and turning agent output into shippable files, plus expression-mode calculator, a Gmail attachment tool, a Bruno bug fix, and a round of dependency security patches.
 
 **Released**: July 15, 2026
-**Scope**: `typescript/` workspace — all 13 packages (`core`, `cli`, `bruno`, `slack`, `gmail`, `github`, `hubspot`, `notion`, `mailchimp`, `microsoft`, `postgres`, `twilio`, `composio`) bumped to `0.1.6` in lockstep. Corresponding Python changes land in Python v0.1.2, immediately below.
-**Severity**: 🟢 **Additive** — three new tools, one new tool parameter mode, one bug fix, no breaking changes to existing package APIs
+**Scope**: `typescript/` workspace, all 13 packages (`core`, `cli`, `bruno`, `slack`, `gmail`, `github`, `hubspot`, `notion`, `mailchimp`, `microsoft`, `postgres`, `twilio`, `composio`) bumped to `0.1.6` in lockstep. Corresponding Python changes land in Python v0.1.2, immediately below.
+**Severity**: 🟢 **Additive**, three new tools, one new tool parameter mode, one bug fix, no breaking changes to existing package APIs
 
 ---
 
 ### ✨ **New Core Tool: `web_scraper`**
 
-Crawls a website starting from a given URL and extracts the main readable content of every page discovered within the same domain (child/sibling pages reachable via same-domain links), bounded by `maxPages`/`maxDepth`. No headless browser — fetches HTML directly and extracts readable content via `@mozilla/readability` + `jsdom` (TypeScript) / `readability-lxml` + `markdownify` (Python).
+Crawls a website starting from a given URL and extracts the main readable content of every page discovered within the same domain (child/sibling pages reachable via same-domain links), bounded by `maxPages`/`maxDepth`. No headless browser, fetches HTML directly and extracts readable content via `@mozilla/readability` + `jsdom` (TypeScript) / `readability-lxml` + `markdownify` (Python).
 
 ### ✨ **New Core Tool: `convert_to_file`**
 
@@ -472,11 +515,11 @@ Converts structured content between JSON, CSV, Markdown, and plain text into a t
 
 ### ✨ **New Core Tool: `extract_from_file`**
 
-Extracts text content from a local or remote file — PDF (text extraction), DOCX (raw text extraction), plain text/CSV. Format is auto-detected from the file extension and magic bytes unless explicitly specified. TypeScript: `pdf-parse` + `mammoth`. Python: `pypdf` + `python-docx`.
+Extracts text content from a local or remote file, PDF (text extraction), DOCX (raw text extraction), plain text/CSV. Format is auto-detected from the file extension and magic bytes unless explicitly specified. TypeScript: `pdf-parse` + `mammoth`. Python: `pypdf` + `python-docx`.
 
 ### ✨ **Calculator: expression mode**
 
-`calculator` now supports two mutually exclusive modes: the existing binary/unary `operation` + `a`/`b` mode, and a new `expression` string mode with full operator precedence, parentheses, and the constants `pi`/`e` (e.g. `"sqrt(16) + 2^3 - sin(pi/2)"`). An optional `precision` rounds the final result. Expressions are evaluated in a sandboxed parser — `mathjs` in TypeScript, `simpleeval` in Python — never raw `eval()`/`Function()`.
+`calculator` now supports two mutually exclusive modes: the existing binary/unary `operation` + `a`/`b` mode, and a new `expression` string mode with full operator precedence, parentheses, and the constants `pi`/`e` (e.g. `"sqrt(16) + 2^3 - sin(pi/2)"`). An optional `precision` rounds the final result. Expressions are evaluated in a sandboxed parser, `mathjs` in TypeScript, `simpleeval` in Python, never raw `eval()`/`Function()`.
 
 ### ✨ **Gmail: `get-attachment` tool**
 
@@ -484,13 +527,13 @@ Fetches a Gmail message attachment by ID, returning its size and base64url-encod
 
 ### 🐛 **Fix: Bruno tools silently discarded subprocess errors**
 
-`bruno_run_collection` and `bruno_run_request` always returned an empty `errors` array on subprocess failure, discarding `bru`'s stderr output — making failures undebuggable. Both now capture stderr into `errors` when the process exits non-zero. `bruno_run_request` also concatenated stdout/stderr with a stray leading newline when stdout was empty; now joins only the parts that are present.
+`bruno_run_collection` and `bruno_run_request` always returned an empty `errors` array on subprocess failure, discarding `bru`'s stderr output, making failures undebuggable. Both now capture stderr into `errors` when the process exits non-zero. `bruno_run_request` also concatenated stdout/stderr with a stray leading newline when stdout was empty; now joins only the parts that are present.
 
 ### 🔐 **Security: dependency bumps**
 
-- `js-yaml` `^4.1.1` → `^5.2.1` (TypeScript) — `YAML.load()` now throws on empty/comment-only input instead of returning `undefined`; `skill-loader.ts` and `policy-loader.ts` updated to use `YAML.loadAll()` and treat a zero-document result as "no content"
+- `js-yaml` `^4.1.1` → `^5.2.1` (TypeScript), `YAML.load()` now throws on empty/comment-only input instead of returning `undefined`; `skill-loader.ts` and `policy-loader.ts` updated to use `YAML.loadAll()` and treat a zero-document result as "no content"
 - `uuid` `^10.0.0` → `^11.1.1` (TypeScript)
-- `fast-uri` → `3.1.3` (root devDependency chain via `ajv`/commitlint) — fixes two chained high-severity advisories (path traversal via percent-encoded dot segments; host confusion via percent-encoded authority delimiters)
+- `fast-uri` → `3.1.3` (root devDependency chain via `ajv`/commitlint), fixes two chained high-severity advisories (path traversal via percent-encoded dot segments; host confusion via percent-encoded authority delimiters)
 - Seven transitive TypeScript dependencies bumped via `pnpm.overrides` (Dependabot-flagged, several levels deep: `grpc`/`proto-loader` and others)
 - Python: `starlette`, `cryptography`, `aiohttp`, `langsmith` bumped across `python/uv.lock` and `python/examples/mcp/uv.lock`
 - Python: `langgraph-sdk`, `langgraph-checkpoint`, `pyjwt`, `python-multipart`, `pydantic-settings` bumped (root + `examples/mcp`)
@@ -498,9 +541,9 @@ Fetches a Gmail message attachment by ID, returning its size and base64url-encod
 ### 📚 **Documentation**
 
 - Root `README.md` repositioned to lead with Matimo's governance-layer identity ahead of feature listing
-- `docs/api-reference/META_TOOLS.md` — added full reference sections for `matimo_get_tool` and `matimo_search_tools` (previously undocumented despite being implemented), corrected an inflated claim about Python example coverage
-- `docs/architecture/OVERVIEW.md` — removed a reference to a nonexistent "echo" tool, corrected the built-in tool list and counts, fixed the ASCII architecture diagram
-- `docs/index.md`, `docs/getting-started/QUICK_START.md` — corrected meta-tool counts and a dead link
+- `docs/api-reference/META_TOOLS.md`, added full reference sections for `matimo_get_tool` and `matimo_search_tools` (previously undocumented despite being implemented), corrected an inflated claim about Python example coverage
+- `docs/architecture/OVERVIEW.md`, removed a reference to a nonexistent "echo" tool, corrected the built-in tool list and counts, fixed the ASCII architecture diagram
+- `docs/index.md`, `docs/getting-started/QUICK_START.md`, corrected meta-tool counts and a dead link
 
 ### 🧪 **Verification**
 
@@ -510,13 +553,13 @@ Fetches a Gmail message attachment by ID, returning its size and base64url-encod
 
 ---
 
-## Python v0.1.2 — Document Tooling Parity, Calculator Expressions & Bruno Fix 🐍
+## Python v0.1.2, Document Tooling Parity, Calculator Expressions & Bruno Fix 🐍
 
-> **Release**: Python-side parity with the TypeScript v0.1.6 release above — same three new core tools, same calculator expression mode, same Bruno fix.
+> **Release**: Python-side parity with the TypeScript v0.1.6 release above, same three new core tools, same calculator expression mode, same Bruno fix.
 
 **Released**: July 15, 2026
-**Scope**: `python/` workspace — all 13 packages (`matimo-core`, `matimo-cli`, `matimo` meta-package, `matimo-bruno`, `matimo-slack`, `matimo-gmail`, `matimo-github`, `matimo-hubspot`, `matimo-notion`, `matimo-mailchimp`, `matimo-microsoft`, `matimo-postgres`, `matimo-twilio`) bumped to `0.1.2` in lockstep, matching the versioning strategy TypeScript already uses. Previously, only the `matimo` meta-package (last at `0.1.1.post1`) and `matimo-core` (last at `0.1.0`) had diverged; this release re-synchronizes every package.
-**Severity**: 🟢 **Additive** — no breaking changes; `matimo-core`'s dependency bound (`>=0.1.0,<0.2.0`) on every provider package already covers `0.1.2`, so no constraint changes were needed
+**Scope**: `python/` workspace, all 13 packages (`matimo-core`, `matimo-cli`, `matimo` meta-package, `matimo-bruno`, `matimo-slack`, `matimo-gmail`, `matimo-github`, `matimo-hubspot`, `matimo-notion`, `matimo-mailchimp`, `matimo-microsoft`, `matimo-postgres`, `matimo-twilio`) bumped to `0.1.2` in lockstep, matching the versioning strategy TypeScript already uses. Previously, only the `matimo` meta-package (last at `0.1.1.post1`) and `matimo-core` (last at `0.1.0`) had diverged; this release re-synchronizes every package.
+**Severity**: 🟢 **Additive**, no breaking changes; `matimo-core`'s dependency bound (`>=0.1.0,<0.2.0`) on every provider package already covers `0.1.2`, so no constraint changes were needed
 
 ---
 
@@ -534,7 +577,7 @@ Python executor added alongside the TypeScript one.
 
 ### 🐛 **Fix: Bruno tools silently discarded subprocess errors**
 
-Same root cause and fix as the TypeScript side — `bruno_run_collection`/`bruno_run_request` now populate `errors` from stderr on non-zero exit, and `bruno_run_request` no longer prepends a stray newline when stdout is empty. Also fixed a test assertion in `test_bruno_tools.py` that expected `collection.name` to be `None` when no `bruno.json` is present — the tool correctly falls back to the directory name, matching the TypeScript implementation.
+Same root cause and fix as the TypeScript side, `bruno_run_collection`/`bruno_run_request` now populate `errors` from stderr on non-zero exit, and `bruno_run_request` no longer prepends a stray newline when stdout is empty. Also fixed a test assertion in `test_bruno_tools.py` that expected `collection.name` to be `None` when no `bruno.json` is present, the tool correctly falls back to the directory name, matching the TypeScript implementation.
 
 ### 🧪 **Verification**
 
@@ -547,39 +590,39 @@ Same root cause and fix as the TypeScript side — `bruno_run_collection`/`bruno
 
 ---
 
-## v0.1.5 — @matimo/composio: Governed Access to 342 Composio Tools 🔌
+## v0.1.5, @matimo/composio: Governed Access to 342 Composio Tools 🔌
 
-> **Release**: Introduces `@matimo/composio` — a policy-governed, risk-classified wrapper around Composio's integration catalog. Agents now get governed, auditable, human-approvable access to Jira, Google Workspace, Microsoft 365, Asana, Linear, and more without losing Matimo's policy engine.
+> **Release**: Introduces `@matimo/composio`, a policy-governed, risk-classified wrapper around Composio's integration catalog. Agents now get governed, auditable, human-approvable access to Jira, Google Workspace, Microsoft 365, Asana, Linear, and more without losing Matimo's policy engine.
 
 **Released**: June 21, 2026
-**Scope**: `typescript/` workspace — all 13 packages (`core`, `cli`, `bruno`, `slack`, `gmail`, `github`, `hubspot`, `notion`, `mailchimp`, `microsoft`, `postgres`, `twilio`, `composio`) bumped to `0.1.5` in lockstep
-**Severity**: 🟢 **Additive** — new package + dependency maintenance, no breaking changes to existing package APIs
+**Scope**: `typescript/` workspace, all 13 packages (`core`, `cli`, `bruno`, `slack`, `gmail`, `github`, `hubspot`, `notion`, `mailchimp`, `microsoft`, `postgres`, `twilio`, `composio`) bumped to `0.1.5` in lockstep
+**Severity**: 🟢 **Additive**, new package + dependency maintenance, no breaking changes to existing package APIs
 
 ---
 
 ### ⬆️ **Dependency Upgrade: axios `^1.15.2` → `^1.18.0`**
 
-Bumped axios workspace-wide ahead of this release — applied via the `pnpm.overrides` block in `typescript/package.json` plus the direct `axios` dependency in `core`, `composio`, `gmail`, `notion`, `microsoft`, and `slack`. Verified `axios@1.18.0` resolves consistently across every package in the workspace (including transitive consumers like `cli`, `bruno`, `postgres`, `twilio`, `hubspot`, `github`, `mailchimp`, and `examples/tools`) via the lockfile and `node_modules` resolution.
+Bumped axios workspace-wide ahead of this release, applied via the `pnpm.overrides` block in `typescript/package.json` plus the direct `axios` dependency in `core`, `composio`, `gmail`, `notion`, `microsoft`, and `slack`. Verified `axios@1.18.0` resolves consistently across every package in the workspace (including transitive consumers like `cli`, `bruno`, `postgres`, `twilio`, `hubspot`, `github`, `mailchimp`, and `examples/tools`) via the lockfile and `node_modules` resolution.
 
-No code changes were required — axios 1.18 is backward-compatible with 1.15 for Matimo's usage. Verified via:
+No code changes were required, axios 1.18 is backward-compatible with 1.15 for Matimo's usage. Verified via:
 - Full test suite: 2185/2185 tests passing, including HTTP-executor and secrets-resolver suites that exercise axios-based requests
-- All 4 composio examples re-run live against a real Jira connected account, making real HTTP calls through the upgraded axios — all behaved identically to pre-upgrade
+- All 4 composio examples re-run live against a real Jira connected account, making real HTTP calls through the upgraded axios, all behaved identically to pre-upgrade
 
 ---
 
 ### 🐛 **Fix: `pnpm test` could run against stale/missing compiled tool files**
 
-`type: function` tools (e.g. `@matimo/microsoft`'s `ms_search_knowledge`, `ms_read_file`, `ms_list_files`, `ms_create_document`) ship as colocated `.ts` sources that `tsc` compiles in place to `.js` — the `.js` outputs are gitignored (`typescript/packages/*/tools/**/*.js`) and only exist after `pnpm build`. Running `pnpm test` without building first causes `FunctionExecutor`'s dynamic `import()` to fail to find those files, producing a generic (non-`MatimoError`) failure with `result.code: undefined` instead of `'VALIDATION_FAILED'` — this is what surfaced as recurring, hard-to-pin-down microsoft integration test failures across releases.
+`type: function` tools (e.g. `@matimo/microsoft`'s `ms_search_knowledge`, `ms_read_file`, `ms_list_files`, `ms_create_document`) ship as colocated `.ts` sources that `tsc` compiles in place to `.js`, the `.js` outputs are gitignored (`typescript/packages/*/tools/**/*.js`) and only exist after `pnpm build`. Running `pnpm test` without building first causes `FunctionExecutor`'s dynamic `import()` to fail to find those files, producing a generic (non-`MatimoError`) failure with `result.code: undefined` instead of `'VALIDATION_FAILED'`, this is what surfaced as recurring, hard-to-pin-down microsoft integration test failures across releases.
 
 CI already guarded against this with an explicit `Build` step (added after the v0.1.4 release for the same reason), but local `pnpm test` runs had no equivalent guard. Root-caused by reproducing directly: removing the compiled `.js` files locally reproduced the exact failure (4 failing assertions, `code: undefined`); rebuilding fixed it immediately.
 
-**Fix**: added `pretest`/`pretest:coverage` scripts (`pnpm build`) to `typescript/package.json`, and set `enable-pre-post-scripts=true` in `typescript/.npmrc` — pnpm defaults this to `false`, so the lifecycle hooks were silently never firing. Verified the fix by reproducing the failure, confirming `pnpm test` now auto-rebuilds and passes without a manual `pnpm build` step first; full suite re-run clean (2185/2185) afterward.
+**Fix**: added `pretest`/`pretest:coverage` scripts (`pnpm build`) to `typescript/package.json`, and set `enable-pre-post-scripts=true` in `typescript/.npmrc`, pnpm defaults this to `false`, so the lifecycle hooks were silently never firing. Verified the fix by reproducing the failure, confirming `pnpm test` now auto-rebuilds and passes without a manual `pnpm build` step first; full suite re-run clean (2185/2185) afterward.
 
 ---
 
 ### 🆕 **New Package: `@matimo/composio`**
 
-`@matimo/composio` wraps [Composio](https://composio.dev)'s REST execute endpoint with Matimo's full governance stack. Every Composio action becomes a schema-valid Matimo tool with explicit risk classification, policy-gated execution, and optional HITL approval — all without custom executor code.
+`@matimo/composio` wraps [Composio](https://composio.dev)'s REST execute endpoint with Matimo's full governance stack. Every Composio action becomes a schema-valid Matimo tool with explicit risk classification, policy-gated execution, and optional HITL approval, all without custom executor code.
 
 **342 generated tools across 9 toolkits:**
 
@@ -599,12 +642,12 @@ CI already guarded against this with an explicit `Build` step (added after the v
 
 ### 🏗 **Generator: `scripts/generate-tools.ts`**
 
-A typed TypeScript script (`pnpm generate:composio`) that fetches a toolkit's action catalog from Composio's REST API and writes one `definition.yaml` per action — idempotent, paginated, and schema-validated on every write.
+A typed TypeScript script (`pnpm generate:composio`) that fetches a toolkit's action catalog from Composio's REST API and writes one `definition.yaml` per action, idempotent, paginated, and schema-validated on every write.
 
 Key generator behaviors:
 - **Risk heuristic**: derives `risk: low | medium | high` from the action slug (`GET_*` → low, `CREATE_*` → medium, `DELETE_*` → high; destructive patterns win over read patterns)
 - **`risk-overrides.json`**: per-action overrides for actions the heuristic misclassifies (e.g. `GOOGLEDRIVE_EMPTY_TRASH` → `high`, `GOOGLECALENDAR_CLEAR_CALENDAR` → `high`)
-- **`_matimo_tool` marker**: every generated tool bakes its own name into `execution.body.arguments._matimo_tool` as a literal (not a `{param}` placeholder) — this is the fix for Composio's API requirement that `arguments` always be present in the request body even when empty, which would otherwise be stripped by Matimo's HTTP executor after parameter templating
+- **`_matimo_tool` marker**: every generated tool bakes its own name into `execution.body.arguments._matimo_tool` as a literal (not a `{param}` placeholder), this is the fix for Composio's API requirement that `arguments` always be present in the request body even when empty, which would otherwise be stripped by Matimo's HTTP executor after parameter templating
 - **`--force-refresh`**: regenerates all files for a toolkit even if they already exist (use after editing `risk-overrides.json`)
 
 ```bash
@@ -645,55 +688,55 @@ const matimo = await MatimoInstance.init({
 
 ### 📚 **Documentation & Examples**
 
-- **[`docs/COMPOSIO.md`](COMPOSIO.md)** — full integration guide (architecture, toolkit catalog, governance, LangChain 128-tool limit, naming conventions, response structure)
-- **[`typescript/packages/composio/README.md`](../typescript/packages/composio/README.md)** — package-level README (generator usage, what gets generated, `_matimo_tool` marker explanation, risk overrides, testing strategy)
-- **[`typescript/packages/composio/skills/composio/SKILL.md`](../typescript/packages/composio/skills/composio/SKILL.md)** — agent knowledge document (how composio_* calls work, three required inputs, risk levels, missing connected account handling, reading the response envelope)
+- **[`docs/COMPOSIO.md`](COMPOSIO.md)**, full integration guide (architecture, toolkit catalog, governance, LangChain 128-tool limit, naming conventions, response structure)
+- **[`typescript/packages/composio/README.md`](../typescript/packages/composio/README.md)**, package-level README (generator usage, what gets generated, `_matimo_tool` marker explanation, risk overrides, testing strategy)
+- **[`typescript/packages/composio/skills/composio/SKILL.md`](../typescript/packages/composio/skills/composio/SKILL.md)**, agent knowledge document (how composio_* calls work, three required inputs, risk levels, missing connected account handling, reading the response envelope)
 
 **4 TypeScript examples** in `typescript/examples/tools/composio/`:
-- `composio-factory.ts` — direct execute() across Jira, Drive, Calendar, Teams
-- `composio-decorator.ts` — `@tool` class-method decorators with pre-filled tenant credentials
-- `composio-langchain.ts` — LangChain agent with curated toolkit subset (solves 128-tool limit)
-- `composio-with-approval.ts` — custom PolicyEngine that quarantines medium/high risk tools at execute() time
+- `composio-factory.ts`, direct execute() across Jira, Drive, Calendar, Teams
+- `composio-decorator.ts`, `@tool` class-method decorators with pre-filled tenant credentials
+- `composio-langchain.ts`, LangChain agent with curated toolkit subset (solves 128-tool limit)
+- `composio-with-approval.ts`, custom PolicyEngine that quarantines medium/high risk tools at execute() time
 
 ---
 
 ### 🧪 **Testing**
 
 `@matimo/composio` follows the "generated tools" testing exception (no per-tool tests or examples required):
-- `packages/composio/test/unit/generator.test.ts` — 29 tests covering the generator, risk classification, parameter mapping, schema validation, pagination, idempotency
-- `pnpm validate-tools` — all 488 tools (342 composio + 146 existing) schema-valid
+- `packages/composio/test/unit/generator.test.ts`, 29 tests covering the generator, risk classification, parameter mapping, schema validation, pagination, idempotency
+- `pnpm validate-tools`, all 488 tools (342 composio + 146 existing) schema-valid
 - Live smoke test + full example run, all confirmed against a real Jira connected account:
   - `composio_jira_get_current_user` (factory + decorator + approval examples) → real Jira user data (displayName, accountId, timeZone)
   - `composio_jira_get_issue_types` (decorator) → real Jira issue type list (`Epic`, etc.)
   - LangChain agent (GPT-4o-mini) → loaded 342 tools, filtered to 46 Jira tools, made real Composio API call, returned natural language response
   - HITL approval flow → low-risk executed immediately; medium (`create_issue`) and high (`delete_issue`) both triggered approval prompt with correct risk labels before proceeding
-  - `canCreate()` returned `pending_approval` for medium-risk tools in prod context; `classifyRisk()` honored explicit YAML risk fields + overrides *(superseded — a later fix changed this so a self-declared `risk:` can only raise the automatically-computed level, never lower it; see POLICY_AND_LIFECYCLE.md)*
+  - `canCreate()` returned `pending_approval` for medium-risk tools in prod context; `classifyRisk()` honored explicit YAML risk fields + overrides *(superseded, a later fix changed this so a self-declared `risk:` can only raise the automatically-computed level, never lower it; see POLICY_AND_LIFECYCLE.md)*
 
 **Known Composio catalog issue**: As of March 2026, Jira deprecated `/rest/api/3/search`. Composio's `JIRA_SEARCH_ISSUES` and `JIRA_SEARCH_FOR_ISSUES_USING_JQL_POST` actions return HTTP 410 until Composio updates their catalog to use `/rest/api/3/search/jql`. All other Jira actions are unaffected.
 
-**Full workspace gate** (post version bump to `0.1.5`, all 13 packages): `pnpm install`, `pnpm build`, `pnpm validate-tools` (488/488 valid), `pnpm lint` (clean), `pnpm test` / `test:coverage` (2185/2185 passing, 95.24% lines / 97.53% functions) — all green.
+**Full workspace gate** (post version bump to `0.1.5`, all 13 packages): `pnpm install`, `pnpm build`, `pnpm validate-tools` (488/488 valid), `pnpm lint` (clean), `pnpm test` / `test:coverage` (2185/2185 passing, 95.24% lines / 97.53% functions), all green.
 
 ---
 
-## v0.1.4 — Function-Type Tool Runtime Loading Fix & Microsoft Provider Fixes 🔧
+## v0.1.4, Function-Type Tool Runtime Loading Fix & Microsoft Provider Fixes 🔧
 
-> **Release**: Closes the remaining "function-type tools crash at runtime for npm consumers" gap from v0.1.3 across `@matimo/core`, `@matimo/bruno`, `@matimo/notion`, `@matimo/postgres`, and `@matimo/microsoft` — plus Microsoft Graph bug fixes and example corrections
+> **Release**: Closes the remaining "function-type tools crash at runtime for npm consumers" gap from v0.1.3 across `@matimo/core`, `@matimo/bruno`, `@matimo/notion`, `@matimo/postgres`, and `@matimo/microsoft`, plus Microsoft Graph bug fixes and example corrections
 
 **Released**: June 11, 2026
-**Scope**: TypeScript workspace — `matimo` (root), `@matimo/core`, `@matimo/bruno`, `@matimo/notion`, `@matimo/postgres`, and `@matimo/microsoft` bumped to v0.1.4
-**Severity**: 🟠 **Important** — fixes a runtime crash for npm consumers of `type: function` tools in the affected packages; no breaking API changes
+**Scope**: TypeScript workspace, `matimo` (root), `@matimo/core`, `@matimo/bruno`, `@matimo/notion`, `@matimo/postgres`, and `@matimo/microsoft` bumped to v0.1.4
+**Severity**: 🟠 **Important**, fixes a runtime crash for npm consumers of `type: function` tools in the affected packages; no breaking API changes
 
 ---
 
 ### 🐛 **Bug Fix: Function-Type Tools Now Compile to `.js` In Place (extends v0.1.3 Issue 1)**
 
 **Problem:**
-v0.1.3 fixed `@matimo/core`'s built-in function-type tools (`web`, `calculator`, `execute`) by rewriting their imports to a runtime-safe `@matimo/core/runtime` subpath — but the tool files themselves still shipped as raw `.ts` source with `code: './foo.ts'` in `definition.yaml`. `FunctionExecutor` loads these via dynamic `import()`, which Node cannot resolve for `.ts` files without a transpiling loader (`tsx`/`ts-node`) — something npm consumers of `@matimo/core`, `@matimo/bruno`, `@matimo/notion`, `@matimo/postgres`, and `@matimo/microsoft` do not have installed. Every `type: function` tool in these 5 packages — built-in core tools (`web`, `calculator`, `execute`, `read`, `edit`, `search`), all 10 `matimo_*` meta-tools, the 7 Bruno CLI tools, the Notion page-creation tool, the Postgres SQL executor, and all 9 Microsoft Graph tools — would fail to load at runtime outside the monorepo.
+v0.1.3 fixed `@matimo/core`'s built-in function-type tools (`web`, `calculator`, `execute`) by rewriting their imports to a runtime-safe `@matimo/core/runtime` subpath, but the tool files themselves still shipped as raw `.ts` source with `code: './foo.ts'` in `definition.yaml`. `FunctionExecutor` loads these via dynamic `import()`, which Node cannot resolve for `.ts` files without a transpiling loader (`tsx`/`ts-node`), something npm consumers of `@matimo/core`, `@matimo/bruno`, `@matimo/notion`, `@matimo/postgres`, and `@matimo/microsoft` do not have installed. Every `type: function` tool in these 5 packages, built-in core tools (`web`, `calculator`, `execute`, `read`, `edit`, `search`), all 10 `matimo_*` meta-tools, the 7 Bruno CLI tools, the Notion page-creation tool, the Postgres SQL executor, and all 9 Microsoft Graph tools, would fail to load at runtime outside the monorepo.
 
 **Fix:**
 - Each affected package now compiles `tools/**/*.ts` → `tools/**/*.js` **in place** via a new build step (`@matimo/core` adds `tsc -p tsconfig.tools.json`; `@matimo/bruno`, `@matimo/notion`, `@matimo/postgres`, and `@matimo/microsoft` each get their own `tsc` build script). The `tools/` tsconfig uses `module: ES2020`, `moduleResolution: bundler`, and `outDir` == `rootDir` (`./tools`), so the compiled `.js` sits next to its `.ts` source and ships in the npm tarball alongside it.
 - Every `definition.yaml` for a `type: function` tool now points `code:` at the compiled `./<tool>.js` instead of `./<tool>.ts`.
-- All affected tool source files import `@matimo/core/runtime` (not the full `@matimo/core` barrel), use explicit `.js` extensions on relative imports (e.g. `'../graph-client.js'`), and define local `ToolContext`-style interfaces instead of importing TypeScript-only types across the runtime boundary — the same pattern v0.1.3 established for core's built-in tools and skill meta-tools.
+- All affected tool source files import `@matimo/core/runtime` (not the full `@matimo/core` barrel), use explicit `.js` extensions on relative imports (e.g. `'../graph-client.js'`), and define local `ToolContext`-style interfaces instead of importing TypeScript-only types across the runtime boundary, the same pattern v0.1.3 established for core's built-in tools and skill meta-tools.
 - `@matimo/bruno`, `@matimo/notion`, `@matimo/postgres`, and `@matimo/microsoft` now declare `@matimo/core` as a runtime `dependency` (previously absent or dev-only), since their compiled tool files `import` from `@matimo/core/runtime` at execution time.
 - `@matimo/core` gained `glob` as a runtime dependency (used by the `search` tool, now compiled and shipped under `tools/`).
 - The hand-written `tools/shared/skill-validation.js` runtime shim added in v0.1.3 is now generated from `skill-validation.ts` by the new build step and removed from version control (`.gitignore` now excludes `typescript/packages/*/tools/**/*.js`).
@@ -703,13 +746,13 @@ v0.1.3 fixed `@matimo/core`'s built-in function-type tools (`web`, `calculator`,
 
 ### 🐛 **Bug Fix: Microsoft Graph `$search` ConsistencyLevel Header & Non-UTF-8 File Decoding**
 
-**Problem 1 — `ms_get_email` search queries:**
+**Problem 1, `ms_get_email` search queries:**
 Microsoft Graph's `$search` on `/me/messages` requires the `ConsistencyLevel: eventual` header; omitting it can cause a `400 UnsupportedQuery` error.
 
-**Fix:** `ms_get_email` now injects `ConsistencyLevel: eventual` only when the `search` parameter is provided — `$filter`/`$orderby`-only queries are unaffected.
+**Fix:** `ms_get_email` now injects `ConsistencyLevel: eventual` only when the `search` parameter is provided, `$filter`/`$orderby`-only queries are unaffected.
 
-**Problem 2 — `ms_read_file` non-UTF-8 content:**
-The Python executor decoded file content with `buffer.decode('utf-8')`, which raises `UnicodeDecodeError` on non-UTF-8 bytes (e.g. Latin-1 encoded `text/plain` files). Node's `Buffer.toString()` has no equivalent failure mode — it silently replaces invalid sequences — so the Python and TypeScript executors behaved differently for the same file.
+**Problem 2, `ms_read_file` non-UTF-8 content:**
+The Python executor decoded file content with `buffer.decode('utf-8')`, which raises `UnicodeDecodeError` on non-UTF-8 bytes (e.g. Latin-1 encoded `text/plain` files). Node's `Buffer.toString()` has no equivalent failure mode, it silently replaces invalid sequences, so the Python and TypeScript executors behaved differently for the same file.
 
 **Fix:** Python decode now uses `errors='replace'`, matching the TypeScript executor's behavior. Regression tests added for both cases.
 
@@ -719,8 +762,8 @@ The Python executor decoded file content with `buffer.decode('utf-8')`, which ra
 
 ### 🛠 **Example Fixes**
 
-- **`bruno-complete-workflow.ts`** — Fixed 5 field-name mismatches between the example script and the current `@matimo/bruno` tool output schemas; all 6 workflows now run end-to-end without crashing.
-- **128-tool cap in LangChain demos** — `policy-demo.ts`, `skills-demo.ts`, and `meta-tools-integration.ts` now filter provider-package tools out of the LangChain binding via a shared `forLangChain()` helper before calling `bindTools()`. With `autoDiscover: true` now loading 146+ tools across 11 provider packages, OpenAI's 128-tool hard limit was previously exceeded; these demos only ever invoke `matimo_*` meta-tools, core tools, and self-created tools, so provider-package tools are safely excluded from the binding.
+- **`bruno-complete-workflow.ts`**, Fixed 5 field-name mismatches between the example script and the current `@matimo/bruno` tool output schemas; all 6 workflows now run end-to-end without crashing.
+- **128-tool cap in LangChain demos**, `policy-demo.ts`, `skills-demo.ts`, and `meta-tools-integration.ts` now filter provider-package tools out of the LangChain binding via a shared `forLangChain()` helper before calling `bindTools()`. With `autoDiscover: true` now loading 146+ tools across 11 provider packages, OpenAI's 128-tool hard limit was previously exceeded; these demos only ever invoke `matimo_*` meta-tools, core tools, and self-created tools, so provider-package tools are safely excluded from the binding.
 
 ---
 
@@ -735,7 +778,7 @@ The Python executor decoded file content with `buffer.decode('utf-8')`, which ra
 | @matimo/postgres | 0.1.3 | 0.1.4 | Patch |
 | @matimo/microsoft | 0.1.0 | 0.1.4 | Catch-up |
 
-`@matimo/microsoft` jumps from `0.1.0` to `0.1.4` to align with the rest of the workspace's release train. All other packages (slack, gmail, github, hubspot, mailchimp, twilio, cli, linkedin, medium, reddit) are unchanged in this release — they have no `type: function` tools affected by the build-pipeline fix above.
+`@matimo/microsoft` jumps from `0.1.0` to `0.1.4` to align with the rest of the workspace's release train. All other packages (slack, gmail, github, hubspot, mailchimp, twilio, cli, linkedin, medium, reddit) are unchanged in this release, they have no `type: function` tools affected by the build-pipeline fix above.
 
 ---
 
@@ -748,8 +791,8 @@ The Python executor decoded file content with `buffer.decode('utf-8')`, which ra
 
 ### 🧪 **Verification**
 
-- ✅ `pnpm build` — 12/12 packages, `tools/**/*.js` generated alongside `.ts` source for every `type: function` tool in core, bruno, notion, postgres, and microsoft
-- ✅ `pnpm test` — 100/100 suites, 2156/2156 tests passing
+- ✅ `pnpm build`, 12/12 packages, `tools/**/*.js` generated alongside `.ts` source for every `type: function` tool in core, bruno, notion, postgres, and microsoft
+- ✅ `pnpm test`, 100/100 suites, 2156/2156 tests passing
 - ✅ All 6 `bruno-complete-workflow.ts` workflows complete without error
 - ✅ Policy, Skills, and Meta-Tools LangChain demos run cleanly under the 128-tool cap
 
@@ -763,18 +806,18 @@ npm install matimo@0.1.4
 npm update matimo
 ```
 
-No API changes — all interfaces remain identical. Consumers of `@matimo/core`, `@matimo/bruno`, `@matimo/notion`, `@matimo/postgres`, or `@matimo/microsoft` who previously hit `ERR_MODULE_NOT_FOUND` / `ERR_UNKNOWN_FILE_EXTENSION` errors loading `type: function` tools should reinstall to pick up the compiled `.js` tool files.
+No API changes, all interfaces remain identical. Consumers of `@matimo/core`, `@matimo/bruno`, `@matimo/notion`, `@matimo/postgres`, or `@matimo/microsoft` who previously hit `ERR_MODULE_NOT_FOUND` / `ERR_UNKNOWN_FILE_EXTENSION` errors loading `type: function` tools should reinstall to pick up the compiled `.js` tool files.
 
 ---
 ---
 
-## Microsoft Graph Provider — v0.1.0 🪟
+## Microsoft Graph Provider, v0.1.0 🪟
 
-> **Release**: New provider package — Microsoft Graph integration for search, mail, files, Teams, calendar, and SharePoint
+> **Release**: New provider package, Microsoft Graph integration for search, mail, files, Teams, calendar, and SharePoint
 
 **Released**: June 9, 2026
-**Scope**: New packages only — `@matimo/microsoft v0.1.0` (npm) · `matimo-microsoft v0.1.0` (PyPI)
-**Severity**: 🟢 **Additive** — no changes to existing packages
+**Scope**: New packages only, `@matimo/microsoft v0.1.0` (npm) · `matimo-microsoft v0.1.0` (PyPI)
+**Severity**: 🟢 **Additive**, no changes to existing packages
 
 ---
 
@@ -794,14 +837,14 @@ No API changes — all interfaces remain identical. Consumers of `@matimo/core`,
 | `ms_create_calendar_event` | Create a calendar event, optionally as a Teams meeting | medium | `POST /me/events` |
 | `ms_publish_to_sharepoint` | Create and publish a SharePoint site page | **high** (approval) | `POST /sites/{id}/pages` + `/publish` |
 
-`ms_send_email` and `ms_publish_to_sharepoint` are `risk: high` with `requires_approval: true` — routed through the HITL flow before execution.
+`ms_send_email` and `ms_publish_to_sharepoint` are `risk: high` with `requires_approval: true`, routed through the HITL flow before execution.
 
 ---
 
 ### 🐛 **Bug Fix: Retry-After Header Parsing**
 
 **Problem:**
-The Python `graph_client.py` called `float(retry_after_header)` directly when mapping 429 responses. Per RFC 9110 §10.2.3, `Retry-After` MAY be an HTTP-date string (e.g. `Fri, 31 Dec 1999 23:59:59 GMT`) rather than delta-seconds. Python's `float()` raises `ValueError` on non-numeric input — unlike JavaScript's `Number()` which returns `NaN` — so an HTTP-date header from a proxy or gateway would crash error mapping entirely rather than gracefully falling back to exponential backoff.
+The Python `graph_client.py` called `float(retry_after_header)` directly when mapping 429 responses. Per RFC 9110 §10.2.3, `Retry-After` MAY be an HTTP-date string (e.g. `Fri, 31 Dec 1999 23:59:59 GMT`) rather than delta-seconds. Python's `float()` raises `ValueError` on non-numeric input, unlike JavaScript's `Number()` which returns `NaN`, so an HTTP-date header from a proxy or gateway would crash error mapping entirely rather than gracefully falling back to exponential backoff.
 
 **Fix:**
 Extracted `_parse_retry_after_seconds()` helper that guards the conversion in a `try/except (TypeError, ValueError)` block, returning `None` on non-numeric values. The retry loop already handled `None` correctly (falls back to exponential backoff). Regression test added for the HTTP-date case.
@@ -823,7 +866,7 @@ No existing package versions changed.
 
 - ✅ All 9 TypeScript tool YAMLs validate against schema (`pnpm validate-tools`)
 - ✅ TypeScript: 2155 tests pass, 95.94% line coverage, 97.53% function coverage
-- ✅ Python: 1141 tests pass, 98% coverage — `matimo_microsoft` package at 100%
+- ✅ Python: 1141 tests pass, 98% coverage, `matimo_microsoft` package at 100%
 - ✅ TypeScript lint clean
 - ✅ Python ruff clean (all findings are pre-existing in unrelated example files)
 
@@ -845,20 +888,20 @@ Authentication: provide a delegated Microsoft Graph access token via the `MICROS
 
 ---
 
-## v0.1.3 — Tool Import & Package Hotfix 🔧
+## v0.1.3, Tool Import & Package Hotfix 🔧
 
 > **Release**: Critical fix for broken runtime imports in published tool files and missing meta package README
 
 **Released**: May 19, 2026  
-**Scope**: TypeScript SDK only — All packages bumped to v0.1.3  
-**Severity**: 🔴 **CRITICAL** — Function-type tools crash at runtime for all public npm consumers
+**Scope**: TypeScript SDK only, All packages bumped to v0.1.3  
+**Severity**: 🔴 **CRITICAL**, Function-type tools crash at runtime for all public npm consumers
 
 ---
 
 ### 🐛 **Issue 1: Tool Files Importing from `../../src/` at Runtime**
 
 **Problem:**  
-Function-type tool files shipped under `tools/` in the tarball contained imports pointing to `../../src/...` — a path that does not exist in the published npm package (only `dist/` is shipped):
+Function-type tool files shipped under `tools/` in the tarball contained imports pointing to `../../src/...`, a path that does not exist in the published npm package (only `dist/` is shipped):
 
 ```
 Error [ERR_MODULE_NOT_FOUND]: Cannot find module
@@ -869,9 +912,9 @@ Error [ERR_MODULE_NOT_FOUND]: Cannot find module
 The `tsconfig.json` for `@matimo/core` only compiles `src/**/*` to `dist/`. Tool files under `tools/` are shipped as raw source and loaded at runtime via dynamic `import()` by `FunctionExecutor`. These files must import from the compiled `dist/` output, not the unshipped `src/` tree.
 
 **Files Fixed:**
-- `tools/web/web.ts` — 1 import
-- `tools/calculator/calculator.ts` — 2 imports
-- `tools/execute/execute.ts` — 3 imports
+- `tools/web/web.ts`, 1 import
+- `tools/calculator/calculator.ts`, 2 imports
+- `tools/execute/execute.ts`, 3 imports
 
 **Before:**
 ```typescript
@@ -886,8 +929,8 @@ import { MatimoError, ErrorCode, getGlobalMatimoLogger, getGlobalApprovalHandler
 
 **Why `@matimo/core/runtime` and not `../../dist/`:**  
 Tool files are shipped as raw `.ts` source in the npm tarball (`tools/` is not compiled). They are loaded at runtime via dynamic `import()` by the `FunctionExecutor`. Two constraints apply simultaneously:
-- `../../src/` — works in the monorepo (dev/tests) but `src/` is not shipped in the tarball, so it fails for npm consumers
-- `../../dist/` — exists in the tarball but is ESM output; Jest (CJS runtime) cannot parse it
+- `../../src/`, works in the monorepo (dev/tests) but `src/` is not shipped in the tarball, so it fails for npm consumers
+- `../../dist/`, exists in the tarball but is ESM output; Jest (CJS runtime) cannot parse it
 
 The `@matimo/core/runtime` subpath resolves both:
 - **npm runtime**: resolved by `package.json` `exports["./runtime"]` → `dist/runtime/index.js` ✅
@@ -904,7 +947,7 @@ A dedicated `src/runtime/index.ts` entrypoint was added as a narrow export surfa
 
 **Solution:**  
 - Added `.js` extension to all three imports: `'../shared/skill-validation.js'`
-- Created `tools/shared/skill-validation.js` — a plain ESM JavaScript runtime equivalent of the `.ts` source (since `tools/` is excluded from `tsconfig` compilation, the `.ts` file cannot be `import()`-ed directly at runtime)
+- Created `tools/shared/skill-validation.js`, a plain ESM JavaScript runtime equivalent of the `.ts` source (since `tools/` is excluded from `tsconfig` compilation, the `.ts` file cannot be `import()`-ed directly at runtime)
 - Replaced TypeScript-only type imports (`type ValidationIssue`, `type BundledResources`) with local interface definitions in each tool file
 
 ---
@@ -912,7 +955,7 @@ A dedicated `src/runtime/index.ts` entrypoint was added as a narrow export surfa
 ### 🐛 **Issue 3: Default `excludePatterns` in `search` Tool**
 
 **Problem:**  
-The `search` tool silently excluded `dist/`, `build/`, `node_modules/`, and `.git/` from results by default — preventing legitimate use cases (e.g. inspecting compiled output).
+The `search` tool silently excluded `dist/`, `build/`, `node_modules/`, and `.git/` from results by default, preventing legitimate use cases (e.g. inspecting compiled output).
 
 **Solution:**  
 Removed all hardcoded default exclusions. The `glob` `ignore` option is now only applied when the caller explicitly provides `excludePatterns`. Callers who want to exclude common directories must opt in explicitly.
@@ -922,10 +965,10 @@ Removed all hardcoded default exclusions. The `glob` `ignore` option is now only
 ### 🐛 **Issue 4: Meta `matimo` Package Had No README**
 
 **Problem:**  
-`typescript/package.json` declared `"README.md"` in its `files` array, but no `typescript/README.md` existed — so the `matimo` npm package tarball shipped with no README at all.
+`typescript/package.json` declared `"README.md"` in its `files` array, but no `typescript/README.md` existed, so the `matimo` npm package tarball shipped with no README at all.
 
 **Solution:**  
-Added `typescript/README.md` — a TypeScript-only edition of the project README with absolute GitHub URLs for all links and images (relative paths do not resolve on npmjs.com).
+Added `typescript/README.md`, a TypeScript-only edition of the project README with absolute GitHub URLs for all links and images (relative paths do not resolve on npmjs.com).
 
 ---
 
@@ -969,18 +1012,18 @@ npm install matimo@0.1.3
 npm update matimo
 ```
 
-No API changes — all interfaces remain identical.
+No API changes, all interfaces remain identical.
 
 ---
 
 
-## v0.1.1.post1 — Meta-Package Tools Path Fix 🐛
+## v0.1.1.post1, Meta-Package Tools Path Fix 🐛
 
 > **Release**: Hotfix for broken `pip install matimo` imports in Python SDK
 
 **Released**: May 12, 2026  
-**Scope**: Python SDK only — `matimo` meta-package bumped to v0.1.1.post1  
-**Severity**: 🔴 **CRITICAL** — Breaks all public `pip install matimo` consumers
+**Scope**: Python SDK only, `matimo` meta-package bumped to v0.1.1.post1  
+**Severity**: 🔴 **CRITICAL**, Breaks all public `pip install matimo` consumers
 
 ---
 ### 🐛 **Issue: Empty Meta-Package `__init__.py`**
@@ -992,12 +1035,12 @@ ImportError: cannot import name 'Matimo' from 'matimo'
 ```
 
 **Root Cause:**  
-The `matimo` Python meta-package `__init__.py` was empty — it declared `matimo-core` as a dependency but never re-exported anything from it. Users installing `matimo` got an empty shell with no accessible API.
+The `matimo` Python meta-package `__init__.py` was empty, it declared `matimo-core` as a dependency but never re-exported anything from it. Users installing `matimo` got an empty shell with no accessible API.
 
 **Impact:**
-- `from matimo import Matimo` — broken
-- `from matimo import convert_tools_to_langchain` — broken  
-- `from matimo import convert_tools_to_crewai` — broken
+- `from matimo import Matimo`, broken
+- `from matimo import convert_tools_to_langchain`, broken  
+- `from matimo import convert_tools_to_crewai`, broken
 - All LangChain, CrewAI, MCP integrations inaccessible
 - **`matimo` PyPI package unusable by all public users**
 
@@ -1012,7 +1055,7 @@ Updated `python/packages/matimo/src/matimo/__init__.py` to:
 
 **Before:**
 ```python
-# Empty — no exports at all
+# Empty, no exports at all
 ```
 
 **After:**
@@ -1023,7 +1066,7 @@ __path__ = pkgutil.extend_path(__path__, __name__)
 from matimo.instance import Matimo, InitOptions, ReloadResult, matimo
 from matimo import convert_tools_to_langchain
 from matimo import convert_tools_to_crewai
-# ... full public API (lazy wrappers — no ImportError if optional deps absent)
+# ... full public API (lazy wrappers, no ImportError if optional deps absent)
 ```
 
 ---
@@ -1041,7 +1084,7 @@ from matimo import convert_tools_to_crewai
 - ✅ `from matimo import Matimo` works
 - ✅ `from matimo import convert_tools_to_langchain, convert_tools_to_crewai` works
 - ✅ All policy, MCP, secrets, logging, approval exports accessible
-- ✅ `Matimo.init(auto_discover=True)` — 119 tools loaded successfully
+- ✅ `Matimo.init(auto_discover=True)`, 119 tools loaded successfully
 - ✅ No recursion errors
 
 ---
@@ -1052,13 +1095,13 @@ from matimo import convert_tools_to_crewai
 - `__version__` derived from `importlib.metadata.version("matimo")` with `"0.1.1.post1"` fallback
 
 ---
-## v0.1.2 — TypeScript ESM Hotfix 🔧
+## v0.1.2, TypeScript ESM Hotfix 🔧
 
 > **Release**: Critical fix for ES Module imports in published npm package
 
 **Released**: May 7, 2026  
-**Scope**: TypeScript SDK only — All 11 packages bumped to v0.1.2  
-**Severity**: 🔴 **CRITICAL** — Breaks all public npm consumers
+**Scope**: TypeScript SDK only, All 11 packages bumped to v0.1.2  
+**Severity**: 🔴 **CRITICAL**, Breaks all public npm consumers
 
 ---
 
@@ -1095,8 +1138,8 @@ export { ToolLoader } from './core/tool-loader.js';  // Correct
 ### ✅ **Solution: Add Explicit `.js` Extensions**
 
 **Files Fixed:**
-- `typescript/packages/core/src/index.ts` — 35+ imports
-- `typescript/packages/core/src/matimo-instance.ts` — 19+ imports
+- `typescript/packages/core/src/index.ts`, 35+ imports
+- `typescript/packages/core/src/matimo-instance.ts`, 19+ imports
 - **Total: 102+ imports corrected across 23 files**
 
 **Before:**
@@ -1157,8 +1200,8 @@ TypeScript's `tsc` compiler is **format-preserving** for import statements. When
 - **ESM** (`.mjs` or `"type": "module"` in package.json): Node **requires explicit extensions** per ES spec
 
 **Local Development vs npm:**
-- Local examples using `tsx` or `ts-node` have TypeScript semantic understanding — they resolve `./x` to `./x.ts` automatically
-- Published npm consumers get **pre-compiled JavaScript only** — `tsc` output with no semantic help
+- Local examples using `tsx` or `ts-node` have TypeScript semantic understanding, they resolve `./x` to `./x.ts` automatically
+- Published npm consumers get **pre-compiled JavaScript only**, `tsc` output with no semantic help
 
 **Best Practice Going Forward:**
 Always add `.js` extensions explicitly in TypeScript when targeting ESM + npm distribution.
@@ -1175,22 +1218,22 @@ npm update matimo
 ```
 
 **Local Development:**
-Continue using local source — no changes needed. TypeScript compilation still works correctly.
+Continue using local source, no changes needed. TypeScript compilation still works correctly.
 
 **Migration:**
-No code changes required — the fix is transparent. All APIs remain identical.
+No code changes required, the fix is transparent. All APIs remain identical.
 
 ---
 
-## v0.1.0 — First Stable Release 🎉
+## v0.1.0, First Stable Release 🎉
 
-> **Release**: Production-Ready AI Tools SDK — Full-Stack TypeScript & Python with 137+ Tools, LangChain/CrewAI/MCP Support
+> **Release**: Production-Ready AI Tools SDK, Full-Stack TypeScript & Python with 137+ Tools, LangChain/CrewAI/MCP Support
 
 **Released**: May 1, 2026  
 
 ---
 
-### 🎊 **Matimo v0.1.0 Stable — General Availability**
+### 🎊 **Matimo v0.1.0 Stable, General Availability**
 
 After 14 alpha releases and extensive production testing, Matimo is now **production-ready**. This release represents the culmination of months of development, featuring a complete dual-SDK architecture, enterprise-grade security, and a rich ecosystem of 137+ production-tested tools.
 
@@ -1221,16 +1264,16 @@ Complete API testing lifecycle support via [Bruno](https://www.usebruno.com/) in
 
 **2 New Meta-Tools** for runtime tool discovery:
 
-- `matimo_get_tool` — Retrieve full definition of any loaded tool (YAML + metadata)
-- `matimo_search_tools` — Search tools by name/description (supports fuzzy matching)
+- `matimo_get_tool`, Retrieve full definition of any loaded tool (YAML + metadata)
+- `matimo_search_tools`, Search tools by name/description (supports fuzzy matching)
 
 These join the existing 8 meta-tools (`matimo_create_tool`, `matimo_validate_tool`, `matimo_approve_tool`, `matimo_reload_tools`, `matimo_list_user_tools`, `matimo_get_tool_status`, `matimo_create_skill`, `matimo_validate_skill`, `matimo_get_skill`, `matimo_list_skills`) for complete self-maintenance capability.
 
 ### ⏱️ **HITL (Human-in-the-Loop) Enhancements**
 
 **New Features:**
-- `hitlTimeoutMs` / `hitl_timeout_ms` — Configurable timeout for approval requests (default: 5 minutes)
-- `approval_ttl_seconds` — Policy-level TTL for cached approvals (prevents stale approvals)
+- `hitlTimeoutMs` / `hitl_timeout_ms`, Configurable timeout for approval requests (default: 5 minutes)
+- `approval_ttl_seconds`, Policy-level TTL for cached approvals (prevents stale approvals)
 
 **Example:**
 ```typescript
@@ -1245,11 +1288,11 @@ const matimo = await MatimoInstance.init('./tools', {
 
 ### 🧹 **Quality & Stability**
 
-- ✅ **2996 total tests** (2001 TypeScript + 995 Python) — all passing
+- ✅ **2996 total tests** (2001 TypeScript + 995 Python), all passing
 - ✅ **95%+ test coverage** across both SDKs
-- ✅ **Zero test pollution** — Fixed pytest-asyncio marker issues
-- ✅ **Production security hardening** — 5 critical patches applied
-- ✅ **MCP standards compliance** — Full MCP 1.0 spec support
+- ✅ **Zero test pollution**, Fixed pytest-asyncio marker issues
+- ✅ **Production security hardening**, 5 critical patches applied
+- ✅ **MCP standards compliance**, Full MCP 1.0 spec support
 
 ---
 
@@ -1263,9 +1306,9 @@ const matimo = await MatimoInstance.init('./tools', {
 - ✅ **10 meta-tools** for runtime tool management
 - ✅ **Skills system** with TF-IDF semantic search
 - ✅ **Policy engine** with risk classification + HITL workflows
-- ✅ **MCP Server** (stdio + HTTP) — Claude Desktop compatible
+- ✅ **MCP Server** (stdio + HTTP), Claude Desktop compatible
 - ✅ **OAuth2 support** with multi-provider setup
-- ✅ **Secret management** — Env, Dotenv, Vault, AWS Secrets Manager
+- ✅ **Secret management**, Env, Dotenv, Vault, AWS Secrets Manager
 
 ### **10 Provider Packages**
 
@@ -1284,9 +1327,9 @@ const matimo = await MatimoInstance.init('./tools', {
 
 ### **Framework Integrations**
 
-- **LangChain** (TypeScript + Python) — `convertToolsToLangChain()`
-- **CrewAI** (Python only) — `convert_tools_to_crewai()`
-- **MCP** (TypeScript + Python) — `MCPServer` / `create_mcp_server()`
+- **LangChain** (TypeScript + Python), `convertToolsToLangChain()`
+- **CrewAI** (Python only), `convert_tools_to_crewai()`
+- **MCP** (TypeScript + Python), `MCPServer` / `create_mcp_server()`
 
 ### **Documentation & Examples**
 
@@ -1321,11 +1364,11 @@ const matimo = await MatimoInstance.init('./tools', {
 
 All critical security patches applied:
 
-1. ✅ **MCP Environment Isolation** — No `process.env` seeding in MCP server
-2. ✅ **Command Injection Prevention** — Template placeholder validation
-3. ✅ **Production Approval Secret** — `MATIMO_PRODUCTION_APPROVAL_SECRET` enforcement
-4. ✅ **Embedded Code Sandboxing** — Function executor hardening
-5. ✅ **Template Dollar Sign Fix** — Prevent `$&`, `$'`, `$`` special sequence injection
+1. ✅ **MCP Environment Isolation**, No `process.env` seeding in MCP server
+2. ✅ **Command Injection Prevention**, Template placeholder validation
+3. ✅ **Production Approval Secret**, `MATIMO_PRODUCTION_APPROVAL_SECRET` enforcement
+4. ✅ **Embedded Code Sandboxing**, Function executor hardening
+5. ✅ **Template Dollar Sign Fix**, Prevent `$&`, `$'`, `$`` special sequence injection
 
 ---
 
@@ -1371,9 +1414,9 @@ Special thanks to all contributors and alpha testers who helped make Matimo prod
 
 ---
 
-## v0.1.0-alpha.14-patch.1 — Bruno CLI Integration
+## v0.1.0-alpha.14-patch.1, Bruno CLI Integration
 
-> **Release**: Bruno CLI provider package — first-class API testing lifecycle support for TypeScript and Python SDKs
+> **Release**: Bruno CLI provider package, first-class API testing lifecycle support for TypeScript and Python SDKs
 
 **Released**: April 25, 2026
 
@@ -1381,13 +1424,13 @@ Special thanks to all contributors and alpha testers who helped make Matimo prod
 
 ## v0.1.0-alpha.14
 
-> **Release**: Python SDK Official Launch — Full-featured Python support for LangChain, CrewAI, and MCP with comprehensive examples, 657+ tests, 97.38% coverage, and enterprise-grade security hardening
+> **Release**: Python SDK Official Launch, Full-featured Python support for LangChain, CrewAI, and MCP with comprehensive examples, 657+ tests, 97.38% coverage, and enterprise-grade security hardening
 
 **Released**: April 10, 2026  
 
 ---
 
-## 🐍 Python SDK — Official Launch
+## 🐍 Python SDK, Official Launch
 
 ### Core Features
 
@@ -1395,11 +1438,11 @@ Special thanks to all contributors and alpha testers who helped make Matimo prod
 
 This is the official Python SDK, feature-parity with the TypeScript SDK plus Python-specific optimizations:
 
-- ✅ **Full SDK Implementation** — All core SDK features in Python (asyncio-based, Pydantic v2)
-- ✅ **Python 3.11 & 3.12** — Type-safe, fully tested across versions
-- ✅ **657 Tests** — 97.38% coverage; exceeds 95% requirement
-- ✅ **Async/await native** — Full async support via `asyncio`
-- ✅ **Type hints throughout** — Complete type annotations for IDE support
+- ✅ **Full SDK Implementation**, All core SDK features in Python (asyncio-based, Pydantic v2)
+- ✅ **Python 3.11 & 3.12**, Type-safe, fully tested across versions
+- ✅ **657 Tests**, 97.38% coverage; exceeds 95% requirement
+- ✅ **Async/await native**, Full async support via `asyncio`
+- ✅ **Type hints throughout**, Complete type annotations for IDE support
 
 ### SDK Patterns (Identical to TypeScript)
 
@@ -1467,10 +1510,10 @@ All 10 providers ship with full Python support:
 ### LangChain Integration (Python)
 
 **Full Feature Support**:
-- ✅ `convert_tools_to_langchain()` — Convert Matimo tools to `StructuredTool`
-- ✅ Secret parameter masking — Credentials excluded from schemas
-- ✅ Tool name sanitization — Hyphenated names handled safely
-- ✅ AgentExecutor compatibility — Works with `ReActAgent`, `OpenAIFunctionsAgent`, etc.
+- ✅ `convert_tools_to_langchain()`, Convert Matimo tools to `StructuredTool`
+- ✅ Secret parameter masking, Credentials excluded from schemas
+- ✅ Tool name sanitization, Hyphenated names handled safely
+- ✅ AgentExecutor compatibility, Works with `ReActAgent`, `OpenAIFunctionsAgent`, etc.
 
 **Example**:
 ```python
@@ -1491,11 +1534,11 @@ result = await executor.ainvoke({'input': 'Send a Slack message to #general sayi
 ### CrewAI Integration (Python)
 
 **Full Feature Support**:
-- ✅ `convert_tools_to_crewai()` — Convert Matimo tools to `BaseTool`
-- ✅ Secret parameter masking — Credentials excluded from schemas  
-- ✅ Tool name sanitization — Hyphenated names handled safely
-- ✅ Async/sync execution — Shared thread executor for event loop handling
-- ✅ Crew compatibility — Works with `Agent`, `Task`, `Crew`
+- ✅ `convert_tools_to_crewai()`, Convert Matimo tools to `BaseTool`
+- ✅ Secret parameter masking, Credentials excluded from schemas  
+- ✅ Tool name sanitization, Hyphenated names handled safely
+- ✅ Async/sync execution, Shared thread executor for event loop handling
+- ✅ Crew compatibility, Works with `Agent`, `Task`, `Crew`
 
 **Example**:
 ```python
@@ -1517,10 +1560,10 @@ result = crew.kickoff()
 ### MCP Server (Python)
 
 **Built-in Support**:
-- ✅ `create_mcp_server()` — Serve Matimo tools over MCP protocol
-- ✅ Dual transport — stdio + HTTP
-- ✅ Claude Desktop compatible — Register and use tools in Claude
-- ✅ Settings support — Per-tool configuration overrides
+- ✅ `create_mcp_server()`, Serve Matimo tools over MCP protocol
+- ✅ Dual transport, stdio + HTTP
+- ✅ Claude Desktop compatible, Register and use tools in Claude
+- ✅ Settings support, Per-tool configuration overrides
 
 **Example**:
 ```python
@@ -1538,7 +1581,7 @@ await server.start()
 
 ## 📚 Python Examples (Production Patterns)
 
-### Native — Advanced Agent Demos (fully tested, exit 0)
+### Native, Advanced Agent Demos (fully tested, exit 0)
 
 These walkthroughs use real LangChain ReAct loops and verify each step programmatically. No mocks.
 
@@ -1547,7 +1590,7 @@ These walkthroughs use real LangChain ReAct loops and verify each step programma
 | **`native/policy/policy_demo.py`** | 11 | Full policy lifecycle: risk classification, draft/deprecated/blocked tools, content validation, HITL approval, hot-reload atomicity, approval state tracking |
 | **`native/skills/skills_demo.py`** | 6 + Phase 4 | Create/list/read/validate SKILL.md files via agent; `get_skills_metadata()` (L1), `semantic_search_skills()` (TF-IDF), `build_relevant_skill_prompt()` (L2) |
 | **`native/meta_flow/meta_tools_integration.py`** | 5 | Full meta-tool lifecycle: `matimo_create_tool` → `matimo_validate_tool` → `matimo_approve_tool` → `matimo_reload_tools` → execute; policy-blocked tools (shell/file-reader) |
-| **`native/logger_example.py`** | 6 sections | `setup_logger()`, JSON vs simple format, global singleton, SDK internal logger, level filtering, silent mode — **no API key needed** |
+| **`native/logger_example.py`** | 6 sections | `setup_logger()`, JSON vs simple format, global singleton, SDK internal logger, level filtering, silent mode, **no API key needed** |
 
 Run them via:
 ```bash
@@ -1558,21 +1601,21 @@ make meta-flow       # OPENAI_API_KEY required
 make logger-example  # no key needed
 ```
 
-### Native — Factory & Decorator (no LLM required)
-- **Provider factory/decorator examples** — `slack/`, `github/`, `gmail/`, `notion/`, `hubspot/`, `mailchimp/`, `postgres/`, `twilio/`
-- **Generic pattern agents** — `agents/factory_pattern_agent.py`, `agents/decorator_pattern_agent.py`
-- **Core tool examples** — `execute/`, `read/`, `edit/`, `search/`, `web/`, `credentials/`
+### Native, Factory & Decorator (no LLM required)
+- **Provider factory/decorator examples**, `slack/`, `github/`, `gmail/`, `notion/`, `hubspot/`, `mailchimp/`, `postgres/`, `twilio/`
+- **Generic pattern agents**, `agents/factory_pattern_agent.py`, `agents/decorator_pattern_agent.py`
+- **Core tool examples**, `execute/`, `read/`, `edit/`, `search/`, `web/`, `credentials/`
 
 ### LangChain Integration (17 files)
-- **`langchain/agents/langchain_agent.py`** — Generic multi-provider ReAct agent
-- **`langchain/agents/langchain_skills_policy_agent.py`** — Production-pattern agent: Level 1+2 skills injection + policy-aware tool creation in one ReAct loop
-- **Provider agents** — Slack, GitHub (`github_with_approval.py`), Gmail, Notion, HubSpot, Mailchimp, Postgres (`postgres_with_approval.py`), Twilio
-- **Core tool agents** — `read/`, `search/`, `execute/`, `edit/`, `web/`
+- **`langchain/agents/langchain_agent.py`**, Generic multi-provider ReAct agent
+- **`langchain/agents/langchain_skills_policy_agent.py`**, Production-pattern agent: Level 1+2 skills injection + policy-aware tool creation in one ReAct loop
+- **Provider agents**, Slack, GitHub (`github_with_approval.py`), Gmail, Notion, HubSpot, Mailchimp, Postgres (`postgres_with_approval.py`), Twilio
+- **Core tool agents**, `read/`, `search/`, `execute/`, `edit/`, `web/`
 
 ### CrewAI Integration (10 files)
-- **`crewai/agents/crewai_agent.py`** — Single CrewAI agent with Matimo tools
-- **`crewai/agents/multi_agent_crew.py`** — Multi-agent crew orchestration
-- **Provider crews** — Slack, GitHub, Gmail, Notion, HubSpot, Mailchimp, Postgres, Twilio
+- **`crewai/agents/crewai_agent.py`**, Single CrewAI agent with Matimo tools
+- **`crewai/agents/multi_agent_crew.py`**, Multi-agent crew orchestration
+- **Provider crews**, Slack, GitHub, Gmail, Notion, HubSpot, Mailchimp, Postgres, Twilio
 
 **Total Python examples: 58 files** across 3 patterns and 8+ providers. All lint-clean (ruff), all end-to-end tested.
 
@@ -1672,11 +1715,11 @@ make logger-example  # no key needed
 ## 📖 Python Documentation
 
 **New Python-Specific Docs**:
-- ✅ `docs/framework-integrations/PYTHON_SDK.md` — Python SDK getting started
-- ✅ `docs/framework-integrations/LANGCHAIN.md` — Updated with Python examples
-- ✅ `docs/framework-integrations/CREWAI.md` — CrewAI integration guide
-- ✅ `docs/api-reference/AUTH_INJECTION.md` — Auth parameter handling (Python focus)
-- ✅ `docs/troubleshooting/PYTHON_COMMON_ISSUES.md` — FAQ for Python users
+- ✅ `docs/framework-integrations/PYTHON_SDK.md`, Python SDK getting started
+- ✅ `docs/framework-integrations/LANGCHAIN.md`, Updated with Python examples
+- ✅ `docs/framework-integrations/CREWAI.md`, CrewAI integration guide
+- ✅ `docs/api-reference/AUTH_INJECTION.md`, Auth parameter handling (Python focus)
+- ✅ `docs/troubleshooting/PYTHON_COMMON_ISSUES.md`, FAQ for Python users
 
 ---
 
@@ -1761,101 +1804,101 @@ print(f"Loaded {len(tools)} tools")
 | **Provider Tools** | 110+ across 8 providers (both SDKs) |
 | **Supported Python** | 3.11, 3.12 |
 | **Framework Support** | LangChain, CrewAI, MCP (native), Decorator, Factory |
-| **Advanced Demos** | 4 (policy, skills, meta-tools, logger — fully tested) |
+| **Advanced Demos** | 4 (policy, skills, meta-tools, logger, fully tested) |
 
 ---
 
 ## v0.1.0-alpha.13
 
-> Release: Skills System, Policy Engine, Meta-Tools Hardening — Complete agent autonomy layer with skill discovery, policy-driven tool creation, HITL quarantine, hot-reload safety, and security hardening
+> Release: Skills System, Policy Engine, Meta-Tools Hardening, Complete agent autonomy layer with skill discovery, policy-driven tool creation, HITL quarantine, hot-reload safety, and security hardening
 
 **Released**: March 22, 2026
 
 ### 🚀 Major Features
 
-**Skills System — First-Class Integration** (`@matimo/core`)
+**Skills System, First-Class Integration** (`@matimo/core`)
 
-- **Agent Skills Catalog** — 6 built-in SKILL.md files shipped with `@matimo/core` for agent self-education
-  - `tool-creation` — `matimo_create_tool`, `matimo_validate_tool`, `matimo_approve_tool` workflow
-  - `meta-tools-lifecycle` — Full lifecycle management (create, validate, approve, reload, list)
-  - `policy-validation` — Risk classification, approval tiers, policy configuration
-  - `tool-discovery` — Finding and learning about existing tools
-  - `skill-creator` — How to create new SKILL.md files for use in agents
-  - `skills-catalog` — How to use and leverage the skills ecosystem
-- **`semanticSearchSkills(query)`** — TF-IDF (Term Frequency - Inverse Document Frequency embedding)-based semantic search across all SKILL.md files; ranked results with relevance scores
+- **Agent Skills Catalog**, 6 built-in SKILL.md files shipped with `@matimo/core` for agent self-education
+  - `tool-creation`, `matimo_create_tool`, `matimo_validate_tool`, `matimo_approve_tool` workflow
+  - `meta-tools-lifecycle`, Full lifecycle management (create, validate, approve, reload, list)
+  - `policy-validation`, Risk classification, approval tiers, policy configuration
+  - `tool-discovery`, Finding and learning about existing tools
+  - `skill-creator`, How to create new SKILL.md files for use in agents
+  - `skills-catalog`, How to use and leverage the skills ecosystem
+- **`semanticSearchSkills(query)`**, TF-IDF (Term Frequency - Inverse Document Frequency embedding)-based semantic search across all SKILL.md files; ranked results with relevance scores
   - [TF-IDF implementation details](./skills/TFIDF_SEMANTIC_SEARCH.md)
-- **`getSkillSections(skillName)`** — Returns section inventory with token estimates for progressive disclosure
-- **`getSkillContent(skillName, options?)`** — Load full or selective sections of a skill (token-efficient context loading)
-- **`getSkillsMetadata(matimo)`** — Non-MCP LangChain helper: returns `Array<{ name, description }>` only (Level 1, no file I/O, always token-safe)
-- **`buildRelevantSkillPrompt(matimo, query, options?)`** — Non-MCP LangChain helper: runs TF-IDF cosine similarity ranking and loads only the top-K relevant skills above a minimum score into a ready-to-inject system prompt block (Level 2, lazy). Both helpers exported from `matimo` — see [LangChain integration guide](./framework-integrations/LANGCHAIN.md#skills-integration-non-mcp)
-- **Agent meta-tools** — 10 meta-tools callable by LangChain agents and MCP clients:
+- **`getSkillSections(skillName)`**, Returns section inventory with token estimates for progressive disclosure
+- **`getSkillContent(skillName, options?)`**, Load full or selective sections of a skill (token-efficient context loading)
+- **`getSkillsMetadata(matimo)`**, Non-MCP LangChain helper: returns `Array<{ name, description }>` only (Level 1, no file I/O, always token-safe)
+- **`buildRelevantSkillPrompt(matimo, query, options?)`**, Non-MCP LangChain helper: runs TF-IDF cosine similarity ranking and loads only the top-K relevant skills above a minimum score into a ready-to-inject system prompt block (Level 2, lazy). Both helpers exported from `matimo`, see [LangChain integration guide](./framework-integrations/LANGCHAIN.md#skills-integration-non-mcp)
+- **Agent meta-tools**, 10 meta-tools callable by LangChain agents and MCP clients:
   - **Skill meta-tools**: `matimo_list_skills`, `matimo_get_skill`, `matimo_create_skill`, `matimo_validate_skill`
   - **Tool lifecycle meta-tools**: `matimo_create_tool`, `matimo_validate_tool`, `matimo_approve_tool`, `matimo_reload_tools`, `matimo_list_user_tools`, `matimo_get_tool_status`
   - See [META_TOOLS.md](./api-reference/META_TOOLS.md) for full reference
-- **Provider skill bundles** — Each provider package ships a consolidated `SKILL.md` documenting its complete tool ecosystem (Slack, GitHub, Gmail, HubSpot, Mailchimp, Notion, Postgres, Twilio)
-- **MCP resource exposure** — Skills auto-registered as `skills://{name}` resources on the MCP server; Claude Desktop and Cursor can read them via the Resources protocol without tool calls; hot-reloads on `reloadTools()`
+- **Provider skill bundles**, Each provider package ships a consolidated `SKILL.md` documenting its complete tool ecosystem (Slack, GitHub, Gmail, HubSpot, Mailchimp, Notion, Postgres, Twilio)
+- **MCP resource exposure**, Skills auto-registered as `skills://{name}` resources on the MCP server; Claude Desktop and Cursor can read them via the Resources protocol without tool calls; hot-reloads on `reloadTools()`
 
 **Policy Engine** (`@matimo/core`)
 
 > [Full Policy Documentation](./api-reference/POLICY_AND_LIFECYCLE.md)
 
-- **Policy-as-YAML loader** — `loadPolicyFromFile(path)` + `policyFile` option in `MatimoInstance.init()`
-- **Policy tier API** — `getTierForTool(tool, config): PolicyTier` returning `'auto' | 'approval-required' | 'blocked'`
-- **Approval state tracking** — `approvalState: 'auto-approved' | 'pending' | 'approved' | 'rejected'` in `CreateResult`
-- **Pending tools inventory** — `getPendingTools(): string[]` in approval manifest for agent status queries
-- **Tool status meta-tool** — `matimo_get_tool_status` returns `{ name, status, riskLevel, approvalState, approvedAt?, approvedBy? }`
-- **Human-readable validation** — `matimo_validate_tool` returns `SchemaError[]` with `validOptions?` per field (not raw Zod output)
-- **Content validator** — `content-validator.ts` scans agent-written tool YAML for blocked patterns (SSRF, secrets in plain text, unsafe command templates) before the tool reaches the registry
-- **Integrity tracker** — `integrity-tracker.ts` records a hash of each approved tool file; detects file tampering between restarts
-- **Policy events** — `events.ts` emits typed lifecycle events (`tool:created`, `tool:approved`, `tool:rejected`, `tool:quarantined`) for external monitoring hooks
-- **HITL quarantine** — Tools that fail content validation during a policy-restricted session are written to a quarantine directory rather than discarded; human reviewer can inspect, amend, and re-submit via `matimo review`
+- **Policy-as-YAML loader**, `loadPolicyFromFile(path)` + `policyFile` option in `MatimoInstance.init()`
+- **Policy tier API**, `getTierForTool(tool, config): PolicyTier` returning `'auto' | 'approval-required' | 'blocked'`
+- **Approval state tracking**, `approvalState: 'auto-approved' | 'pending' | 'approved' | 'rejected'` in `CreateResult`
+- **Pending tools inventory**, `getPendingTools(): string[]` in approval manifest for agent status queries
+- **Tool status meta-tool**, `matimo_get_tool_status` returns `{ name, status, riskLevel, approvalState, approvedAt?, approvedBy? }`
+- **Human-readable validation**, `matimo_validate_tool` returns `SchemaError[]` with `validOptions?` per field (not raw Zod output)
+- **Content validator**, `content-validator.ts` scans agent-written tool YAML for blocked patterns (SSRF, secrets in plain text, unsafe command templates) before the tool reaches the registry
+- **Integrity tracker**, `integrity-tracker.ts` records a hash of each approved tool file; detects file tampering between restarts
+- **Policy events**, `events.ts` emits typed lifecycle events (`tool:created`, `tool:approved`, `tool:rejected`, `tool:quarantined`) for external monitoring hooks
+- **HITL quarantine**, Tools that fail content validation during a policy-restricted session are written to a quarantine directory rather than discarded; human reviewer can inspect, amend, and re-submit via `matimo review`
 
 **Hot-Reload Atomicity & Safety** (`@matimo/core`)
 
-- **Atomic reload** — `reloadTools()` snapshots registry, restores on mid-load error
-- **Rollback signal** — `ReloadResult { success, reloadedCount, rolledBack }` tells agents whether state was preserved
-- **MCP auto-trigger** — MCP server emits `tools/list_changed` + `resources/list_changed` notifications on successful reload
+- **Atomic reload**, `reloadTools()` snapshots registry, restores on mid-load error
+- **Rollback signal**, `ReloadResult { success, reloadedCount, rolledBack }` tells agents whether state was preserved
+- **MCP auto-trigger**, MCP server emits `tools/list_changed` + `resources/list_changed` notifications on successful reload
 
 **Security Hardening** (`@matimo/core`)
 
 - **20 security vulnerabilities resolved** via pnpm overrides and direct fixes:
-  - **ReDoS prevention** — `HEADING_REGEX` hardened against catastrophic backtracking in skill section parsing
-  - **Sensitive data logging** — Secrets never logged or exposed in error messages or stack traces
-  - **Dependency audit** — Comprehensive override strategy for transitive vulnerabilities
-- **Regex safety** — All regex patterns reviewed and hardened
-- **Logging guardrails** — Credentials and sensitive parameters redacted from all logs
+  - **ReDoS prevention**, `HEADING_REGEX` hardened against catastrophic backtracking in skill section parsing
+  - **Sensitive data logging**, Secrets never logged or exposed in error messages or stack traces
+  - **Dependency audit**, Comprehensive override strategy for transitive vulnerabilities
+- **Regex safety**, All regex patterns reviewed and hardened
+- **Logging guardrails**, Credentials and sensitive parameters redacted from all logs
 
 **CLI Enhancements** (`@matimo/cli`)
 
-- **`matimo doctor`** — Diagnoses environment in one command:
+- **`matimo doctor`**, Diagnoses environment in one command:
   - Node.js ≥18 check
   - `@matimo/*` package scan
   - Environment variable audit per tool
   - YAML validation with field-level messages
-- **`matimo review`** — Bridge for approval workflows:
-  - `matimo review list` — Show pending and quarantined tools awaiting approval
-  - `matimo review approve <tool-name>` — Approve a pending tool (updates approval manifest + tool status)
-  - `matimo review reject <tool-name>` — Reject a pending tool
+- **`matimo review`**, Bridge for approval workflows:
+  - `matimo review list`, Show pending and quarantined tools awaiting approval
+  - `matimo review approve <tool-name>`, Approve a pending tool (updates approval manifest + tool status)
+  - `matimo review reject <tool-name>`, Reject a pending tool
 
 ### 📚 Examples & Documentation
 
 **New Examples**
 
-- **`examples/tools/policy/policy-demo.ts`** — LangChain agent demonstrating the full policy-aware tool creation workflow (create → validate → quarantine → review → approve → execute)
-- **`examples/tools/skills/skills-demo.ts`** — Multi-phase demo: agent skill missions (create, list, read, validate), Phase 4 direct TF-IDF ranking via `semanticSearchSkills()` with per-skill scores, and non-MCP progressive disclosure via `getSkillsMetadata()` + `buildRelevantSkillPrompt()`
-- **`examples/tools/meta-flow/meta-tools-integration.ts`** — Full lifecycle: create tool, validate, approve, reload, list via meta-tools; includes policy agent and skills agent in one flow
-- **`examples/tools/agents/langchain-skills-policy-agent.ts`** — Production-pattern LangChain agent combining skills discovery (Level 1 + Level 2) with policy-aware tool creation in a single mission-based ReAct loop
-- **`examples/tools/validate-implementation.ts`** — SDK validation script that verifies all meta-tools, skill operations, and policy flows are wired correctly end-to-end
+- **`examples/tools/policy/policy-demo.ts`**, LangChain agent demonstrating the full policy-aware tool creation workflow (create → validate → quarantine → review → approve → execute)
+- **`examples/tools/skills/skills-demo.ts`**, Multi-phase demo: agent skill missions (create, list, read, validate), Phase 4 direct TF-IDF ranking via `semanticSearchSkills()` with per-skill scores, and non-MCP progressive disclosure via `getSkillsMetadata()` + `buildRelevantSkillPrompt()`
+- **`examples/tools/meta-flow/meta-tools-integration.ts`**, Full lifecycle: create tool, validate, approve, reload, list via meta-tools; includes policy agent and skills agent in one flow
+- **`examples/tools/agents/langchain-skills-policy-agent.ts`**, Production-pattern LangChain agent combining skills discovery (Level 1 + Level 2) with policy-aware tool creation in a single mission-based ReAct loop
+- **`examples/tools/validate-implementation.ts`**, SDK validation script that verifies all meta-tools, skill operations, and policy flows are wired correctly end-to-end
 
 **New Documentation**
 
-- **`docs/api-reference/META_TOOLS.md`** — Complete reference for all 10 meta-tools (parameters, return shapes, examples, approval requirements)
-- **`docs/api-reference/POLICY_AND_LIFECYCLE.md`** — Policy engine deep-dive: tier system, YAML config, HITL quarantine flow, approval manifest schema, integrity tracker
-- **`docs/skills/TFIDF_SEMANTIC_SEARCH.md`** — TF-IDF implementation details: tokenization, IDF computation, cosine similarity, embedding cache, custom provider interface
-- **`docs/skills/SKILLS.md`** — Complete Skills System guide: SKILL.md format, progressive disclosure levels, MCP resource exposure, LangChain non-MCP helpers, semantic search API
-- **`docs/framework-integrations/LANGCHAIN.md`** — Added Skills Integration (Non-MCP) section: `getSkillsMetadata` + `buildRelevantSkillPrompt` API reference with full options and code patterns
-- **`docs/ROADMAP.md`** — Updated with alpha.14 focus (agent-callable TF-IDF, `matimo_search_skills`, dynamic tool filtering)
-- **`docs/tool-development/TOOL_SPECIFICATION.md`** — `execution.type: function` fully documented with trust model
+- **`docs/api-reference/META_TOOLS.md`**, Complete reference for all 10 meta-tools (parameters, return shapes, examples, approval requirements)
+- **`docs/api-reference/POLICY_AND_LIFECYCLE.md`**, Policy engine deep-dive: tier system, YAML config, HITL quarantine flow, approval manifest schema, integrity tracker
+- **`docs/skills/TFIDF_SEMANTIC_SEARCH.md`**, TF-IDF implementation details: tokenization, IDF computation, cosine similarity, embedding cache, custom provider interface
+- **`docs/skills/SKILLS.md`**, Complete Skills System guide: SKILL.md format, progressive disclosure levels, MCP resource exposure, LangChain non-MCP helpers, semantic search API
+- **`docs/framework-integrations/LANGCHAIN.md`**, Added Skills Integration (Non-MCP) section: `getSkillsMetadata` + `buildRelevantSkillPrompt` API reference with full options and code patterns
+- **`docs/ROADMAP.md`**, Updated with alpha.14 focus (agent-callable TF-IDF, `matimo_search_skills`, dynamic tool filtering)
+- **`docs/tool-development/TOOL_SPECIFICATION.md`**, `execution.type: function` fully documented with trust model
 
 ### 🧪 Test Coverage
 
@@ -1872,9 +1915,9 @@ print(f"Loaded {len(tools)} tools")
 
 All packages bumped to v0.1.0-alpha.13:
 
-- `@matimo/core` — Skills, policy engine, 10 meta-tools, HITL quarantine, security fixes, LangChain helpers
-- `@matimo/cli` — `doctor` command, `review` command, enhanced help
-- `@matimo/slack`, `@matimo/github`, `@matimo/gmail`, `@matimo/hubspot`, `@matimo/mailchimp`, `@matimo/notion`, `@matimo/postgres`, `@matimo/twilio` — Version sync, provider SKILL.md bundles in each
+- `@matimo/core`, Skills, policy engine, 10 meta-tools, HITL quarantine, security fixes, LangChain helpers
+- `@matimo/cli`, `doctor` command, `review` command, enhanced help
+- `@matimo/slack`, `@matimo/github`, `@matimo/gmail`, `@matimo/hubspot`, `@matimo/mailchimp`, `@matimo/notion`, `@matimo/postgres`, `@matimo/twilio`, Version sync, provider SKILL.md bundles in each
 
 ### ⚠️ Breaking Changes
 
@@ -1889,7 +1932,7 @@ None. All new features are additive or opt-in.
 
 ## v0.1.0-alpha.12.1
 
-> Release: Per-Execution Credential Override — Multi-tenant credential injection, `getRequiredCredentials()` DX helper, package-level release workflow (Changesets), improved test coverage
+> Release: Per-Execution Credential Override, Multi-tenant credential injection, `getRequiredCredentials()` DX helper, package-level release workflow (Changesets), improved test coverage
 
 **Released**: March 12, 2026
 
@@ -1897,7 +1940,7 @@ None. All new features are additive or opt-in.
 
 **Per-Execution Credential Override** (`@matimo/core`)
 
-- **`ExecuteOptions.credentials`** — Pass `Record<string, string>` per `execute()` call; credentials are scoped to that execution and never written to `process.env`
+- **`ExecuteOptions.credentials`**, Pass `Record<string, string>` per `execute()` call; credentials are scoped to that execution and never written to `process.env`
 - **Priority lookup chain**: `credentials[key]` → `credentials[MATIMO_key]` → `process.env[MATIMO_key]` → `process.env[key]`
 - **All executor types updated**: `HttpExecutor`, `CommandExecutor`, `FunctionExecutor` all accept and forward per-call credentials
 - **Fully backward compatible**: existing code without `options` is unaffected
@@ -1942,9 +1985,9 @@ None. All new features are additive or opt-in.
 
 All packages bumped to v0.1.0-alpha.12.1:
 
-- `@matimo/core` — `ExecuteOptions`, `getRequiredCredentials()`, new tests
-- `@matimo/cli` — Version sync
-- `@matimo/slack`, `@matimo/github`, `@matimo/gmail`, `@matimo/hubspot`, `@matimo/mailchimp`, `@matimo/notion`, `@matimo/postgres`, `@matimo/twilio` — Version sync
+- `@matimo/core`, `ExecuteOptions`, `getRequiredCredentials()`, new tests
+- `@matimo/cli`, Version sync
+- `@matimo/slack`, `@matimo/github`, `@matimo/gmail`, `@matimo/hubspot`, `@matimo/mailchimp`, `@matimo/notion`, `@matimo/postgres`, `@matimo/twilio`, Version sync
 
 ### ⚠️ Breaking Changes
 
@@ -1954,7 +1997,7 @@ None. The `options` parameter on `execute()` is optional; all existing call site
 
 ## v0.1.0-alpha.12
 
-> Release: First-Class MCP Support — Standalone server, pluggable secrets, Claude Desktop integration, comprehensive examples
+> Release: First-Class MCP Support, Standalone server, pluggable secrets, Claude Desktop integration, comprehensive examples
 
 **Released**: March 11, 2026
 
@@ -1963,52 +2006,52 @@ None. The `options` parameter on `execute()` is optional; all existing call site
 **MCP Server Implementation** (`@matimo/core/mcp`)
 
 - **Dual-transport support**:
-  - **Stdio transport** — Lightweight, no networking, perfect for Claude Desktop and local agents
-  - **Streamable HTTP transport** — Remote deployment ready, bearer token auth, reconnect logic
-- **Tool discovery & execution** — MCP protocol compliant; Claude instantly sees all loaded tools
-- **Session management** — Handles MCP client lifecycle, graceful shutdown with active connection draining
-- **Zero configuration** — Works with default YAML tool definitions; no MCP-specific schema needed
+  - **Stdio transport**, Lightweight, no networking, perfect for Claude Desktop and local agents
+  - **Streamable HTTP transport**, Remote deployment ready, bearer token auth, reconnect logic
+- **Tool discovery & execution**, MCP protocol compliant; Claude instantly sees all loaded tools
+- **Session management**, Handles MCP client lifecycle, graceful shutdown with active connection draining
+- **Zero configuration**, Works with default YAML tool definitions; no MCP-specific schema needed
 
 **Pluggable Secret Resolution** (`SecretResolverChain`)
 
 - **Multiple backends supported**:
-  - `env` — Load from environment variables (fastest, default)
-  - `dotenv` — Load from `.env` file (development friendly)
-  - `vault` — HashiCorp Vault integration (enterprise secrets)
-  - `aws` — AWS Secrets Manager integration (cloud-native)
-- **Automatic injection** — Tool parameters matching auth patterns (token, key, secret, etc.) auto-resolved server-side
-- **Chain resolution** — Try resolvers in order; fall back gracefully if missing
+  - `env`, Load from environment variables (fastest, default)
+  - `dotenv`, Load from `.env` file (development friendly)
+  - `vault`, HashiCorp Vault integration (enterprise secrets)
+  - `aws`, AWS Secrets Manager integration (cloud-native)
+- **Automatic injection**, Tool parameters matching auth patterns (token, key, secret, etc.) auto-resolved server-side
+- **Chain resolution**, Try resolvers in order; fall back gracefully if missing
 
 **CLI Commands: MCP First Class**
 
-- **`matimo mcp`** — Start MCP server
-  - `--transport stdio` — Default, no networking
-  - `--transport http --port 3000` — Remote, auth-ready
-  - `--tools slack,gmail` — Tool allowlist/denylist
-  - `--secrets env,dotenv,vault` — Enable secret backends
-- **`matimo mcp setup`** — Generate Claude Desktop config
+- **`matimo mcp`**, Start MCP server
+  - `--transport stdio`, Default, no networking
+  - `--transport http --port 3000`, Remote, auth-ready
+  - `--tools slack,gmail`, Tool allowlist/denylist
+  - `--secrets env,dotenv,vault`, Enable secret backends
+- **`matimo mcp setup`**, Generate Claude Desktop config
   - Auto-discovers Matimo bin path
   - Generates valid `claude_desktop_config.json`
   - Writes to `~/.config/Claude/claude_desktop_config.json` (macOS/Linux)
 
 **New Examples: Complete MCP Integration**
 
-- **`examples/mcp/`** — Full-featured MCP demo
-  - `agent-stdio.ts` — Claude Desktop integration via stdio
-  - `agent-http.ts` — LangChain agent via HTTP transport
-  - `agent.ts` — Unified agent supporting both transports
-  - `README.md` — Step-by-step setup with real Slack tools
-  - `.env.example` — All environment variables documented
-  - `package.json` scripts — `pnpm agent:stdio`, `pnpm agent:http`, `pnpm mcp:start:http`
+- **`examples/mcp/`**, Full-featured MCP demo
+  - `agent-stdio.ts`, Claude Desktop integration via stdio
+  - `agent-http.ts`, LangChain agent via HTTP transport
+  - `agent.ts`, Unified agent supporting both transports
+  - `README.md`, Step-by-step setup with real Slack tools
+  - `.env.example`, All environment variables documented
+  - `package.json` scripts, `pnpm agent:stdio`, `pnpm agent:http`, `pnpm mcp:start:http`
 
 ### 📚 Documentation
 
-- **`docs/MCP.md`** — Complete MCP architecture guide
+- **`docs/MCP.md`**, Complete MCP architecture guide
   - Endpoints reference (GET /mcp for health, SSE for streams)
   - MCP spec compliance notes
   - TLS setup (mkcert recommended for local HTTPS)
   - Troubleshooting guide
-- **`examples/mcp/README.md`** — Quick start (5 minutes to Langchain Agent with Slack integration via mcp)
+- **`examples/mcp/README.md`**, Quick start (5 minutes to Langchain Agent with Slack integration via mcp)
   - Prerequisites (Node, npm, OpenAI key, Slack token)
   - Quick Start section with 2 patterns (stdio, HTTP)
   - Environment variable reference
@@ -2018,26 +2061,26 @@ None. The `options` parameter on `execute()` is optional; all existing call site
 
 **CodeQL Fixes**
 
-- **Polynomial regex (ReDoS)** — Fixed `/\{([^}]+)\}/g` → `/\{(\w+)\}/g` in `tool-converter.ts`
-- **TLS bypass removed** — Deleted `NODE_TLS_REJECT_UNAUTHORIZED = '0'` from examples; plain HTTP default for localhost
-- **HTTP server shutdown** — Added `closeIdleConnections()` + `closeAllConnections()` to drain active SSE streams before closing
+- **Polynomial regex (ReDoS)**, Fixed `/\{([^}]+)\}/g` → `/\{(\w+)\}/g` in `tool-converter.ts`
+- **TLS bypass removed**, Deleted `NODE_TLS_REJECT_UNAUTHORIZED = '0'` from examples; plain HTTP default for localhost
+- **HTTP server shutdown**, Added `closeIdleConnections()` + `closeAllConnections()` to drain active SSE streams before closing
 
 **CLI Robustness**
 
-- **Flag validation** — All value-consuming flags now guard against missing args with clear error messages
-- **Auto-execution detection** — Fixed to handle different `tsx` versions' argv-shifting behavior
+- **Flag validation**, All value-consuming flags now guard against missing args with clear error messages
+- **Auto-execution detection**, Fixed to handle different `tsx` versions' argv-shifting behavior
 
 **Schema Fixes**
 
-- **Zod optional-before-default** — Fixed parameter-to-Zod conversion so defaults apply correctly to non-required params
+- **Zod optional-before-default**, Fixed parameter-to-Zod conversion so defaults apply correctly to non-required params
 
 ### 📦 Packages
 
 All packages bumped to v0.1.0-alpha.12:
 
-- `@matimo/core` — New `mcp` exports; schema/security fixes
-- `matimo-cli` — New `mcp` and `mcp setup` commands; updated help
-- `matimo-mcp-examples` — New project with full MCP integration
+- `@matimo/core`, New `mcp` exports; schema/security fixes
+- `matimo-cli`, New `mcp` and `mcp setup` commands; updated help
+- `matimo-mcp-examples`, New project with full MCP integration
 
 ### 🎯 Key Achievements
 
@@ -2059,7 +2102,7 @@ None. MCP is additive; existing SDK patterns (Factory, Decorator, LangChain) unc
 **Try MCP in 5 minutes:**
 
 ```bash
-# 1. Start MCP server (stdio — Claude Desktop compatible)
+# 1. Start MCP server (stdio, Claude Desktop compatible)
 npx matimo mcp
 
 # 2. In another terminal, generate Claude Desktop config
@@ -2092,23 +2135,23 @@ MATIMO_MCP_TOKEN=secret pnpm agent:http
 
 **New Providers** (11 New Tools)
 
-- **Twilio Provider** (`packages/twilio`) — **4 SMS/MMS Tools**
-  - `twilio-send-sms` — Send SMS to E.164 formatted phone numbers with message content and optional callbacks
-  - `twilio-send-mms` — Send MMS with media URLs to recipients
-  - `twilio-get-message` — Retrieve message status and details by SID
-  - `twilio-list-messages` — List messages with filtering (to/from phone, date, pagination)
+- **Twilio Provider** (`packages/twilio`), **4 SMS/MMS Tools**
+  - `twilio-send-sms`, Send SMS to E.164 formatted phone numbers with message content and optional callbacks
+  - `twilio-send-mms`, Send MMS with media URLs to recipients
+  - `twilio-get-message`, Retrieve message status and details by SID
+  - `twilio-list-messages`, List messages with filtering (to/from phone, date, pagination)
   - E.164 phone number format validation and handling
   - Trial account support (50 messages/day limit)
   - Full Twilio Programmable Messaging API integration
 
-- **Mailchimp Provider** (`packages/mailchimp`) — **7 Email Marketing Tools**
-  - `mailchimp-get-lists` — Retrieve email lists from account
-  - `mailchimp-add-list-member` — Add subscribers to lists (with merge fields)
-  - `mailchimp-update-list-member` — Update subscriber information (email, name, status)
-  - `mailchimp-get-list-members` — Query list members with pagination
-  - `mailchimp-remove-list-member` — Remove subscribers from lists
-  - `mailchimp-create-campaign` — Create new email campaigns with templates
-  - `mailchimp-send-campaign` — Send campaigns to lists with content
+- **Mailchimp Provider** (`packages/mailchimp`), **7 Email Marketing Tools**
+  - `mailchimp-get-lists`, Retrieve email lists from account
+  - `mailchimp-add-list-member`, Add subscribers to lists (with merge fields)
+  - `mailchimp-update-list-member`, Update subscriber information (email, name, status)
+  - `mailchimp-get-list-members`, Query list members with pagination
+  - `mailchimp-remove-list-member`, Remove subscribers from lists
+  - `mailchimp-create-campaign`, Create new email campaigns with templates
+  - `mailchimp-send-campaign`, Send campaigns to lists with content
   - Full Mailchimp Marketing API integration with OAuth2
   - Campaign scheduling and performance tracking
 
@@ -2168,10 +2211,10 @@ MATIMO_MCP_TOKEN=secret pnpm agent:http
   - Numbers and booleans automatically converted to strings for form submission
 
 - **Twilio Setup**: Environment variables required
-  - `TWILIO_ACCOUNT_SID` — Find in Twilio Console
-  - `TWILIO_AUTH_TOKEN` — Find in Twilio Console
-  - `TWILIO_FROM_NUMBER` — Phone number to send from (E.164 format: +1234567890)
-  - `TWILIO_TO_NUMBER` — Optional; can also be passed as parameter
+  - `TWILIO_ACCOUNT_SID`, Find in Twilio Console
+  - `TWILIO_AUTH_TOKEN`, Find in Twilio Console
+  - `TWILIO_FROM_NUMBER`, Phone number to send from (E.164 format: +1234567890)
+  - `TWILIO_TO_NUMBER`, Optional; can also be passed as parameter
 
 - **Mailchimp Setup**: OAuth2 or API key
   - API key: Set `MATIMO_MAILCHIMP_API_KEY` (Basic Auth with 'user' + key)
@@ -2209,9 +2252,9 @@ MATIMO_MCP_TOKEN=secret pnpm agent:http
 
 - **Notion Examples** (Factory, Decorator, LangChain patterns)
   - Three complete example scripts for integrating Notion tools
-  - **Factory Pattern** (`notion-factory.ts`) — Direct tool execution with database discovery and real operations
-  - **Decorator Pattern** (`notion-decorator.ts`) — Class-based `@tool()` decorator pattern
-  - **LangChain Pattern** (`notion-langchain.ts`) — AI agent with OpenAI GPT-4o-mini that auto-discovers databases
+  - **Factory Pattern** (`notion-factory.ts`), Direct tool execution with database discovery and real operations
+  - **Decorator Pattern** (`notion-decorator.ts`), Class-based `@tool()` decorator pattern
+  - **LangChain Pattern** (`notion-langchain.ts`), AI agent with OpenAI GPT-4o-mini that auto-discovers databases
   - Comprehensive README with setup, environment configuration, and troubleshooting
 
 - **HTTP Executor Enhancements**
@@ -2327,11 +2370,11 @@ MATIMO_MCP_TOKEN=secret pnpm agent:http
 
 ### 🚀 Highlights
 
-- **Unified approval system** — Reworked approvals for destructive operations across core tools (`edit`, `execute`, `read`, `search`) with a single `requires_approval` flow and integration into `MatimoInstance`.
-- **Structured logging** — Integrated Winston for consistent, structured logs across core packages.
-- **New GitHub provider tools** — Added tools to manage repositories, releases, pull requests, and code search.
-- **Examples & tests updated** — Examples refactored to use the new approval flow; test coverage expanded across core modules.
-- **CI / release fixes** — Discord notification payload fixes and release workflow improvements.
+- **Unified approval system**, Reworked approvals for destructive operations across core tools (`edit`, `execute`, `read`, `search`) with a single `requires_approval` flow and integration into `MatimoInstance`.
+- **Structured logging**, Integrated Winston for consistent, structured logs across core packages.
+- **New GitHub provider tools**, Added tools to manage repositories, releases, pull requests, and code search.
+- **Examples & tests updated**, Examples refactored to use the new approval flow; test coverage expanded across core modules.
+- **CI / release fixes**, Discord notification payload fixes and release workflow improvements.
 
 ### 📦 Packages
 
@@ -2358,14 +2401,14 @@ MATIMO_MCP_TOKEN=secret pnpm agent:http
 ### 🔧 Updates
 
 #### CI/CD Improvements
-- **Fixed Discord webhook notifications** — Proper JSON escaping for release notes with special characters
-- **Dynamic package discovery** — Automatically extracts publishable packages from `pnpm-workspace.yaml` instead of hardcoding
-- **Improved error handling** — Better escaping of quotes, backslashes, and newlines in release notes payload
+- **Fixed Discord webhook notifications**, Proper JSON escaping for release notes with special characters
+- **Dynamic package discovery**, Automatically extracts publishable packages from `pnpm-workspace.yaml` instead of hardcoding
+- **Improved error handling**, Better escaping of quotes, backslashes, and newlines in release notes payload
 
 #### Security & Robustness
 - All special characters (quotes, newlines, backslashes) in release notes are now safely escaped via jq
 - Webhook URL passed securely via GitHub Actions secrets
-- No hardcoded package lists — future packages auto-discovered
+- No hardcoded package lists, future packages auto-discovered
 
 ### 📊 Changes
 - npm-release.yml workflow improvements
@@ -2387,39 +2430,39 @@ MATIMO_MCP_TOKEN=secret pnpm agent:http
 ### 🚀 New Features
 
 #### Postgres Package & Tools
-- **New `@matimo/postgres` package** — Production-ready PostgreSQL tool provider
-- **`postgres-execute-sql` tool** — Execute arbitrary SQL with parameterized query support for safety
+- **New `@matimo/postgres` package**, Production-ready PostgreSQL tool provider
+- **`postgres-execute-sql` tool**, Execute arbitrary SQL with parameterized query support for safety
 - **Two authentication methods**:
   - Connection string: `MATIMO_POSTGRES_URL=postgresql://...`
   - Separate env vars: `MATIMO_POSTGRES_HOST`, `MATIMO_POSTGRES_PORT`, `MATIMO_POSTGRES_USER`, `MATIMO_POSTGRES_PASSWORD`, `MATIMO_POSTGRES_DB`
 
 #### SQL Approval Workflow System
-- **`SQLApprovalManager` core class** — Centralized approval management for destructive queries (DELETE, DROP, UPDATE, ALTER, TRUNCATE)
-- **Interactive approval prompts** — Real-time user approval for sensitive SQL operations
-- **Smart detection** — Automatically classifies queries as read-only or write/destructive
-- **Session caching** — Approve once per session, reduces repeated prompts
-- **Auto-approval mode** — Set `MATIMO_SQL_AUTO_APPROVE=true` for CI/CD environments
-- **Custom approval callbacks** — Integrate with your own approval logic via `setApprovalCallback()`
+- **`SQLApprovalManager` core class**, Centralized approval management for destructive queries (DELETE, DROP, UPDATE, ALTER, TRUNCATE)
+- **Interactive approval prompts**, Real-time user approval for sensitive SQL operations
+- **Smart detection**, Automatically classifies queries as read-only or write/destructive
+- **Session caching**, Approve once per session, reduces repeated prompts
+- **Auto-approval mode**, Set `MATIMO_SQL_AUTO_APPROVE=true` for CI/CD environments
+- **Custom approval callbacks**, Integrate with your own approval logic via `setApprovalCallback()`
 
 ### 📚 Examples & Documentation
 
 #### 4 Complete Postgres Examples
 All 3 integration patterns (Factory, Decorator, LangChain) + SQL approval workflow:
-1. **Factory Pattern** — Direct tool execution with Matimo SDK
-2. **Decorator Pattern** — Class-based `@tool()` decorator usage
-3. **LangChain Pattern** — AI agent integration with table discovery and analysis
-4. **Approval Workflow** — Interactive SQL approval with automatic/manual modes
+1. **Factory Pattern**, Direct tool execution with Matimo SDK
+2. **Decorator Pattern**, Class-based `@tool()` decorator usage
+3. **LangChain Pattern**, AI agent integration with table discovery and analysis
+4. **Approval Workflow**, Interactive SQL approval with automatic/manual modes
 
 #### Comprehensive Documentation
-- **Postgres Package README** — Complete tool specification, examples, authentication methods, error handling
-- **Examples README** — Sequential Discovery Pattern, Approval Workflow Guide, integration patterns
-- **`.env.example`** — Postgres configuration with both auth methods documented
-- **Inline code comments** — All examples extensively documented for easy understanding
+- **Postgres Package README**, Complete tool specification, examples, authentication methods, error handling
+- **Examples README**, Sequential Discovery Pattern, Approval Workflow Guide, integration patterns
+- **`.env.example`**, Postgres configuration with both auth methods documented
+- **Inline code comments**, All examples extensively documented for easy understanding
 
 
 #### CI/CD Enhancements
-- **Discord webhook notifications** — Automatic release notifications in Discord channel
-- **Workflow improvement** — npm-release workflow now posts Discord embed with release notes extracted from `docs/RELEASES.md`
+- **Discord webhook notifications**, Automatic release notifications in Discord channel
+- **Workflow improvement**, npm-release workflow now posts Discord embed with release notes extracted from `docs/RELEASES.md`
 
 ### 📦 Package Updates
 
@@ -2435,9 +2478,9 @@ All 3 integration patterns (Factory, Decorator, LangChain) + SQL approval workfl
 ### 🔧 Developer Experience
 
 #### New APIs
-- `SQLApprovalManager.isApproved(sql, mode)` — Check if SQL is approved, prompts user if needed
-- `SQLApprovalManager.setApprovalCallback()` — Custom approval callback integration
-- `setSQLApprovalManager()` — Global singleton support for cross-module approval management
+- `SQLApprovalManager.isApproved(sql, mode)`, Check if SQL is approved, prompts user if needed
+- `SQLApprovalManager.setApprovalCallback()`, Custom approval callback integration
+- `setSQLApprovalManager()`, Global singleton support for cross-module approval management
 
 #### Configuration
 - Environment variables for Postgres connection (2 methods)
@@ -2446,17 +2489,17 @@ All 3 integration patterns (Factory, Decorator, LangChain) + SQL approval workfl
 
 ### 🐛 Fixes & Improvements
 
-- **Error messages** — Helpful hints for connection failures (ECONNREFUSED, missing role, missing database)
-- **Non-TTY handling** — Approval prompt properly rejects in non-interactive environments (CI/CD)
-- **Parameter validation** — Strict validation of SQL parameters in approval checks
-- **Encoding support** — Proper handling of connection string encoding for special characters in passwords
+- **Error messages**, Helpful hints for connection failures (ECONNREFUSED, missing role, missing database)
+- **Non-TTY handling**, Approval prompt properly rejects in non-interactive environments (CI/CD)
+- **Parameter validation**, Strict validation of SQL parameters in approval checks
+- **Encoding support**, Proper handling of connection string encoding for special characters in passwords
 
 
 ### 🔗 Related Documentation
 
-- [Postgres Package README](../typescript/packages/postgres/README.md) — Tool specifications and usage
-- [Examples README](../typescript/examples/README.md) — Sequential discovery pattern, approval workflow
-- [Tool Development Guide](./tool-development/ADDING_TOOLS.md) — How to create new tools
+- [Postgres Package README](../typescript/packages/postgres/README.md), Tool specifications and usage
+- [Examples README](../typescript/examples/README.md), Sequential discovery pattern, approval workflow
+- [Tool Development Guide](./tool-development/ADDING_TOOLS.md), How to create new tools
 
 ### ⚠️ Breaking Changes
 
@@ -2472,27 +2515,27 @@ None. This is a purely additive release.
 
 ### Security & Safety Improvements
 
-- **Approval flow for file operation tools** — File read/write operations now require explicit approval to prevent unauthorized access
-- **Command injection detection in execute tool** — Added security validation to detect and block potentially malicious shell commands
+- **Approval flow for file operation tools**, File read/write operations now require explicit approval to prevent unauthorized access
+- **Command injection detection in execute tool**, Added security validation to detect and block potentially malicious shell commands
 
 ### Core Tools Architecture Overhaul
 
-- **All core tools converted to function-type execution** — Eliminates subprocess spawning and `tsx` PATH dependencies
-- **Unified execution model** — All core tools now use direct async function calls for better performance and error handling
+- **All core tools converted to function-type execution**, Eliminates subprocess spawning and `tsx` PATH dependencies
+- **Unified execution model**, All core tools now use direct async function calls for better performance and error handling
 - **Core tools suite expanded**:
-  - **execute** — Execute shell commands with timeout, cwd control, and environment variables
-  - **read** — Read files with line range support, encoding detection, and large file handling
-  - **edit** — Edit/replace file contents with optional encoding and backup support
-  - **search** — Search files using grep patterns with line output and context display
-  - **web** — Fetch and parse web content with headers, cookies, and response validation
-  - **calculator** — Refactored to function-type for consistency
+  - **execute**, Execute shell commands with timeout, cwd control, and environment variables
+  - **read**, Read files with line range support, encoding detection, and large file handling
+  - **edit**, Edit/replace file contents with optional encoding and backup support
+  - **search**, Search files using grep patterns with line output and context display
+  - **web**, Fetch and parse web content with headers, cookies, and response validation
+  - **calculator**, Refactored to function-type for consistency
 
 ### Execution Model Improvements
 
-- **No external dependencies** — Core tools no longer depend on `tsx` or other CLI tools
-- **Direct in-process execution** — Function-based tools execute directly without subprocess overhead
-- **Better error handling** — Native exception throwing instead of stdout/stderr parsing
-- **Simpler type safety** — Direct TypeScript function signatures for all tools
+- **No external dependencies**, Core tools no longer depend on `tsx` or other CLI tools
+- **Direct in-process execution**, Function-based tools execute directly without subprocess overhead
+- **Better error handling**, Native exception throwing instead of stdout/stderr parsing
+- **Simpler type safety**, Direct TypeScript function signatures for all tools
 
 ### Testing & Examples
 
@@ -2505,23 +2548,23 @@ None. This is a purely additive release.
 
 ### Schema & Tool Loading Improvements
 
-- **Enhanced ToolDefinitionSchema** — Better parameter validation and default value handling
-- **Improved tool caching** — Tool packages cached for faster discovery and loading
-- **Better tool discovery** — Provider auto-discovery with efficient lookup
-- **Passthrough validation removed** — Stricter schema validation for tool definitions
-- **Default parameters support** — YAML definitions can now specify default values
+- **Enhanced ToolDefinitionSchema**, Better parameter validation and default value handling
+- **Improved tool caching**, Tool packages cached for faster discovery and loading
+- **Better tool discovery**, Provider auto-discovery with efficient lookup
+- **Passthrough validation removed**, Stricter schema validation for tool definitions
+- **Default parameters support**, YAML definitions can now specify default values
 
 ### Developer Experience
 
-- **Unified core tools** — Consistent execution model across all built-in tools
-- **Cleaner imports** — Tools properly structured under `packages/core/tools/`
-- **commitlint updates** — Added support for 'example' commit type in conventional commits
+- **Unified core tools**, Consistent execution model across all built-in tools
+- **Cleaner imports**, Tools properly structured under `packages/core/tools/`
+- **commitlint updates**, Added support for 'example' commit type in conventional commits
 
 ### Quality & Reliability
 
-- **Build fixes** — Resolved issues from previous release
-- **Lint fixes** — Eliminated linting issues in updated code
-- **Type safety** — All tools properly typed with strict TypeScript checking
+- **Build fixes**, Resolved issues from previous release
+- **Lint fixes**, Eliminated linting issues in updated code
+- **Type safety**, All tools properly typed with strict TypeScript checking
 
 ## Architecture Comparison
 
@@ -2550,17 +2593,17 @@ execution:
 
 ### Core Utilities (6 tools)
 
-- `calculator` — Arithmetic operations (add, subtract, multiply, divide)
-- `execute` — Execute shell commands with full control
-- `read` — Read file contents with line ranges
-- `edit` — Edit/replace file contents
-- `search` — Search files by pattern
-- `web` — Fetch and parse web content
+- `calculator`, Arithmetic operations (add, subtract, multiply, divide)
+- `execute`, Execute shell commands with full control
+- `read`, Read file contents with line ranges
+- `edit`, Edit/replace file contents
+- `search`, Search files by pattern
+- `web`, Fetch and parse web content
 
 ### Provider Integrations (21+ tools)
 
-- `slack` — 16+ Slack tools (messaging, channels, users, etc.)
-- `gmail` — 5 Gmail tools (send, list, get, draft, delete)
+- `slack`, 16+ Slack tools (messaging, channels, users, etc.)
+- `gmail`, 5 Gmail tools (send, list, get, draft, delete)
 
 ## Examples
 
@@ -2640,15 +2683,15 @@ const result = await matimo.execute('read', {...});
 const result = await matimo.execute('read', {...});
 ```
 
-API remains the same — no code changes needed! Just update Matimo version.
+API remains the same, no code changes needed! Just update Matimo version.
 
 ## Testing & Quality
 
 - ✅ **Improved test coverage** across all packages
-- ✅ **No lint errors** — Strict ESLint configuration
-- ✅ **100% TypeScript strict mode** — Full type safety
-- ✅ **Complete test coverage** — Unit + integration tests for all tools
-- ✅ **All examples tested** — 3 patterns × 6 core tools
+- ✅ **No lint errors**, Strict ESLint configuration
+- ✅ **100% TypeScript strict mode**, Full type safety
+- ✅ **Complete test coverage**, Unit + integration tests for all tools
+- ✅ **All examples tested**, 3 patterns × 6 core tools
 
 ## Known Issues & Limitations
 

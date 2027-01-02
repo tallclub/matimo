@@ -92,7 +92,7 @@ export default async function matimoGetToolStatus(
   } else if (pendingTools.includes(params.name)) {
     approvalState = 'pending';
   } else {
-    // Tool exists on disk but no pending record and not approved — treat as pending
+    // Tool exists on disk but no pending record and not approved, treat as pending
     approvalState = 'pending';
   }
 

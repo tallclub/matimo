@@ -10,7 +10,7 @@ from matimo.mcp.server import MCPServer, MCPServerOptions
 def _is_port_in_use(port: int, host: str = "127.0.0.1") -> bool:
     """Return True if the TCP port is already in use on the given host.
 
-    This attempts to bind the socket — if binding fails the port is taken.
+    This attempts to bind the socket, if binding fails the port is taken.
     """
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)

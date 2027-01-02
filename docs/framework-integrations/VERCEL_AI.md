@@ -1,6 +1,6 @@
 # Vercel AI SDK Integration
 
-> ⚠️ **Not yet implemented.** `convertToolsToVercelAI` does not exist in the current SDK — the export
+> ⚠️ **Not yet implemented.** `convertToolsToVercelAI` does not exist in the current SDK, the export
 > is commented out in `typescript/packages/core/src/index.ts` and `integrations/vercel-ai.ts` was
 > never written (only `integrations/langchain.ts` exists today). Everything below describes the
 > planned API, not something you can `import` and run yet. For a working framework integration, see
@@ -46,7 +46,7 @@ npm install matimo ai @ai-sdk/openai
 pnpm add matimo ai @ai-sdk/openai
 ```
 
-> `ai` and `@ai-sdk/openai` are peer dependencies — install the providers you need.
+> `ai` and `@ai-sdk/openai` are peer dependencies, install the providers you need.
 
 ## Basic Usage
 
@@ -58,7 +58,7 @@ import { openai } from '@ai-sdk/openai';
 // 1. Load tool definitions from YAML
 const matimo = await MatimoInstance.init('./tools');
 
-// 2. Convert once — synchronous, no await needed
+// 2. Convert once, synchronous, no await needed
 const tools = convertToolsToVercelAI(
   matimo.listTools(),
   matimo,
@@ -159,7 +159,7 @@ complete working agent today, see [`typescript/examples/tools/agents/langchain-a
 | Feature | Vercel AI | LangChain |
 |---------|-----------|-----------|
 | Return type | `VercelAIToolSet` (plain object) | `LangChainTool[]` (array) |
-| Async | No — synchronous | Yes — async (lazy loads `@langchain/core`) |
+| Async | No, synchronous | Yes, async (lazy loads `@langchain/core`) |
 | Streaming | Via `streamText` | Via LangChain chains |
 | Schema format | Zod (inline) | Zod (bound to `tool()` fn) |
 | Peer dependency | `ai` | `@langchain/core` |

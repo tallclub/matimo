@@ -9,7 +9,7 @@ metadata:
 
 # Policy Validation: Security Rules and Enforcement
 
-This skill teaches you **Matimo's policy engine** — the deterministic rules that decide which tools you may create and what happens each time a tool runs.
+This skill teaches you **Matimo's policy engine**, the deterministic rules that decide which tools you may create and what happens each time a tool runs.
 
 ## Core Principle: The Developer Sets Policy, You Work Within It
 
@@ -30,8 +30,8 @@ const matimo = await MatimoInstance.init({
 
 ## Two Layers
 
-1. **When a tool loads** — every tool you create is *untrusted* and must pass 9 content rules. A tool that breaks a critical or high rule never reaches the registry.
-2. **Every time a tool runs** — the call is risk-classified, checked against execution gates, and may need a human's approval.
+1. **When a tool loads**, every tool you create is *untrusted* and must pass 9 content rules. A tool that breaks a critical or high rule never reaches the registry.
+2. **Every time a tool runs**, the call is risk-classified, checked against execution gates, and may need a human's approval.
 
 ---
 
@@ -69,7 +69,7 @@ matimo_validate_tool(yaml_content: "<complete YAML>")
 ```
 
 - `valid` is `true` exactly when `matimo_create_tool` would accept the definition.
-- Match on `rule`, not on `message` — the wording can change.
+- Match on `rule`, not on `message`, the wording can change.
 - `matimo_validate_tool` uses the **default** rules. The developer's own `allowedDomains`, `allowedHttpMethods` and `allowedCredentials` apply when the tool loads, so a valid tool can still be listed in `rejected` by `matimo_reload_tools` with `blocked-domain`, `blocked-http-method` or `unauthorized-credential`.
 
 ### Examples
@@ -179,7 +179,7 @@ This is why a tool you create cannot run until `matimo_approve_tool` makes it `a
 
 ### Human approval
 
-A call asks a human first when its tool has `requires_approval: true`, when it is an HTTP DELETE or command tool (unless it declares `requires_approval: false`), or when a `sql` or `command` argument contains a destructive keyword such as `DROP`, `DELETE` or `TRUNCATE`. The developer decides how: an approval callback, or patterns of tools that never ask. With neither, the call is refused. If a human declines, report it — do not retry the same call.
+A call asks a human first when its tool has `requires_approval: true`, when its execution risk is medium or above (an HTTP POST/PUT/PATCH/DELETE write, a command tool, or a function tool declaring `risk: medium` or higher) unless it declares `requires_approval: false`, or when a `sql` or `command` argument contains a destructive keyword such as `DROP`, `DELETE` or `TRUNCATE`. The developer decides how: an approval callback, or patterns of tools that never ask. With neither, the call is refused. If a human declines, report it, do not retry the same call.
 
 The developer can also quarantine every call at or above a risk level for review, whatever the tool declares.
 
@@ -219,11 +219,11 @@ Explain the block to the user plainly. Never try to disguise a URL, split a requ
 
 ## Key Principles
 
-1. ✅ **The developer owns the policy** — you cannot change it, and should not try
-2. ✅ **Validate before creating** — `matimo_validate_tool` reports the rule ids
-3. ✅ **Developer rules apply at load** — check `rejected` after every reload
-4. ✅ **Created tools always need a human** — approval is never automatic
-5. ✅ **Prefer GET and public APIs** — the simplest tools pass every rule
+1. ✅ **The developer owns the policy**, you cannot change it, and should not try
+2. ✅ **Validate before creating**, `matimo_validate_tool` reports the rule ids
+3. ✅ **Developer rules apply at load**, check `rejected` after every reload
+4. ✅ **Created tools always need a human**, approval is never automatic
+5. ✅ **Prefer GET and public APIs**, the simplest tools pass every rule
 
 ---
 

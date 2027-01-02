@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-CONVERT_TO_FILE TOOL — CREWAI CREW
+CONVERT_TO_FILE TOOL, CREWAI CREW
 ============================================================================
 
 PATTERN: CrewAI Crew with a report-writer agent
@@ -45,7 +45,7 @@ load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 async def approve(request: ApprovalRequest) -> bool:
     """Ask in the terminal before any tool call that needs approval."""
-    print(f"\n🔒  Approval required — {request.tool_name}: {request.params}")
+    print(f"\n🔒  Approval required, {request.tool_name}: {request.params}")
     if not sys.stdin.isatty():
         print(
             "    ❌  Rejected: no terminal. Pre-approve with "
@@ -65,7 +65,7 @@ DEFAULT_TASK = (
 
 async def run(task: str) -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Convert To File Tool — CrewAI Crew                 ║")
+    print("║     Convert To File Tool, CrewAI Crew                 ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     if not os.environ.get("OPENAI_API_KEY"):
@@ -92,7 +92,7 @@ async def run(task: str) -> None:
         goal="Convert structured content (JSON, CSV, Markdown, text) into the file format a stakeholder needs.",
         backstory=(
             "You are a meticulous report writer who turns raw JSON, CSV, Markdown, "
-            "and plain text into polished deliverable files — CSV exports, JSON "
+            "and plain text into polished deliverable files, CSV exports, JSON "
             "payloads, and Markdown reports rendered as PDF or Word documents."
         ),
         llm="gpt-4o-mini",
@@ -113,7 +113,7 @@ async def run(task: str) -> None:
         verbose=True,
     )
 
-    # ── 4. Run crew (kickoff is synchronous — wrap in executor) ───────────────
+    # ── 4. Run crew (kickoff is synchronous, wrap in executor) ───────────────
     print(f"🎯  Task: {task}\n")
     print("─" * 60)
 

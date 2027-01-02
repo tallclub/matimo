@@ -21,7 +21,7 @@ export class WinstonMatimoLogger implements MatimoLogger {
     this.winstonLogger = winston.createLogger({
       level: winstonLevel,
       // When logLevel is 'silent', suppress ALL output. This is critical for
-      // MCP stdio transport where stdout is reserved for JSON-RPC messages —
+      // MCP stdio transport where stdout is reserved for JSON-RPC messages,
       // any non-JSON output (even error logs) corrupts the protocol.
       silent: config.logLevel === 'silent',
       format,
@@ -39,7 +39,7 @@ export class WinstonMatimoLogger implements MatimoLogger {
 
   private mapLogLevel(level: LogLevel): string {
     const levelMap: Record<LogLevel, string> = {
-      silent: 'error', // Winston level when silent — actual suppression handled by silent: true
+      silent: 'error', // Winston level when silent, actual suppression handled by silent: true
       error: 'error',
       warn: 'warn',
       info: 'info',

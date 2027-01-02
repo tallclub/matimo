@@ -1,0 +1,29 @@
+# Zendesk Provider Definition
+#
+# Governed write tools only: every tool declares an explicit risk level
+# and requires_approval: true, so a human (your onApproval callback)
+# decides before any write reaches Zendesk.
+#
+# Setup: Set `MATIMO_ZENDESK_ACCESS_TOKEN` to a Zendesk OAuth access token with write scope. Pass `subdomain` (the part before `.zendesk.com`) on every call.
+
+name: zendesk-provider
+type: provider
+version: '1.0.0'
+tags:
+  - Zendesk
+  - GovernedWrites
+
+description: |
+  Zendesk governed write tools for Matimo.
+
+  Setup: Set `MATIMO_ZENDESK_ACCESS_TOKEN` to a Zendesk OAuth access token with write scope. Pass `subdomain` (the part before `.zendesk.com`) on every call.
+
+provider:
+  name: zendesk
+  displayName: Zendesk
+  # OAuth2 endpoints for hosts that run an OAuth flow; the tools
+  # themselves read a token from the environment (see setup above).
+  endpoints:
+    authorizationUrl: https://{subdomain}.zendesk.com/oauth/authorizations/new
+    tokenUrl: https://{subdomain}.zendesk.com/oauth/tokens
+  documentation: https://developer.zendesk.com/api-reference/

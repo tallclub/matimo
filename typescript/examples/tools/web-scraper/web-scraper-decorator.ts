@@ -67,14 +67,14 @@ async function decoratorExample() {
   console.info('\n🔐 APPROVAL CONFIGURATION:');
   console.info(
     approvedPatterns
-      ? `   ✅ MATIMO_APPROVED_PATTERNS="${approvedPatterns}" — matching crawl requests are pre-approved`
-      : '   ⚠️  INTERACTIVE MODE ENABLED — you will be prompted to approve crawls'
+      ? `   ✅ MATIMO_APPROVED_PATTERNS="${approvedPatterns}", matching crawl requests are pre-approved`
+      : '   ⚠️  INTERACTIVE MODE ENABLED, you will be prompted to approve crawls'
   );
 
   const crawler = new SiteCrawler();
 
   try {
-    console.info('\n1️⃣  CRAWLING A SITE (maxDepth 0 — starting page only)');
+    console.info('\n1️⃣  CRAWLING A SITE (maxDepth 0, starting page only)');
     console.info('-'.repeat(70));
     const result = await crawler.crawl('https://example.com', 1, 0);
     if (result) {

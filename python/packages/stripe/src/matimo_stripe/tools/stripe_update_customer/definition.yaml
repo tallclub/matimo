@@ -1,0 +1,63 @@
+name: stripe_update_customer
+version: '1.0.0'
+description: Update a customer record (email, name, description, invoice prefix). Always requires human approval.
+risk: medium
+requires_approval: true
+require_any_of: [email, name, description]
+
+parameters:
+  customer_id:
+    type: string
+    required: true
+    description: Customer id (cus_...).
+  email:
+    type: string
+    required: false
+    description: New email address.
+  name:
+    type: string
+    required: false
+    description: New display name.
+  description:
+    type: string
+    required: false
+    description: New description.
+
+execution:
+  type: http
+  method: POST
+  url: 'https://api.stripe.com/v1/customers/{customer_id}'
+  allowed_hosts: ['api.stripe.com']
+  headers:
+    Authorization: 'Bearer {MATIMO_STRIPE_API_KEY}'
+    Content-Type: application/x-www-form-urlencoded
+  body:
+    email: '{email}'
+    name: '{name}'
+    description: '{description}'
+  timeout: 30000
+
+authentication:
+  type: bearer
+  location: header
+  name: Authorization
+  notes:
+    env: MATIMO_STRIPE_API_KEY
+
+output_schema:
+  type: object
+  properties:
+    success: { type: boolean }
+    data: { type: object }
+    statusCode: { type: number }
+  required: [success, statusCode]
+
+error_handling:
+  retry: 0
+
+examples:
+  - name: 'stripe_update_customer example'
+    params:
+      customer_id: 'cus_123'
+      email: 'new@example.com'
+    expected_result: 'Updated customer object.'

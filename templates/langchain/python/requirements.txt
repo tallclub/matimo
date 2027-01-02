@@ -1,0 +1,1 @@
+matimo-core[langchain]>=0.6.0

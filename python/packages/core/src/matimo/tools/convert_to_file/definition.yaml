@@ -5,12 +5,12 @@ description: >-
   Convert structured content between JSON, CSV, Markdown, and plain text into a
   target file format. Supports JSON<->CSV round-tripping, Markdown->PDF,
   Markdown->DOCX, and plain text->DOCX/TXT. Markdown is parsed into headings,
-  paragraphs, and bullet lists before being rendered into the target file — no
+  paragraphs, and bullet lists before being rendered into the target file, no
   headless browser is used, so complex CommonMark features (tables, nested
   lists, images) are not preserved. If `output_path` is provided the generated
   file is written to disk (parent directories are created as needed);
   otherwise the file is returned inline as base64. This tool only *produces*
-  files — to extract text from an existing PDF/DOCX/CSV/TXT file or URL, use
+  files, to extract text from an existing PDF/DOCX/CSV/TXT file or URL, use
   `extract_from_file` instead.
 requires_approval: true
 
@@ -34,7 +34,7 @@ parameters:
     type: string
     description: >-
       Desired output file format. Not every source_format/target_format pair
-      is supported — see the tool description for the valid combinations
+      is supported, see the tool description for the valid combinations
       (json->csv, csv->json, markdown->pdf, markdown->docx, text->docx,
       text->txt). Unsupported combinations are rejected with an error listing
       the valid pairs.

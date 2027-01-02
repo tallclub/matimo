@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-READ TOOL — DECORATOR PATTERN
+READ TOOL, DECORATOR PATTERN
 ============================================================================
 
 PATTERN: @tool Decorator
 ────────────────────────────────────────────────────────────────────────────
 Wraps Matimo tool calls in a class using the @tool("tool-name") decorator.
 The decorator intercepts method calls and routes them through Matimo
-automatically — the method body is never executed.
+automatically, the method body is never executed.
 
 Use this pattern when:
   ✅ Building class-based applications or services
@@ -18,7 +18,7 @@ Use this pattern when:
 
 SETUP:
 ────────────────────────────────────────────────────────────────────────────
-  No API key required — read is a built-in core tool.
+  No API key required, read is a built-in core tool.
 
 USAGE:
 ────────────────────────────────────────────────────────────────────────────
@@ -29,7 +29,7 @@ USAGE:
 
 NOTE: @tool sends the method's own parameter names as the tool's parameters,
 so they must match the tool definition exactly (filePath, startLine, endLine),
-and only the arguments you pass are sent — Python defaults are not.
+and only the arguments you pass are sent, Python defaults are not.
 
 ============================================================================
 """
@@ -46,17 +46,42 @@ from matimo.decorators import set_global_matimo_instance, tool
 load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 
+# Failure accounting: an operation that is denied or fails must not exit 0.
+# Non-interactive runs reject approvals (no terminal to ask), so they exit
+# nonzero with this message instead of printing errors and "completing".
+# To run unattended for real, pre-approve the tool, for example:
+#   MATIMO_APPROVED_PATTERNS="<tool-name>" python <this-file>
+_FAILURES: list[str] = []
+
+
+def _fail(message: object = "") -> None:
+    _FAILURES.append(str(message))
+    print(message)
+
+
+def _exit_if_failed() -> None:
+    if _FAILURES:
+        print(
+            f"\nExample FAILED: {len(_FAILURES)} operation(s) did not succeed "
+            "(approval denied or error, see above). Run in a terminal to "
+            "approve interactively, or pre-approve with "
+            "MATIMO_APPROVED_PATTERNS."
+        )
+        sys.exit(1)
+
+
+
 async def approve(request: ApprovalRequest) -> bool:
     """Ask in the terminal before each call that needs approval."""
-    print(f"\n🔒 Approval required — {request.tool_name}: {request.params.get('filePath')}")
+    print(f"\n🔒 Approval required, {request.tool_name}: {request.params.get('filePath')}")
     if not sys.stdin.isatty():
-        print('   ❌ Rejected: no terminal. Pre-approve with MATIMO_APPROVED_PATTERNS="read"')
+        _fail('   ❌ Rejected: no terminal. Pre-approve with MATIMO_APPROVED_PATTERNS="read"')
         return False
     return input("   Approve? (y/n): ").strip().lower() in ("y", "yes")
 
 
 # ───────────────────────────────────────────────────────────────────────────
-# Service class — each method is auto-routed to the matching Matimo tool
+# Service class, each method is auto-routed to the matching Matimo tool
 # ───────────────────────────────────────────────────────────────────────────
 
 class FileReader:
@@ -79,7 +104,7 @@ class FileReader:
 
 async def main() -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Read Tool — Decorator Pattern                    ║")
+    print("║     Read Tool, Decorator Pattern                    ║")
     print("║     (@tool decorators for automatic execution)       ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
@@ -101,7 +126,7 @@ async def main() -> None:
             print(f"Lines read: {result1.get('readLines')} of {result1.get('lineCount')}")
             print(f"Content:\n{result1.get('content', '')[:500]}")
         else:
-            print(f"Error: {result1.get('error')}")
+            _fail(f"Error: {result1.get('error')}")
         print("---\n")
 
         # Example 2: Read a specific range
@@ -111,7 +136,7 @@ async def main() -> None:
             print(f"Lines read: {result2.get('readLines')}")
             print(f"Content:\n{result2.get('content', '')}")
         else:
-            print(f"Error: {result2.get('error')}")
+            _fail(f"Error: {result2.get('error')}")
         print("---\n")
 
         # Example 3: Read an entire (small) file
@@ -127,12 +152,13 @@ async def main() -> None:
             if len(lines) > 5:
                 print(f"  ... ({len(lines) - 5} more lines)")
         else:
-            print(f"Error: {result3.get('error')}")
+            _fail(f"Error: {result3.get('error')}")
         print("---\n")
 
     except Exception as error:
-        print(f"❌  Error: {error}\n")
+        _fail(f"❌  Error: {error}\n")
 
 
 if __name__ == "__main__":
     asyncio.run(main())
+    _exit_if_failed()

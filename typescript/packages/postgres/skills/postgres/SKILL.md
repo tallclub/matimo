@@ -1,6 +1,6 @@
 ---
 name: postgres
-description: "Complete guide to all PostgreSQL tools — parameterized queries, schema navigation, data retrieval, and safe database interaction patterns."
+description: "Complete guide to all PostgreSQL tools, parameterized queries, schema navigation, data retrieval, and safe database interaction patterns."
 version: "1.0.0"
 license: "MIT"
 metadata:
@@ -39,13 +39,13 @@ Use `postgres-execute-sql` to run SQL statements. The tool supports parameterize
 **NEVER** interpolate user-provided values directly into SQL strings. Always use `$1`, `$2` placeholders.
 
 ```json
-// ✅ SAFE — parameterized
+// ✅ SAFE, parameterized
 {
   "sql": "SELECT * FROM users WHERE email = $1",
   "params": ["user@example.com"]
 }
 
-// ❌ DANGEROUS — SQL injection risk
+// ❌ DANGEROUS, SQL injection risk
 {
   "sql": "SELECT * FROM users WHERE email = 'user@example.com'"
 }
@@ -246,13 +246,13 @@ Always use transactions for multi-step writes:
 
 ## Best Practices
 
-1. **Always parameterize.** Every dynamic value should use `$1`, `$2`, etc. — no exceptions.
+1. **Always parameterize.** Every dynamic value should use `$1`, `$2`, etc., no exceptions.
 2. **Use LIMIT.** Always add `LIMIT` to SELECT queries to prevent fetching millions of rows.
 3. **Use RETURNING.** On INSERT/UPDATE/DELETE, use `RETURNING` to avoid a second SELECT.
 4. **Check rowCount.** Verify the expected number of rows were affected before proceeding.
-5. **Use specific columns.** Avoid `SELECT *` in production — name the columns you need.
+5. **Use specific columns.** Avoid `SELECT *` in production, name the columns you need.
 6. **Schema-qualify tables.** Use the `schema` parameter or `schema.table` syntax for clarity.
-7. **Timeout awareness.** Queries timeout after 30 seconds — optimize or paginate large queries.
+7. **Timeout awareness.** Queries timeout after 30 seconds, optimize or paginate large queries.
 
 ---
 
@@ -264,7 +264,7 @@ Always use transactions for multi-step writes:
 | `password authentication failed` | Bad credentials | Verify `MATIMO_POSTGRES_PASSWORD` env var |
 | `relation "X" does not exist` | Table not found | Check table name and schema |
 | `column "X" does not exist` | Wrong column name | Query `information_schema.columns` to verify |
-| `syntax error at or near` | Invalid SQL | Check query syntax — use a SQL validator |
+| `syntax error at or near` | Invalid SQL | Check query syntax, use a SQL validator |
 | `query timeout` | Query too slow | Add indexes, use LIMIT, or optimize the query |
 
 ---

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-EDIT TOOL — DECORATOR PATTERN
+EDIT TOOL, DECORATOR PATTERN
 ============================================================================
 
 PATTERN: @tool Decorator
 ────────────────────────────────────────────────────────────────────────────
 Wraps Matimo tool calls in a class using the @tool("tool-name") decorator.
 The decorator intercepts method calls and routes them through Matimo
-automatically — the method body is never executed.
+automatically, the method body is never executed.
 
 Use this pattern when:
   ✅ Building class-based applications or services
@@ -18,7 +18,7 @@ Use this pattern when:
 
 SETUP:
 ────────────────────────────────────────────────────────────────────────────
-  No API key required — edit is a built-in core tool.
+  No API key required, edit is a built-in core tool.
 
 USAGE:
 ────────────────────────────────────────────────────────────────────────────
@@ -29,7 +29,7 @@ USAGE:
 
 NOTE: @tool sends the method's own parameter names as the tool's parameters,
 so they must match the tool definition exactly (filePath, operation,
-content, startLine, endLine), and only the arguments you pass are sent —
+content, startLine, endLine), and only the arguments you pass are sent,
 Python defaults are not.
 
 ⚠️  WARNING: This tool modifies files on disk. Use with caution!
@@ -50,21 +50,46 @@ from matimo.decorators import set_global_matimo_instance, tool
 load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 
+# Failure accounting: an operation that is denied or fails must not exit 0.
+# Non-interactive runs reject approvals (no terminal to ask), so they exit
+# nonzero with this message instead of printing errors and "completing".
+# To run unattended for real, pre-approve the tool, for example:
+#   MATIMO_APPROVED_PATTERNS="<tool-name>" python <this-file>
+_FAILURES: list[str] = []
+
+
+def _fail(message: object = "") -> None:
+    _FAILURES.append(str(message))
+    print(message)
+
+
+def _exit_if_failed() -> None:
+    if _FAILURES:
+        print(
+            f"\nExample FAILED: {len(_FAILURES)} operation(s) did not succeed "
+            "(approval denied or error, see above). Run in a terminal to "
+            "approve interactively, or pre-approve with "
+            "MATIMO_APPROVED_PATTERNS."
+        )
+        sys.exit(1)
+
+
+
 async def approve(request: ApprovalRequest) -> bool:
     """Ask in the terminal before each call that needs approval."""
     params = request.params
     print(
-        f"\n🔒 Approval required — {request.tool_name}: {params.get('operation')} "
+        f"\n🔒 Approval required, {request.tool_name}: {params.get('operation')} "
         f"{params.get('filePath')} (line {params.get('startLine')})"
     )
     if not sys.stdin.isatty():
-        print('   ❌ Rejected: no terminal. Pre-approve with MATIMO_APPROVED_PATTERNS="edit"')
+        _fail('   ❌ Rejected: no terminal. Pre-approve with MATIMO_APPROVED_PATTERNS="edit"')
         return False
     return input("   Approve? (y/n): ").strip().lower() in ("y", "yes")
 
 
 # ───────────────────────────────────────────────────────────────────────────
-# Service class — each method is auto-routed to the matching Matimo tool
+# Service class, each method is auto-routed to the matching Matimo tool
 # ───────────────────────────────────────────────────────────────────────────
 
 class FileEditor:
@@ -100,7 +125,7 @@ class FileEditor:
 
 async def main() -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Edit Tool — Decorator Pattern                    ║")
+    print("║     Edit Tool, Decorator Pattern                    ║")
     print("║     (@tool decorators for automatic execution)       ║")
     print("║     ⚠️  WARNING: This modifies files!                ║")
     print("╚════════════════════════════════════════════════════════╝\n")
@@ -130,7 +155,7 @@ async def main() -> None:
             print(f"Backup created: {result1.get('backupCreated')}")
             print(f"Content now:\n{tmp_path.read_text()}")
         else:
-            print(f"Failed: {result1.get('error')}")
+            _fail(f"Failed: {result1.get('error')}")
         print("---\n")
 
         # Example 2: Insert a line before line 2
@@ -140,11 +165,11 @@ async def main() -> None:
             print(f"File now has {result2.get('newLineCount')} lines")
             print(f"Content now:\n{tmp_path.read_text()}")
         else:
-            print(f"Failed: {result2.get('error')}")
+            _fail(f"Failed: {result2.get('error')}")
         print("---\n")
 
     except Exception as error:
-        print(f"❌  Error: {error}\n")
+        _fail(f"❌  Error: {error}\n")
     finally:
         for path in (tmp_path, backup_path):
             path.unlink(missing_ok=True)
@@ -153,3 +178,4 @@ async def main() -> None:
 
 if __name__ == "__main__":
     asyncio.run(main())
+    _exit_if_failed()

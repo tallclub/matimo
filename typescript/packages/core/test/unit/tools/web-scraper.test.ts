@@ -299,7 +299,7 @@ describe('Web Scraper Tool', () => {
       expect(result.pages[0].text!.length).toBe(20);
       expect(result.pages[0].truncated).toBe(true);
       // truncatedCrawl reflects the crawl stopping early (maxPages/maxDepth/maxDurationMs),
-      // which is independent of a single page's content being truncated — with maxDepth 0
+      // which is independent of a single page's content being truncated, with maxDepth 0
       // and no further links to visit, the crawl itself completes fully.
       expect(result.truncatedCrawl).toBe(false);
     });

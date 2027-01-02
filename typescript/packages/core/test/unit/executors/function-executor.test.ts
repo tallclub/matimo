@@ -598,7 +598,7 @@ describe('FunctionExecutor', () => {
       }
     });
 
-    it('should only expose params — no fs/path/axios in embedded scope', async () => {
+    it('should only expose params, no fs/path/axios in embedded scope', async () => {
       // Embedded code security: only params is in scope; dangerous globals are stripped.
       process.env.MATIMO_ALLOW_EMBEDDED_CODE = 'true';
 
@@ -621,7 +621,7 @@ describe('FunctionExecutor', () => {
       const result = (await executor.execute(tool, { x: 1 })) as Record<string, boolean>;
 
       expect(result.hasParams).toBe(true);
-      // require is not in scope in ESM — access returns false / undefined
+      // require is not in scope in ESM, access returns false / undefined
       expect(result.hasFs).toBe(false);
     });
 

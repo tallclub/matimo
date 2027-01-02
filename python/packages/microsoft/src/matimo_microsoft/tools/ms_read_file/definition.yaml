@@ -3,7 +3,7 @@ description: |
   Read the contents of a file stored in OneDrive or a SharePoint document library
   (GET /drives/{drive_id}/items/{item_id}/content). Plain-text formats (text, HTML,
   CSV, JSON, Markdown, XML) are decoded and returned as UTF-8 text. Rich document
-  formats (PDF, Word, Excel, PowerPoint) and other binary formats are NOT extracted —
+  formats (PDF, Word, Excel, PowerPoint) and other binary formats are NOT extracted,
   the tool returns an empty `content` string plus a `warning` explaining why, so
   agents can fall back to sharing the file's web URL instead of guessing at content.
 version: '1.0.0'
@@ -70,5 +70,5 @@ examples:
 notes:
   caution: >-
     Rich document formats (PDF, DOCX, XLSX, PPTX, legacy DOC/XLS) and other binary
-    formats return `content: ""` with a `warning` rather than extracted text — this
+    formats return `content: ""` with a `warning` rather than extracted text, this
     tool intentionally avoids bundling unverified third-party parsing libraries.

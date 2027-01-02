@@ -427,7 +427,7 @@ describe('Convert To File Tool', () => {
 
     it('renders an empty pdf for markdown with no recognizable blocks', async () => {
       // A lone newline lexes to a single "space" token, which normalizeMarkdown
-      // discards, leaving zero blocks — exercises the empty-blocks fallback.
+      // discards, leaving zero blocks, exercises the empty-blocks fallback.
       const result = (await convertToFileTool({
         content: '\n',
         source_format: 'markdown',

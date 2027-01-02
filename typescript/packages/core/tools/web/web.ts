@@ -39,6 +39,19 @@ interface WebResult {
 }
 
 /**
+ * Turn the received bytes into the value axios would return by default: UTF-8 text without a
+ * byte order mark, parsed when it is valid JSON. axios skips these steps for `arraybuffer`.
+ */
+function decodeBody(bytes: Buffer): unknown {
+  const text = bytes.toString('utf8').replace(/^\uFEFF/, '');
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+/**
  * Fetch URL and return response with optional JSON parsing
  */
 export default async function webTool(params: WebParams): Promise<WebResult> {
@@ -85,6 +98,9 @@ export default async function webTool(params: WebParams): Promise<WebResult> {
     timeout,
     maxContentLength: maxSize,
     maxBodyLength: maxSize,
+    // The size is only known before decoding. Content-Length cannot replace it: it is missing from
+    // chunked responses and gives the compressed size of compressed ones.
+    responseType: 'arraybuffer',
     headers: {
       'User-Agent': 'Matimo/1.0 (AI Agent Tool SDK)',
       Accept: 'application/json, text/plain, text/html, */*',
@@ -106,20 +122,23 @@ export default async function webTool(params: WebParams): Promise<WebResult> {
 
   try {
     const response = await axios.request(requestConfig);
-    let content: unknown = response.data;
+    // axios returns a Buffer in Node, so this does not copy a large body.
+    const bytes = Buffer.isBuffer(response.data) ? response.data : Buffer.from(response.data ?? '');
+    const data = decodeBody(bytes);
+    let content: unknown = data;
 
     // Try to parse JSON if requested and content-type suggests JSON
     const contentType = response.headers['content-type'];
     if (parseJson && typeof contentType === 'string' && contentType.includes('application/json')) {
       try {
-        if (typeof response.data === 'string') {
-          content = JSON.parse(response.data);
+        if (typeof data === 'string') {
+          content = JSON.parse(data);
         } else {
-          content = response.data;
+          content = data;
         }
       } catch {
         // If JSON parsing fails, keep original content
-        content = response.data;
+        content = data;
       }
     }
 
@@ -131,22 +150,18 @@ export default async function webTool(params: WebParams): Promise<WebResult> {
       contentType: (response.headers['content-type'] as string) || 'unknown',
       content,
       headers: response.headers,
-      size: JSON.stringify(response.data).length,
+      size: bytes.length,
       duration: Date.now() - startTime,
     };
 
     return result;
   } catch (error) {
     const axiosError = error as AxiosError;
-    throw new MatimoError(
-      'HTTP request failed',
-      ErrorCode.NETWORK_ERROR,
-      {
-        url,
-        statusCode: axiosError.response?.status,
-        statusText: axiosError.response?.statusText,
-        originalError: axiosError.message,
-      }
-    );
+    throw new MatimoError('HTTP request failed', ErrorCode.NETWORK_ERROR, {
+      url,
+      statusCode: axiosError.response?.status,
+      statusText: axiosError.response?.statusText,
+      originalError: axiosError.message,
+    });
   }
 }

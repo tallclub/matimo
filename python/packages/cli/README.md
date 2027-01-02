@@ -61,8 +61,55 @@ matimo mcp --transport http --port 3000   # start as HTTP server
 
 ### `matimo doctor` - Diagnose your setup
 
+Diagnose a Matimo project, not just the runtime:
+
+- **config**, `policy.yaml` discovery, unknown keys, and policy gaps (legacy
+  governance, wildcard domains/credentials, `DELETE` allowed, HITL threshold
+  above medium, command/function tools allowed, missing `matimo_` namespace)
+- **tools**, every project tool definition (`tools/`, `matimo-tools/`, or
+  `--tools <dir>`): schema, duplicate names, missing `risk`, missing credential
+  env vars, and medium+ writes that would run unasked
+- **reviewer**, whether a human reviewer is wired (`on_approval`/`on_hitl` in
+  source), `MATIMO_AUTO_APPROVE` / `MATIMO_APPROVED_PATTERNS` bypasses, and
+  `MATIMO_APPROVAL_SECRET`
+- **audit**, audit log chain verification and chain-head anchor presence (an
+  unanchored log can be tail-truncated undetectably)
+- **runtime**, Python version and installed `matimo-*` packages
+
 ```bash
-matimo doctor                             # check config, installed providers, connectivity
+matimo doctor                              # inspect the current directory
+matimo doctor --root ./app --strict --json # CI gate: exit 1 on warnings too
+matimo doctor --policy ./policy.yaml --tools ./tools --audit-log ./logs/matimo-audit.jsonl
+```
+
+Exit code is 1 when any check errors (or warns, with `--strict`). `--json`
+emits the structured report with stable check ids (`tools.approval-gap`,
+`reviewer.on-hitl-missing`, `audit.unanchored`, …).
+
+### `matimo demo` - Zero-credential governance demo
+
+Local mock tools and a scripted approver (both labelled in the output)
+run through the real policy engine, a low-risk read flows, a $1,850
+refund is held for approval and denied before the handler runs, and the
+corrected $42 refund is approved and executes. No API keys, no network.
+
+```bash
+matimo demo              # human-readable walkthrough
+matimo demo --json       # machine-readable result
+```
+
+### `matimo simulate` - Replay recorded calls against a candidate policy
+
+Replay recorded tool calls (JSON/JSONL) or an audit log against a candidate
+`policy.yaml` and see what it would have done per call,
+`would_allow` / `would_require_approval` / `would_block`, and where that
+differs from the recorded decision. Nothing is executed. Audit logs need
+`--tools <tools.json>` (events carry no tool definitions).
+
+```bash
+matimo simulate --calls calls.jsonl --policy policy.yaml
+matimo simulate --calls audit.jsonl --tools tools.json --json
+matimo simulate --calls calls.jsonl --policy policy.yaml --fail-on-change  # exit 2 if any decision changes
 ```
 
 ### `matimo review` - Review agent-created tool definitions

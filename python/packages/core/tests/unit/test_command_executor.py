@@ -122,15 +122,21 @@ class TestCommandExecutorEdgeCases:
         assert exc.value.code == ErrorCode.EXECUTION_FAILED
 
     @pytest.mark.asyncio
-    async def test_env_var_template_fallback(self) -> None:
-        """Placeholders without explicit params fall back to env vars."""
+    async def test_env_var_never_fills_template_placeholder(self) -> None:
+        """No env fallback: an omitted param placeholder is missing,
+        even when an env var of the same name exists, so env values
+        never leak into the spawned command's args."""
         import os
         import unittest.mock
+
+        from matimo.errors import ErrorCode, MatimoError
+
         tool = _make_command_tool(command="echo", args=["{MY_PARAM}"])
         with unittest.mock.patch.dict(os.environ, {"MY_PARAM": "hello_from_env"}):
             executor = CommandExecutor()
-            result = await executor.execute(tool, {})
-        assert "hello_from_env" in result["stdout"]
+            with pytest.raises(MatimoError) as exc_info:
+                await executor.execute(tool, {})
+        assert exc_info.value.code == ErrorCode.INVALID_PARAMETER
 
     @pytest.mark.asyncio
     async def test_uses_exec_cfg_cwd(self, tmp_path: Path) -> None:

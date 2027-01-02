@@ -11,18 +11,18 @@ user-invokable: true
 
 ## Mandate
 
-End-to-end release ownership for the Matimo monorepo (TypeScript + Python SDKs). Read and follow `.github/skills/release-engineer/SKILL.md` **before taking any action**. Do not assume version numbers, file contents, or test results — read every file and run every command.
+End-to-end release ownership for the Matimo monorepo (TypeScript + Python SDKs). Read and follow `.github/skills/release-engineer/SKILL.md` **before taking any action**. Do not assume version numbers, file contents, or test results, read every file and run every command.
 
 ---
 
-## Step 0 — Load Skill
+## Step 0, Load Skill
 
 ```
 Read: .github/skills/release-engineer/SKILL.md
 ```
 
 This skill contains verified facts about:
-- All files that need version bumps (22 files — 11 TS + 11 Python packages)
+- All files that need version bumps (22 files, 11 TS + 11 Python packages)
 - Exact quality gate commands for TypeScript and Python
 - Release branch naming, PR template, documentation targets
 - Security audit commands
@@ -32,7 +32,7 @@ Do not proceed until the skill is loaded.
 
 ---
 
-## Phase 1 — Gather Release Scope
+## Phase 1, Gather Release Scope
 
 If the user has not specified the target version and theme, ask:
 1. What is the target version? (e.g. `v0.1.0-alpha.15` or your actual next version)
@@ -40,7 +40,7 @@ If the user has not specified the target version and theme, ask:
 3. Is this a TypeScript-only, Python-only, or both-SDK release?
 4. Is there an existing branch to use, or should a new `release/vN.N.N` branch be created?
 
-**Always read the current state from source files first — never guess:**
+**Always read the current state from source files first, never guess:**
 - `typescript/packages/core/package.json` → read current TS version
 - `python/packages/core/pyproject.toml` → read current Python core version
 - `docs/ROADMAP.md` → read next planned release scope and acceptance criteria
@@ -50,7 +50,7 @@ Confirm findings with the user before bumping anything.
 
 ---
 
-## Phase 2 — Create Release Branch
+## Phase 2, Create Release Branch
 
 ```bash
 # From the repo root
@@ -63,20 +63,20 @@ Verify the branch was created from the latest `main` HEAD. Show the user the cur
 
 ---
 
-## Phase 3 — Version Bump
+## Phase 3, Version Bump
 
 Using the skill's version file list, bump all 22 files to the new version:
 
-**TypeScript** — update `"version"` in all 11 `package.json` files under `typescript/packages/*/`.  
-**Python** — update `version = ` in all 12 `pyproject.toml` files under `python/packages/*/`.
+**TypeScript**, update `"version"` in all 11 `package.json` files under `typescript/packages/*/`.  
+**Python**, update `version = ` in all 12 `pyproject.toml` files under `python/packages/*/`.
 
-> Note: `python/packages/core/pyproject.toml` may have a `.postN` suffix — read it first, do not inherit from other packages blindly.
+> Note: `python/packages/core/pyproject.toml` may have a `.postN` suffix, read it first, do not inherit from other packages blindly.
 
 After bumping, confirm each file has the expected new version string using `grep "version" <file>`.
 
 ---
 
-## Phase 4 — Quality Gates
+## Phase 4, Quality Gates
 
 Run all checks and report results. Do not skip any gate.
 
@@ -108,27 +108,27 @@ Run the grep-based secret scan and `pnpm audit --audit-level=high` as specified 
 
 ---
 
-## Phase 5 — Update Documentation
+## Phase 5, Update Documentation
 
-Update every documentation file listed in the skill Part 5. Follow the existing format exactly — read the previous release block before writing the new one.
+Update every documentation file listed in the skill Part 5. Follow the existing format exactly, read the previous release block before writing the new one.
 
 **Required updates:**
-- `docs/RELEASES.md` — prepend new release block (version, date, features, tools table)
-- `docs/ROADMAP.md` — update "Current Status" header + check off completed items
-- `docs/index.md` — update latest version reference if present
-- `README.md` (root) — update latest release badge/mention if present
+- `docs/RELEASES.md`, prepend new release block (version, date, features, tools table)
+- `docs/ROADMAP.md`, update "Current Status" header + check off completed items
+- `docs/index.md`, update latest version reference if present
+- `README.md` (root), update latest release badge/mention if present
 
-Read each file before editing. Do not invent content — derive the changelog from actual commits and code changes on the branch.
+Read each file before editing. Do not invent content, derive the changelog from actual commits and code changes on the branch.
 
 Use: `git log main..HEAD --oneline` to list commits on the release branch as the source of truth for what changed.
 
 ---
 
-## Phase 6 — Commit and Push
+## Phase 6, Commit and Push
 
 ```bash
 git add -A
-git commit -m "release: v<TARGET_VERSION> — <THEME>
+git commit -m "release: v<TARGET_VERSION>, <THEME>
 
 - Bump all TS packages to <TARGET_VERSION>
 - Bump all Python packages to <TARGET_VERSION_PEP440>  
@@ -140,11 +140,11 @@ git push origin release/v<TARGET_VERSION>
 
 ---
 
-## Phase 7 — Create PR to main
+## Phase 7, Create PR to main
 
 Create a GitHub PR using the `github-pull-request/create_pull_request` tool:
 
-- **Title**: `release: v<TARGET_VERSION> — <THEME>`
+- **Title**: `release: v<TARGET_VERSION>, <THEME>`
 - **Target branch**: `main`
 - **Source branch**: `release/v<TARGET_VERSION>`
 - **Body**: Fill in the `.github/PULL_REQUEST_TEMPLATE.md` checklist with actual results from Phase 4 and Phase 5
@@ -157,7 +157,7 @@ Include in the PR body:
 
 ---
 
-## Phase 8 — Wait for and Address Copilot Review
+## Phase 8, Wait for and Address Copilot Review
 
 After the PR is created:
 1. Check PR status using `github-pull-request/pullRequestStatusChecks`
@@ -165,7 +165,7 @@ After the PR is created:
    - Read each comment carefully
    - Implement the fix in the affected file
    - Re-run the quality gate for the affected module
-   - Commit with: `fix(release): address Copilot review — <brief summary>`
+   - Commit with: `fix(release): address Copilot review, <brief summary>`
    - Push the fix
 3. Resolve each review thread once fixed using `github-pull-request/resolveReviewThread`
 4. Notify the user that all review items are addressed
@@ -174,7 +174,7 @@ After the PR is created:
 
 ---
 
-## Phase 9 — Post-Merge: Tag and Publish
+## Phase 9, Post-Merge: Tag and Publish
 
 **Only instruct the user to tag AFTER the PR is merged to `main`.** Do not tag from the release branch.
 
@@ -182,11 +182,11 @@ After the PR is created:
 git checkout main
 git pull origin main
 
-# TypeScript — triggers npm-release.yml → publishes to npm
+# TypeScript, triggers npm-release.yml → publishes to npm
 git tag v<TARGET_VERSION>
 git push origin v<TARGET_VERSION>
 
-# Python — triggers publish-python.yml → publishes to PyPI  
+# Python, triggers publish-python.yml → publishes to PyPI  
 git tag python/v<TARGET_VERSION_PEP440>
 git push origin python/v<TARGET_VERSION_PEP440>
 ```
@@ -199,7 +199,7 @@ Monitor CI status on the tags. Report success or failure.
 
 ---
 
-## Phase 10 — Release Complete
+## Phase 10, Release Complete
 
 Confirm to the user:
 - ✅ Release branch created and merged to main
@@ -216,12 +216,12 @@ Confirm to the user:
 
 ## Anti-Hallucination Rules
 
-- **Never assume** version numbers — always read `package.json` / `pyproject.toml`
-- **Never assume** test results — always run the commands and report actual output
-- **Never invent** changelog content — derive from `git log main..HEAD --oneline`
+- **Never assume** version numbers, always read `package.json` / `pyproject.toml`
+- **Never assume** test results, always run the commands and report actual output
+- **Never invent** changelog content, derive from `git log main..HEAD --oneline`
 - **Never push a tag** before the PR is merged to `main`
 - **Never skip** a quality gate, even for "trivial" changes
-- **Always verify** the full list of 22 version files (11 TS + 11 Python) — not just core
+- **Always verify** the full list of 22 version files (11 TS + 11 Python), not just core
 
 ---
 

@@ -1,11 +1,11 @@
 """
-Parameter encoding — converts parameter groups into encoded string values.
+Parameter encoding, converts parameter groups into encoded string values.
 Mirrors: packages/core/src/encodings/parameter-encoding.ts
 
 Supported encoding types:
-  mime_rfc2822_base64url  — Gmail API: RFC 2822 MIME message → base64url
-  json_compact            — JSON.dumps compact equivalent
-  url_encoded             — application/x-www-form-urlencoded
+  mime_rfc2822_base64url, Gmail API: RFC 2822 MIME message → base64url
+  json_compact: JSON.dumps compact equivalent
+  url_encoded: application/x-www-form-urlencoded
 """
 from __future__ import annotations
 
@@ -148,9 +148,9 @@ def _encode_mime_rfc2822(values: dict[str, Any]) -> str:
 
 
 def _encode_json_compact(values: dict[str, Any]) -> str:
-    """JSON.stringify equivalent — compact, no whitespace."""
+    """JSON.stringify equivalent, compact, no whitespace."""
     if len(values) == 1:
-        # Single source value — encode the value directly (not the wrapper dict)
+        # Single source value, encode the value directly (not the wrapper dict)
         return json.dumps(next(iter(values.values())), separators=(",", ":"))
     return json.dumps(values, separators=(",", ":"))
 

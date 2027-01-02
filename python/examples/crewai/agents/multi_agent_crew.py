@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-MULTI-AGENT CREW — ROLE-BASED TOOL PARTITIONING VIA MATIMO
+MULTI-AGENT CREW, ROLE-BASED TOOL PARTITIONING VIA MATIMO
 ============================================================================
 
 PATTERN: Multiple specialised agents each receive a governed subset of
@@ -10,7 +10,7 @@ Matimo tools, selected by role context using get_tools_for_agent().
 
 WHY THIS MATTERS
 ────────────────────────────────────────────────────────────────────────────
-The real power of Matimo + CrewAI is not giving every agent every tool —
+The real power of Matimo + CrewAI is not giving every agent every tool,
 it's giving each agent only the tools it needs (least-privilege).
 This reduces hallucination surface, makes crews more predictable, and lets
 Matimo's policy engine govern each agent independently.
@@ -70,7 +70,7 @@ load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 async def approve(request: ApprovalRequest) -> bool:
     """Ask in the terminal before any tool call that needs approval."""
-    print(f"\n🔒  Approval required — {request.tool_name}: {request.params}")
+    print(f"\n🔒  Approval required, {request.tool_name}: {request.params}")
     if not sys.stdin.isatty():
         print(
             "    ❌  Rejected: no terminal. Pre-approve with "
@@ -111,7 +111,7 @@ def _select_tools(
 
 async def run(task: str) -> None:
     print("\n╔═══════════════════════════════════════════════════════════╗")
-    print("║   Matimo Multi-Agent Crew — GitHub → Slack Reporter       ║")
+    print("║   Matimo Multi-Agent Crew, GitHub → Slack Reporter       ║")
     print("╚═══════════════════════════════════════════════════════════╝\n")
 
     if not os.environ.get("OPENAI_API_KEY"):
@@ -129,9 +129,9 @@ async def run(task: str) -> None:
     slack_tools  = _select_tools(all_tools, matimo, "slack_")
 
     if not github_tools:
-        print("⚠️   No GitHub tools found — install matimo-github and set GITHUB_TOKEN")
+        print("⚠️   No GitHub tools found, install matimo-github and set GITHUB_TOKEN")
     if not slack_tools:
-        print("⚠️   No Slack tools found  — install matimo-slack  and set SLACK_BOT_TOKEN")
+        print("⚠️   No Slack tools found, install matimo-slack  and set SLACK_BOT_TOKEN")
 
     print(f"🔧  GitHub agent: {len(github_tools)} tools")
     print(f"🔧  Slack agent:  {len(slack_tools)}  tools\n")
@@ -158,7 +158,7 @@ async def run(task: str) -> None:
         role="Slack Broadcaster",
         goal=(
             f"Post a clear, concise incident summary to the {SLACK_CHANNEL} Slack channel. "
-            "Format it for engineers — bullet points, severity, links where possible."
+            "Format it for engineers, bullet points, severity, links where possible."
         ),
         backstory=(
             "You are a communication specialist who translates raw incident data into "
@@ -205,7 +205,7 @@ async def run(task: str) -> None:
         verbose=True,
     )
 
-    # ── 6. Run (kickoff is synchronous — wrap in executor) ────────────────
+    # ── 6. Run (kickoff is synchronous, wrap in executor) ────────────────
     print(f"🎯  Task: {task}\n")
     print("─" * 64)
 

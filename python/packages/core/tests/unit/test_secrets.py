@@ -25,7 +25,7 @@ pytestmark = pytest.mark.asyncio
 
 class TestSecretResolverProtocol:
     def test_resolver_protocol_is_runtime_checkable(self) -> None:
-        """Cover mcp/secrets/types.py — importing and using the Protocol."""
+        """Cover mcp/secrets/types.py, importing and using the Protocol."""
         resolver = EnvSecretResolver()
         assert isinstance(resolver, SecretResolver)
 
@@ -181,7 +181,7 @@ class TestVaultSecretResolver:
     async def test_cache_is_used_within_ttl(self) -> None:
         resolver = VaultSecretResolver(cache_ttl_ms=60_000)
         resolver._cache = {"CACHED_KEY": "cached_value"}
-        resolver._cache_ts = 1e15  # Far future — cache unexpired
+        resolver._cache_ts = 1e15  # Far future, cache unexpired
         result = await resolver.resolve("CACHED_KEY")
         assert result == "cached_value"
 

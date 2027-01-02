@@ -1,4 +1,4 @@
-"""Extract-from-file tool — extract text from local/remote PDF, DOCX, TXT, and CSV files.
+"""Extract-from-file tool, extract text from local/remote PDF, DOCX, TXT, and CSV files.
 
 Mirrors: typescript/packages/core/tools/extract_from_file/extract_from_file.ts
 """
@@ -14,6 +14,7 @@ import httpx
 from docx import Document
 from pypdf import PdfReader
 
+from matimo.core.http_client import async_client
 from matimo.errors import ErrorCode, MatimoError
 from matimo.policy.file_roots import enforce_file_roots
 from matimo.policy.ssrf import is_blocked_url, ssrf_event_hooks
@@ -61,7 +62,7 @@ def _count_words(text: str) -> int:
 
 
 def _analyze_csv(text: str) -> tuple[int, int]:
-    """Return (row_count, column_count) — row_count excludes the header row."""
+    """Return (row_count, column_count), row_count excludes the header row."""
     reader = csv.reader(io.StringIO(text))
     rows = [row for row in reader if row]
     column_count = len(rows[0]) if rows else 0
@@ -122,7 +123,7 @@ async def _load_remote_file(
         )
 
     try:
-        async with httpx.AsyncClient(
+        async with async_client(
             follow_redirects=True, timeout=timeout_ms / 1000.0, event_hooks=ssrf_event_hooks()
         ) as client:
             response = await client.get(

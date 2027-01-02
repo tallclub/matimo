@@ -1,4 +1,4 @@
-# HTTP Parameter Embedding — Core Matimo Design
+# HTTP Parameter Embedding, Core Matimo Design
 
 > **Core Principle:** "Define once in YAML, embed correctly at execution time"
 
@@ -22,10 +22,10 @@ Matimo uses the **parameter type from your YAML definition** to determine how va
 
 The HTTP executor looks at the **parameter's type in your YAML definition** to decide how to embed it. This enables:
 
-- **Complex structured data** — Objects and arrays are sent as proper JSON structures
-- **Type safety** — Numbers stay numbers, booleans stay booleans
-- **API compatibility** — APIs receive data in the correct format
-- **Write once, run anywhere** — Same YAML definition works across all frameworks (factory pattern, decorator pattern, LangChain, etc.)
+- **Complex structured data**, Objects and arrays are sent as proper JSON structures
+- **Type safety**, Numbers stay numbers, booleans stay booleans
+- **API compatibility**, APIs receive data in the correct format
+- **Write once, run anywhere**, Same YAML definition works across all frameworks (factory pattern, decorator pattern, LangChain, etc.)
 
 ### Only whole-value placeholders keep their type
 
@@ -336,7 +336,7 @@ result = {
 
 - **Define parameter types accurately** in YAML
 - **Pass JavaScript objects/arrays directly** from your code
-- **Trust the executor** — don't stringify manually
+- **Trust the executor**, don't stringify manually
 - **Use descriptive examples** in your tool's documentation
 
 ### ❌ DON'T
@@ -399,6 +399,6 @@ Here are common APIs that need structured parameters:
 
 ## See Also
 
-- [Tool Specification](./TOOL_SPECIFICATION.md) — Complete YAML schema reference
-- [HTTP Execution](./TOOL_SPECIFICATION.md#type-http) — HTTP-specific configuration
-- [Decorator Guide](./DECORATOR_GUIDE.md) — Using decorators with structured parameters
+- [Tool Specification](./TOOL_SPECIFICATION.md), Complete YAML schema reference
+- [HTTP Execution](./TOOL_SPECIFICATION.md#type-http), HTTP-specific configuration
+- [Decorator Guide](./DECORATOR_GUIDE.md), Using decorators with structured parameters

@@ -39,7 +39,7 @@ import type { PolicyEngine, PolicyConfig } from './types.js';
 import { MatimoError, ErrorCode } from '../errors/matimo-error.js';
 
 // ──────────────────────────────────────────────────────────────────────────────
-// Zod schema — validates the YAML before constructing PolicyConfig
+// Zod schema, validates the YAML before constructing PolicyConfig
 // ──────────────────────────────────────────────────────────────────────────────
 
 // Valid HTTP methods supported by the policy engine
@@ -65,6 +65,7 @@ const PolicyFileSchema = z.object({
   hitlMinRiskLevel: z.enum(['low', 'medium', 'high', 'critical']).optional(),
   approvalTtlSeconds: z.number().int().positive().optional(),
   governanceMode: z.enum(['secure', 'legacy']).optional(),
+  enforcement: z.enum(['enforce', 'shadow']).optional(),
 });
 
 type PolicyFile = z.infer<typeof PolicyFileSchema>;
@@ -196,5 +197,6 @@ function buildPolicyConfig(data: PolicyFile): PolicyConfig {
   if (data.hitlMinRiskLevel !== undefined) config.hitlMinRiskLevel = data.hitlMinRiskLevel;
   if (data.approvalTtlSeconds !== undefined) config.approvalTtlSeconds = data.approvalTtlSeconds;
   if (data.governanceMode !== undefined) config.governanceMode = data.governanceMode;
+  if (data.enforcement !== undefined) config.enforcement = data.enforcement;
   return config;
 }

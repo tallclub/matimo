@@ -74,8 +74,17 @@
     "credentials:example": "tsx credentials/credentials-example.ts",
     "policy:demo": "tsx policy/policy-demo.ts",
     "policy:audit": "tsx policy/audit-log-demo.ts",
+    "policy:audit-anchor": "tsx policy/audit-anchor-demo.ts",
+    "policy:doctor": "tsx policy/doctor-demo.ts",
     "policy:approval-modes": "tsx policy/approval-modes-demo.ts",
+    "policy:waiver-strict": "tsx policy/waiver-strict-mode-demo.ts",
     "policy:response-size": "tsx policy/response-size-demo.ts",
+    "policy:argument-validation": "tsx policy/argument-validation-demo.ts",
+    "policy:security": "tsx policy/security-hardening-demo.ts",
+    "policy:governed-refund": "tsx policy/governed-refund-demo.ts",
+    "policy:shadow": "tsx policy/shadow-mode-demo.ts",
+    "policy:diff-preview-undo": "tsx policy/diff-preview-undo-demo.ts",
+    "policy:idempotency": "tsx policy/idempotency-demo.ts",
     "skills:demo": "tsx skills/skills-demo.ts",
     "skills:registry": "tsx skills/skills-registry-demo.ts",
     "meta:flow": "tsx meta-flow/meta-tools-integration.ts",
@@ -101,16 +110,17 @@
     "@matimo/postgres": "workspace:*",
     "@matimo/slack": "workspace:*",
     "@matimo/twilio": "workspace:*",
-    "dotenv": "^17.4.2",
+    "dotenv": "^18.0.10",
     "langchain": "^1.5.15",
     "matimo": "workspace:*",
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "@types/node": "^25.9.9",
+    "@types/node": "^26.6.12",
+    "@typescript/native": "npm:typescript@^7.0.2",
     "better-sqlite3": "^12.11.1",
     "tsx": "^4.23.15",
-    "typescript": "^5.9.3"
+    "typescript": "npm:@typescript/typescript6@^6.0.0"
   },
   "engines": {
     "node": ">=22.19.0"

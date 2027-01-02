@@ -1,5 +1,5 @@
 /**
- * Skill Content Parser — Markdown AST-based section chunking
+ * Skill Content Parser, Markdown AST-based section chunking
  *
  * Breaks skill bodies into structured sections so agents load only the parts
  * they need instead of dumping the entire SKILL.md into context.
@@ -18,7 +18,7 @@ export interface SkillSection {
   level: number;
   /** Raw Markdown content under this heading (excluding sub-headings) */
   content: string;
-  /** Approximate token count (words ÷ 0.75 — conservative estimate) */
+  /** Approximate token count (words ÷ 0.75, conservative estimate) */
   tokenEstimate: number;
   /** Nested sub-sections */
   children: SkillSection[];
@@ -212,7 +212,7 @@ export function parseSkillSections(body: string): ParsedSkillContent {
 /**
  * Selectively extract content from a parsed skill body.
  *
- * This is the key function for context management — instead of dumping the
+ * This is the key function for context management, instead of dumping the
  * entire SKILL.md into the LLM's context window, agents call this to get
  * only the sections they need.
  *
@@ -292,7 +292,7 @@ export function extractSkillContent(
     // Include all sections in document order (pre-order tree walk),
     // respecting maxDepth and maxTokens per individual section rather than
     // per top-level subtree. renderSection() always renders a section's full
-    // nested subtree as one blob — budgeting at that granularity means a
+    // nested subtree as one blob, budgeting at that granularity means a
     // skill with a single top-level heading wrapping everything is
     // all-or-nothing: any maxTokens below the total silently returns no
     // content at all instead of a truncated prefix.
@@ -301,7 +301,7 @@ export function extractSkillContent(
       const rendered = `${hashes} ${section.heading}\n\n${section.content}`;
       const tokens = estimateTokens(rendered);
       if (!withinBudget(tokens)) {
-        return false; // budget exhausted — stop the whole walk
+        return false; // budget exhausted, stop the whole walk
       }
       parts.push(rendered);
       currentTokens += tokens;

@@ -1,4 +1,4 @@
-"""matimo_get_skill — read a skill's SKILL.md content and metadata."""
+"""matimo_get_skill, read a skill's SKILL.md content and metadata."""
 from __future__ import annotations
 
 import logging

@@ -580,7 +580,7 @@ Your `onApproval` callback returned `false` (or threw). That is the intended out
 
 ### Q: `Draft tool "<name>" requires admin role` / `is not available in production`
 
-The tool's YAML has `status: draft` — every tool an agent creates starts that way. A draft never runs in production and runs elsewhere only for a caller whose `PolicyContext` has the `admin` role. Have a reviewer approve it with `matimo_approve_tool` (or the `matimo review approve` CLI), then reload the tools.
+The tool's YAML has `status: draft`, every tool an agent creates starts that way. A draft never runs in production and runs elsewhere only for a caller whose `PolicyContext` has the `admin` role. Have a reviewer approve it with `matimo_approve_tool` (or the `matimo review approve` CLI), then reload the tools.
 
 ### Q: An approved tool disappears on the next reload
 
@@ -588,7 +588,7 @@ Check `rejected` in the reload result and the `tool:rejected` event. Common caus
 
 ### Q: `Tool '<name>' needs human approval, but this MCP client does not support elicitation`
 
-Over MCP, Matimo asks the person behind the client through an elicitation request. Use a client that supports it, pre-approve the tool on the server with `MATIMO_APPROVED_PATTERNS`, or — only if the client confirms every call with its user — start the server with `trustClientApproval: true`. See [MCP](../MCP.md#approval-over-mcp).
+Over MCP, Matimo asks the person behind the client through an elicitation request. Use a client that supports it, pre-approve the tool on the server with `MATIMO_APPROVED_PATTERNS`, or, only if the client confirms every call with its user, start the server with `trustClientApproval: true`. See [MCP](../MCP.md#approval-over-mcp).
 
 ### Q: A read-only SQL query asks for approval
 

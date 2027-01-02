@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-WEB TOOL — DECORATOR PATTERN
+WEB TOOL, DECORATOR PATTERN
 ============================================================================
 
 PATTERN: @tool Decorator
 ────────────────────────────────────────────────────────────────────────────
 Wraps Matimo tool calls in a class using the @tool("tool-name") decorator.
 The decorator intercepts method calls and routes them through Matimo
-automatically — the method body is never executed.
+automatically, the method body is never executed.
 
 Use this pattern when:
   ✅ Building class-based applications or services
@@ -26,25 +26,64 @@ USAGE:
 
 NOTE: @tool sends the method's own parameter names as the tool's parameters,
 so they must match the tool definition exactly (url, method, body, headers,
-timeout), and only the arguments you pass are sent — Python defaults are not.
+timeout), and only the arguments you pass are sent, Python defaults are not.
 
 ============================================================================
 """
 
 import asyncio
+import sys
 import json
 from pathlib import Path
 from dotenv import load_dotenv
 
-from matimo import Matimo
+from matimo import ApprovalRequest, Matimo
 from matimo.decorators import set_global_matimo_instance, tool
 
 load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 
+# Failure accounting: an operation that is denied or fails must not exit 0.
+# Non-interactive runs reject approvals (no terminal to ask), so they exit
+# nonzero with this message instead of printing errors and "completing".
+# To run unattended for real, pre-approve the tool, for example:
+#   MATIMO_APPROVED_PATTERNS="<tool-name>" python <this-file>
+_FAILURES: list[str] = []
+
+
+def _fail(message: object = "") -> None:
+    _FAILURES.append(str(message))
+    print(message)
+
+
+def _exit_if_failed() -> None:
+    if _FAILURES:
+        print(
+            f"\nExample FAILED: {len(_FAILURES)} operation(s) did not succeed "
+            "(approval denied or error, see above). Run in a terminal to "
+            "approve interactively, or pre-approve with "
+            "MATIMO_APPROVED_PATTERNS."
+        )
+        sys.exit(1)
+
+
+
 # ───────────────────────────────────────────────────────────────────────────
-# Service class — each method is auto-routed to the matching Matimo tool
+# Service class, each method is auto-routed to the matching Matimo tool
 # ───────────────────────────────────────────────────────────────────────────
+
+async def approve(request: ApprovalRequest) -> bool:
+    """Ask in the terminal before each call that needs approval.
+
+    Without an approver every web call was denied by default and the
+    example printed errors yet exited 0.
+    """
+    print(f"\n🔒 Approval required, {request.tool_name}: {request.params.get('url')}")
+    if not sys.stdin.isatty():
+        _fail('   ❌ Rejected: no terminal. Pre-approve with MATIMO_APPROVED_PATTERNS="web"')
+        return False
+    return input("   Approve? (y/n): ").strip().lower() in ("y", "yes")
+
 
 class APIClient:
     """High-level API client service using the @tool decorator pattern."""
@@ -75,13 +114,13 @@ class APIClient:
 
 async def main() -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Web Tool — Decorator Pattern                     ║")
+    print("║     Web Tool, Decorator Pattern                     ║")
     print("║     (@tool decorators for automatic execution)       ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     # ── Initialize Matimo and register globally for the decorator ────────────
     print("🚀  Initializing Matimo…")
-    matimo = await Matimo.init(auto_discover=True)
+    matimo = await Matimo.init(auto_discover=True, on_approval=approve)
     set_global_matimo_instance(matimo)
     print("✅  Matimo initialized\n")
 
@@ -100,7 +139,7 @@ async def main() -> None:
             else:
                 print(f"Content: {str(content)[:200]}")
         else:
-            print(f"Error: {result1.get('error')}")
+            _fail(f"Error: {result1.get('error') or result1.get('content') or result1.get('statusText')}")
         print("---\n")
 
         # Example 2: POST request
@@ -121,7 +160,7 @@ async def main() -> None:
             else:
                 print(f"Response: {str(content)[:200]}")
         else:
-            print(f"Error: {result2.get('error')}")
+            _fail(f"Error: {result2.get('error') or result2.get('content') or result2.get('statusText')}")
         print("---\n")
 
         # Example 3: GitHub API call
@@ -136,7 +175,7 @@ async def main() -> None:
             else:
                 print(f"Response: {str(content)[:200]}")
         else:
-            print(f"Error: {result3.get('error')}")
+            _fail(f"Error: {result3.get('error') or result3.get('content') or result3.get('statusText')}")
         print("---\n")
 
         # Example 4: Fetch HTML
@@ -150,12 +189,13 @@ async def main() -> None:
             if isinstance(content, str):
                 print(f"First 200 chars: {content[:200]}")
         else:
-            print(f"Error: {result4.get('error')}")
+            _fail(f"Error: {result4.get('error') or result4.get('content') or result4.get('statusText')}")
         print("---\n")
 
     except Exception as error:
-        print(f"❌  Error: {error}\n")
+        _fail(f"❌  Error: {error}\n")
 
 
 if __name__ == "__main__":
     asyncio.run(main())
+    _exit_if_failed()

@@ -134,7 +134,7 @@ describe('Calculator Tool', () => {
 });
 
 describe('Calculator Implementation', () => {
-  describe('Binary mode — backward-compatible core operations', () => {
+  describe('Binary mode, backward-compatible core operations', () => {
     it('adds two numbers (canonical operation name)', async () => {
       const result = await calculator({ operation: 'add', a: 5, b: 3 });
       expect(result).toEqual({
@@ -224,7 +224,7 @@ describe('Calculator Implementation', () => {
     });
   });
 
-  describe('Binary mode — new operations', () => {
+  describe('Binary mode, new operations', () => {
     it('computes power', async () => {
       const result = await calculator({ operation: 'power', a: 2, b: 10 });
       expect(result.result).toBe(1024);
@@ -265,7 +265,7 @@ describe('Calculator Implementation', () => {
       );
     });
 
-    it('computes square root (unary — omits b)', async () => {
+    it('computes square root (unary, omits b)', async () => {
       const result = await calculator({ operation: 'sqrt', a: 144 });
       expect(result.result).toBe(12);
       expect(result.operation).toBe('sqrt');
@@ -353,7 +353,7 @@ describe('Calculator Implementation', () => {
     });
   });
 
-  describe('Binary mode — validation errors', () => {
+  describe('Binary mode, validation errors', () => {
     it('throws when a is missing', async () => {
       await expect(calculator({ operation: 'add', b: 3 })).rejects.toThrow(
         'Parameter `a` must be a number'

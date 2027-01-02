@@ -1,0 +1,26 @@
+{
+  "name": "matimo-examples-typescript",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Runnable TypeScript examples for the Matimo OSS SDK",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "approval": "tsx approval/demo.ts",
+    "mcp": "tsx mcp/demo_mcp.ts",
+    "meta-tools": "tsx meta-tools/demo_meta_tools.ts",
+    "skills": "tsx skills/demo_skills.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "matimo": "0.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.0.0"
+  }
+}

@@ -223,7 +223,7 @@ const matimo = await MatimoInstance.init({
 This also pauses every other high or critical tool in the instance. To
 pause `risk: medium` writes too while `risk: low` reads run immediately,
 use a small custom `PolicyEngine` that quarantines `composio_*` tools by
-their declared `risk:` — see
+their declared `risk:`, see
 [`examples/tools/composio/composio-with-approval.ts`](https://github.com/tallclub/matimo/blob/main/typescript/examples/tools/composio/composio-with-approval.ts)
 and [docs/COMPOSIO.md](https://github.com/tallclub/matimo/blob/main/docs/COMPOSIO.md#governance--adding-hitl-approval).
 

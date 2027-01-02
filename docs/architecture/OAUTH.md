@@ -128,7 +128,7 @@ const url = oauth.getAuthorizationUrl({
 
 // 2. In your callback route
 const token = await oauth.exchangeCodeForToken(code, 'user-123');
-// { accessToken, refreshToken?, expiresAt, scopes, provider, userId } — store it yourself
+// { accessToken, refreshToken?, expiresAt, scopes, provider, userId }, store it yourself
 
 // 3. Before each use
 const fresh = await oauth.refreshTokenIfNeeded('user-123', token);
@@ -180,6 +180,6 @@ See [ADDING_TOOLS.md](../tool-development/ADDING_TOOLS.md) for the full checklis
 
 ## See Also
 
-- [AUTHENTICATION.md](../user-guide/AUTHENTICATION.md) — per-provider setup
-- [TOOL_SPECIFICATION.md](../tool-development/TOOL_SPECIFICATION.md#authentication) — the YAML fields
-- [ERRORS.md](../api-reference/ERRORS.md) — `AUTH_FAILED` and the other codes
+- [AUTHENTICATION.md](../user-guide/AUTHENTICATION.md), per-provider setup
+- [TOOL_SPECIFICATION.md](../tool-development/TOOL_SPECIFICATION.md#authentication), the YAML fields
+- [ERRORS.md](../api-reference/ERRORS.md), `AUTH_FAILED` and the other codes

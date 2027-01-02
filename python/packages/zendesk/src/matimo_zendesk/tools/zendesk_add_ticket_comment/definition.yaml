@@ -1,0 +1,66 @@
+name: zendesk_add_ticket_comment
+version: '1.0.0'
+description: Add a comment to a ticket. Public comments email the customer, so this always requires human approval.
+risk: medium
+requires_approval: true
+
+parameters:
+  subdomain:
+    type: string
+    required: true
+    pattern: '^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$'
+    description: Zendesk subdomain, e.g. acme for acme.zendesk.com. Single DNS label only (lowercase letters, digits, hyphens); the request host is pinned to *.zendesk.com.
+  ticket_id:
+    type: number
+    required: true
+    description: Ticket id.
+  comment_body:
+    type: string
+    required: true
+    description: Comment body.
+  public:
+    type: boolean
+    required: false
+    description: True for a public reply (emails the requester), false for an internal note.
+
+execution:
+  type: http
+  method: PUT
+  url: 'https://{subdomain}.zendesk.com/api/v2/tickets/{ticket_id}.json'
+  allowed_hosts: ['*.zendesk.com']
+  headers:
+    Authorization: 'Bearer {MATIMO_ZENDESK_ACCESS_TOKEN}'
+    Content-Type: application/json
+  body:
+    ticket:
+      comment:
+        body: '{comment_body}'
+        public: '{public}'
+  timeout: 30000
+
+authentication:
+  type: bearer
+  location: header
+  name: Authorization
+  notes:
+    env: MATIMO_ZENDESK_ACCESS_TOKEN
+
+output_schema:
+  type: object
+  properties:
+    success: { type: boolean }
+    data: { type: object }
+    statusCode: { type: number }
+  required: [success, statusCode]
+
+error_handling:
+  retry: 0
+
+examples:
+  - name: 'zendesk_add_ticket_comment example'
+    params:
+      subdomain: 'acme'
+      ticket_id: 12345
+      comment_body: 'Your refund is on its way.'
+      public: true
+    expected_result: 'Updated ticket object with the new comment.'

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-POSTGRESQL TOOLS — HUMAN-IN-THE-LOOP APPROVAL
+POSTGRESQL TOOLS, HUMAN-IN-THE-LOOP APPROVAL
 ============================================================================
 
 PATTERN: LangChain ReAct Agent with approval gate for write SQL
@@ -14,7 +14,7 @@ read-only queries run without asking.
 
 Use this pattern when:
   ✅ The LLM is generating SQL autonomously
-  ✅ Production database — mutations need human review
+  ✅ Production database, mutations need human review
   ✅ Compliance requires an audit trail of AI-proposed SQL
 
 SETUP:  Set OPENAI_API_KEY and MATIMO_POSTGRES_URL in .env
@@ -55,7 +55,7 @@ def make_approval_callback(auto_approve: bool) -> ApprovalCallback:
         except EOFError:
             answer = ""
         approved = answer.strip().lower() == "y"
-        print("    ✅  Approved" if approved else "    🚫  Declined — not executed")
+        print("    ✅  Approved" if approved else "    🚫  Declined, not executed")
         return approved
 
     return approve
@@ -63,7 +63,7 @@ def make_approval_callback(auto_approve: bool) -> ApprovalCallback:
 
 async def run(task: str, auto_approve: bool = False) -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     PostgreSQL — LangChain + Human Approval            ║")
+    print("║     PostgreSQL, LangChain + Human Approval            ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     if not os.environ.get("OPENAI_API_KEY"):

@@ -1,5 +1,5 @@
 """
-notion_create_page — Creates a new page in a Notion database or as a child page.
+notion_create_page, Creates a new page in a Notion database or as a child page.
 Mirrors: typescript/packages/notion/tools/notion_create_page/index.ts
 """
 from __future__ import annotations
@@ -8,8 +8,7 @@ import os
 import re
 from typing import Any
 
-import httpx
-
+from matimo.core.http_client import async_client
 from matimo.errors import ErrorCode, MatimoError
 
 _NOTION_VERSION = "2022-06-28"
@@ -71,7 +70,7 @@ async def run(params: dict[str, Any]) -> dict[str, Any]:
     template: dict | None = params.get("template")
     position: dict | None = params.get("position")
 
-    async with httpx.AsyncClient(timeout=15.0) as client:
+    async with async_client(timeout=15.0) as client:
         # Auto-discover a database if parent not provided
         if not parent:
             resp = await client.get(_NOTION_DATABASES_URL, headers=headers, params={"page_size": 1})

@@ -151,7 +151,7 @@ Install the tools you need:
 ## Key Features
 
 - **YAML-defined tools** - define once, use from any framework
-- **10 provider packages** - 100+ pre-built tools ready to use
+- **14 provider packages** - 150+ pre-built tools ready to use
 - **LangChain / CrewAI / Agno / MCP** - first-class integrations
 - **Policy engine** - risk classification, per-call approval, HITL quarantine, content validation, hash-chained audit log
 - **Skills system** - inject reusable domain knowledge into agents

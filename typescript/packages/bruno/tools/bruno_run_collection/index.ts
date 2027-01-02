@@ -50,7 +50,7 @@ export default async function execute(params: Record<string, unknown>): Promise<
     try {
       execFileSync('bru', args, { encoding: 'utf-8', stdio: 'pipe', cwd: absolutePath });
     } catch (execError) {
-      // bru exits non-zero when tests fail — that's OK, we still read the report
+      // bru exits non-zero when tests fail, that's OK, we still read the report
       exitCode = 1;
       logger.warn(
         `bru run exited with non-zero status: ${execError instanceof Error ? execError.message : String(execError)}`

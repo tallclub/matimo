@@ -13,7 +13,7 @@ function makeTool(
   };
 }
 
-describe('DefaultPolicyEngine — HITL Quarantine', () => {
+describe('DefaultPolicyEngine, HITL Quarantine', () => {
   describe('canCreate with enableHITL=false (default)', () => {
     let engine: DefaultPolicyEngine;
 
@@ -91,7 +91,7 @@ describe('DefaultPolicyEngine — HITL Quarantine', () => {
     });
 
     it('should block risk levels NOT in quarantineRiskLevels', () => {
-      // Use quarantineRiskLevels=['medium'] only — high-risk tools should still be blocked
+      // Use quarantineRiskLevels=['medium'] only, high-risk tools should still be blocked
       const restrictiveEngine = new DefaultPolicyEngine({
         enableHITL: true,
         quarantineRiskLevels: ['medium'],

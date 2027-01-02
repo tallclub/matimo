@@ -27,7 +27,7 @@
  *    - Account SID and Auth Token are on the dashboard
  *    - Buy a phone number or use your trial number as TWILIO_FROM_NUMBER
  *    - In trial mode, TWILIO_TO_NUMBER must be a verified caller ID
- *    - Matimo automatically handles base64 encoding — no extra steps required!
+ *    - Matimo automatically handles base64 encoding, no extra steps required!
  *
  * USAGE:
  * ─────────────────────────────────────────────────────────────────────────
@@ -135,7 +135,7 @@ async function runTwilioFactoryExamples() {
       console.info(`   ✅ Found ${messages.length} recent message(s)`);
       messages.slice(0, 3).forEach((msg: any, idx: number) => {
         console.info(
-          `      ${idx + 1}. ${msg.sid} — ${msg.direction} — ${msg.status} — "${msg.body?.substring(0, 40)}"`
+          `      ${idx + 1}. ${msg.sid}, ${msg.direction}, ${msg.status}, "${msg.body?.substring(0, 40)}"`
         );
       });
     } else {
@@ -206,7 +206,7 @@ async function runTwilioFactoryExamples() {
       }
       console.info();
     } else {
-      console.info('3️⃣  Fetching sent message — skipped (no SMS was queued)');
+      console.info('3️⃣  Fetching sent message, skipped (no SMS was queued)');
       console.info();
     }
 

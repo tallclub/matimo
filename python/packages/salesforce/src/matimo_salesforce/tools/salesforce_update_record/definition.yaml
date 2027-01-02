@@ -1,0 +1,62 @@
+name: salesforce_update_record
+version: '1.0.0'
+description: Update fields on an existing record. Always requires human approval.
+risk: medium
+requires_approval: true
+
+parameters:
+  instance:
+    type: string
+    required: true
+    pattern: '^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:(?:\.(?:sandbox|develop|scratch|demo|patch|free|trailblaze))?\.my)?$'
+    description: Salesforce host without .salesforce.com, e.g. acme.my for acme.my.salesforce.com, or acme--uat.sandbox.my for a sandbox. The request host is pinned to *.salesforce.com.
+  object_type:
+    type: string
+    required: true
+    description: sObject API name, e.g. Account, Contact, Lead, Opportunity.
+  record_id:
+    type: string
+    required: true
+    description: Record id (15 or 18 chars).
+  fields_json:
+    type: string
+    required: true
+    description: JSON object string of field API names to new values.
+
+execution:
+  type: http
+  method: PATCH
+  url: 'https://{instance}.salesforce.com/services/data/v60.0/sobjects/{object_type}/{record_id}'
+  allowed_hosts: ['*.salesforce.com']
+  headers:
+    Authorization: 'Bearer {MATIMO_SALESFORCE_ACCESS_TOKEN}'
+    Content-Type: application/json
+  body: '{fields_json}'
+  timeout: 30000
+
+authentication:
+  type: bearer
+  location: header
+  name: Authorization
+  notes:
+    env: MATIMO_SALESFORCE_ACCESS_TOKEN
+
+output_schema:
+  type: object
+  properties:
+    success: { type: boolean }
+    data: { type: object }
+    statusCode: { type: number }
+  required: [success, statusCode]
+
+error_handling:
+  retry: 0
+
+examples:
+  - name: 'salesforce_update_record example'
+    params:
+      instance: 'acme.my'
+      object_type: 'Account'
+      record_id: '001xx000003DGb2AAG'
+      fields_json: '{"Industry": "Technology"}'
+    expected_result: 'Empty success response (204); the record is updated.'

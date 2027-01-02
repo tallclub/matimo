@@ -1,7 +1,7 @@
 {
   "name": "@matimo/composio",
-  "version": "0.5.0",
-  "description": "Governed access to Composio's tool catalog for Matimo — policy engine, risk classification, and HITL approval on top of Composio's 250+ integrations",
+  "version": "0.6.0",
+  "description": "Governed access to Composio's tool catalog for Matimo, policy engine, risk classification, and HITL approval on top of Composio's 250+ integrations",
   "license": "MIT",
   "type": "module",
   "files": [
@@ -17,6 +17,6 @@
     "@matimo/core": "workspace:*",
     "@types/js-yaml": "^4.0.9",
     "axios": "^1.20.0",
-    "js-yaml": "^4.3.2"
+    "js-yaml": "^5.6.0"
   }
 }

@@ -68,7 +68,7 @@ function loadSkillsFromPath(
  * List all skills available in the current Matimo instance.
  *
  * Skills are discovered in this order (priority):
- * 1. Global MatimoInstance (if initialized) — includes auto-discovered @matimo/* skills
+ * 1. Global MatimoInstance (if initialized), includes auto-discovered @matimo/* skills
  * 2. Auto-discover from @matimo/* packages in node_modules (like tools do)
  * 3. Explicit skills_dir if provided
  *

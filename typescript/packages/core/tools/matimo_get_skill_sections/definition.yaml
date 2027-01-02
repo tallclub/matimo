@@ -3,7 +3,7 @@ version: '1.0.0'
 risk: low
 description: >-
   Inventory a skill's Markdown sections and their approximate token costs,
-  without loading the full content. Progressive disclosure Level 2.5 — use
+  without loading the full content. Progressive disclosure Level 2.5, use
   this to decide which sections to load via matimo_get_skill_content before
   spending context budget on the whole file.
 requires_approval: false

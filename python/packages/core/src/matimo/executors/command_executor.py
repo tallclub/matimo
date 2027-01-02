@@ -1,5 +1,5 @@
 """
-Command executor — spawns subprocess for 'type: command' tools.
+Command executor, spawns subprocess for 'type: command' tools.
 Mirrors: packages/core/src/executors/command-executor.ts
 """
 from __future__ import annotations
@@ -28,7 +28,7 @@ class CommandExecutor:
     Mirrors: CommandExecutor in command-executor.ts
 
     Security:
-    - Credentials merged onto env for the child process only — never logged.
+    - Credentials merged onto env for the child process only, never logged.
     - Shell=False by default to prevent shell injection.
     """
 
@@ -54,11 +54,11 @@ class CommandExecutor:
                 {"tool_name": tool.name, "execution_type": exec_cfg.type},
             )
 
-        # SECURITY: command must be a fixed executable — never a templated value.
+        # SECURITY: command must be a fixed executable, never a templated value.
         # Only 'args' may contain {placeholder} tokens.
         if _PLACEHOLDER_RE.search(exec_cfg.command):
             raise MatimoError(
-                f"execution.command must not contain parameter placeholders — only 'args' may be "
+                f"execution.command must not contain parameter placeholders, only 'args' may be "
                 f"templated. Found: '{exec_cfg.command}'. Move the dynamic part into 'args'.",
                 ErrorCode.EXECUTION_FAILED,
                 {"tool_name": tool.name},
@@ -137,14 +137,18 @@ class CommandExecutor:
     # ------------------------------------------------------------------
 
     def _template(self, value: str, params: dict[str, Any]) -> str:
-        """Replace {placeholder} tokens with param values."""
+        """
+        Replace {placeholder} tokens with param values only. No
+        environment fallback: an omitted tool param must never be
+        filled from the process environment (that leaks env values
+        into the spawned command's args). Credentials reach a command
+        through the child environment, as designed, mirroring
+        templateString() in command-executor.ts.
+        """
         def replacer(m: re.Match[str]) -> str:
             name = m.group(1)
             if name in params:
                 return str(params[name])
-            env_val = os.environ.get(name)
-            if env_val is not None:
-                return env_val
             raise MatimoError(
                 f"Missing value for placeholder '{{{name}}}'",
                 ErrorCode.INVALID_PARAMETER,

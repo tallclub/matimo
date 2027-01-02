@@ -1,5 +1,5 @@
 """
-OAuth2ProviderLoader — Loads provider definitions from YAML files.
+OAuth2ProviderLoader, Loads provider definitions from YAML files.
 
 Mirrors: packages/core/src/auth/oauth2-provider-loader.ts
 
@@ -65,7 +65,7 @@ class OAuth2ProviderLoader:
                     definition = ProviderDefinition.model_validate(raw)
                     self._register_provider(definition)
                 except Exception:
-                    # Not all directories contain valid provider definitions — skip
+                    # Not all directories contain valid provider definitions, skip
                     logger.debug(
                         "Skipping non-provider definition: %s",
                         definition_path,

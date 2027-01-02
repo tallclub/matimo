@@ -1,0 +1,19 @@
+{
+  "name": "@matimo/salesforce",
+  "version": "0.6.0",
+  "description": "Salesforce governed write tools for Matimo, records, tasks and opportunities, each approval-gated.",
+  "license": "MIT",
+  "type": "module",
+  "files": [
+    "tools",
+    "skills",
+    "README.md",
+    "definition.yaml"
+  ],
+  "peerDependencies": {
+    "matimo": "workspace:*"
+  },
+  "devDependencies": {
+    "@matimo/core": "workspace:*"
+  }
+}

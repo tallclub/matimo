@@ -1,8 +1,27 @@
 import os
-import shutil
+import sys
+import tempfile
 import asyncio
 
 from matimo.instance import Matimo
+from matimo import ApprovalRequest
+
+_FAILURES: list[str] = []
+
+
+async def approve(request: ApprovalRequest) -> bool:
+    # The script only touches its own temp workspace (or BRUNO_WORKSPACE),
+    # so the operator running it approves each governed Bruno call. In
+    # your own code, ask a person. Without this, destructive Bruno tools
+    # are denied by default and the workflows cannot run.
+    print(f"   🔒 Approved: {request.tool_name}")
+    return True
+
+
+def _fail(message: object = "") -> None:
+    _FAILURES.append(str(message))
+    print(message)
+
 
 async def main():
     print("+" + "="*56 + "+")
@@ -10,8 +29,13 @@ async def main():
     print("|     (7 tools + 6 workflows)                            |")
     print("+" + "="*56 + "+")
 
-    # Paths and Setup
-    workspace_dir = "./example-collections"
+    # Paths and Setup. Default to a fresh temp workspace: the old default
+    # ("./example-collections") deleted the tracked sample-api collection
+    # when run from python/examples. Set BRUNO_WORKSPACE to choose a folder;
+    # it is used as-is and never deleted.
+    workspace_dir = os.environ.get("BRUNO_WORKSPACE") or tempfile.mkdtemp(
+        prefix="matimo-bruno-example-"
+    )
     collection_name = "sample-api"
     collection_path = os.path.join(workspace_dir, collection_name)
     test_api_url = "https://jsonplaceholder.typicode.com" # Real, public test API
@@ -19,15 +43,12 @@ async def main():
     print(f"📁 Workspace Directory: {workspace_dir}")
     print(f"🌐 Test API: JSONPlaceholder ({test_api_url})\n")
 
-    # Clean workspace
-    if os.path.exists(workspace_dir):
-        shutil.rmtree(workspace_dir)
     os.makedirs(workspace_dir, exist_ok=True)
 
     # Initialize Matimo
     print("🚀 Initializing Matimo...")
     from matimo_bruno import get_tools_path
-    m = await Matimo.init(get_tools_path())
+    m = await Matimo.init(get_tools_path(), on_approval=approve)
     
     tools_list = m.list_tools()
     print(f"✅ Loaded {len(tools_list)} tools")
@@ -92,7 +113,7 @@ async def main():
         })
         print("   ✅ DELETE request added")
     except Exception as e:
-        print(f"❌ Error in Workflow 1: {e}")
+        _fail(f"❌ Error in Workflow 1: {e}")
 
     # 2️⃣ WORKFLOW 2: Inspect Collection Structure
     print("\n2️⃣  WORKFLOW 2: Inspect Collection Structure")
@@ -112,7 +133,7 @@ async def main():
         else:
             print(f"      Errors: {info.get('errors', [])}")
     except Exception as e:
-        print(f"❌ Error in Workflow 2: {e}")
+        _fail(f"❌ Error in Workflow 2: {e}")
 
     # 3️⃣ WORKFLOW 3: Execute Collection with Tests
     print("\n3️⃣  WORKFLOW 3: Execute Collection with Tests")
@@ -133,9 +154,9 @@ async def main():
             if errors and "bru" in str(errors).lower():
                 print("   ⚠️  Note: Bruno CLI (bru) not found. Install Bruno to use this feature.")
             else:
-                print(f"   ❌ Execution failed: {errors}")
+                _fail(f"   ❌ Execution failed: {errors}")
     except Exception as e:
-        print(f"❌ Error in Workflow 3: {e}")
+        _fail(f"❌ Error in Workflow 3: {e}")
 
     # 4️⃣ WORKFLOW 4: Execute Single Request
     print("\n4️⃣  WORKFLOW 4: Execute Single Request")
@@ -158,9 +179,9 @@ async def main():
             if errors and "bru" in str(errors).lower():
                 print("   ⚠️  Note: Bruno CLI (bru) not found. Install Bruno to use this feature.")
             else:
-                print(f"   ❌ Execution failed: {errors}")
+                _fail(f"   ❌ Execution failed: {errors}")
     except Exception as e:
-        print(f"❌ Error in Workflow 4: {e}")
+        _fail(f"❌ Error in Workflow 4: {e}")
 
     # 5️⃣ WORKFLOW 5: List Available Collections
     print("\n5️⃣  WORKFLOW 5: List Available Collections")
@@ -177,9 +198,9 @@ async def main():
                 else:
                     print(f"      📁 {coll}")
         else:
-            print(f"   ❌ Failed: {list_result.get('errors', [])}")
+            _fail(f"   ❌ Failed: {list_result.get('errors', [])}")
     except Exception as e:
-        print(f"❌ Error in Workflow 5: {e}")
+        _fail(f"❌ Error in Workflow 5: {e}")
 
     # 6️⃣ WORKFLOW 6: Bootstrap from OpenAPI
     print("\n6️⃣  WORKFLOW 6: Bootstrap from OpenAPI")
@@ -208,8 +229,12 @@ async def main():
             else:
                 print(f"   ℹ️  Import note: {errors}")
     except Exception as e:
-        print(f"❌ Error in Workflow 6: {e}")
+        _fail(f"❌ Error in Workflow 6: {e}")
 
+    if _FAILURES:
+        print(f"\nExample FAILED: {len(_FAILURES)} workflow step(s) did not succeed (see above).")
+        print("Note: running/importing collections needs the Bruno CLI (bru) on PATH.")
+        sys.exit(1)
     print("\n" + "=" * 60)
     print("🚀 All Bruno Workflows Complete!")
     print("=" * 60)

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-MICROSOFT GRAPH TOOLS — FACTORY PATTERN EXAMPLE
+MICROSOFT GRAPH TOOLS, FACTORY PATTERN EXAMPLE
 ============================================================================
 
 PATTERN: SDK Factory Pattern
 ─────────────────────────────────────────────────────────────────────────
-Direct tool execution via Matimo.execute() — the simplest way to use tools.
+Direct tool execution via Matimo.execute(), the simplest way to use tools.
 
 Use this pattern when:
 ✅ Building simple scripts or CLI tools
@@ -35,18 +35,18 @@ USAGE:
 
 AVAILABLE TOOLS:
 ─────────────────────────────────────────────────────────────────────────
-1. ms_search_knowledge      Search SharePoint/OneDrive/sites — POST /search/query
-2. ms_read_file             Read a file's contents — GET /drives/{id}/items/{id}/content
-3. ms_list_files            List a folder's children — GET /drives/{id}/items/{id}/children
-4. ms_get_email             List inbox messages — GET /me/messages
+1. ms_search_knowledge      Search SharePoint/OneDrive/sites, POST /search/query
+2. ms_read_file             Read a file's contents, GET /drives/{id}/items/{id}/content
+3. ms_list_files            List a folder's children, GET /drives/{id}/items/{id}/children
+4. ms_get_email             List inbox messages, GET /me/messages
 5. ms_send_email            Send an email (HIGH risk, requires approval)
-6. ms_send_teams_message    Post to a Teams channel — POST /teams/{id}/channels/{id}/messages
-7. ms_create_document       Upload a small file (≤4 MB) — PUT .../content
+6. ms_send_teams_message    Post to a Teams channel, POST /teams/{id}/channels/{id}/messages
+7. ms_create_document       Upload a small file (≤4 MB), PUT .../content
 8. ms_create_calendar_event Create a calendar event, optionally a Teams meeting
 9. ms_publish_to_sharepoint Create + publish a SharePoint page (HIGH risk, requires approval)
 
 Note: unlike the TypeScript SDK, Matimo.execute() in Python RAISES a
-MatimoError on failure rather than resolving `{ success: False, ... }` —
+MatimoError on failure rather than resolving `{ success: False, ... }`,
 each example below wraps its call in try/except.
 ============================================================================
 """
@@ -77,8 +77,8 @@ async def run_factory_pattern_examples() -> None:
             item_id = arg.split(":", 1)[1]
 
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Microsoft Graph Tools — Factory Pattern           ║")
-    print("║     (Direct execution — simplest approach)            ║")
+    print("║     Microsoft Graph Tools, Factory Pattern           ║")
+    print("║     (Direct execution, simplest approach)            ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     access_token = os.environ.get("MICROSOFT_GRAPH_ACCESS_TOKEN")
@@ -114,15 +114,15 @@ async def run_factory_pattern_examples() -> None:
         results = search_result.get("results") or []
         print(f"✅ Found {search_result.get('total_count', 0)} result(s):")
         for idx, hit in enumerate(results[:3], 1):
-            print(f"   {idx}. {hit.get('name')} — {hit.get('web_url')}")
+            print(f"   {idx}. {hit.get('name')}, {hit.get('web_url')}")
     except MatimoError as error:
-        print(f"❌ Search failed — {error.code.value}: {error}")
+        print(f"❌ Search failed, {error.code.value}: {error}")
 
     # Example 2: List files in OneDrive/SharePoint
     print("\n📁 Example 2: List Files in a Drive Folder")
     print("─" * 60)
     if not drive_id:
-        print("⊘ Skipping — pass --drive:<drive_id> or set TEST_DRIVE_ID to try this")
+        print("⊘ Skipping, pass --drive:<drive_id> or set TEST_DRIVE_ID to try this")
     else:
         try:
             list_result = await matimo.execute(
@@ -133,7 +133,7 @@ async def run_factory_pattern_examples() -> None:
             for idx, item in enumerate(items[:5], 1):
                 print(f"   {idx}. [{item.get('type')}] {item.get('name')}")
         except MatimoError as error:
-            print(f"❌ List failed — {error.code.value}: {error}")
+            print(f"❌ List failed, {error.code.value}: {error}")
 
     # Example 3: List recent inbox messages
     print("\n📬 Example 3: List Recent Inbox Messages")
@@ -145,9 +145,9 @@ async def run_factory_pattern_examples() -> None:
         messages = email_result.get("messages") or []
         print(f"✅ Found {len(messages)} unread message(s):")
         for idx, msg in enumerate(messages[:3], 1):
-            print(f"   {idx}. \"{msg.get('subject')}\" — from {msg.get('from')}")
+            print(f"   {idx}. \"{msg.get('subject')}\", from {msg.get('from')}")
     except MatimoError as error:
-        print(f"❌ List failed — {error.code.value}: {error}")
+        print(f"❌ List failed, {error.code.value}: {error}")
 
     # Example 4: Create a calendar event with a Teams meeting
     print("\n📅 Example 4: Create a Calendar Event with a Teams Meeting")
@@ -156,7 +156,7 @@ async def run_factory_pattern_examples() -> None:
         event_result = await matimo.execute(
             "ms_create_calendar_event",
             {
-                "subject": "Matimo Factory Pattern — Sync",
+                "subject": "Matimo Factory Pattern, Sync",
                 "start": "2026-06-15T09:00:00",
                 "end": "2026-06-15T09:30:00",
                 "timezone": "UTC",
@@ -170,7 +170,7 @@ async def run_factory_pattern_examples() -> None:
         if event_result.get("join_url"):
             print(f"   Join URL: {event_result['join_url']}")
     except MatimoError as error:
-        print(f"❌ Create event failed — {error.code.value}: {error}")
+        print(f"❌ Create event failed, {error.code.value}: {error}")
 
     print("\n" + "═" * 60)
     print("✨ Factory Pattern Examples Complete!\n")

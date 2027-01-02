@@ -1,5 +1,5 @@
 """
-Matimo auth module — injection helpers and OAuth2 support.
+Matimo auth module, injection helpers and OAuth2 support.
 
 Mirrors: packages/core/src/auth/
 """

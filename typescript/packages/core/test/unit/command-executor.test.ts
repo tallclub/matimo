@@ -1,7 +1,7 @@
 import { CommandExecutor } from '../../src/executors/command-executor';
 
 // CommandExecutor spawns processes directly (no shell), so test commands must be real,
-// directly-spawnable executables on every platform — shell builtins like POSIX `echo`/`sh`
+// directly-spawnable executables on every platform, shell builtins like POSIX `echo`/`sh`
 // or POSIX-only binaries like `sleep` don't exist as standalone executables on Windows.
 // process.execPath (the Node binary running these tests) is guaranteed present everywhere.
 const NODE = process.execPath;
@@ -58,6 +58,27 @@ describe('CommandExecutor', () => {
       >;
       expect(result.success).toBe(true);
       expect(result.stdout).toContain('test message');
+    });
+
+    it('never fills an arg placeholder from the environment', async () => {
+      const tool = {
+        name: 'echo-env-no-leak',
+        version: '1.0.0',
+        description: 'Test',
+        parameters: {},
+        execution: {
+          type: 'command' as const,
+          command: NODE,
+          args: ['-e', ECHO_ARGS_SCRIPT, '{MY_PARAM}'],
+        },
+      };
+      process.env.MY_PARAM = 'hello_from_env';
+      try {
+        const result = (await executor.execute(tool, {})) as Record<string, unknown>;
+        expect(result.stdout).not.toContain('hello_from_env');
+      } finally {
+        delete process.env.MY_PARAM;
+      }
     });
 
     it('should handle command with multiple arguments', async () => {

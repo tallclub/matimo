@@ -1,5 +1,5 @@
 /**
- * ms_search_knowledge — POST /search/query
+ * ms_search_knowledge, POST /search/query
  * https://learn.microsoft.com/en-us/graph/api/search-query
  */
 import { MatimoError, ErrorCode } from '@matimo/core/runtime';
@@ -67,7 +67,7 @@ export default async function execute(
   }
 
   // Microsoft Search has no dedicated site/drive filter for driveItem/listItem/site
-  // entity types — fold the IDs into the query string as a best-effort scoping hint.
+  // entity types, fold the IDs into the query string as a best-effort scoping hint.
   // This is documented in the tool description so callers don't expect a hard filter.
   const scopeHints = [params.site_id, params.drive_id].filter(
     (value): value is string => typeof value === 'string' && value.length > 0

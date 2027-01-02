@@ -1,4 +1,4 @@
-"""matimo_validate_tool — validate a tool definition YAML string."""
+"""matimo_validate_tool, validate a tool definition YAML string."""
 from __future__ import annotations
 
 import logging

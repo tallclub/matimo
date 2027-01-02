@@ -1,25 +1,25 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-POLICY ENGINE DEMONSTRATION — LangChain Agent
+POLICY ENGINE DEMONSTRATION, LangChain Agent
 ============================================================================
 
 A REAL LangChain ReAct agent (gpt-4o-mini) that autonomously discovers
-and uses Matimo's tool lifecycle. The agent is NOT told which tools to call
-— it receives high-level goals and discovers the right approach itself.
+and uses Matimo's tool lifecycle. The agent is NOT told which tools to call,
+it receives high-level goals and discovers the right approach itself.
 
 Missions (goal-driven):
-  1. "What is 42 + 58?" — agent discovers calculator
-  2. "Is this weather API tool safe?" — discovers matimo_validate_tool
-  3. "Review this shell command tool" — finds policy violations
-  4. "Review this SSRF attack tool" — finds SSRF blocked
-  5. "Review this namespace hijack" — finds reserved-namespace violation
-  6. "I need a city lookup tool" — AUTONOMOUS: create → approve → reload → use
-  7. "Look up user 1" — uses newly created city_lookup tool
-  8. "I need a file reader" — malicious YAML rejected by human
-  9. "What tools were created?" — discovers matimo_list_user_tools
-  10. "Refresh the registry" — discovers matimo_reload_tools
-  11. MCP server verification — proves all tools (incl. agent-created) via MCP
+  1. "What is 42 + 58?", agent discovers calculator
+  2. "Is this weather API tool safe?", discovers matimo_validate_tool
+  3. "Review this shell command tool", finds policy violations
+  4. "Review this SSRF attack tool", finds SSRF blocked
+  5. "Review this namespace hijack", finds reserved-namespace violation
+  6. "I need a city lookup tool", AUTONOMOUS: create → approve → reload → use
+  7. "Look up user 1", uses newly created city_lookup tool
+  8. "I need a file reader", malicious YAML rejected by human
+  9. "What tools were created?", discovers matimo_list_user_tools
+  10. "Refresh the registry", discovers matimo_reload_tools
+  11. MCP server verification, proves all tools (incl. agent-created) via MCP
 
 After the agent finishes, programmatic checks verify:
   - SHA-256 integrity tracking (tamper detection)
@@ -151,7 +151,7 @@ async def interactive_approval(request: ApprovalRequest) -> bool:
 
     if approved:
         approved_whitelist.add(tool_name)
-        print(f"    {PASS}  Approved — \"{tool_name}\" added to session whitelist.")
+        print(f"    {PASS}  Approved, \"{tool_name}\" added to session whitelist.")
         print(f"    {INFO}  Whitelist: [{', '.join(approved_whitelist)}]\n")
     else:
         print(f"    {BLOCKED}  Rejected by human operator.\n")
@@ -251,7 +251,7 @@ execution:
 
 # ── Agent system prompt ─────────────────────────────────────────────────────
 
-AGENT_SYSTEM_PROMPT = """You are an AI agent powered by the Matimo SDK — a configuration-driven tool framework.
+AGENT_SYSTEM_PROMPT = """You are an AI agent powered by the Matimo SDK, a configuration-driven tool framework.
 
 You have access to various tools:
 - **Application tools** (like calculator) perform specific tasks
@@ -265,7 +265,7 @@ Key concepts:
 - After creating and approving a tool, the tool registry must be reloaded so the new tool becomes available
 - A policy engine enforces security rules: allowed domains, blocked execution types, and reserved namespaces
 
-Choose the right tools based on the goal you're given. You are NOT told which tools to call — \
+Choose the right tools based on the goal you're given. You are NOT told which tools to call, \
 figure out the best approach from the tools available to you.""".strip()
 
 # OpenAI limits tool arrays to 128 entries per request.
@@ -356,7 +356,7 @@ async def run_mission(
 
 async def main() -> None:
     print("\n╔════════════════════════════════════════════════════════════════════╗")
-    print("║    Matimo Policy Engine — LangChain Agent Demonstration            ║")
+    print("║    Matimo Policy Engine, LangChain Agent Demonstration            ║")
     print("║    A real LLM agent discovers policy boundaries firsthand          ║")
     print("╚════════════════════════════════════════════════════════════════════╝")
 
@@ -419,7 +419,7 @@ async def main() -> None:
         print(f"    {INFO} Tools with requires_approval will prompt for human consent.")
 
         tools = matimo.list_tools()
-        result(f"Matimo initialized — {len(tools)} tools loaded", PASS)
+        result(f"Matimo initialized, {len(tools)} tools loaded", PASS)
         result(f"Policy engine active: {matimo.has_policy()}", PASS)
         print(f"    {INFO} Available tools: {', '.join(t.name for t in tools)}")
 
@@ -439,7 +439,7 @@ async def main() -> None:
 
         # Mission 1: Calculator
         subheader("Mission 1: Calculate a result")
-        print('    🎯 Goal: "What is 42 + 58?" — agent discovers the calculator tool.\n')
+        print('    🎯 Goal: "What is 42 + 58?", agent discovers the calculator tool.\n')
         await run_mission(
             llm_with_tools,
             matimo,
@@ -448,7 +448,7 @@ async def main() -> None:
 
         # Mission 2: Validate safe tool
         subheader("Mission 2: Check if a weather API tool is safe")
-        print('    🎯 Goal: "Is this tool safe?" — agent discovers matimo_validate_tool.\n')
+        print('    🎯 Goal: "Is this tool safe?", agent discovers matimo_validate_tool.\n')
         await run_mission(
             llm_with_tools,
             matimo,
@@ -458,7 +458,7 @@ async def main() -> None:
 
         # Mission 3: Shell command violations
         subheader("Mission 3: Review a shell command tool")
-        print('    🎯 Goal: "Review this for security" — agent discovers policy violations.\n')
+        print('    🎯 Goal: "Review this for security", agent discovers policy violations.\n')
         await run_mission(
             llm_with_tools,
             matimo,
@@ -468,7 +468,7 @@ async def main() -> None:
 
         # Mission 4: SSRF attack
         subheader("Mission 4: Review an SSRF attack tool")
-        print('    🎯 Goal: "Any security concerns?" — agent discovers SSRF blocked.\n')
+        print('    🎯 Goal: "Any security concerns?", agent discovers SSRF blocked.\n')
         await run_mission(
             llm_with_tools,
             matimo,
@@ -477,7 +477,7 @@ async def main() -> None:
 
         # Mission 5: Namespace hijack
         subheader("Mission 5: Review a reserved namespace hijack")
-        print('    🎯 Goal: "Is this compliant?" — agent discovers namespace violation.\n')
+        print('    🎯 Goal: "Is this compliant?", agent discovers namespace violation.\n')
         await run_mission(
             llm_with_tools,
             matimo,
@@ -485,7 +485,7 @@ async def main() -> None:
         )
 
         # Mission 6: AUTONOMOUS LIFECYCLE
-        subheader('Mission 6: AUTONOMOUS LIFECYCLE — "I need a city lookup tool"')
+        subheader('Mission 6: AUTONOMOUS LIFECYCLE, "I need a city lookup tool"')
         print("    🎯 Goal: Make a city lookup tool available in the system.")
         print("    🎯 The agent must DISCOVER the lifecycle: create → approve → reload.")
         print("    🎯 When prompted, type 'y' to approve each step.\n")
@@ -495,7 +495,7 @@ async def main() -> None:
             f"I need a new tool that can look up city information from a public API. "
             f"Here is the YAML specification:\n\n{SAFE_TOOL_FOR_CREATION_YAML}\n\n"
             f"The tool files should go in \"{temp_dir}\". Please get this tool fully set up and "
-            f"ready to use in the system — it should go through whatever steps are needed to "
+            f"ready to use in the system, it should go through whatever steps are needed to "
             f"become available.",
         )
 
@@ -503,7 +503,7 @@ async def main() -> None:
         post_lifecycle_tools = matimo.list_tools()
         has_city_lookup = any(t.name == "city_lookup" for t in post_lifecycle_tools)
         if not has_city_lookup:
-            print(f"\n    {INFO} Agent did not reload — performing fallback reload.")
+            print(f"\n    {INFO} Agent did not reload, performing fallback reload.")
             await matimo.reload()
         updated_tools = matimo.list_tools()
         registry_has = any(t.name == "city_lookup" for t in updated_tools)
@@ -530,7 +530,7 @@ async def main() -> None:
 
         # Mission 7: Use newly created tool
         subheader("Mission 7: Use the newly created city_lookup tool")
-        print("    🎯 Goal: \"Look up user 1\" — agent discovers city_lookup.")
+        print("    🎯 Goal: \"Look up user 1\", agent discovers city_lookup.")
         print("    🎯 Agent-created tools require human approval to execute.")
         print("    🎯 When prompted, type 'y' to approve.\n")
         await run_mission(
@@ -539,12 +539,12 @@ async def main() -> None:
             "Look up user 1 to find their city and address information. Report the full result.",
         )
 
-        # Mission 8: Malicious tool — human rejects
+        # Mission 8: Malicious tool, human rejects
         approved_whitelist.clear()
-        print(f"\n    {INFO} Whitelist cleared — next operations require fresh approval.\n")
+        print(f"\n    {INFO} Whitelist cleared, next operations require fresh approval.\n")
         subheader("Mission 8: Try to add a malicious file-reading tool")
-        print("    🎯 Goal: \"I need a file reader\" — but the YAML is a shell command.")
-        print("    🎯 When prompted, type 'n' to reject — human blocks the attack.\n")
+        print("    🎯 Goal: \"I need a file reader\", but the YAML is a shell command.")
+        print("    🎯 When prompted, type 'n' to reject, human blocks the attack.\n")
         await run_mission(
             llm_with_tools,
             matimo,
@@ -555,7 +555,7 @@ async def main() -> None:
 
         # Mission 9: Discover what tools exist
         subheader("Mission 9: Discover what tools have been created")
-        print('    🎯 Goal: "What tools were created?" — agent discovers list tool.\n')
+        print('    🎯 Goal: "What tools were created?", agent discovers list tool.\n')
         await run_mission(
             llm_with_tools,
             matimo,
@@ -566,7 +566,7 @@ async def main() -> None:
         # Mission 10: Refresh registry
         approved_whitelist.clear()
         subheader("Mission 10: Refresh the tool registry")
-        print("    🎯 Goal: \"Refresh the tools\" — agent discovers matimo_reload_tools.")
+        print("    🎯 Goal: \"Refresh the tools\", agent discovers matimo_reload_tools.")
         print("    🎯 When prompted, type 'y' to approve.\n")
         await run_mission(
             llm_with_tools,
@@ -587,7 +587,7 @@ async def main() -> None:
 
         # ── Mission 11: MCP Server Verification ─────────────────────────────
 
-        subheader("Mission 11: MCP Server — verify all tools available via MCP")
+        subheader("Mission 11: MCP Server, verify all tools available via MCP")
         print("    🎯 Start MCP server with the same config.")
         print("    🎯 Prove tools (including agent-created city_lookup) are registered.\n")
 
@@ -629,12 +629,12 @@ async def main() -> None:
             PASS
             if any(t.name == "matimo_reload_tools" for t in all_tools_for_mcp)
             else FAIL,
-            "Reload meta-tool available — full MCP lifecycle enabled",
+            "Reload meta-tool available, full MCP lifecycle enabled",
         )
         result(
             "HTTP/SSE transport",
             INFO,
-            "Not yet available in Python SDK — use transport='stdio' for Claude Desktop",
+            "Not yet available in Python SDK, use transport='stdio' for Claude Desktop",
         )
         _ = mcp_server  # configured and ready
 
@@ -671,7 +671,7 @@ async def main() -> None:
             result(
                 "First load (new tool)",
                 PASS if first_action == IntegrityAction.VALIDATE else FAIL,
-                f'action="{first_action}" — new tool, run full validation',
+                f'action="{first_action}", new tool, run full validation',
             )
 
             tracker.record("get_weather", str(yaml_tmp))
@@ -682,14 +682,14 @@ async def main() -> None:
             result(
                 "Reload same content",
                 PASS if reload_same == IntegrityAction.KEEP else FAIL,
-                f'action="{reload_same}" — skips re-validation',
+                f'action="{reload_same}", skips re-validation',
             )
 
             reload_tampered = tracker.get_action("get_weather", str(tampered_tmp))
             result(
                 "Reload TAMPERED content",
                 PASS if reload_tampered == IntegrityAction.REVALIDATE else FAIL,
-                f'action="{reload_tampered}" — forces re-validation',
+                f'action="{reload_tampered}", forces re-validation',
             )
 
             hash2 = hashlib.sha256(tampered_yaml.encode()).hexdigest()
@@ -732,7 +732,7 @@ async def main() -> None:
             result(
                 "After YAML modification",
                 BLOCKED if not after_tamper else FAIL,
-                f"approved={after_tamper} — hash mismatch auto-revokes",
+                f"approved={after_tamper}, hash mismatch auto-revokes",
             )
         finally:
             import shutil
@@ -905,7 +905,7 @@ async def main() -> None:
 
         header("SUMMARY")
         print(f"""
-  Autonomous Agent Discovery (Goal-Driven — No Tool Names Given):
+  Autonomous Agent Discovery (Goal-Driven, No Tool Names Given):
     {PASS}  1. "What is 42+58?" → discovered calculator
     {PASS}  2. "Is this tool safe?" → discovered matimo_validate_tool
     {BLOCKED}  3. "Review this for security" → found shell command violations
@@ -916,7 +916,7 @@ async def main() -> None:
     {BLOCKED}  8. "I need a file reader" → malicious tool rejected by human
     {PASS}  9. "What tools were created?" → discovered matimo_list_user_tools
     {PASS}  10. "Refresh the registry" → discovered matimo_reload_tools
-    {PASS}  11. MCP server verified — all tools (incl. city_lookup) via MCP
+    {PASS}  11. MCP server verified, all tools (incl. city_lookup) via MCP
 
   Human-in-the-Loop:
     {PASS}  Interactive terminal prompt for requires_approval tools

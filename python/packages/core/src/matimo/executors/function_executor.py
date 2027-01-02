@@ -1,5 +1,5 @@
 """
-Function executor — imports and calls Python functions for 'type: function' tools.
+Function executor, imports and calls Python functions for 'type: function' tools.
 Mirrors: typescript/packages/core/src/executors/function-executor.ts
 
 Python function contract:

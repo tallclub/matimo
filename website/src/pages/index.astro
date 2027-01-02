@@ -14,7 +14,7 @@ const pillars = [
   { title: 'One definition, every framework', body: 'Define a tool once in YAML. Run it from TypeScript, Python, LangChain, CrewAI, Agno or any MCP client with the same policy enforcement.', href: '/docs/framework-integrations/langchain/' },
 ];
 const stats = [
-  ['129', 'ready-made tools'],
+  ['153', 'ready-made tools'],
   ['449', 'governed Composio tools (TypeScript)'],
   ['15', 'meta-tools'],
   ['2', 'SDKs: TypeScript and Python'],
@@ -35,7 +35,7 @@ const featureGroups = [
     ['Schema validation', 'Zod in TypeScript and Pydantic in Python for tool definitions and types.'],
     ['Dual SDKs', 'TypeScript (Node 22.19+) and Python (3.11+) share the YAML format, policy rules and meta-tools. Composio is TypeScript only.'],
   ] },
-  { title: '129 ready-made tools', items: [
+  { title: '153 ready-made tools', items: [
     ['Slack and Gmail', 'Messages, channels and threads. Send, read and draft email.'],
     ['GitHub', 'Issues, pull requests, repositories, code search and workflows.'],
     ['Notion and HubSpot', 'Pages and databases. Contacts, deals and companies.'],
@@ -128,14 +128,14 @@ const resources = [
 const ready = [
   ['Tested', 'About 5,300 tests across both SDKs. A pre-push hook runs both test suites. TypeScript coverage floors are 95% lines, 97% functions and 87% branches; Python core must stay at 95%.'],
   ['Security controls', 'Secret isolation, command-injection prevention, integrity tracking and a fail-closed policy engine. No compliance certifications are held.'],
-  ['159 native tools', '129 provider tools in 10 packages plus 30 core tools (15 of them meta-tools), and 449 more through Composio (TypeScript only).'],
+  ['183 native tools', '153 provider tools in 14 packages plus 30 core tools (15 of them meta-tools), and 449 more through Composio (TypeScript only).'],
   ['Governance built in', 'Risk tiers, quarantine, approval manifests and an audit trail you can use in a compliance review.'],
   ['One definition', 'The same YAML tool definition is used by both SDKs.'],
-  ['Open source', 'MIT licensed. Releases on npm (0.5.0) and PyPI (0.5.0).'],
+  ['Open source', 'MIT licensed. Releases on npm (0.6.0) and PyPI (0.6.0).'],
 ];
 const gatePoints = [
   ['Every action is rated', 'Before a tool runs, Matimo rates it low, medium, high or critical using rules you can read.'],
-  ['Risky ones wait for a human', 'Deleting data or running a shell command pauses until a person approves. If nobody answers, it is refused.'],
+  ['Risky ones wait for a human', 'Changing or deleting data, or running a shell command, pauses until a person approves. If nobody answers, it is refused.'],
   ['A log that shows edits', 'Each entry is linked to the one before it, so an edit or removal is detected. It does not prevent one.'],
 ];
 const compare = {
@@ -401,7 +401,7 @@ parameters:
 
     <section class="wrap">
       <h2>Ready-made tools, and room for your own</h2>
-      <p class="sub">129 provider tools in 10 packages, plus 449 governed Composio tools in TypeScript. Add your own in a YAML file.</p>
+      <p class="sub">153 provider tools in 14 packages, plus 449 governed Composio tools in TypeScript. Add your own in a YAML file.</p>
       <ul class="chips">
         {providers.map((p) => <li>{p}</li>)}
         <li class="accent">Your own tools</li>

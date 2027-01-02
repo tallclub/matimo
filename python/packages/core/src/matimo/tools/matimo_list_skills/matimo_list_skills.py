@@ -1,4 +1,4 @@
-"""matimo_list_skills — list all available skills."""
+"""matimo_list_skills, list all available skills."""
 from __future__ import annotations
 
 import asyncio

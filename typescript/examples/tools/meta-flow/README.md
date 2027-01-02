@@ -37,7 +37,7 @@ A created tool is a **draft**. Calling it before approval fails with `Draft tool
 pnpm meta:flow
 ```
 
-Answer `y` to approve or `n` to decline at each prompt. Read each prompt before answering: the agent can also reach core tools such as `execute` and `edit`, and a `y` lets that call run. Declining is always safe — the agent is told the call was refused and adapts.
+Answer `y` to approve or `n` to decline at each prompt. Read each prompt before answering: the agent can also reach core tools such as `execute` and `edit`, and a `y` lets that call run. Declining is always safe, the agent is told the call was refused and adapts.
 
 ## Missions
 
@@ -75,7 +75,7 @@ The temp directory is deleted at the end. Approvals are recorded with the runnin
 
 ## See Also
 
-- [policy-demo.ts](../policy/policy-demo.ts) — policy engine missions
-- [approval-modes-demo.ts](../policy/approval-modes-demo.ts) — who approves, without an LLM
-- [skills-demo.ts](../skills/skills-demo.ts) — skills lifecycle
+- [policy-demo.ts](../policy/policy-demo.ts), policy engine missions
+- [approval-modes-demo.ts](../policy/approval-modes-demo.ts), who approves, without an LLM
+- [skills-demo.ts](../skills/skills-demo.ts), skills lifecycle
 - [Meta-tools reference](../../../../docs/api-reference/META_TOOLS.md)

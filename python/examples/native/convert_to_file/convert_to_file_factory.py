@@ -17,6 +17,31 @@ from dotenv import load_dotenv
 from matimo import Matimo
 
 
+# Failure accounting: an operation that is denied or fails must not exit 0.
+# Non-interactive runs reject approvals (no terminal to ask), so they exit
+# nonzero with this message instead of printing errors and "completing".
+# To run unattended for real, pre-approve the tool, for example:
+#   MATIMO_APPROVED_PATTERNS="<tool-name>" python <this-file>
+_FAILURES: list[str] = []
+
+
+def _fail(message: object = "") -> None:
+    _FAILURES.append(str(message))
+    print(message)
+
+
+def _exit_if_failed() -> None:
+    if _FAILURES:
+        print(
+            f"\nExample FAILED: {len(_FAILURES)} operation(s) did not succeed "
+            "(approval denied or error, see above). Run in a terminal to "
+            "approve interactively, or pre-approve with "
+            "MATIMO_APPROVED_PATTERNS."
+        )
+        sys.exit(1)
+
+
+
 def create_approval_callback():
     """Create an interactive approval callback for file conversion operations."""
 
@@ -43,7 +68,7 @@ def create_approval_callback():
             print(f'   output_path: {request.params["output_path"]}')
 
         if not is_interactive:
-            print('\n❌ REJECTED - Non-interactive environment (no terminal)')
+            _fail('\n❌ REJECTED - Non-interactive environment (no terminal)')
             print('\n💡 To pre-approve this tool in CI/scripts:')
             print('   export MATIMO_APPROVED_PATTERNS="convert_to_file"')
             print('\n' + '=' * 70 + '\n')
@@ -53,7 +78,7 @@ def create_approval_callback():
         user_input = input('   Type "yes" to approve or "no" to reject: ').strip().lower()
         approved = user_input in ('yes', 'y')
 
-        print('   ✅ Operation APPROVED by user' if approved else '   ❌ Operation REJECTED by user')
+        print('   ✅ Operation APPROVED by user') if approved else _fail('   ❌ Operation REJECTED by user')
         print('=' * 70 + '\n')
 
         return approved
@@ -101,9 +126,9 @@ async def main():
                 csv_text = base64.b64decode(result1['file_base64']).decode('utf-8')
                 print(f'CSV output:\n{csv_text}')
             else:
-                print(f'Conversion failed: {result1.get("error")}')
+                _fail(f'Conversion failed: {result1.get("error")}')
         except Exception as e:
-            print(f'Error: {e}')
+            _fail(f'Error: {e}')
 
         print('---\n')
 
@@ -128,9 +153,9 @@ async def main():
                 print(f'Written to: {result2.get("output_path")}')
                 print(f'Size (bytes): {result2.get("size_bytes")}')
             else:
-                print(f'Conversion failed: {result2.get("error")}')
+                _fail(f'Conversion failed: {result2.get("error")}')
         except Exception as e:
-            print(f'Error: {e}')
+            _fail(f'Error: {e}')
 
         print('---\n')
 
@@ -141,3 +166,4 @@ async def main():
 
 if __name__ == '__main__':
     asyncio.run(main())
+    _exit_if_failed()

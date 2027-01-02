@@ -90,6 +90,8 @@ describe('Matimo Factory Pattern', () => {
         version: '1.0.0',
         description: 'Tool with unsupported execution type',
         parameters: {},
+        // Opt out of approval so the executor error is what surfaces.
+        requires_approval: false,
         execution: {
           type: 'unsupported-type', // Not 'command' or 'http'
           command: 'echo test',

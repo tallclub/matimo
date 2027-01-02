@@ -28,7 +28,7 @@ description: |
   5. Set MICROSOFT_CLIENT_ID and MICROSOFT_CLIENT_SECRET environment variables
   6. Set MICROSOFT_REDIRECT_URI to your callback URL
 
-  Note: Matimo never performs the OAuth code exchange itself — it expects a
+  Note: Matimo never performs the OAuth code exchange itself, it expects a
   valid delegated access token to be supplied at execution time (e.g. via
   MICROSOFT_GRAPH_ACCESS_TOKEN), exactly like the Slack/Gmail providers.
 

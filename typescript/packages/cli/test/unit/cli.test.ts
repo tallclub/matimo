@@ -5,12 +5,14 @@ jest.mock('../../src/commands/install.ts');
 jest.mock('../../src/commands/list.ts');
 jest.mock('../../src/commands/search.ts');
 jest.mock('../../src/commands/mcp.ts');
+jest.mock('../../src/commands/demo.ts');
 jest.mock('../../src/version', () => ({ getPackageVersion: () => '9.9.9' }));
 
 const { installCommand } = require('../../src/commands/install.ts');
 const { listCommand } = require('../../src/commands/list.ts');
 const { searchCommand } = require('../../src/commands/search.ts');
 const { mcpCommand } = require('../../src/commands/mcp.ts');
+const { demoCommand } = require('../../src/commands/demo.ts');
 
 describe('CLI Main', () => {
   let consoleErrorSpy: jest.SpyInstance;
@@ -28,6 +30,7 @@ describe('CLI Main', () => {
     listCommand.mockResolvedValue(undefined);
     searchCommand.mockResolvedValue(undefined);
     mcpCommand.mockResolvedValue(undefined);
+    demoCommand.mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -298,5 +301,15 @@ describe('showVersion', () => {
     }
 
     expect(consoleInfoSpy).toHaveBeenCalledWith('matimo-cli v9.9.9');
+  });
+
+  it('should route demo command with its params', async () => {
+    await main(['demo', '--json']);
+    expect(demoCommand).toHaveBeenCalledWith(['--json']);
+  });
+
+  it('should list demo in help', async () => {
+    await main(['help']);
+    expect(consoleInfoSpy).toHaveBeenCalledWith(expect.stringContaining('matimo demo'));
   });
 });

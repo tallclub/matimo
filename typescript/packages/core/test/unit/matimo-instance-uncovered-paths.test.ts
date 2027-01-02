@@ -9,7 +9,7 @@ import { MatimoInstance } from '../../src/matimo-instance';
  * - Lines 1085-1101: Reload quarantine path with pending_approval marking
  * - Lines 1255-1294: _resolveHITL all branches (manifest, callback, fail-closed)
  */
-describe('MatimoInstance — Uncovered Complex Paths', () => {
+describe('MatimoInstance, Uncovered Complex Paths', () => {
   let tmpDir: string;
 
   beforeEach(() => {
@@ -80,7 +80,7 @@ riskLevels:
         'name: quarantine-tool-2\nversion: "1.0.0"\ndescription: "Second quarantine"\nexecution:\n  type: command\n  command: "echo"\n  args: ["quar2"]\n'
       );
 
-      // Reload tools — should mark new untrusted tool as pending (line 1087-1089)
+      // Reload tools, should mark new untrusted tool as pending (line 1087-1089)
       const result = await matimo.reloadTools();
 
       // If quarantine-tool-2 was quarantined, it would be revalidated or rejected
@@ -230,7 +230,7 @@ quarantineRiskLevels:
       });
 
       // The integrity tracker (whose hash #resolveHITL checks approvals against)
-      // is only populated by reloadTools(), not by the initial init() load —
+      // is only populated by reloadTools(), not by the initial init() load,
       // reload once so there's a hash to approve against.
       await matimo.reloadTools();
 
@@ -240,7 +240,7 @@ quarantineRiskLevels:
         const manifest = matimo.getApprovalManifest();
         if (manifest) {
           // Must match the integrity tracker's actual hash (JSON.stringify(tool) at load
-          // time), not an independently recomputed one — #resolveHITL compares against it.
+          // time), not an independently recomputed one, #resolveHITL compares against it.
           const hash = matimo.getIntegrityTracker().getHash(tool.name);
           if (hash) {
             manifest.approve(tool.name, hash);
@@ -254,7 +254,7 @@ quarantineRiskLevels:
           return true;
         });
 
-        // Execute with prod context — should skip HITL callback since tool is pre-approved
+        // Execute with prod context, should skip HITL callback since tool is pre-approved
         try {
           await matimo.execute('pre-approved-tool', {}, { context: { environment: 'prod' } });
         } catch {
@@ -310,7 +310,7 @@ quarantineRiskLevels:
         return true; // Approve
       });
 
-      // Execute with prod environment — should trigger HITL
+      // Execute with prod environment, should trigger HITL
       try {
         await matimo.execute('callback-tool', {}, { context: { environment: 'prod' } });
       } catch {
@@ -362,7 +362,7 @@ quarantineRiskLevels:
         return true; // Approve
       });
 
-      // Execute with prod context — should record approval
+      // Execute with prod context, should record approval
       try {
         await matimo.execute('recording-tool', {}, { context: { environment: 'prod' } });
       } catch {
@@ -415,9 +415,9 @@ quarantineRiskLevels:
         logLevel: 'silent',
       });
 
-      // NO HITL callback set — should fail closed
+      // NO HITL callback set, should fail closed
 
-      // Execute with prod context — should reject due to no callback
+      // Execute with prod context, should reject due to no callback
       let errorThrown = false;
       try {
         await matimo.execute('fail-closed-tool', {}, { context: { environment: 'prod' } });
@@ -490,7 +490,7 @@ quarantineRiskLevels:
       fs.mkdirSync(untrustedPath, { recursive: true });
       const toolDir = path.join(untrustedPath, 'slow-hitl-tool');
       fs.mkdirSync(toolDir, { recursive: true });
-      // Use HTTP DELETE — classifies as high risk to ensure quarantine
+      // Use HTTP DELETE, classifies as high risk to ensure quarantine
       fs.writeFileSync(
         path.join(toolDir, 'definition.yaml'),
         'name: slow-hitl-tool\nversion: "1.0.0"\ndescription: "Slow HITL"\nexecution:\n  type: http\n  method: DELETE\n  url: "https://api.example.com/items/{id}"\nparameters:\n  id:\n    type: string\n    required: true\n'
@@ -512,7 +512,7 @@ quarantineRiskLevels:
         logLevel: 'silent',
       });
 
-      // Callback resolves after 500 ms — will be timed out
+      // Callback resolves after 500 ms, will be timed out
       matimo.setHITLCallback(() => new Promise((resolve) => setTimeout(() => resolve(true), 500)));
 
       let errorThrown = false;
@@ -533,7 +533,7 @@ quarantineRiskLevels:
       fs.mkdirSync(untrustedPath, { recursive: true });
       const toolDir = path.join(untrustedPath, 'fast-hitl-tool');
       fs.mkdirSync(toolDir, { recursive: true });
-      // Use HTTP DELETE — classifies as high risk to ensure quarantine
+      // Use HTTP DELETE, classifies as high risk to ensure quarantine
       fs.writeFileSync(
         path.join(toolDir, 'definition.yaml'),
         'name: fast-hitl-tool\nversion: "1.0.0"\ndescription: "Fast HITL"\nexecution:\n  type: http\n  method: DELETE\n  url: "https://api.example.com/items/{id}"\nparameters:\n  id:\n    type: string\n    required: true\n'

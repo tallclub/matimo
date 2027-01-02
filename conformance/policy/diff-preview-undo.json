@@ -1,0 +1,359 @@
+{
+  "buildPreview": [
+    {
+      "expected": {
+        "changes": [
+          {
+            "after": "r1",
+            "kind": "set",
+            "path": "id"
+          },
+          {
+            "after": "closed",
+            "kind": "set",
+            "path": "value"
+          }
+        ],
+        "declared": true,
+        "reversible": true,
+        "summary": "Set r1 to closed",
+        "toolName": "set_status",
+        "undoDescription": "Restore previous status",
+        "undoTool": "set_status"
+      },
+      "name": "declared summary template with generic param changes",
+      "params": {
+        "id": "r1",
+        "value": "closed"
+      },
+      "tool": {
+        "description": "Set a record status",
+        "name": "set_status",
+        "preview": {
+          "summary": "Set {id} to {value}"
+        },
+        "undo": {
+          "description": "Restore previous status",
+          "tool": "set_status"
+        }
+      }
+    },
+    {
+      "expected": {
+        "changes": [
+          {
+            "after": "example.com",
+            "kind": "set",
+            "path": "host"
+          },
+          {
+            "after": "[REDACTED]",
+            "kind": "set",
+            "path": "token"
+          }
+        ],
+        "declared": false,
+        "reversible": false,
+        "summary": "ping: Ping a host",
+        "toolName": "ping"
+      },
+      "name": "undeclared tool gets generic preview, not reversible",
+      "params": {
+        "host": "example.com",
+        "token": "sk-live-123"
+      },
+      "tool": {
+        "description": "Ping a host",
+        "name": "ping"
+      }
+    },
+    {
+      "expected": {
+        "changes": [
+          {
+            "after": "r1",
+            "kind": "set",
+            "path": "id"
+          },
+          {
+            "after": "closed",
+            "kind": "set",
+            "path": "value"
+          }
+        ],
+        "declared": true,
+        "previewCodeNotExecuted": true,
+        "reversible": false,
+        "summary": "set_status: Set a record status",
+        "toolName": "set_status"
+      },
+      "name": "declared preview.code is not executed; declarative diff only",
+      "params": {
+        "id": "r1",
+        "value": "closed"
+      },
+      "tool": {
+        "description": "Set a record status",
+        "name": "set_status",
+        "preview": {
+          "code": "./preview.js"
+        }
+      }
+    }
+  ],
+  "description": "Diff preview + undo semantics shared by TypeScript and Python. Preview is pure/declarative: preview.code is never executed (no user code before the approve/deny decision); the diff is the summary template plus redacted params as set changes, flagged previewCodeNotExecuted when a hook was declared.",
+  "normalizeChange": [
+    {
+      "change": {
+        "after": "closed",
+        "before": "open",
+        "path": "record.status"
+      },
+      "expected": {
+        "after": "closed",
+        "before": "open",
+        "kind": "update",
+        "path": "record.status"
+      },
+      "name": "before and after infer update"
+    },
+    {
+      "change": {
+        "after": "vip",
+        "path": "record.tag"
+      },
+      "expected": {
+        "after": "vip",
+        "kind": "create",
+        "path": "record.tag"
+      },
+      "name": "after only infers create"
+    },
+    {
+      "change": {
+        "before": "vip",
+        "path": "record.tag"
+      },
+      "expected": {
+        "before": "vip",
+        "kind": "delete",
+        "path": "record.tag"
+      },
+      "name": "before only infers delete"
+    },
+    {
+      "change": {
+        "after": "sk-live-123",
+        "kind": "set",
+        "path": "credentials.api_key"
+      },
+      "expected": {
+        "after": "[REDACTED]",
+        "kind": "set",
+        "path": "credentials.api_key"
+      },
+      "name": "explicit kind wins and secret leaf is redacted"
+    },
+    {
+      "change": {
+        "after": 1
+      },
+      "error": "path",
+      "name": "missing path is an error"
+    },
+    {
+      "change": {
+        "after": 1,
+        "kind": "mutate",
+        "path": "x"
+      },
+      "error": "kind",
+      "name": "unknown kind is an error"
+    }
+  ],
+  "renderTemplate": [
+    {
+      "expected": "Set status to closed on 7",
+      "name": "bare and dotted placeholders",
+      "roots": {
+        "params": {
+          "field": "status",
+          "id": 7,
+          "value": "closed"
+        }
+      },
+      "template": "Set {field} to {value} on {params.id}"
+    },
+    {
+      "expected": "Use token [REDACTED] for a1",
+      "name": "secret-named values are redacted",
+      "roots": {
+        "params": {
+          "api_key": "sk-live-123",
+          "id": "a1"
+        }
+      },
+      "template": "Use token {api_key} for {id}"
+    },
+    {
+      "expected": "Apply {\"a\":1,\"b\":true}",
+      "name": "object values render as compact JSON",
+      "roots": {
+        "params": {
+          "patch": {
+            "a": 1,
+            "b": true
+          }
+        }
+      },
+      "template": "Apply {patch}"
+    },
+    {
+      "error": "missing value",
+      "name": "missing placeholder is an error",
+      "roots": {
+        "params": {
+          "field": "status"
+        }
+      },
+      "template": "Set {nope}"
+    },
+    {
+      "name": "boolean and list-index placeholders",
+      "template": "flag={flag} first={items.0}",
+      "roots": {
+        "params": {
+          "flag": true,
+          "items": [
+            "a",
+            "b"
+          ]
+        }
+      },
+      "expected": "flag=true first=a"
+    }
+  ],
+  "resolveUndoParams": [
+    {
+      "expected": {
+        "count": 3,
+        "id": "r1",
+        "value": "open"
+      },
+      "name": "whole-placeholder templates keep types",
+      "params": {
+        "id": "r1",
+        "value": "closed"
+      },
+      "result": {
+        "count": 3,
+        "previous": "open"
+      },
+      "templates": {
+        "count": "{result.count}",
+        "id": "{params.id}",
+        "value": "{result.previous}"
+      }
+    },
+    {
+      "expected": {
+        "note": "revert r1 using sk-live-123"
+      },
+      "name": "embedded placeholders render as strings, unredacted",
+      "params": {
+        "api_key": "sk-live-123",
+        "id": "r1"
+      },
+      "result": {},
+      "templates": {
+        "note": "revert {params.id} using {params.api_key}"
+      }
+    },
+    {
+      "error": "missing value",
+      "name": "missing result value is an error",
+      "params": {},
+      "result": {},
+      "templates": {
+        "value": "{result.previous}"
+      }
+    },
+    {
+      "expected": {},
+      "name": "no templates resolves to empty",
+      "params": {
+        "id": "r1"
+      },
+      "result": {},
+      "templates": null
+    }
+  ],
+  "validatePreviewUndo": [
+    {
+      "expected": [],
+      "name": "empty declarations are valid",
+      "tool": {}
+    },
+    {
+      "expected": [
+        "preview must declare summary and/or code"
+      ],
+      "name": "preview needs summary or code",
+      "tool": {
+        "preview": {}
+      }
+    },
+    {
+      "expected": [
+        "undo must declare exactly one of tool or code"
+      ],
+      "name": "undo needs exactly one of tool or code (neither)",
+      "tool": {
+        "undo": {
+          "description": "x"
+        }
+      }
+    },
+    {
+      "expected": [
+        "undo must declare exactly one of tool or code"
+      ],
+      "name": "undo needs exactly one of tool or code (both)",
+      "tool": {
+        "undo": {
+          "code": "./undo.js",
+          "tool": "a"
+        }
+      }
+    },
+    {
+      "expected": [
+        "undo params only apply to a compensating tool, not a code hook"
+      ],
+      "name": "undo params do not apply to code hooks",
+      "tool": {
+        "undo": {
+          "code": "./undo.js",
+          "params": {
+            "id": "{params.id}"
+          }
+        }
+      }
+    },
+    {
+      "expected": [],
+      "name": "valid pair",
+      "tool": {
+        "preview": {
+          "summary": "Do {id}"
+        },
+        "undo": {
+          "params": {
+            "id": "{params.id}"
+          },
+          "tool": "revert"
+        }
+      }
+    }
+  ]
+}

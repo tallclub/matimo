@@ -1,5 +1,5 @@
 """
-ms_list_files — GET /drives/{drive_id}/items/{item_id}/children
+ms_list_files, GET /drives/{drive_id}/items/{item_id}/children
 https://learn.microsoft.com/en-us/graph/api/driveitem-list-children
 Mirrors: typescript/packages/microsoft/tools/ms_list_files/ms_list_files.ts
 """

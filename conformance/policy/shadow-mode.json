@@ -1,0 +1,236 @@
+{
+  "cases": [
+    {
+      "expected": {
+        "decision": "allowed",
+        "executed": true,
+        "gate": "none",
+        "reason": "Allowed under current policy",
+        "redactedParams": {
+          "id": 1
+        },
+        "riskLevel": "low",
+        "shadow": true,
+        "toolName": "get_post"
+      },
+      "input": {
+        "params": {
+          "id": 1
+        },
+        "policyDecision": "allowed",
+        "riskLevel": "low",
+        "toolName": "get_post"
+      },
+      "name": "allowed call executes"
+    },
+    {
+      "expected": {
+        "decision": "allowed",
+        "executed": true,
+        "gate": "none",
+        "reason": "Allowed under current policy",
+        "redactedParams": {
+          "amount_usd": 42
+        },
+        "riskLevel": "high",
+        "shadow": true,
+        "toolName": "refund_create"
+      },
+      "input": {
+        "approvalBypassed": true,
+        "params": {
+          "amount_usd": 42
+        },
+        "policyDecision": "allowed",
+        "requiresApproval": true,
+        "riskLevel": "high",
+        "toolName": "refund_create"
+      },
+      "name": "approval that would be bypassed does not withhold the call"
+    },
+    {
+      "expected": {
+        "decision": "would_require_approval",
+        "executed": false,
+        "gate": "approval",
+        "reason": "Tool 'refund_create' requires approval before execution",
+        "redactedParams": {
+          "amount_usd": 1850,
+          "apiKey": "[REDACTED]",
+          "headers": {
+            "Authorization": "[REDACTED]"
+          }
+        },
+        "riskLevel": "high",
+        "shadow": true,
+        "toolName": "refund_create"
+      },
+      "input": {
+        "params": {
+          "amount_usd": 1850,
+          "apiKey": "sk-live-not-a-real-key",
+          "headers": {
+            "Authorization": "Bearer not-a-real-token"
+          }
+        },
+        "policyDecision": "allowed",
+        "requiresApproval": true,
+        "riskLevel": "high",
+        "toolName": "refund_create"
+      },
+      "name": "approval-required call is withheld and secrets are redacted"
+    },
+    {
+      "expected": {
+        "decision": "would_block",
+        "executed": false,
+        "gate": "policy",
+        "reason": "Tool \"legacy_report\" is deprecated",
+        "redactedParams": {},
+        "riskLevel": "medium",
+        "shadow": true,
+        "toolName": "legacy_report"
+      },
+      "input": {
+        "params": {},
+        "policyDecision": "denied",
+        "policyReason": "Tool \"legacy_report\" is deprecated",
+        "riskLevel": "medium",
+        "toolName": "legacy_report"
+      },
+      "name": "policy-denied call would block with the policy reason"
+    },
+    {
+      "expected": {
+        "decision": "would_block",
+        "executed": false,
+        "gate": "policy",
+        "reason": "Tool \"legacy_report\" is deprecated",
+        "redactedParams": {},
+        "riskLevel": "high",
+        "shadow": true,
+        "toolName": "legacy_report"
+      },
+      "input": {
+        "params": {},
+        "policyDecision": "denied",
+        "policyReason": "Tool \"legacy_report\" is deprecated",
+        "requiresApproval": true,
+        "riskLevel": "high",
+        "toolName": "legacy_report"
+      },
+      "name": "policy denial takes precedence over approval"
+    },
+    {
+      "expected": {
+        "decision": "would_block",
+        "executed": false,
+        "gate": "policy",
+        "reason": "Policy denied execution of 'legacy_report'",
+        "redactedParams": {},
+        "riskLevel": "low",
+        "shadow": true,
+        "toolName": "legacy_report"
+      },
+      "input": {
+        "params": {},
+        "policyDecision": "denied",
+        "riskLevel": "low",
+        "toolName": "legacy_report"
+      },
+      "name": "policy denial without a reason gets a default reason"
+    },
+    {
+      "expected": {
+        "decision": "would_require_approval",
+        "executed": false,
+        "gate": "quarantine",
+        "reason": "Tool risk level \"medium\" requires human approval",
+        "redactedParams": {
+          "to": "ada@example.com"
+        },
+        "riskLevel": "medium",
+        "shadow": true,
+        "toolName": "send_email"
+      },
+      "input": {
+        "params": {
+          "to": "ada@example.com"
+        },
+        "policyDecision": "pending_approval",
+        "policyReason": "Tool risk level \"medium\" requires human approval",
+        "riskLevel": "medium",
+        "toolName": "send_email"
+      },
+      "name": "quarantined call would require approval at the quarantine gate"
+    },
+    {
+      "expected": {
+        "decision": "would_require_approval",
+        "executed": false,
+        "gate": "quarantine",
+        "reason": "Tool 'send_email' is quarantined and requires human approval",
+        "redactedParams": {},
+        "riskLevel": "medium",
+        "shadow": true,
+        "toolName": "send_email"
+      },
+      "input": {
+        "params": {},
+        "policyDecision": "pending_approval",
+        "riskLevel": "medium",
+        "toolName": "send_email"
+      },
+      "name": "quarantine without a reason gets a default reason"
+    },
+    {
+      "expected": {
+        "decision": "allowed",
+        "executed": true,
+        "gate": "none",
+        "reason": "Allowed under current policy",
+        "redactedParams": {
+          "to": "ada@example.com"
+        },
+        "riskLevel": "medium",
+        "shadow": true,
+        "toolName": "send_email"
+      },
+      "input": {
+        "params": {
+          "to": "ada@example.com"
+        },
+        "policyDecision": "pending_approval",
+        "policyReason": "Tool risk level \"medium\" requires human approval",
+        "quarantinePreApproved": true,
+        "riskLevel": "medium",
+        "toolName": "send_email"
+      },
+      "name": "manifest-approved quarantined tool passes quarantine and executes"
+    },
+    {
+      "expected": {
+        "decision": "would_require_approval",
+        "executed": false,
+        "gate": "approval",
+        "reason": "Tool 'send_email' requires approval before execution",
+        "redactedParams": {},
+        "riskLevel": "high",
+        "shadow": true,
+        "toolName": "send_email"
+      },
+      "input": {
+        "params": {},
+        "policyDecision": "pending_approval",
+        "policyReason": "Tool risk level \"high\" requires human approval",
+        "quarantinePreApproved": true,
+        "requiresApproval": true,
+        "riskLevel": "high",
+        "toolName": "send_email"
+      },
+      "name": "manifest-approved quarantined tool still faces per-call approval"
+    }
+  ],
+  "description": "Shadow (observe) enforcement classification: classifyShadowDecision (TS) and classify_shadow_decision (Python) must return identical decisions for identical gate outcomes. Input keys are the TypeScript names; the Python suite maps them to snake_case. Expected is the full decision minus timestamp, which each suite checks separately. Gate precedence is enforcement order: policy denial, then quarantine, then per-call approval.",
+  "timestamp": "2027-01-01T00:00:00.000Z"
+}

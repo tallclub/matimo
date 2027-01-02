@@ -1,5 +1,5 @@
 """
-HTTP executor — makes HTTP requests for 'type: http' tools.
+HTTP executor, makes HTTP requests for 'type: http' tools.
 Mirrors: packages/core/src/executors/http-executor.ts
 """
 from __future__ import annotations
@@ -10,10 +10,13 @@ import logging
 import re
 import time
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 
+from matimo.core.http_client import async_client
 from matimo.core.models import HttpExecution, ToolDefinition
+from matimo.core.parameter_pattern import assert_allowed_host
 from matimo.encodings.parameter_encoding import apply_parameter_encodings
 from matimo.errors import ErrorCode, MatimoError, from_http_error
 from matimo.policy.content_validator import is_ssrf_target
@@ -76,8 +79,18 @@ class HttpExecutor:
         # 2. Build credential lookup: per-call overrides take priority
         creds = dict(credentials or {})
 
-        # 3. Template URL + validate all placeholders are present
-        url = self._template(exec_cfg.url, working_params, creds)
+        # 3. Template URL + validate all placeholders are present.
+        # Path/query/fragment placeholder values are percent-encoded so a
+        # param cannot inject extra segments, a query string or a
+        # fragment; authority placeholders stay raw (host/base-URL
+        # params) and are checked by the allowlist + SSRF guards below.
+        url = self._template_url(exec_cfg.url, working_params)
+
+        # 3b. Host allowlist on the fully-resolved URL, before headers /
+        # credentials are templated: a credential must never be dispatched
+        # to a host the tool did not declare, however the URL parameters
+        # were supplied.
+        assert_allowed_host(tool.name, url, exec_cfg.allowed_hosts)
 
         # 4. Template headers
         headers: dict[str, str] = {}
@@ -88,11 +101,11 @@ class HttpExecutor:
         if tool.authentication and tool.authentication.type and tool.authentication.type.value == "basic":
             headers = self._apply_basic_auth(headers, tool, creds)
 
-        # 6. Build query params — skip optional params that were not provided
+        # 6. Build query params, skip optional params that were not provided
         query_params: dict[str, str] = {}
         for k, v in (exec_cfg.query_params or exec_cfg.params or {}).items():
             # If the value is a bare placeholder like "{cursor}", check whether the
-            # referenced param is optional and was not supplied — if so, omit it.
+            # referenced param is optional and was not supplied, if so, omit it.
             bare_match = re.fullmatch(r"\{([^}]+)\}", str(v)) if v is not None else None
             if bare_match:
                 placeholder_name = bare_match.group(1)
@@ -104,7 +117,7 @@ class HttpExecutor:
                 query_params[k] = self._template(v, working_params, creds)
             except MatimoError as exc:
                 if exc.code == ErrorCode.INVALID_PARAMETER:
-                    # Optional param not provided — omit from query string
+                    # Optional param not provided, omit from query string
                     param_def = (tool.parameters or {}).get(k)
                     is_optional = param_def is None or not getattr(param_def, "required", True)
                     if is_optional:
@@ -121,14 +134,21 @@ class HttpExecutor:
         request_json: Any = None
 
         if body is not None:
-            if "application/x-www-form-urlencoded" in content_type:
+            if isinstance(body, str):
+                # A string body is already serialised (e.g. a Salesforce
+                # fields_json object string via body: '{fields_json}').
+                # Send it raw, mirroring the TypeScript executor's axios
+                # string data; httpx json= would re-encode it as a quoted
+                # JSON string, which APIs reject.
+                request_content = body
+            elif "application/x-www-form-urlencoded" in content_type:
                 request_data = body
             else:
                 request_json = body
 
         # 9. Re-check SSRF against the fully-resolved URL, right before the real
         # request fires. Creation/approval-time validation only ever sees the raw,
-        # unresolved URL (with {placeholders} blanked out) — a URL like
+        # unresolved URL (with {placeholders} blanked out), a URL like
         # `http://{host}/{path}` passes that check unconditionally and is never
         # re-checked once a real value (e.g. 169.254.169.254) is substituted in.
         if is_ssrf_target(url):
@@ -143,7 +163,7 @@ class HttpExecutor:
         timeout_s = timeout_ms / 1000.0
 
         try:
-            async with httpx.AsyncClient(
+            async with async_client(
                 timeout=timeout_s, event_hooks=ssrf_event_hooks()
             ) as client, client.stream(
                 method=exec_cfg.method,
@@ -184,23 +204,27 @@ class HttpExecutor:
                 response.raise_for_status()
         except httpx.TimeoutException as exc:
             duration = time.monotonic() - start
-            raise MatimoError(
+            # No `from exc` below: that would re-attach the raw httpx
+            # exception (request headers/credentials) over the sanitised cause.
+            raise MatimoError(  # noqa: B904
                 f"Tool '{tool.name}' timed out after {duration:.1f}s",
                 ErrorCode.TIMEOUT,
                 {"tool_name": tool.name, "timeout_ms": timeout_ms},
                 cause=exc,
-            ) from exc
+            )
         except httpx.HTTPStatusError as exc:
-            raise from_http_error(exc, f"HTTP error executing tool '{tool.name}'") from exc
+            raise from_http_error(  # noqa: B904
+                exc, f"HTTP error executing tool '{tool.name}'"
+            )
         except httpx.RequestError as exc:
-            raise MatimoError(
+            raise MatimoError(  # noqa: B904
                 f"Network error executing tool '{tool.name}': {exc}",
                 ErrorCode.NETWORK_ERROR,
                 {"tool_name": tool.name},
                 cause=exc,
-            ) from exc
+            )
 
-        # 11. Parse response — parsed from the manually-buffered `body` bytes
+        # 11. Parse response, parsed from the manually-buffered `body` bytes
         # above rather than response.json()/response.text, since accessing
         # httpx's cached content property after a streamed read is unreliable
         # across httpx versions (raises ResponseNotRead in some).
@@ -216,24 +240,24 @@ class HttpExecutor:
         self,
         value: str,
         params: dict[str, Any],
-        creds: dict[str, str],
+        _creds: dict[str, str] | None = None,
     ) -> str:
         """
-        Replace {placeholder} tokens in a string with parameter or credential values.
-        Raises MatimoError(INVALID_PARAMETER) if a placeholder has no value.
+        Replace {placeholder} tokens in a string with parameter values
+        only. There is deliberately no environment or credentials-dict
+        fallback: an omitted tool param must never be filled from the
+        process environment (that leaks env values to the API), and a
+        credential reaches a placeholder only through the designed
+        auth-injection path upstream (inject_auth_parameters resolves
+        auth-looking placeholders from credentials/env into params
+        before execution), mirroring templateString() in TypeScript.
+        Raises MatimoError(INVALID_PARAMETER) if a placeholder has no
+        value.
         """
         def replacer(m: re.Match[str]) -> str:
             name = m.group(1)
-            # Params take priority, then env-level credentials
             if name in params:
                 return str(params[name])
-            if name in creds:
-                return creds[name]
-            # Fall back to env var of the same name (single-tenant mode)
-            import os
-            env_val = os.environ.get(name)
-            if env_val is not None:
-                return env_val
             raise MatimoError(
                 f"Missing value for placeholder '{{{name}}}'",
                 ErrorCode.INVALID_PARAMETER,
@@ -242,6 +266,51 @@ class HttpExecutor:
 
         return _PLACEHOLDER_RE.sub(replacer, value)
 
+    @staticmethod
+    def _encode_url_component(value: str) -> str:
+        """
+        Percent-encode one URL path/query component value. Only RFC 3986
+        unreserved characters stay raw, so '/', '?', '#', '&', '=', '@',
+        '%', whitespace and control characters can never change the URL
+        structure. A value that is exactly '.' or '..' has its dots
+        encoded too, so it cannot act as a dot segment. Mirrors
+        encodeUrlComponent() in http-executor.ts.
+        """
+        if value in (".", ".."):
+            return "%2E" * len(value)
+        return quote(value, safe="-_.~")
+
+    def _template_url(self, url: str, params: dict[str, Any]) -> str:
+        """
+        Template a URL: placeholders in the path, query and fragment are
+        percent-encoded per component; placeholders in the authority
+        (scheme/host/port, e.g. {instance}.salesforce.com or a base-URL
+        param) are substituted raw and remain subject to the host
+        allowlist and SSRF checks on the resolved URL. Mirrors
+        templateUrl() in http-executor.ts.
+        """
+        scheme_end = url.find("://")
+        authority_start = scheme_end + 3 if scheme_end >= 0 else 0
+        path_start = len(url)
+        for delimiter in ("/", "?", "#"):
+            index = url.find(delimiter, authority_start)
+            if index >= 0:
+                path_start = min(path_start, index)
+        head = self._template(url[:path_start], params)
+        tail = url[path_start:]
+
+        def replacer(m: re.Match[str]) -> str:
+            name = m.group(1)
+            if name in params:
+                return self._encode_url_component(str(params[name]))
+            raise MatimoError(
+                f"Missing value for placeholder '{{{name}}}'",
+                ErrorCode.INVALID_PARAMETER,
+                {"placeholder": name},
+            )
+
+        return head + _PLACEHOLDER_RE.sub(replacer, tail)
+
     def _template_object(
         self,
         obj: object,
@@ -249,7 +318,7 @@ class HttpExecutor:
         creds: dict[str, str],
         param_definitions: dict[str, Any] | None = None,
     ) -> Any:  # noqa: ANN401
-        # Returns the same JSON-like structure (str/dict/list/None) — Any is accurate.
+        # Returns the same JSON-like structure (str/dict/list/None), Any is accurate.
         """Recursively template strings within dicts/lists.
 
         When a string value is exactly a single placeholder (e.g. ``"{page_size}"``)
@@ -337,7 +406,7 @@ class HttpExecutor:
         password = creds.get(password_env) or os.environ.get(password_env, "")
 
         if not username and not password:
-            return headers  # no basic creds available — let request proceed
+            return headers  # no basic creds available, let request proceed
 
         token = base64.b64encode(f"{username}:{password}".encode()).decode()
         headers = dict(headers)

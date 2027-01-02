@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-TWILIO TOOLS — LANGCHAIN REACT AGENT
+TWILIO TOOLS, LANGCHAIN REACT AGENT
 ============================================================================
 Converts Twilio tools to LangChain StructuredTools and runs a ReAct loop.
 
@@ -32,7 +32,7 @@ DEFAULT_TASK = "Check the last 3 SMS messages sent from my Twilio account."
 
 async def run(task: str) -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Twilio Tools — LangChain ReAct Agent               ║")
+    print("║     Twilio Tools, LangChain ReAct Agent               ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     for key, label in [

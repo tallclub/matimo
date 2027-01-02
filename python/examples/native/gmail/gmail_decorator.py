@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-GMAIL TOOLS — DECORATOR PATTERN
+GMAIL TOOLS, DECORATOR PATTERN
 ============================================================================
-@tool decorator pattern — each method auto-routes through Matimo.
+@tool decorator pattern, each method auto-routes through Matimo.
 
 SETUP:  Set GMAIL_ACCESS_TOKEN in .env
 USAGE:  make gmail-decorator
@@ -26,7 +26,7 @@ load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 def describe_error(error: Exception) -> str:
     """Render a MatimoError with its underlying HTTP status/body, not just the
-    generic wrapper message — e.g. surfaces "401 Unauthorized: token expired"
+    generic wrapper message, e.g. surfaces "401 Unauthorized: token expired"
     instead of just "HTTP error executing tool 'gmail-list-messages'"."""
     if isinstance(error, MatimoError) and error.details:
         status = error.details.get("status_code")
@@ -63,7 +63,7 @@ class GmailService:
 
 async def run() -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Gmail Tools — Decorator Pattern                    ║")
+    print("║     Gmail Tools, Decorator Pattern                    ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     if not os.environ.get("GMAIL_ACCESS_TOKEN"):
@@ -88,7 +88,7 @@ async def run() -> None:
 
     print("\n📎  Looking for an attachment on a recent message…")
     try:
-        # NOTE: no query="has:attachment" here — Gmail's `q` search param
+        # NOTE: no query="has:attachment" here, Gmail's `q` search param
         # requires a Google-verified OAuth app; unverified apps get a 403
         # even with gmail.readonly granted. Scan recent messages client-side.
         attach_search = await svc.list_messages(maxResults=10)
@@ -108,7 +108,7 @@ async def run() -> None:
                 break
 
         if not found:
-            print(f"   Scanned {len(candidates)} recent messages — none had an attachment.")
+            print(f"   Scanned {len(candidates)} recent messages, none had an attachment.")
         else:
             message_id, attachment_part = found
             attachment_result = await svc.get_attachment(

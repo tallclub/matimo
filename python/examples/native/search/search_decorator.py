@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-SEARCH TOOL — DECORATOR PATTERN
+SEARCH TOOL, DECORATOR PATTERN
 ============================================================================
 
 PATTERN: @tool Decorator
 ────────────────────────────────────────────────────────────────────────────
 Wraps Matimo tool calls in a class using the @tool("tool-name") decorator.
 The decorator intercepts method calls and routes them through Matimo
-automatically — the method body is never executed.
+automatically, the method body is never executed.
 
 Use this pattern when:
   ✅ Building class-based applications or services
@@ -18,7 +18,7 @@ Use this pattern when:
 
 SETUP:
 ────────────────────────────────────────────────────────────────────────────
-  No API key required — search is a built-in core tool.
+  No API key required, search is a built-in core tool.
 
 USAGE:
 ────────────────────────────────────────────────────────────────────────────
@@ -29,7 +29,7 @@ USAGE:
 
 NOTE: @tool sends the method's own parameter names as the tool's parameters,
 so they must match the tool definition exactly (query, directory,
-filePattern, maxResults), and only the arguments you pass are sent —
+filePattern, maxResults), and only the arguments you pass are sent,
 Python defaults are not.
 
 ============================================================================
@@ -46,16 +46,41 @@ from matimo.decorators import set_global_matimo_instance, tool
 load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 
+# Failure accounting: an operation that is denied or fails must not exit 0.
+# Non-interactive runs reject approvals (no terminal to ask), so they exit
+# nonzero with this message instead of printing errors and "completing".
+# To run unattended for real, pre-approve the tool, for example:
+#   MATIMO_APPROVED_PATTERNS="<tool-name>" python <this-file>
+_FAILURES: list[str] = []
+
+
+def _fail(message: object = "") -> None:
+    _FAILURES.append(str(message))
+    print(message)
+
+
+def _exit_if_failed() -> None:
+    if _FAILURES:
+        print(
+            f"\nExample FAILED: {len(_FAILURES)} operation(s) did not succeed "
+            "(approval denied or error, see above). Run in a terminal to "
+            "approve interactively, or pre-approve with "
+            "MATIMO_APPROVED_PATTERNS."
+        )
+        sys.exit(1)
+
+
+
 # ───────────────────────────────────────────────────────────────────────────
-# Service class — each method is auto-routed to the matching Matimo tool
+# Service class, each method is auto-routed to the matching Matimo tool
 # ───────────────────────────────────────────────────────────────────────────
 
 async def approve(request: ApprovalRequest) -> bool:
     """Ask in the terminal before each call that needs approval."""
     params = request.params
-    print(f"\n🔒 Approval required — {request.tool_name}: {params.get('query')!r} in {params.get('directory')}")
+    print(f"\n🔒 Approval required, {request.tool_name}: {params.get('query')!r} in {params.get('directory')}")
     if not sys.stdin.isatty():
-        print('   ❌ Rejected: no terminal. Pre-approve with MATIMO_APPROVED_PATTERNS="search"')
+        _fail('   ❌ Rejected: no terminal. Pre-approve with MATIMO_APPROVED_PATTERNS="search"')
         return False
     return input("   Approve? (y/n): ").strip().lower() in ("y", "yes")
 
@@ -94,7 +119,7 @@ class FileSearcher:
 
 async def main() -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Search Tool — Decorator Pattern                  ║")
+    print("║     Search Tool, Decorator Pattern                  ║")
     print("║     (@tool decorators for automatic execution)       ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
@@ -120,7 +145,7 @@ async def main() -> None:
                 print(f"  - {filename}:{match.get('lineNumber')}")
                 print(f"    {match.get('lineContent', '')[:70]}")
         else:
-            print(f"Error: {result1.get('error')}")
+            _fail(f"Error: {result1.get('error')}")
         print("---\n")
 
         # Example 2: Search for imports
@@ -134,7 +159,7 @@ async def main() -> None:
                 filename = Path(match.get('filePath', '')).name
                 print(f"  - {filename}:{match.get('lineNumber')}")
         else:
-            print(f"Error: {result2.get('error')}")
+            _fail(f"Error: {result2.get('error')}")
         print("---\n")
 
         # Example 3: Search with pattern filter
@@ -150,14 +175,15 @@ async def main() -> None:
                     filename = Path(match.get('filePath', '')).name
                     print(f"  - {filename}:{match.get('lineNumber')}")
             else:
-                print(f"Error: {result3.get('error')}")
+                _fail(f"Error: {result3.get('error')}")
         else:
             print(f"Native directory not found: {native_dir}")
         print("---\n")
 
     except Exception as error:
-        print(f"❌  Error: {error}\n")
+        _fail(f"❌  Error: {error}\n")
 
 
 if __name__ == "__main__":
     asyncio.run(main())
+    _exit_if_failed()

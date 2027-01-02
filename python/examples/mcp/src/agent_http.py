@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-MATIMO MCP — LANGCHAIN AI AGENT (HTTP TRANSPORT)
+MATIMO MCP, LANGCHAIN AI AGENT (HTTP TRANSPORT)
 ============================================================================
 
 PATTERN: LangChain ReAct agent that discovers and calls Matimo tools
@@ -43,18 +43,18 @@ USAGE:
 
 SLACK TOOLS TESTED (in order):
 ─────────────────────────────────────────────────────────────────────────
-  1. slack_list_channels         — list workspace channels
-  2. slack_create_channel        — create a new channel
-  3. slack_send_channel_message  — send a message
-  4. slack_get_channel_history   — read recent messages
-  5. slack_add_reaction          — add emoji reaction
-  6. slack_get_reactions         — read reactions
-  7. slack_reply_to_message      — threaded reply
-  8. slack_get_thread_replies    — read thread
-  9. slack_search_messages       — search history
- 10. slack_get_user_info         — look up a user
- 11. slack_set_channel_topic     — update topic
- 12. slack_send_dm               — send direct message
+  1. slack_list_channels: list workspace channels
+  2. slack_create_channel: create a new channel
+  3. slack_send_channel_message, send a message
+  4. slack_get_channel_history: read recent messages
+  5. slack_add_reaction: add emoji reaction
+  6. slack_get_reactions: read reactions
+  7. slack_reply_to_message: threaded reply
+  8. slack_get_thread_replies: read thread
+  9. slack_search_messages: search history
+ 10. slack_get_user_info: look up a user
+ 11. slack_set_channel_topic: update topic
+ 12. slack_send_dm: send direct message
 
 ============================================================================
 """
@@ -82,7 +82,7 @@ async def main() -> None:
             channel_id = arg.split("=", 1)[1]
 
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Matimo MCP AI Agent — HTTP Transport               ║")
+    print("║     Matimo MCP AI Agent, HTTP Transport               ║")
     print("║     All Slack Tools Test                                ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 

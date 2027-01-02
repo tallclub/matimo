@@ -2,7 +2,7 @@
  * Integration test suite for Microsoft Graph tools
  * Tests end-to-end loading and metadata using MatimoInstance (production-grade)
  *
- * Live executions are gated behind MICROSOFT_GRAPH_ACCESS_TOKEN — without it they're
+ * Live executions are gated behind MICROSOFT_GRAPH_ACCESS_TOKEN, without it they're
  * skipped (mirrors the notion/postgres integration suites, which gate on their own
  * provider credentials rather than mocking axios at the dynamic-import boundary).
  */
@@ -12,7 +12,7 @@ import path from 'path';
 
 /**
  * `risk` is part of the validated YAML schema but not the public ToolDefinition
- * interface returned by MatimoInstance — read it off the underlying parsed object.
+ * interface returned by MatimoInstance, read it off the underlying parsed object.
  */
 function riskOf(tool: unknown): string | undefined {
   return (tool as { risk?: string } | undefined)?.risk;
@@ -182,7 +182,7 @@ describe('Microsoft Graph Tools Integration', () => {
     });
 
     // Not exercised via matimo.execute(): requires_approval routes through the
-    // HITL approval flow before the executor's own validation ever runs — the
+    // HITL approval flow before the executor's own validation ever runs, the
     // executor's validation-before-network-call behaviour is covered directly
     // in test/unit/microsoft-tools.test.ts.
   });
@@ -230,7 +230,7 @@ describe('Microsoft Graph Tools Integration', () => {
     });
 
     // Not exercised via matimo.execute(): requires_approval routes through the
-    // HITL approval flow before the executor's own validation ever runs — the
+    // HITL approval flow before the executor's own validation ever runs, the
     // executor's validation-before-network-call behaviour is covered directly
     // in test/unit/microsoft-tools.test.ts.
   });

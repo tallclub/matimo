@@ -73,7 +73,7 @@ output_schema:
       type: string
     join_url:
       type: string
-      description: Microsoft Teams meeting join URL — present only when is_online_meeting is true
+      description: Microsoft Teams meeting join URL, present only when is_online_meeting is true
 
 error_handling:
   retry: 1

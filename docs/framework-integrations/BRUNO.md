@@ -263,8 +263,8 @@ Executes all requests in a collection using `bru run` and captures the JSON repo
 | `data_file` | string | ❌ | Path to CSV or JSON file for data-driven testing |
 | `iteration_count` | number | ❌ | Number of times to run the collection (default: 1) |
 | `delay_ms` | number | ❌ | Delay between each request in milliseconds |
-| `tags` | string | ❌ | Comma-separated tags — only run requests with ALL specified tags |
-| `exclude_tags` | string | ❌ | Comma-separated tags — skip requests with ANY of these tags |
+| `tags` | string | ❌ | Comma-separated tags, only run requests with ALL specified tags |
+| `exclude_tags` | string | ❌ | Comma-separated tags, skip requests with ANY of these tags |
 | `tests_only` | boolean | ❌ | Only run requests that have tests or active assertions (default: false) |
 | `bail_on_failure` | boolean | ❌ | Stop execution after first failure (default: false) |
 | `parallel` | boolean | ❌ | Run requests in parallel (default: false) |
@@ -316,7 +316,7 @@ Generates a Bruno collection from an OpenAPI 3.0 specification.
 ```bash
 cd typescript/examples/tools
 
-# Complete workflow — 7 tools × 6 workflows (no API key needed)
+# Complete workflow, 7 tools × 6 workflows (no API key needed)
 pnpm bruno:complete
 
 # LangChain agent driving Bruno tools autonomously
@@ -328,7 +328,7 @@ pnpm bruno:langchain
 ```bash
 cd python/examples
 
-# Complete workflow — no API key needed
+# Complete workflow, no API key needed
 make bruno-complete
 # or: uv run python bruno/complete_workflow.py
 
@@ -350,7 +350,7 @@ make bruno-crewai
 
 ## How `bru run` Works Inside Matimo
 
-Bruno requires `bru run` to be invoked **from the collection root** (the directory containing `bruno.json`). The `bruno_run_collection` and `bruno_run_request` executors handle this automatically using `execFileSync(bru, args, { cwd: absoluteCollectionPath })` — you never need to `cd` manually.
+Bruno requires `bru run` to be invoked **from the collection root** (the directory containing `bruno.json`). The `bruno_run_collection` and `bruno_run_request` executors handle this automatically using `execFileSync(bru, args, { cwd: absoluteCollectionPath })`, you never need to `cd` manually.
 
 The JSON reporter (`--reporter-json`) writes results to a temporary file which is read back and returned as structured data.
 

@@ -1,5 +1,5 @@
 """
-Integrity tracker — SHA-256 fingerprinting for tool hot-reload.
+Integrity tracker, SHA-256 fingerprinting for tool hot-reload.
 Mirrors: packages/core/src/policy/integrity-tracker.ts
 """
 from __future__ import annotations
@@ -13,9 +13,9 @@ logger = logging.getLogger("matimo")
 
 
 class IntegrityAction(StrEnum):
-    KEEP = "keep"           # content unchanged — skip re-validation
-    REVALIDATE = "revalidate"  # content or source changed — re-validate
-    VALIDATE = "validate"   # new tool — run full validation
+    KEEP = "keep"           # content unchanged, skip re-validation
+    REVALIDATE = "revalidate"  # content or source changed, re-validate
+    VALIDATE = "validate"   # new tool, run full validation
 
 
 class ToolIntegrityTracker:
@@ -34,9 +34,9 @@ class ToolIntegrityTracker:
         Determine the action for a tool during reload.
 
         Returns:
-            KEEP       — file unchanged since last load
-            REVALIDATE — file content or path changed
-            VALIDATE   — tool not previously seen
+            KEEP: file unchanged since last load
+            REVALIDATE, file content or path changed
+            VALIDATE: tool not previously seen
         """
         current_hash = self._hash_file(file_path)
         if current_hash is None:

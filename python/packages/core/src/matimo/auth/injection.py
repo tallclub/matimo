@@ -85,7 +85,7 @@ def extract_parameter_placeholders(tool: ToolDefinition) -> set[str]:
             _scan_string(arg, placeholders)
 
     elif exec_cfg.type == "function":
-        # Function tools may have params passed directly — nothing to scan
+        # Function tools may have params passed directly, nothing to scan
         pass
 
     return placeholders

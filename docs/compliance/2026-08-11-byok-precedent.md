@@ -1,10 +1,10 @@
-# BYOK-for-Composio Precedent — Evidence Log, 2026-08-11
+# BYOK-for-Composio Precedent, Evidence Log, 2026-08-11
 
 Purpose: document that "bring your own Composio API key" is a standard,
 Composio-documented integration pattern used by other platforms that build
-on Composio's catalog — not a novel or unusual architecture invented for
+on Composio's catalog, not a novel or unusual architecture invented for
 `@matimo/composio`. Quotes below were retrieved via an AI fetch tool
-(paraphrase risk applies — see [README.md](./README.md) reliability
+(paraphrase risk applies, see [README.md](./README.md) reliability
 warning) but are corroborated across independent sources/searches, unlike
 the ToS commercial-use clause.
 
@@ -18,7 +18,7 @@ stored alongside this file, dated.
 
 **Source:** https://docs.langflow.org/bundles-composio
 **Also relevant:** https://docs.composio.dev/framework/langflow (Composio's
-own docs for the same integration — i.e. Composio itself documents and
+own docs for the same integration, i.e. Composio itself documents and
 endorses this pattern for a third-party framework)
 
 Quoted:
@@ -59,7 +59,7 @@ Quoted setup steps:
 Also: "KiloClaw can connect to Composio to instantly unlock access to 250+
 tool integrations... Composio is a platform that handles the authentication
 and connection details for each service, so your agent can use them without
-you having to set up each one individually." — a commercial hosted product
+you having to set up each one individually.", a commercial hosted product
 built directly on user-supplied Composio credentials.
 
 ## 3. Placekey (Composio's own toolkit docs)
@@ -71,23 +71,23 @@ built directly on user-supplied Composio credentials.
 > handling."
 
 This is Composio's own documentation describing per-user, self-supplied API
-key credentials as the intended pattern for at least one of their toolkits
-— i.e. the BYOK model is one Composio itself documents, not just one
+key credentials as the intended pattern for at least one of their toolkits,
+i.e. the BYOK model is one Composio itself documents, not just one
 third parties have adopted unilaterally.
 
 ---
 
 ## Summary
 
-Three independent sources — one third-party low-code platform (Langflow),
+Three independent sources, one third-party low-code platform (Langflow),
 one commercial hosted agent product (KiloClaw), and Composio's own toolkit
-documentation (Placekey) — all describe or require a pattern where the
+documentation (Placekey), all describe or require a pattern where the
 Composio API key is supplied by the end user/deploying application rather
 than held centrally by the integrating platform. This supports treating
 `@matimo/composio`'s BYOK model as consistent with how Composio's ecosystem
 generally expects third-party integrations to be built. It does **not** by
 itself resolve the ToS commercial-use ambiguity logged in
-`2026-08-11-composio-tos-snapshot.md` — a platform can require BYOK for
+`2026-08-11-composio-tos-snapshot.md`, a platform can require BYOK for
 technical/security reasons while still restricting commercial packaging in
 its terms. Both threads should be read together, not treated as
 substitutes for each other.

@@ -180,7 +180,7 @@ pnpm build
 - ✅ HTTP `DELETE` tools declare `requires_approval: true`
 - ✅ Function tools declare `risk: low | medium | high | critical`
 
-The validator does not call the API, so it cannot tell whether `output_schema` matches real responses — cover that in tests.
+The validator does not call the API, so it cannot tell whether `output_schema` matches real responses, cover that in tests.
 
 ## Step 5: Publish to npm
 
@@ -387,7 +387,7 @@ export default async function handler(params: Record<string, unknown>, context?:
 }
 ```
 
-Declare `risk:` on every function tool — the validator rejects one without it. The Python SDK runs `handler.py` next to the YAML: `def run(params, context=None)` (sync or async). See [Tool Specification](TOOL_SPECIFICATION.md#type-function).
+Declare `risk:` on every function tool, the validator rejects one without it. The Python SDK runs `handler.py` next to the YAML: `def run(params, context=None)` (sync or async). See [Tool Specification](TOOL_SPECIFICATION.md#type-function).
 
 **Security**: ✅ Recommended. Code is version-controlled, reviewable, and cannot be injected via YAML.
 

@@ -13,7 +13,7 @@ parameters:
     type: string
     description: >-
       Absolute or relative path to a local file to extract from (supports ~ for home
-      directory). Mutually exclusive with fileUrl — provide exactly one.
+      directory). Mutually exclusive with fileUrl, provide exactly one.
     required: false
     example: './documents/report.pdf'
 
@@ -21,7 +21,7 @@ parameters:
     type: string
     description: >-
       HTTP(S) URL of a remote file to download and extract from. Mutually exclusive
-      with filePath — provide exactly one. Requests to localhost/private/link-local
+      with filePath, provide exactly one. Requests to localhost/private/link-local
       addresses are blocked.
     required: false
     example: 'https://example.com/files/report.docx'

@@ -39,7 +39,7 @@ import type { ToolDefinition } from 'matimo';
  * tools with MATIMO_APPROVED_PATTERNS instead.
  */
 async function approveInTerminal(request: ApprovalRequest): Promise<boolean> {
-  console.info(`\n🔒 Approval required — ${request.toolName}: ${JSON.stringify(request.params)}`);
+  console.info(`\n🔒 Approval required, ${request.toolName}: ${JSON.stringify(request.params)}`);
   if (!process.stdin.isTTY) {
     console.info(
       `   ❌ Rejected: no terminal. Pre-approve with MATIMO_APPROVED_PATTERNS="${request.toolName}"`
@@ -101,8 +101,8 @@ async function runLangChainAgent() {
 
     console.info(`✅ Successfully converted ${langchainTools.length} tools!\n`);
 
-    // 📚 Skills — non-MCP progressive disclosure pattern:
-    //   Level 1 at startup: inject metadata (name + description) — token-safe, always-on.
+    // 📚 Skills, non-MCP progressive disclosure pattern:
+    //   Level 1 at startup: inject metadata (name + description), token-safe, always-on.
     //   Level 2 per-request: call buildRelevantSkillPrompt(matimo, userQuery) during the
     //   ReAct loop to load only the skills that are semantically relevant to that message.
     // See: docs/skills/TFIDF_SEMANTIC_SEARCH.md for the ranking algorithm.
@@ -132,7 +132,7 @@ async function runLangChainAgent() {
     console.info(`\n❓ User Query: "${userQuery}"\n`);
 
     // Per-request: load only the skills that are semantically relevant to this specific query.
-    // buildRelevantSkillPrompt uses TF-IDF search — no API call, no token waste for unrelated skills.
+    // buildRelevantSkillPrompt uses TF-IDF search, no API call, no token waste for unrelated skills.
     const skillContext = await buildRelevantSkillPrompt(matimo, userQuery, { topK: 2 });
 
     // Prepend Level 1 metadata so the agent knows all skills exist (startup awareness).

@@ -120,7 +120,7 @@ class ToolLoader:
                 # Provider definitions and schema errors are expected here
                 if exc.details.get("reason") != "provider_definition":
                     logger.debug(
-                        "Skipping %s — %s: %s", candidate, exc.code.value, exc
+                        "Skipping %s, %s: %s", candidate, exc.code.value, exc
                     )
 
         return tools
@@ -173,7 +173,7 @@ class ToolLoader:
         except Exception as exc:
             logger.debug("Entry point discovery failed: %s", exc)
 
-        # 2. Workspace scan — look for packages/*/tools/ from cwd upwards
+        # 2. Workspace scan, look for packages/*/tools/ from cwd upwards
         cwd = Path.cwd()
         for search_root in [cwd, *cwd.parents]:
             pkg_tools = search_root / "packages"

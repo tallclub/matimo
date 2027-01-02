@@ -1,0 +1,2 @@
+matimo-core>=0.6.0
+openai-agents>=0.2

@@ -1,7 +1,7 @@
 /**
  * @matimo/composio live smoke test
  *
- * Manual validation script — NOT part of the Jest suite (Jest's testMatch
+ * Manual validation script, NOT part of the Jest suite (Jest's testMatch
  * only picks up `*.test.ts` / `__tests__/`). Exercises the generated Jira
  * tools against a real Composio connected account to confirm:
  *
@@ -10,7 +10,7 @@
  *   2. `DefaultPolicyEngine.canCreate()` returns `pending_approval` for a
  *      medium-risk composio tool (`composio_jira_create_issue`) when
  *      `enableHITL: true` and `'medium'` is in `quarantineRiskLevels` and the
- *      context is `prod` — the quarantine decision is driven entirely by the
+ *      context is `prod`, the quarantine decision is driven entirely by the
  *      tool's explicit `risk:` field via `classifyRisk()`. (See the
  *      "Risk Classification" section of ../README.md for why this is a
  *      *discovery-time* check, not an `execute()`-time one, with the default

@@ -1,4 +1,5 @@
-"""Unit tests for errors.py — MatimoError, ErrorCode, and helpers."""
+"""Unit tests for errors.py, MatimoError, ErrorCode, and helpers."""
+
 from __future__ import annotations
 
 import httpx
@@ -23,10 +24,14 @@ class TestMatimoError:
         err = MatimoError("oops", ErrorCode.TIMEOUT, {"tool": "my_tool"})
         assert err.details["tool"] == "my_tool"
 
-    def test_cause_stored(self) -> None:
+    def test_cause_stored_sanitised(self) -> None:
         cause = ValueError("root cause")
         err = MatimoError("wrapping", ErrorCode.NETWORK_ERROR, cause=cause)
-        assert err.__cause__ is cause
+        # Never the original object: it may carry credentials (httpx request).
+        assert err.__cause__ is not cause
+        assert err.__cause__ is not None
+        assert str(err.__cause__) == "root cause"
+        assert err.to_dict()["cause"]["type"] == "ValueError"
 
     def test_to_dict_without_cause(self) -> None:
         err = MatimoError("fail", ErrorCode.INVALID_SCHEMA, {"key": "val"})
@@ -91,9 +96,7 @@ class TestFromHttpError:
         """Wrap an httpx HTTPStatusError with response details."""
         request = httpx.Request("GET", "https://api.example.com/test")
         response = httpx.Response(404, text="Not Found", request=request)
-        exc = httpx.HTTPStatusError(
-            "404 Not Found", request=request, response=response
-        )
+        exc = httpx.HTTPStatusError("404 Not Found", request=request, response=response)
         err = from_http_error(exc)
         assert err.code == ErrorCode.EXECUTION_FAILED
         assert err.details.get("status_code") == 404

@@ -106,7 +106,7 @@ async def main() -> None:
     matimo = await Matimo.init(auto_discover=True, log_level="debug", log_format="simple")
 
     # Access the internal logger used by the Matimo SDK itself.
-    # Note: _logger is a private attribute — for demos and custom integrations only.
+    # Note: _logger is a private attribute, for demos and custom integrations only.
     sdk_logger: MatimoLogger = matimo._logger
 
     tools = matimo.list_tools()

@@ -6,7 +6,7 @@
  *   injected at execution time via `context.credentials.MICROSOFT_GRAPH_ACCESS_TOKEN`
  *   (or the MICROSOFT_GRAPH_ACCESS_TOKEN environment variable as a fallback).
  * - Every Graph error is normalized into a MatimoError with the closest matching
- *   ErrorCode (Matimo has no per-provider error classes — see errors/matimo-error.ts).
+ *   ErrorCode (Matimo has no per-provider error classes, see errors/matimo-error.ts).
  */
 import axios from 'axios';
 import { MatimoError, ErrorCode } from '@matimo/core/runtime';
@@ -22,7 +22,7 @@ const MAX_RETRIES = 3;
 const INITIAL_BACKOFF_MS = 500;
 
 /**
- * Resolve the delegated Graph access token. Matimo never exchanges OAuth codes —
+ * Resolve the delegated Graph access token. Matimo never exchanges OAuth codes,
  * the token must already be present in per-call credentials or the environment.
  */
 export function getAccessToken(context?: ToolContext): string {
@@ -33,7 +33,7 @@ export function getAccessToken(context?: ToolContext): string {
     throw new MatimoError(
       'Microsoft Graph access token is missing. Provide it via credentials.MICROSOFT_GRAPH_ACCESS_TOKEN ' +
         'or the MICROSOFT_GRAPH_ACCESS_TOKEN environment variable. Matimo never performs the OAuth ' +
-        'exchange itself — connect Microsoft in Nova first.',
+        'exchange itself, connect Microsoft in Nova first.',
       ErrorCode.AUTH_FAILED,
       { provider: 'microsoft', placeholder: 'MICROSOFT_GRAPH_ACCESS_TOKEN' }
     );
@@ -72,7 +72,7 @@ interface GraphErrorBody {
 /**
  * Map a Microsoft Graph HTTP error response onto a MatimoError using the closest
  * matching ErrorCode (Matimo has no CredentialError/NotFoundError/ProviderError
- * classes — see typescript/packages/core/src/errors/matimo-error.ts):
+ * classes, see typescript/packages/core/src/errors/matimo-error.ts):
  *   401/403 -> AUTH_FAILED      ("Microsoft Graph access denied. Check connection status in Nova.")
  *   404     -> FILE_NOT_FOUND   (details.resourceType identifies what was missing)
  *   429     -> RATE_LIMIT_EXCEEDED (details.retryAfterSeconds carries Retry-After)
