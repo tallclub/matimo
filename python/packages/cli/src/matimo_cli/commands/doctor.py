@@ -1,5 +1,5 @@
 """
-``matimo doctor`` — diagnose a Matimo project, not just the runtime.
+``matimo doctor``, diagnose a Matimo project, not just the runtime.
 
 ``matimo doctor [--root <dir>] [--policy <path>] [--tools <dir>]...
                 [--audit-log <path>] [--strict] [--json]``
@@ -35,7 +35,7 @@ from typing import Any, Literal
 DoctorSeverity = Literal["pass", "info", "warn", "error"]
 DoctorCategory = Literal["runtime", "config", "tools", "reviewer", "audit"]
 
-DOCTOR_HELP = """matimo doctor — diagnose your Matimo setup
+DOCTOR_HELP = """matimo doctor, diagnose your Matimo setup
 
 Usage: matimo doctor [options]
 
@@ -342,7 +342,7 @@ def run_doctor(options: DoctorOptions | None = None) -> DoctorReport:
             "config",
             "config.policy-missing",
             "warn",
-            "No policy.yaml found — SDK defaults apply and are not pinned in version control",
+            "No policy.yaml found, SDK defaults apply and are not pinned in version control",
             "Add policy.yaml (allowedDomains, allowedCredentials, enableHITL, …) "
             "and pass policy_file/policyFile to init()",
         )
@@ -639,7 +639,7 @@ def run_doctor(options: DoctorOptions | None = None) -> DoctorReport:
                 "tools",
                 "tools.invalid-yaml",
                 "error",
-                f"{rel}: invalid YAML — {str(exc).splitlines()[0]}",
+                f"{rel}: invalid YAML, {str(exc).splitlines()[0]}",
             )
             continue
         try:
@@ -651,7 +651,7 @@ def run_doctor(options: DoctorOptions | None = None) -> DoctorReport:
                 "tools",
                 "tools.invalid-definition",
                 "error",
-                f"{rel}: invalid tool definition — {' '.join(str(exc).splitlines()[:3])}",
+                f"{rel}: invalid tool definition, {' '.join(str(exc).splitlines()[:3])}",
             )
             continue
         valid_tools += 1
@@ -702,7 +702,7 @@ def run_doctor(options: DoctorOptions | None = None) -> DoctorReport:
                 "tools",
                 "tools.approval-opt-out" if explicit_opt_out else "tools.approval-gap",
                 "error" if _RISK_RANK[risk] >= _RISK_RANK["high"] else "warn",
-                f"{tool.name} is {risk}-risk but sets requires_approval: false — it runs unasked"
+                f"{tool.name} is {risk}-risk but sets requires_approval: false, it runs unasked"
                 if explicit_opt_out
                 else f"{tool.name} is {risk}-risk and would run unasked: no requires_approval "
                 "and HITL quarantine does not cover it",
@@ -734,7 +734,7 @@ def run_doctor(options: DoctorOptions | None = None) -> DoctorReport:
                     "tools.method-not-allowed",
                     "warn",
                     f"{tool.name} uses {method}, which is not in allowedHttpMethods "
-                    f"({', '.join(policy.allowed_http_methods)}) — agent-created tools like this would be blocked at creation",
+                    f"({', '.join(policy.allowed_http_methods)}), agent-created tools like this would be blocked at creation",
                 )
             url = getattr(execution, "url", None)
             if policy.allowed_domains and url:
@@ -863,7 +863,7 @@ def run_doctor(options: DoctorOptions | None = None) -> DoctorReport:
                 "reviewer.on-approval-missing",
                 "error",
                 f"{len(approval_tools)} tool(s) require approval ({', '.join(approval_tools)}) "
-                "but no onApproval/on_approval wiring was found in source — those calls will fail closed",
+                "but no onApproval/on_approval wiring was found in source, those calls will fail closed",
                 "Pass on_approval to Matimo.init() (onApproval in TypeScript), wired to a human",
             )
         else:
@@ -894,7 +894,7 @@ def run_doctor(options: DoctorOptions | None = None) -> DoctorReport:
                 "reviewer",
                 "reviewer.on-hitl-missing",
                 "error",
-                "enableHITL is on but no onHITL/on_hitl wiring was found in source — quarantined tools will be rejected by default",
+                "enableHITL is on but no onHITL/on_hitl wiring was found in source, quarantined tools will be rejected by default",
                 "Pass on_hitl to Matimo.init() (onHITL in TypeScript), or turn enableHITL off",
             )
         else:
@@ -1044,7 +1044,7 @@ def run_doctor(options: DoctorOptions | None = None) -> DoctorReport:
                         "audit.ahead-of-anchor",
                         "warn",
                         f"Audit log has {result.entries - anchor_entries} entries beyond its "
-                        f"anchor ({anchor_entries}) — crash during write, or unanchored appends",
+                        f"anchor ({anchor_entries}), crash during write, or unanchored appends",
                     )
                 elif result.valid:
                     add(
@@ -1096,7 +1096,7 @@ _SEVERITY_ICONS = {"pass": "✅", "info": "ℹ️ ", "warn": "⚠️ ", "error":
 
 
 def format_doctor_report(report: DoctorReport) -> str:
-    lines = ["\n🩺 Matimo Doctor — Checking your setup...\n"]
+    lines = ["\n🩺 Matimo Doctor, Checking your setup...\n"]
     for category, title in _CATEGORY_TITLES.items():
         in_category = [c for c in report.checks if c.category == category]
         if not in_category:
@@ -1113,7 +1113,7 @@ def format_doctor_report(report: DoctorReport) -> str:
     else:
         if report.errors > 0:
             lines.append(
-                f"\n❌ {report.errors} error(s) found — fix before using Matimo."
+                f"\n❌ {report.errors} error(s) found, fix before using Matimo."
             )
         if report.warnings > 0:
             lines.append(

@@ -27,7 +27,7 @@ SETUP:
    - Account SID and Auth Token are on the dashboard
    - Buy a phone number or use your trial number as TWILIO_FROM_NUMBER
    - In trial mode, TWILIO_TO_NUMBER must be a verified caller ID
-   - Matimo automatically handles base64 encoding — no extra steps required!
+   - Matimo automatically handles base64 encoding, no extra steps required!
 
 USAGE:
 ─────────────────────────────────────────────────────────────────────────
@@ -145,7 +145,7 @@ async def run_twilio_factory_examples() -> None:
             print(f"   ✅ Found {len(messages)} recent message(s)")
             for idx, msg in enumerate(messages[:3], 1):
                 body_preview = (msg.get("body") or "")[:40]
-                print(f"      {idx}. {msg.get('sid')} — {msg.get('direction')} — {msg.get('status')} — \"{body_preview}\"")
+                print(f"      {idx}. {msg.get('sid')}, {msg.get('direction')}, {msg.get('status')}, \"{body_preview}\"")
         else:
             print(f"   ℹ️  No messages found or unexpected response: {str(list_data)[:100]}")
         print()
@@ -204,7 +204,7 @@ async def run_twilio_factory_examples() -> None:
                 print(f"   ⚠️   Fetch skipped: {str(fetch_err)}")
             print()
         else:
-            print("3️⃣   Fetching sent message — skipped (no SMS was queued)")
+            print("3️⃣   Fetching sent message, skipped (no SMS was queued)")
             print()
 
         # ── EXAMPLE 4: List messages filtered by recipient ────────────────────

@@ -4,18 +4,18 @@
 MAILCHIMP TOOLS - FACTORY PATTERN EXAMPLE
 ============================================================================
 
-PATTERN: SDK Factory Pattern — Complete CRUD Workflow
+PATTERN: SDK Factory Pattern, Complete CRUD Workflow
 ─────────────────────────────────────────────────────────────────────────
 This example runs a full end-to-end Mailchimp workflow using only the
-API key. No other configuration is needed — IDs are discovered at runtime
+API key. No other configuration is needed, IDs are discovered at runtime
 by calling the tools themselves.
 
 FLOW:
-  1. GET    — Fetch your audiences, pick the first one automatically
-  2. READ   — List subscribers in that audience, pick the first real contact
-  3. UPDATE — Update that contact's name
-  4. CREATE — Build a campaign targeting the audience
-  (send-campaign and remove-member require approval — shown as next steps)
+  1. GET: Fetch your audiences, pick the first one automatically
+  2. READ: List subscribers in that audience, pick the first real contact
+  3. UPDATE, Update that contact's name
+  4. CREATE, Build a campaign targeting the audience
+  (send-campaign and remove-member require approval, shown as next steps)
 
 SETUP:
 ─────────────────────────────────────────────────────────────────────────
@@ -60,7 +60,7 @@ async def run_mailchimp_factory_flow():
     try:
         # ── STEP 1: GET AUDIENCES ─────────────────────────────────────────────
         print('─' * 60)
-        print('STEP 1 — Get Audiences   [mailchimp-get-lists]')
+        print('STEP 1, Get Audiences   [mailchimp-get-lists]')
         print('─' * 60)
 
         lists_result = await matimo.execute('mailchimp-get-lists', {
@@ -76,16 +76,16 @@ async def run_mailchimp_factory_flow():
         print(f'✅ Found {lists_data.get("total_items")} audience(s):')
         for lst in lists_data.get('lists', []):
             member_count = lst.get('stats', {}).get('member_count', 0)
-            print(f'   • "{lst.get("name")}" ({lst.get("id")}) — {member_count} subscribers')
+            print(f'   • "{lst.get("name")}" ({lst.get("id")}), {member_count} subscribers')
 
-        # Automatically pick the first audience — no manual ID needed
+        # Automatically pick the first audience, no manual ID needed
         audience = lists_data.get('lists', [])[0]
         list_id: str = audience.get('id')
         print(f'\n   ➡️  Using audience: "{audience.get("name")}" ({list_id})\n')
 
         # ── STEP 2: READ SUBSCRIBERS ─ pick a real contact ───────────────────
         print('─' * 60)
-        print('STEP 2 — Read Subscribers   [mailchimp-get-list-members]')
+        print('STEP 2, Read Subscribers   [mailchimp-get-list-members]')
         print('─' * 60)
 
         members_result = await matimo.execute('mailchimp-get-list-members', {
@@ -101,18 +101,18 @@ async def run_mailchimp_factory_flow():
             print('❌ No subscribed members found in this audience. Add a contact first.')
             sys.exit(1)
 
-        print(f'✅ {members_data.get("total_items")} total subscribed member(s) — showing up to 5:')
+        print(f'✅ {members_data.get("total_items")} total subscribed member(s), showing up to 5:')
         for m in members_data.get('members', []):
             print(f'   • {m.get("email_address")} ({m.get("status")})')
 
-        # Use the first real contact from the list — no fake emails needed
+        # Use the first real contact from the list, no fake emails needed
         contact = members_data.get('members', [])[0]
         subscriber_hash: str = contact.get('id')
         print(f'\n   ➡️  Using contact: {contact.get("email_address")} (hash: {subscriber_hash})\n')
 
         # ── STEP 3: UPDATE THE SUBSCRIBER ─────────────────────────────────────
         print('─' * 60)
-        print('STEP 3 — Update Subscriber   [mailchimp-update-list-member]')
+        print('STEP 3, Update Subscriber   [mailchimp-update-list-member]')
         print('─' * 60)
 
         try:
@@ -138,7 +138,7 @@ async def run_mailchimp_factory_flow():
 
         # ── STEP 4: CREATE A CAMPAIGN ─────────────────────────────────────────
         print('─' * 60)
-        print('STEP 4 — Create Campaign   [mailchimp-create-campaign]')
+        print('STEP 4, Create Campaign   [mailchimp-create-campaign]')
         print('─' * 60)
 
         from datetime import datetime
@@ -148,9 +148,9 @@ async def run_mailchimp_factory_flow():
             'server_prefix': server_prefix,
             'type': 'regular',
             'list_id': list_id,
-            'subject_line': 'Welcome — created by Matimo',
+            'subject_line': 'Welcome, created by Matimo',
             'preview_text': 'This campaign was built automatically by the Matimo factory example.',
-            'title': f'Matimo Factory Demo — {today_date}',
+            'title': f'Matimo Factory Demo, {today_date}',
             'from_name': 'Matimo Demo',
             'reply_to': contact.get('email_address'),
         })

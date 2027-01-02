@@ -1,5 +1,5 @@
 """
-``matimo mcp setup`` — generate MCP config for Claude Desktop / Cursor.
+``matimo mcp setup``, generate MCP config for Claude Desktop / Cursor.
 
 Mirrors: packages/cli/src/commands/mcp-setup.ts
 """
@@ -74,7 +74,7 @@ def mcp_setup_command() -> None:
                 print(f"  {status} {v}")
             print()
 
-        # Generate configs — always use placeholders to prevent secret leakage
+        # Generate configs, always use placeholders to prevent secret leakage
         env_block = {v: "<your-token>" for v in sorted(auth_vars)}
 
         claude_config = {

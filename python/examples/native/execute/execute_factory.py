@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-EXECUTE TOOL — FACTORY PATTERN
+EXECUTE TOOL, FACTORY PATTERN
 ============================================================================
 
 PATTERN: SDK Factory Pattern
 ────────────────────────────────────────────────────────────────────────────
-Direct tool execution via Matimo.init() — the simplest way to call tools.
+Direct tool execution via Matimo.init(), the simplest way to call tools.
 No LLM involved: you decide which command to run and capture output.
 
 Use this pattern when:
@@ -79,8 +79,8 @@ async def approve(request: ApprovalRequest) -> bool:
 
 async def main() -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Execute Tool — Factory Pattern                    ║")
-    print("║     (Direct execution — simplest approach)            ║")
+    print("║     Execute Tool, Factory Pattern                    ║")
+    print("║     (Direct execution, simplest approach)            ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     # ── Initialize Matimo with autoDiscover to find all tools ─────────────────
@@ -91,7 +91,7 @@ async def main() -> None:
 
     try:
         # Example 1: Check the installed git version (a real executable on
-        # every platform — no shell built-in required)
+        # every platform, no shell built-in required)
         print("1️⃣  Running: git --version\n")
         try:
             version_result: Dict[str, Any] = await matimo.execute(
@@ -165,7 +165,7 @@ async def main() -> None:
             print(f"Error in Example 4: {e}")
         print("---\n")
 
-        # Example 5: Count total commits (no shell pipe needed — `execute`
+        # Example 5: Count total commits (no shell pipe needed, `execute`
         # spawns a single process directly, so `| wc -l` style pipelines
         # aren't supported; git has a dedicated flag for this instead)
         print("5️⃣  Running: git rev-list --count HEAD\n")

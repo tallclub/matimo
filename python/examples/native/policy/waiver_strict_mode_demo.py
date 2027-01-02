@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Waiver strict mode (B4): a per-call waiver cannot approve its own call.
 
-In the default "secure" governance mode — and in production under any
-mode — ``execute(..., approved=True)`` and a per-call ``on_approval`` are
+In the default "secure" governance mode, and in production under any
+mode, ``execute(..., approved=True)`` and a per-call ``on_approval`` are
 ignored. Only the host-configured approver (instance ``on_approval``)
 decides. The explicit escape is ``governance_mode="legacy"`` outside
 production. Approval requests carry the requester identity, and an
@@ -31,7 +31,7 @@ async def attempt(label: str, run: Callable[[], Awaitable[Any]]) -> None:  # noq
     try:
         await run()
         print(f"{label}: ran")
-    except Exception as error:  # noqa: BLE001 — demo prints the refusal
+    except Exception as error:  # noqa: BLE001, demo prints the refusal
         print(f"{label}: refused ({error})")
 
 

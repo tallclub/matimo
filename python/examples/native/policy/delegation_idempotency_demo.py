@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-DELEGATION + IDEMPOTENCY — narrower sub-agents, retry-safe writes
+DELEGATION + IDEMPOTENCY, narrower sub-agents, retry-safe writes
 ============================================================================
 
 `matimo.delegate(...)` hands a sub-agent strictly narrower permissions:
 fewer tools, a risk ceiling, subset roles, expiry, a call budget.
-`child.delegate(...)` can only narrow further — widening is refused.
+`child.delegate(...)` can only narrow further, widening is refused.
 Delegated calls still pass policy and approval gates, under the
 delegated identity.
 

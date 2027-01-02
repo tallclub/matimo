@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-ARGUMENT VALIDATION — malformed calls never reach an approver or execution
+ARGUMENT VALIDATION, malformed calls never reach an approver or execution
 ============================================================================
 
 Every execute() call is checked against the tool's declared `parameters`
 before policy, human approval (including MCP elicitation) or execution:
-required fields must be present, types must match exactly (no coercion —
+required fields must be present, types must match exactly (no coercion,
 "lots" and even "42" are not numbers), enum and min/max are enforced, and
 array items / nested object properties are validated recursively.
 
@@ -106,7 +106,7 @@ async def main() -> None:
 
         print(
             f"\nApprover was asked {approval_requests} time(s)"
-            " — only for the valid call."
+            ", only for the valid call."
         )
     finally:
         shutil.rmtree(tools_dir, ignore_errors=True)

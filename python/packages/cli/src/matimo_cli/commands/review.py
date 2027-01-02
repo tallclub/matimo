@@ -1,5 +1,5 @@
 """
-``matimo review`` — human oversight for agent-created tools.
+``matimo review``, human oversight for agent-created tools.
 
 Mirrors: packages/cli/src/commands/review.ts
 
@@ -64,7 +64,7 @@ def _list_pending(directory: str) -> None:
 
     if pending:
         print("\n⏳ Pending approval:\n")
-        rows = [[name, "pending", "—", "—"] for name in pending]
+        rows = [[name, "pending", "-", "-"] for name in pending]
         _print_table(["Tool name", "Status", "Approved by", "Approved at"], rows)
 
     if approved:
@@ -72,7 +72,7 @@ def _list_pending(directory: str) -> None:
         rows = []
         for name in approved:
             rec = manifest.get_approval(name) or {}
-            rows.append([name, "approved", rec.get("approved_by", "—"), rec.get("approved_at", "—")])
+            rows.append([name, "approved", rec.get("approved_by", "-"), rec.get("approved_at", "-")])
         _print_table(["Tool name", "Status", "Approved by", "Approved at"], rows)
 
     if pending:
@@ -151,7 +151,7 @@ def _reject_tool(tool_name: str, directory: str) -> None:
 
     print(f'🗑  Tool "{tool_name}" has been rejected/revoked.')
     if was_approved:
-        print("   (Approval signature removed — the tool will be blocked until re-approved.)")
+        print("   (Approval signature removed, the tool will be blocked until re-approved.)")
 
 
 def review_command(args: list[str]) -> None:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-APPROVAL MODES — who decides, and when a call must ask
+APPROVAL MODES, who decides, and when a call must ask
 ============================================================================
 
 A call needs a human's approval when its tool declares
@@ -14,7 +14,7 @@ With none of them, the call is rejected. Tools matched by
 MATIMO_APPROVED_PATTERNS skip the question. Per-call waivers
 (`approved=True`, per-call `on_approval`) are ignored in secure mode and
 production (waiver strict mode); they work only under explicit
-`governance_mode="legacy"` outside production — see waiver_strict_mode_demo.
+`governance_mode="legacy"` outside production, see waiver_strict_mode_demo.
 
 Separately, `enable_hitl` quarantines every call whose risk is at or above
 `hitl_min_risk_level` until `on_hitl` approves it, and function tools receive
@@ -167,7 +167,7 @@ async def main() -> None:
 
         async def on_hitl(request: HITLRequest) -> bool:
             print(
-                f"   🛑 on_hitl: {request.tool_name} ({request.risk_level}) — approved"
+                f"   🛑 on_hitl: {request.tool_name} ({request.risk_level}), approved"
             )
             return True
 

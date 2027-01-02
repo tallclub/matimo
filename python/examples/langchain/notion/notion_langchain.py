@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-NOTION TOOLS — LANGCHAIN REACT AGENT
+NOTION TOOLS, LANGCHAIN REACT AGENT
 ============================================================================
 Converts Notion tools to LangChain StructuredTools and runs a ReAct loop.
 
@@ -32,7 +32,7 @@ DEFAULT_TASK = "Search Notion for any pages related to 'project' and list their 
 
 async def run(task: str) -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Notion Tools — LangChain ReAct Agent               ║")
+    print("║     Notion Tools, LangChain ReAct Agent               ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     for key, label in [("OPENAI_API_KEY", "OpenAI"), ("NOTION_API_KEY", "Notion key")]:

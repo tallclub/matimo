@@ -1,8 +1,8 @@
-"""Salesforce governed write — approval gate demo (no credentials needed).
+"""Salesforce governed write, approval gate demo (no credentials needed).
 
 Every matimo-salesforce tool declares requires_approval: true, so the
 call below is held for on_approval. This example's scripted approver
-denies it, proving the write never reaches Salesforce — which is why it
+denies it, proving the write never reaches Salesforce, which is why it
 runs without MATIMO_SALESFORCE_ACCESS_TOKEN set. Wire a human approver and set MATIMO_SALESFORCE_ACCESS_TOKEN
 to run it for real.
 
@@ -28,7 +28,7 @@ TOOLS_DIR = (
 
 async def main() -> None:
     async def scripted_approver(request) -> bool:
-        # Scripted approver for the example — ask a human in real code.
+        # Scripted approver for the example, ask a human in real code.
         print("Approval asked:", request.tool_name, request.params)
         return False
 
@@ -49,7 +49,7 @@ async def main() -> None:
         )
         print("EXECUTED (unexpected without approval)")
     except Exception:
-        print("Denied before any Salesforce API call — governance works.")
+        print("Denied before any Salesforce API call, governance works.")
     finally:
         await matimo.close()
 

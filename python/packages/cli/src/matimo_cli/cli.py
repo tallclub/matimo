@@ -1,5 +1,5 @@
 """
-Matimo CLI — main command router.
+Matimo CLI, main command router.
 
 Mirrors: packages/cli/src/cli.ts
 
@@ -37,7 +37,7 @@ except PackageNotFoundError:  # running from a source tree without install metad
     _VERSION = "unknown"
 
 _HELP = f"""\
-🔨 Matimo CLI — Tool Package Manager  (v{_VERSION})
+🔨 Matimo CLI, Tool Package Manager  (v{_VERSION})
 
 Usage: matimo [command] [options]
 
@@ -86,7 +86,7 @@ def _ensure_utf8_output() -> None:
 
 
 def main(cli_args: list[str] | None = None) -> None:
-    """Main CLI handler — parses commands and routes to handlers."""
+    """Main CLI handler, parses commands and routes to handlers."""
     _ensure_utf8_output()
     args = cli_args if cli_args is not None else sys.argv[1:]
     command = args[0] if args else None

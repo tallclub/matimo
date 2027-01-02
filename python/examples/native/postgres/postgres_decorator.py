@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-POSTGRESQL TOOLS — DECORATOR PATTERN
+POSTGRESQL TOOLS, DECORATOR PATTERN
 ============================================================================
-@tool decorator pattern — each method auto-routes through Matimo.
+@tool decorator pattern, each method auto-routes through Matimo.
 
 SETUP:  Set MATIMO_POSTGRES_URL in .env
 USAGE:  make postgres-decorator
@@ -34,7 +34,7 @@ class PostgresService:
 
 async def run() -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     PostgreSQL Tools — Decorator Pattern               ║")
+    print("║     PostgreSQL Tools, Decorator Pattern               ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     has_url = bool(os.environ.get("MATIMO_POSTGRES_URL"))

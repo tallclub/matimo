@@ -1,5 +1,5 @@
 """
-``matimo list`` — list installed Matimo tool packages.
+``matimo list``, list installed Matimo tool packages.
 
 Mirrors: packages/cli/src/commands/list.ts
 """

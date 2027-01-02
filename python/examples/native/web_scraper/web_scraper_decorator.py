@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-WEB_SCRAPER TOOL — DECORATOR PATTERN
+WEB_SCRAPER TOOL, DECORATOR PATTERN
 ============================================================================
 
 PATTERN: @tool Decorator
 ────────────────────────────────────────────────────────────────────────────
 Wraps Matimo tool calls in a class using the @tool("tool-name") decorator.
 The decorator intercepts method calls and routes them through Matimo
-automatically — the method body is never executed.
+automatically, the method body is never executed.
 
 Use this pattern when:
   ✅ Building class-based applications or services
@@ -18,7 +18,7 @@ Use this pattern when:
 
 SETUP:
 ────────────────────────────────────────────────────────────────────────────
-  No API key required — web_scraper is a built-in core tool.
+  No API key required, web_scraper is a built-in core tool.
 
 USAGE:
 ────────────────────────────────────────────────────────────────────────────
@@ -45,7 +45,7 @@ async def approve(request: ApprovalRequest) -> bool:
     web_scraper declares requires_approval: true, so every call is shown to a human
     first. Pre-approve it for scripts and CI with MATIMO_APPROVED_PATTERNS="web_scraper".
     """
-    print(f"\n🔒 Approval required — {request.tool_name}: {request.params.get('url')}")
+    print(f"\n🔒 Approval required, {request.tool_name}: {request.params.get('url')}")
     if not sys.stdin.isatty():
         print('   ❌ Rejected: no terminal. Pre-approve with MATIMO_APPROVED_PATTERNS="web_scraper"')
         return False
@@ -53,7 +53,7 @@ async def approve(request: ApprovalRequest) -> bool:
 
 
 # ───────────────────────────────────────────────────────────────────────────
-# Service class — each method is auto-routed to the matching Matimo tool
+# Service class, each method is auto-routed to the matching Matimo tool
 # ───────────────────────────────────────────────────────────────────────────
 
 class SiteCrawler:
@@ -81,7 +81,7 @@ class SiteCrawler:
 
 async def main() -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Web Scraper Tool — Decorator Pattern               ║")
+    print("║     Web Scraper Tool, Decorator Pattern               ║")
     print("║     (@tool decorators for automatic execution)          ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
@@ -93,7 +93,7 @@ async def main() -> None:
     crawler = SiteCrawler()
 
     try:
-        print("1. Crawling a site (maxDepth 0 — starting page only)\n")
+        print("1. Crawling a site (maxDepth 0, starting page only)\n")
         result = await crawler.crawl("https://example.com", max_pages=1, max_depth=0)
         if result.get("success"):
             pages = result.get("pages", [])

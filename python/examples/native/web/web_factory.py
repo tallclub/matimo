@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-WEB TOOL — FACTORY PATTERN
+WEB TOOL, FACTORY PATTERN
 ============================================================================
 
 PATTERN: SDK Factory Pattern
 ────────────────────────────────────────────────────────────────────────────
-Direct tool execution via Matimo.init() — the simplest way to make HTTP requests.
+Direct tool execution via Matimo.init(), the simplest way to make HTTP requests.
 Supports GET, POST, PUT, DELETE and returns parsed content.
 
 Use this pattern when:
@@ -58,8 +58,8 @@ def _parse_content(content: Any) -> str:
 
 async def main() -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Web Tool — Factory Pattern                        ║")
-    print("║     (Direct execution — simplest approach)            ║")
+    print("║     Web Tool, Factory Pattern                        ║")
+    print("║     (Direct execution, simplest approach)            ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     # ── Initialize Matimo with autoDiscover to find all tools ─────────────────

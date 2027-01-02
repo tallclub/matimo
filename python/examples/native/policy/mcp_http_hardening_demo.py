@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-MCP HTTP HARDENING — Origin allowlist, body cap, HITL fail-loud (B6)
+MCP HTTP HARDENING, Origin allowlist, body cap, HITL fail-loud (B6)
 ============================================================================
 
 Starts a real Matimo MCP server over HTTP on loopback and shows:
   1. enable_hitl=True with no on_hitl handler refuses to start (fail loud,
      instead of silently denying quarantined calls);
-  2. a browser Origin that is not allowlisted gets 403 — even on /health —
+  2. a browser Origin that is not allowlisted gets 403, even on /health,
      so a malicious web page cannot drive this server (DNS rebinding);
   3. an allowlisted origin gets an exact CORS echo, never a wildcard;
   4. a POST body over max_body_bytes gets 413;
@@ -30,7 +30,7 @@ from contextlib import suppress
 from matimo import Matimo, MatimoError, PolicyConfig
 from matimo.mcp import MCPServer, MCPServerOptions
 
-TOKEN = "demo-token"  # noqa: S105 — demo only; real servers use MATIMO_MCP_TOKEN
+TOKEN = "demo-token"  # noqa: S105, demo only; real servers use MATIMO_MCP_TOKEN
 
 
 def free_port() -> int:

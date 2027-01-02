@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-NOTION TOOLS — CREWAI CREW
+NOTION TOOLS, CREWAI CREW
 ============================================================================
 
 PATTERN: CrewAI Crew with a knowledge base search agent
@@ -51,7 +51,7 @@ DEFAULT_TASK = (
 
 async def run(task: str) -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Notion Tools — CrewAI Crew                         ║")
+    print("║     Notion Tools, CrewAI Crew                         ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     for key, label in [("OPENAI_API_KEY", "OpenAI"), ("NOTION_API_KEY", "Notion API key")]:
@@ -96,7 +96,7 @@ async def run(task: str) -> None:
         verbose=True,
     )
 
-    # ── 4. Run crew (kickoff is synchronous — wrap in executor) ───────────────
+    # ── 4. Run crew (kickoff is synchronous, wrap in executor) ───────────────
     print(f"🎯  Task: {task}\n")
     print("─" * 60)
 

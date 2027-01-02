@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-EXTRACT_FROM_FILE TOOL — LANGCHAIN REACT AGENT
+EXTRACT_FROM_FILE TOOL, LANGCHAIN REACT AGENT
 ============================================================================
 
 PATTERN: LangChain ReAct Agent with OpenAI
@@ -14,7 +14,7 @@ Use this pattern when:
   ✅ You want the LLM to decide which file to extract and how to summarize it
   ✅ Multi-file analysis orchestrated by the model
   ✅ Natural-language document queries → automated extraction and analysis
-  ⚠️  Be careful with untrusted LLM inputs — can read arbitrary local files
+  ⚠️  Be careful with untrusted LLM inputs, can read arbitrary local files
       or fetch arbitrary remote URLs (subject to the tool's SSRF guard)!
 
 SETUP:
@@ -46,7 +46,7 @@ load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 async def approve(request: ApprovalRequest) -> bool:
     """Ask in the terminal before any tool call that needs approval."""
-    print(f"\n🔒  Approval required — {request.tool_name}: {request.params}")
+    print(f"\n🔒  Approval required, {request.tool_name}: {request.params}")
     if not sys.stdin.isatty():
         print(
             "    ❌  Rejected: no terminal. Pre-approve with "
@@ -64,7 +64,7 @@ DEFAULT_TASK = (
 
 async def main(task: str) -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Extract From File Tool — LangChain ReAct Agent    ║")
+    print("║     Extract From File Tool, LangChain ReAct Agent    ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     if not os.environ.get("OPENAI_API_KEY"):

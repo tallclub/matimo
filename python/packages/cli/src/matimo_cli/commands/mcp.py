@@ -1,5 +1,5 @@
 """
-``matimo mcp`` — start the Matimo MCP server.
+``matimo mcp``, start the Matimo MCP server.
 
 Mirrors: packages/cli/src/commands/mcp.ts
 """

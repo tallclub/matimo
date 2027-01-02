@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-GMAIL TOOLS — LANGCHAIN REACT AGENT
+GMAIL TOOLS, LANGCHAIN REACT AGENT
 ============================================================================
 Converts Gmail tools to LangChain StructuredTools and runs a ReAct loop.
 
@@ -11,7 +11,7 @@ USAGE:
   uv run python gmail/gmail_langchain.py "How many emails are in my inbox?"
   uv run python gmail/gmail_langchain.py "Does my latest email have an attachment? If so, what size is it?"
 
-All Gmail tools — including gmail-get-attachment — are discovered dynamically
+All Gmail tools, including gmail-get-attachment, are discovered dynamically
 via the "gmail" name prefix, so the agent can call it without any code changes
 here whenever a task requires reading an attachment.
 ============================================================================
@@ -35,7 +35,7 @@ load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 async def approve(request: ApprovalRequest) -> bool:
     """Ask in the terminal before any tool call that needs approval."""
-    print(f"\n🔒  Approval required — {request.tool_name}: {request.params}")
+    print(f"\n🔒  Approval required, {request.tool_name}: {request.params}")
     if not sys.stdin.isatty():
         print(
             "    ❌  Rejected: no terminal. Pre-approve with "
@@ -50,7 +50,7 @@ DEFAULT_TASK = "Check my Gmail inbox and tell me how many unread emails I have."
 
 async def run(task: str) -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Gmail Tools — LangChain ReAct Agent                ║")
+    print("║     Gmail Tools, LangChain ReAct Agent                ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     for key, label in [("OPENAI_API_KEY", "OpenAI"), ("GMAIL_ACCESS_TOKEN", "Gmail token")]:

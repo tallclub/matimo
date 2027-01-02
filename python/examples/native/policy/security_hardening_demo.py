@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-SECURITY HARDENING — errors never carry credentials, secrets are checked
+SECURITY HARDENING, errors never carry credentials, secrets are checked
 ============================================================================
 
 Three guarantees, demonstrated with no API keys and no network:
 
   1. A failed HTTP call raises a MatimoError whose message, details,
      cause and traceback contain no Authorization header, API key,
-     basic-auth or proxy credentials — the raw httpx exception (which
+     basic-auth or proxy credentials, the raw httpx exception (which
      carries the request) is never retained.
   2. Approval-manifest HMAC signatures are compared in constant time,
      and a tampered signature is rejected.

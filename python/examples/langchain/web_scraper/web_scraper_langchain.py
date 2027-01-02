@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-WEB_SCRAPER TOOL — LANGCHAIN REACT AGENT
+WEB_SCRAPER TOOL, LANGCHAIN REACT AGENT
 ============================================================================
 
 PATTERN: LangChain ReAct Agent with OpenAI
@@ -14,7 +14,7 @@ Use this pattern when:
   ✅ You want the LLM to decide which site to crawl and how deep to go
   ✅ Multi-page site analysis orchestrated by the model
   ✅ Natural-language "summarize this site" requests → automated crawling
-  ⚠️  Be careful with untrusted LLM inputs — can crawl arbitrary domains
+  ⚠️  Be careful with untrusted LLM inputs, can crawl arbitrary domains
       (subject to the tool's SSRF guard and robots.txt handling)!
 
 SETUP:
@@ -46,7 +46,7 @@ load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 async def approve(request: ApprovalRequest) -> bool:
     """Ask in the terminal before any tool call that needs approval."""
-    print(f"\n🔒  Approval required — {request.tool_name}: {request.params}")
+    print(f"\n🔒  Approval required, {request.tool_name}: {request.params}")
     if not sys.stdin.isatty():
         print(
             "    ❌  Rejected: no terminal. Pre-approve with "
@@ -64,7 +64,7 @@ DEFAULT_TASK = (
 
 async def main(task: str) -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║       Web Scraper Tool — LangChain ReAct Agent          ║")
+    print("║       Web Scraper Tool, LangChain ReAct Agent          ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     if not os.environ.get("OPENAI_API_KEY"):

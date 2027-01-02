@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-AUDIT ANCHORING — detecting tail truncation of the audit log
+AUDIT ANCHORING, detecting tail truncation of the audit log
 ============================================================================
 
 A hash chain detects edited, deleted or reordered lines, but not *tail
 truncation*: deleting the last lines leaves a shorter chain that still
-verifies. JsonlFileSink therefore maintains a chain-head anchor — a small
-commitment to {entries, headHash} — in a sidecar file after every write, and
+verifies. JsonlFileSink therefore maintains a chain-head anchor, a small
+commitment to {entries, headHash}, in a sidecar file after every write, and
 verify_audit_log() checks the log against it.
 
 This example:

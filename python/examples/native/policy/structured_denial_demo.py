@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-STRUCTURED DENIAL — branch on codes, not prose
+STRUCTURED DENIAL, branch on codes, not prose
 ============================================================================
 
 When a gate refuses a call, the raised MatimoError carries

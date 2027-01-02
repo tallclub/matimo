@@ -1,5 +1,5 @@
 """
-``matimo simulate`` — replay recorded tool calls against a candidate policy.
+``matimo simulate``, replay recorded tool calls against a candidate policy.
 Mirrors: packages/cli/src/commands/simulate.ts
 
     matimo simulate --calls calls.jsonl [--policy policy.yaml]

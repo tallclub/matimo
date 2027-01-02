@@ -49,7 +49,7 @@ load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 async def approve(request: ApprovalRequest) -> bool:
     """Ask in the terminal before any tool call that needs approval."""
-    print(f"\n🔒  Approval required — {request.tool_name}: {request.params}")
+    print(f"\n🔒  Approval required, {request.tool_name}: {request.params}")
     if not sys.stdin.isatty():
         print(
             "    ❌  Rejected: no terminal. Pre-approve with "
@@ -73,7 +73,7 @@ async def run_agent(mission: str) -> None:
     """Run a multi-provider ReAct agent for the given mission."""
 
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Matimo — Generic LangChain ReAct Agent             ║")
+    print("║     Matimo, Generic LangChain ReAct Agent             ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     openai_key = os.environ.get("OPENAI_API_KEY")
@@ -120,7 +120,7 @@ async def run_agent(mission: str) -> None:
         messages.append(response)
 
         if not response.tool_calls:
-            # LLM is done — print final answer
+            # LLM is done, print final answer
             print(f"\n✨  Agent answer:\n{response.content}\n")
             break
 

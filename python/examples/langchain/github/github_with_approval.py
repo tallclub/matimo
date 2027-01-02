@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-GITHUB TOOLS — HUMAN-IN-THE-LOOP APPROVAL
+GITHUB TOOLS, HUMAN-IN-THE-LOOP APPROVAL
 ============================================================================
 
 PATTERN: LangChain ReAct Agent with Human Approval Gate
@@ -67,7 +67,7 @@ def make_approval_callback(auto_approve: bool) -> ApprovalCallback:
         except EOFError:
             answer = ""
         approved = answer.strip().lower() == "y"
-        print("    ✅  Approved" if approved else "    🚫  Declined — not executed")
+        print("    ✅  Approved" if approved else "    🚫  Declined, not executed")
         return approved
 
     return approve
@@ -75,7 +75,7 @@ def make_approval_callback(auto_approve: bool) -> ApprovalCallback:
 
 async def run(task: str, auto_approve: bool = False) -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     GitHub Tools — LangChain + Human Approval         ║")
+    print("║     GitHub Tools, LangChain + Human Approval         ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     for key, label in [("OPENAI_API_KEY", "OpenAI"), ("GITHUB_TOKEN", "GitHub token")]:

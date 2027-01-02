@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-GITHUB TOOLS — DECORATOR PATTERN
+GITHUB TOOLS, DECORATOR PATTERN
 ============================================================================
 
 PATTERN: @tool Decorator
@@ -58,7 +58,7 @@ async def run() -> None:
     repo = "matimo"
 
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     GitHub Tools — Decorator Pattern                   ║")
+    print("║     GitHub Tools, Decorator Pattern                   ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     if not os.environ.get("GITHUB_TOKEN"):

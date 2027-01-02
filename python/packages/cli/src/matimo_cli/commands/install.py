@@ -1,5 +1,5 @@
 """
-``matimo install`` — install Matimo tool packages via pip.
+``matimo install``, install Matimo tool packages via pip.
 
 Mirrors: packages/cli/src/commands/install.ts
 """

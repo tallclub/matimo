@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-EDIT TOOL — LANGCHAIN REACT AGENT
+EDIT TOOL, LANGCHAIN REACT AGENT
 ============================================================================
 
 PATTERN: LangChain ReAct Agent with OpenAI
@@ -48,7 +48,7 @@ load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 async def approve(request: ApprovalRequest) -> bool:
     """Ask in the terminal before any tool call that needs approval."""
-    print(f"\n🔒  Approval required — {request.tool_name}: {request.params}")
+    print(f"\n🔒  Approval required, {request.tool_name}: {request.params}")
     if not sys.stdin.isatty():
         print(
             "    ❌  Rejected: no terminal. Pre-approve with "
@@ -75,7 +75,7 @@ DEFAULT_TASK = (
 
 async def main(task: str) -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Edit Tool — LangChain ReAct Agent                 ║")
+    print("║     Edit Tool, LangChain ReAct Agent                 ║")
     print("║     ⚠️  WARNING: Can modify files!                    ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 

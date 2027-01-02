@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "matimo-cli"
 version = "0.6.0"
-description = "Matimo CLI — tool package manager & MCP server launcher"
+description = "Matimo CLI, tool package manager & MCP server launcher"
 readme = "README.md"
 requires-python = ">=3.11.5"
 license = { text = "MIT" }

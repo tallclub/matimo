@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-SLACK TOOLS — LANGCHAIN REACT AGENT
+SLACK TOOLS, LANGCHAIN REACT AGENT
 ============================================================================
 
 PATTERN: LangChain ReAct Agent
@@ -53,7 +53,7 @@ DEFAULT_TASK = (
 
 async def run(task: str) -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Slack Tools — LangChain ReAct Agent                ║")
+    print("║     Slack Tools, LangChain ReAct Agent                ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     for key, label in [("OPENAI_API_KEY", "OpenAI"), ("SLACK_BOT_TOKEN", "Slack bot token")]:

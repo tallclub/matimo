@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-AUDIT LOG — tamper-evident record of every governed tool call
+AUDIT LOG, tamper-evident record of every governed tool call
 ============================================================================
 
 Every governance decision and every tool run is emitted as an event. Pass

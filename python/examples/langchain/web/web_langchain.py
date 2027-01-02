@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-WEB TOOL — LANGCHAIN REACT AGENT
+WEB TOOL, LANGCHAIN REACT AGENT
 ============================================================================
 
 PATTERN: LangChain ReAct Agent with OpenAI
@@ -50,7 +50,7 @@ DEFAULT_TASK = (
 
 async def main(task: str) -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Web Tool — LangChain ReAct Agent                  ║")
+    print("║     Web Tool, LangChain ReAct Agent                  ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     # Check for API key

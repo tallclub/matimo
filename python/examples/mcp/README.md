@@ -146,6 +146,6 @@ The server listens on `127.0.0.1` and always requires a bearer token. It uses `M
 
 ## See Also
 
-- [MCP.md](../../../docs/MCP.md) — server options, clients, HTTPS, Python and TypeScript
+- [MCP.md](../../../docs/MCP.md), server options, clients, HTTPS, Python and TypeScript
 - [Python MCP server reference](../../packages/core/src/matimo/mcp/README.md)
 - [TypeScript MCP examples](../../../typescript/examples/mcp/)

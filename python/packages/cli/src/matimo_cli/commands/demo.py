@@ -1,19 +1,19 @@
 """
-``matimo demo`` — one-command, zero-credential tour of Matimo governance.
+``matimo demo``, one-command, zero-credential tour of Matimo governance.
 
 Mirrors: packages/cli/src/commands/demo.ts
 
 Runs the real policy engine end to end against two local mock tools
 (written to a temp directory, deleted afterwards):
 
-1. ``demo_get_order``    — low-risk read, ``requires_approval: false``:
+1. ``demo_get_order``: low-risk read, ``requires_approval: false``:
    runs immediately, nobody is asked.
-2. ``demo_issue_refund`` — high-risk write, ``requires_approval: true``:
+2. ``demo_issue_refund``, high-risk write, ``requires_approval: true``:
    a $1,850 refund is held for approval and denied, so the mock billing
    handler never runs; a corrected $42 refund is approved and executes.
 
 The approver is scripted (approves refunds up to $500) and the tools are
-local mocks — both are labelled as such in the output. In a real
+local mocks, both are labelled as such in the output. In a real
 deployment the approver is your ``on_approval`` callback (Slack, email,
 an admin UI, …) and the tools call your real APIs. Nothing here needs an
 API key, an account, or network access.
@@ -54,7 +54,7 @@ execution:
 """
 
 _GET_ORDER_PY = '''\
-"""Local mock — stands in for a real orders API. No network, no credentials."""
+"""Local mock, stands in for a real orders API. No network, no credentials."""
 
 
 def run(params, context=None):
@@ -87,7 +87,7 @@ execution:
 """
 
 _ISSUE_REFUND_PY = '''\
-"""Local mock — stands in for a real billing API.
+"""Local mock, stands in for a real billing API.
 
 Appends every refund it actually issues to ../ledger.json so the demo can
 prove a denied call never reached the handler.
@@ -220,7 +220,7 @@ async def run_demo() -> dict[str, Any]:
 
 
 def _print_demo(result: dict[str, Any]) -> None:
-    print("\n🛡️  Matimo demo — governed tool calls, no API keys needed\n")
+    print("\n🛡️  Matimo demo, governed tool calls, no API keys needed\n")
     print("   Local mock tools + a scripted approver (approves refunds")
     print(f"   up to ${result['approvalLimitUsd']}). The policy engine, approval")
     print("   gate and audit events below are the real thing.\n")

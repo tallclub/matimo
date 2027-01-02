@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-SEARCH TOOL — LANGCHAIN REACT AGENT
+SEARCH TOOL, LANGCHAIN REACT AGENT
 ============================================================================
 
 PATTERN: LangChain ReAct Agent with OpenAI
@@ -14,7 +14,7 @@ Use this pattern when:
   ✅ You want the LLM to decide what files/patterns to search
   ✅ Multi-file analysis with intelligent pattern discovery
   ✅ Natural-language search queries → automated file discovery
-  ⚠️  Be careful with untrusted LLM inputs — can search arbitrary files!
+  ⚠️  Be careful with untrusted LLM inputs, can search arbitrary files!
 
 SETUP:
 ────────────────────────────────────────────────────────────────────────────
@@ -45,7 +45,7 @@ load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 async def approve(request: ApprovalRequest) -> bool:
     """Ask in the terminal before any tool call that needs approval."""
-    print(f"\n🔒  Approval required — {request.tool_name}: {request.params}")
+    print(f"\n🔒  Approval required, {request.tool_name}: {request.params}")
     if not sys.stdin.isatty():
         print(
             "    ❌  Rejected: no terminal. Pre-approve with "
@@ -63,7 +63,7 @@ DEFAULT_TASK = (
 
 async def main(task: str) -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Search Tool — LangChain ReAct Agent              ║")
+    print("║     Search Tool, LangChain ReAct Agent              ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     # Check for API key

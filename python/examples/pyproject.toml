@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "matimo-examples"
 version = "0.1.0"
-description = "Matimo Python SDK examples — Factory, Decorator, and LangChain patterns"
+description = "Matimo Python SDK examples, Factory, Decorator, and LangChain patterns"
 readme = "README.md"
 requires-python = ">=3.11.5"
 dependencies = [
@@ -51,7 +51,7 @@ matimo-postgres  = { workspace = true }
 matimo-mailchimp = { workspace = true }
 matimo-twilio    = { workspace = true }
 
-# Do not install examples/ itself as a wheel — it's a script-only project
+# Do not install examples/ itself as a wheel, it's a script-only project
 [tool.uv]
 package = false
 
