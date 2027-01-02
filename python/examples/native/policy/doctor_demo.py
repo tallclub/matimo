@@ -93,7 +93,18 @@ def run_doctor(root: Path, env: dict[str, str]) -> tuple[int, dict]:
         env={**os.environ, **env},
         check=False,
     )
-    return proc.returncode, json.loads(proc.stdout)
+    try:
+        report = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        # Do not mask the real failure (missing matimo-cli, crash) as a
+        # JSON parse error: show what doctor actually said.
+        raise SystemExit(
+            "matimo doctor did not return JSON "
+            f"(exit={proc.returncode}). Is matimo-cli installed? "
+            f"stderr: {proc.stderr.strip() or '(empty)'} "
+            f"stdout: {proc.stdout.strip() or '(empty)'}"
+        ) from None
+    return proc.returncode, report
 
 
 def main() -> None:

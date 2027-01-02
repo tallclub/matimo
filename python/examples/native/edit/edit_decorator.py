@@ -50,6 +50,31 @@ from matimo.decorators import set_global_matimo_instance, tool
 load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 
+# Failure accounting: an operation that is denied or fails must not exit 0.
+# Non-interactive runs reject approvals (no terminal to ask), so they exit
+# nonzero with this message instead of printing errors and "completing".
+# To run unattended for real, pre-approve the tool, for example:
+#   MATIMO_APPROVED_PATTERNS="<tool-name>" python <this-file>
+_FAILURES: list[str] = []
+
+
+def _fail(message: object = "") -> None:
+    _FAILURES.append(str(message))
+    print(message)
+
+
+def _exit_if_failed() -> None:
+    if _FAILURES:
+        print(
+            f"\nExample FAILED: {len(_FAILURES)} operation(s) did not succeed "
+            "(approval denied or error, see above). Run in a terminal to "
+            "approve interactively, or pre-approve with "
+            "MATIMO_APPROVED_PATTERNS."
+        )
+        sys.exit(1)
+
+
+
 async def approve(request: ApprovalRequest) -> bool:
     """Ask in the terminal before each call that needs approval."""
     params = request.params
@@ -58,7 +83,7 @@ async def approve(request: ApprovalRequest) -> bool:
         f"{params.get('filePath')} (line {params.get('startLine')})"
     )
     if not sys.stdin.isatty():
-        print('   ❌ Rejected: no terminal. Pre-approve with MATIMO_APPROVED_PATTERNS="edit"')
+        _fail('   ❌ Rejected: no terminal. Pre-approve with MATIMO_APPROVED_PATTERNS="edit"')
         return False
     return input("   Approve? (y/n): ").strip().lower() in ("y", "yes")
 
@@ -130,7 +155,7 @@ async def main() -> None:
             print(f"Backup created: {result1.get('backupCreated')}")
             print(f"Content now:\n{tmp_path.read_text()}")
         else:
-            print(f"Failed: {result1.get('error')}")
+            _fail(f"Failed: {result1.get('error')}")
         print("---\n")
 
         # Example 2: Insert a line before line 2
@@ -140,11 +165,11 @@ async def main() -> None:
             print(f"File now has {result2.get('newLineCount')} lines")
             print(f"Content now:\n{tmp_path.read_text()}")
         else:
-            print(f"Failed: {result2.get('error')}")
+            _fail(f"Failed: {result2.get('error')}")
         print("---\n")
 
     except Exception as error:
-        print(f"❌  Error: {error}\n")
+        _fail(f"❌  Error: {error}\n")
     finally:
         for path in (tmp_path, backup_path):
             path.unlink(missing_ok=True)
@@ -153,3 +178,4 @@ async def main() -> None:
 
 if __name__ == "__main__":
     asyncio.run(main())
+    _exit_if_failed()

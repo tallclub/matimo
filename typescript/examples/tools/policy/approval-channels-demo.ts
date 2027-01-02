@@ -42,8 +42,15 @@ const channels = [
   }),
 ];
 
-for (const channel of channels) {
-  console.log(channel.channelName, '->', await channel.requestApproval(request));
+async function main(): Promise<void> {
+  for (const channel of channels) {
+    console.log(channel.channelName, '->', await channel.requestApproval(request));
+  }
+  const multi = new MultiChannelApprovalChannel(channels.slice(0, 2), 'any');
+  console.log('multi(any) ->', await multi.requestApproval(request));
 }
-const multi = new MultiChannelApprovalChannel(channels.slice(0, 2), 'any');
-console.log('multi(any) ->', await multi.requestApproval(request));
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

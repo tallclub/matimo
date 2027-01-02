@@ -1,3 +1,5 @@
+import os
+import re
 import subprocess
 import logging
 from typing import Any
@@ -25,12 +27,12 @@ def execute(params: dict[str, Any]) -> dict[str, Any]:
         logger.info(f"Importing OpenAPI from: {spec_source} to {output_directory}")
         
         # Build bru import openapi command with all supported options
-        # Bruno v3: bru import openapi --source <spec> --output <dir> [--format <fmt>] [--group-by <key>] [--insecure]
+        # bru 4: bru import openapi --source <spec> --output <dir> [--collection-format <fmt>] [--group-by <key>] [--insecure]
         args = ["bru", "import", "openapi", "--source", spec_source, "--output", output_directory]
         
         # Add optional parameters as CLI flags
         if collection_format and collection_format in ("bru", "opencollection"):
-            args.extend(["--format", collection_format])
+            args.extend(["--collection-format", collection_format])
         
         if group_by and group_by in ("tags", "path"):
             args.extend(["--group-by", group_by])
@@ -54,12 +56,30 @@ def execute(params: dict[str, Any]) -> dict[str, Any]:
             }
         
         logger.info("OpenAPI import completed")
-        
+
+        # bru creates the collection in a subdirectory named after it.
+        name = collection_name or "Imported Collection"
+        nested = os.path.join(output_directory, name)
+        collection_path = nested if os.path.isdir(nested) else output_directory
+        requests_created = 0
+        for root, dirs, files in os.walk(collection_path):
+            dirs[:] = [d for d in dirs if d not in ("node_modules", "environments")]
+            for f in files:
+                if f.endswith(".bru") and f not in ("collection.bru", "folder.bru"):
+                    requests_created += 1
+                elif f.endswith((".yml", ".yaml")):
+                    try:
+                        with open(os.path.join(root, f), encoding="utf-8") as fh:
+                            if re.search(r"^\s*type:\s*http\s*$", fh.read(), re.M):
+                                requests_created += 1
+                    except OSError:
+                        pass
+
         return {
             "success": True,
-            "collection_path": output_directory,
-            "collection_name": collection_name or "Imported Collection",
-            "requests_created": 0,
+            "collection_path": collection_path,
+            "collection_name": name,
+            "requests_created": requests_created,
             "message": "Collection imported successfully from OpenAPI",
             "errors": []
         }

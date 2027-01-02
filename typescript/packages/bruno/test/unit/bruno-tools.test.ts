@@ -913,6 +913,63 @@ describe('bruno_import_openapi executor', () => {
     expect(result.requests_created).toBe(2);
   });
 
+  it('passes --collection-format bru by default (bru 4 defaults to opencollection)', async () => {
+    await execute({ spec_source: './spec.yaml', output_directory: tmpDir });
+    const args = mockExec.mock.calls[1]?.[1] as string[];
+    expect(args).toContain('--collection-format');
+    expect(args[args.indexOf('--collection-format') + 1]).toBe('bru');
+  });
+
+  it('passes --collection-format opencollection when requested', async () => {
+    await execute({
+      spec_source: './spec.yaml',
+      output_directory: tmpDir,
+      collection_format: 'opencollection',
+    });
+    const args = mockExec.mock.calls[1]?.[1] as string[];
+    expect(args[args.indexOf('--collection-format') + 1]).toBe('opencollection');
+  });
+
+  it('counts opencollection yml requests, excluding scaffolding', async () => {
+    const petDir = path.join(tmpDir, 'pet');
+    const envDir = path.join(tmpDir, 'environments');
+    fs.mkdirSync(petDir, { recursive: true });
+    fs.mkdirSync(envDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(petDir, 'Find pet by ID.yml'),
+      'info:\n  name: Find pet by ID\n  type: http\n'
+    );
+    fs.writeFileSync(path.join(petDir, 'folder.yml'), 'info:\n  name: pet\n  type: folder\n');
+    fs.writeFileSync(path.join(tmpDir, 'opencollection.yml'), 'opencollection: 1.0.0\n');
+    fs.writeFileSync(path.join(envDir, 'Environment 1.yml'), 'info:\n  type: http\n');
+    const result = await execute({ spec_source: './spec.yaml', output_directory: tmpDir });
+    expect(result.requests_created).toBe(1);
+  });
+
+  it('excludes collection.bru, folder.bru and environments from the bru count', async () => {
+    makeBruFile(tmpDir, 'get-users');
+    fs.writeFileSync(path.join(tmpDir, 'collection.bru'), '');
+    fs.writeFileSync(path.join(tmpDir, 'folder.bru'), '');
+    const envDir = path.join(tmpDir, 'environments');
+    fs.mkdirSync(envDir, { recursive: true });
+    fs.writeFileSync(path.join(envDir, 'Environment 1.bru'), '');
+    const result = await execute({ spec_source: './spec.yaml', output_directory: tmpDir });
+    expect(result.requests_created).toBe(1);
+  });
+
+  it('returns the nested collection path bru creates', async () => {
+    const nested = path.join(tmpDir, 'My API');
+    fs.mkdirSync(nested, { recursive: true });
+    makeBruFile(nested, 'get-users');
+    const result = await execute({
+      spec_source: './spec.yaml',
+      output_directory: tmpDir,
+      collection_name: 'My API',
+    });
+    expect(result.collection_path).toBe(nested);
+    expect(result.requests_created).toBe(1);
+  });
+
   it('handles readdir failure gracefully (best-effort count, requests_created=0)', async () => {
     // Use a regular file as output_directory so readdir throws ENOTDIR
     const filePath = path.join(tmpDir, 'not-a-dir.txt');

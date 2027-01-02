@@ -40,7 +40,7 @@ async def on_hitl(req):
 
 
 async def main():
-    for stale in ("ledger.json", "audit.jsonl"):
+    for stale in ("ledger.json", "audit.jsonl", "audit.jsonl.anchor.json"):
         path = os.path.join(HERE, stale)
         if os.path.exists(path):
             os.remove(path)

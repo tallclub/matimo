@@ -25,7 +25,6 @@ from __future__ import annotations
 import asyncio
 import http.client
 import socket
-from contextlib import suppress
 
 from matimo import Matimo, MatimoError, PolicyConfig
 from matimo.mcp import MCPServer, MCPServerOptions
@@ -57,7 +56,7 @@ async def main() -> None:
     print("1. enable_hitl=True with no on_hitl handler:")
     try:
         MCPServer(matimo, MCPServerOptions(policy_config=PolicyConfig(enable_hitl=True)))
-        print("   UNEXPECTED: server constructed")
+        raise AssertionError("server with enable_hitl and no on_hitl must refuse to start")
     except MatimoError as exc:
         print(f"   refused to start: {exc}")
 
@@ -86,18 +85,23 @@ async def main() -> None:
             except OSError:
                 await asyncio.sleep(0.1)
         print(f"2. non-browser GET /health (no Origin): {status}")
+        assert status == 200, status
 
         status, headers = await asyncio.to_thread(
             request, port, "GET", "/health", {"Origin": "https://evil.example.com"}
         )
         print(f"3. evil Origin GET /health: {status} (CORS grant: "
               f"{headers.get('access-control-allow-origin', 'none')})")
+        assert status == 403, status
+        assert "access-control-allow-origin" not in headers
 
         status, headers = await asyncio.to_thread(
             request, port, "OPTIONS", "/mcp", {"Origin": "https://app.example.com"}
         )
         print(f"4. allowlisted preflight: {status}, "
               f"Access-Control-Allow-Origin: {headers.get('access-control-allow-origin')}")
+        assert status == 204, status
+        assert headers.get("access-control-allow-origin") == "https://app.example.com"
 
         status, _ = await asyncio.to_thread(
             request,
@@ -108,10 +112,14 @@ async def main() -> None:
             b"x" * 65,
         )
         print(f"5. POST body over the 64-byte cap: {status}")
+        assert status == 413, status
+        print("All HTTP hardening checks passed.")
     finally:
-        task.cancel()
-        with suppress(asyncio.CancelledError):
-            await task
+        # Graceful stop, not task.cancel(): cancelling tears down the MCP
+        # session manager's anyio cancel scope from the wrong task and
+        # prints a shutdown traceback even though every check passed.
+        server.stop()
+        await asyncio.wait_for(task, timeout=10)
 
 
 if __name__ == "__main__":

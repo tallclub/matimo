@@ -23,7 +23,9 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const decisions = [false, true];
 
 async function main(): Promise<void> {
-  for (const stale of ["ledger.json", "audit.jsonl"]) {
+  // The anchor commits to the previous run's entry count; deleting the
+  // log without it makes the sink refuse the rerun as tail truncation.
+  for (const stale of ["ledger.json", "audit.jsonl", "audit.jsonl.anchor.json"]) {
     rmSync(join(HERE, stale), { force: true });
   }
 

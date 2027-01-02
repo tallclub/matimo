@@ -22,8 +22,10 @@
  *    npm install -g @usebruno/cli
  *    or brew install bruno
  *
- * 2. No environment variables required for this example
- *    (uses public JSONPlaceholder API)
+ * 2. No environment variables or credentials required for this example
+ *    (uses public JSONPlaceholder API). Without the Bruno CLI it exits
+ *    nonzero with the install command. Approval answers are scripted
+ *    (approve, logged); collections go to a temp workspace by default.
  *
  * USAGE:
  * ─────────────────────────────────────────────────────────────────────────
@@ -47,11 +49,11 @@
  *
  * 4. bruno_run_collection
  *    Executes all requests in collection with tests
- *    Returns: { success, summary: { total, passed, failed, duration } }
+ *    Returns: { success, summary: { total_requests, passed, failed, execution_time_ms } }
  *
  * 5. bruno_run_request
  *    Executes single request from collection
- *    Returns: { success, status, request, response_time }
+ *    Returns: { success, status, request, duration_ms }
  *
  * 6. bruno_list_collections
  *    Lists all collections in workspace
@@ -75,9 +77,32 @@
  */
 
 import 'dotenv/config';
+import assert from 'node:assert';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { MatimoInstance } from 'matimo';
+
+/**
+ * The Bruno CLI is an external dependency, not bundled. Fail fast with
+ * the install command instead of half-running the workflows and then
+ * printing undefined summary fields.
+ */
+function requireBruCli(): void {
+  try {
+    execFileSync('bru', ['--version'], { encoding: 'utf-8', stdio: 'pipe' });
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
+      throw new Error(
+        "Bruno CLI ('bru') is not installed or not in PATH. " +
+          'Install it with: npm install -g @usebruno/cli'
+      );
+    }
+    throw err;
+  }
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -87,7 +112,12 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 async function runBrunoCompleteWorkflow() {
   // Parse CLI arguments
   const args = process.argv.slice(2);
-  let workspaceDir = process.env.BRUNO_WORKSPACE || './example-collections';
+  // Default to a fresh temp workspace so reruns never collide with a
+  // previous run's collections; pass --workspace:<dir> to keep artifacts
+  // in a chosen place.
+  let workspaceDir =
+    process.env.BRUNO_WORKSPACE ||
+    fs.mkdtempSync(path.join(os.tmpdir(), 'matimo-bruno-complete-'));
 
   for (const arg of args) {
     if (arg.startsWith('--workspace:')) {
@@ -106,9 +136,21 @@ async function runBrunoCompleteWorkflow() {
   console.info(`🌐 Test API: JSONPlaceholder (https://jsonplaceholder.typicode.com)\n`);
 
   try {
-    // Initialize Matimo with auto-discovery to find all @matimo/* packages
+    requireBruCli();
+
+    // Initialize Matimo with auto-discovery to find all @matimo/* packages.
+    // Bruno write/run tools are medium/high risk, so secure mode holds
+    // them for approval; the approver is scripted (approve, logged) so
+    // the example runs non-interactively. In production this callback
+    // is your Slack / dashboard / CLI prompt.
     console.info('🚀 Initializing Matimo...');
-    const matimo = await MatimoInstance.init({ autoDiscover: true });
+    const matimo = await MatimoInstance.init({
+      autoDiscover: true,
+      onApproval: async (req) => {
+        console.info(`[approver] approval asked: ${req.toolName} -> APPROVE (scripted)`);
+        return true;
+      },
+    });
     const allTools = matimo.listTools();
     console.info(`✅ Loaded ${allTools.length} total tools\n`);
 
@@ -124,10 +166,11 @@ async function runBrunoCompleteWorkflow() {
     // Get Bruno tools
     const brunoTools = allTools.filter((t) => t.name.startsWith('bruno'));
     console.info(`🔧 Found ${brunoTools.length} Bruno tools:`);
-    if (brunoTools.length === 0) {
-      console.warn('⚠️  NO BRUNO TOOLS FOUND');
-      console.info('   Available tool prefixes:', Array.from(allProviders).sort().join(', '));
-    }
+    assert.equal(
+      brunoTools.length,
+      7,
+      `expected 7 Bruno tools, found ${brunoTools.length} (providers: ${Array.from(allProviders).sort().join(', ')})`
+    );
     brunoTools.forEach((tool) => {
       console.info(`   • ${tool.name} - ${tool.description?.substring(0, 50)}...`);
     });
@@ -151,6 +194,7 @@ async function runBrunoCompleteWorkflow() {
       collection_path: collectionPath,
       collection_name: collectionName,
     })) as any;
+    assert.equal(createResult.success, true, createResult.message);
     console.info(`   ✅ ${createResult.message}\n`);
 
     // Add GET request
@@ -177,6 +221,7 @@ test("Todo has required fields", function() {
   expect(todos[0]).to.have.all.keys('userId', 'id', 'title', 'completed');
 });`,
     })) as any;
+    assert.equal(getResult.success, true, getResult.message);
     console.info(`   ✅ ${getResult.message}\n`);
 
     // Add POST request
@@ -212,6 +257,7 @@ test("Title matches", function() {
   expect(res.getBody().title).to.equal('Buy groceries');
 });`,
     })) as any;
+    assert.equal(postResult.success, true, postResult.message);
     console.info(`   ✅ ${postResult.message}\n`);
 
     // Add PUT request
@@ -241,6 +287,7 @@ test("Todo updated", function() {
   expect(res.getBody().completed).to.equal(true);
 });`,
     })) as any;
+    assert.equal(putResult.success, true, putResult.message);
     console.info(`   ✅ ${putResult.message}\n`);
 
     // Add DELETE request
@@ -258,6 +305,7 @@ test("Todo updated", function() {
   expect(res.getStatus()).to.equal(200);
 });`,
     })) as any;
+    assert.equal(deleteResult.success, true, deleteResult.message);
     console.info(`   ✅ ${deleteResult.message}\n`);
 
     // ========================================
@@ -270,6 +318,7 @@ test("Todo updated", function() {
     const infoResult = (await matimo.execute('bruno_get_collection_info', {
       collection_path: collectionPath,
     })) as any;
+    assert.equal(infoResult.collection.requests.length, 4);
     console.info(`   ✅ Collection found:`);
     console.info(`      Name: ${infoResult.collection.name}`);
     console.info(`      Path: ${infoResult.collection.path}`);
@@ -293,6 +342,13 @@ test("Todo updated", function() {
       report_path: path.join(workspaceDir, 'report.json'),
     })) as any;
 
+    assert.ok(
+      runResult.summary,
+      `run result missing summary: ${JSON.stringify(runResult)}`
+    );
+    assert.equal(runResult.summary.total_requests, 4);
+    assert.equal(runResult.summary.failed, 0);
+    assert.equal(runResult.success, true);
     console.info(`   ✅ Collection Execution Summary:`);
     console.info(`      Total: ${runResult.summary.total_requests}`);
     console.info(`      Passed: ${runResult.summary.passed}`);
@@ -325,8 +381,9 @@ test("Todo updated", function() {
     console.info(`      Name: ${singleResult.request}`);
     console.info(`      Status: ${singleResult.status}`);
     console.info(`      Success: ${singleResult.success ? 'YES ✅' : 'NO ❌'}`);
-    if (singleResult.response_time) {
-      console.info(`      Response Time: ${singleResult.response_time}ms`);
+    assert.equal(singleResult.success, true, JSON.stringify(singleResult));
+    if (singleResult.duration_ms) {
+      console.info(`      Response Time: ${singleResult.duration_ms}ms`);
     }
     console.info();
 
@@ -341,6 +398,7 @@ test("Todo updated", function() {
       workspace_path: workspaceDir,
     })) as any;
 
+    assert.ok(listResult.collections.length >= 1, 'expected at least the sample collection');
     console.info(`   ✅ Found ${listResult.collections.length} collection(s):`);
     listResult.collections.forEach((collection: any) => {
       console.info(`      📁 ${collection.name}`);
@@ -363,6 +421,8 @@ test("Todo updated", function() {
       group_by: 'tags',
     })) as any;
 
+    assert.equal(importResult.success, true, importResult.message);
+    assert.ok(importResult.requests_created > 0, 'OpenAPI import must generate requests');
     console.info(`   ✅ OpenAPI Import Complete:`);
     console.info(`      Collection: ${importResult.collection_name}`);
     console.info(`      Path: ${importResult.collection_path}`);
@@ -395,6 +455,7 @@ test("Todo updated", function() {
     console.info('  2. Run requests manually from GUI');
     console.info('  3. View test results and reports');
     console.info('  4. Customize requests and tests\n');
+    await matimo.close();
   } catch (error) {
     const errorMsg = error instanceof Error ? error.message : String(error);
     console.error('❌ Error:', errorMsg);
@@ -405,4 +466,7 @@ test("Todo updated", function() {
   }
 }
 
-runBrunoCompleteWorkflow().catch(console.error);
+runBrunoCompleteWorkflow().catch((error: unknown) => {
+  console.error('Error:', error instanceof Error ? error.message : error);
+  process.exit(1);
+});

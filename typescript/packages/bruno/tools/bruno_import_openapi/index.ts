@@ -1,13 +1,19 @@
 import { getGlobalMatimoLogger } from '@matimo/core/runtime';
 import { execFileSync } from 'child_process';
-import { promises as fs } from 'fs';
+import { existsSync, promises as fs } from 'fs';
 import * as path from 'path';
 import { checkBruVersion } from '../bru-utils.js';
 
 const logger = getGlobalMatimoLogger();
 
-/** Count .bru files recursively, works on all supported Node versions. */
-async function countBruFilesRecursively(dir: string): Promise<number> {
+/**
+ * Count generated request files recursively. The 'bru' format writes
+ * .bru requests alongside collection.bru/folder.bru/environment files;
+ * the 'opencollection' format (bru 4 default) writes .yml requests
+ * whose info block declares `type: http`, alongside folder and
+ * environment YAML. Neither kind of scaffolding is a request.
+ */
+async function countRequestFilesRecursively(dir: string): Promise<number> {
   let count = 0;
   let entries: string[];
   try {
@@ -19,10 +25,15 @@ async function countBruFilesRecursively(dir: string): Promise<number> {
     const fullPath = path.join(dir, entry);
     try {
       const stat = await fs.stat(fullPath);
-      if (stat.isDirectory() && entry !== 'node_modules') {
-        count += await countBruFilesRecursively(fullPath);
-      } else if (!stat.isDirectory() && entry.endsWith('.bru')) {
-        count++;
+      if (stat.isDirectory()) {
+        if (entry !== 'node_modules' && entry !== 'environments') {
+          count += await countRequestFilesRecursively(fullPath);
+        }
+      } else if (entry.endsWith('.bru')) {
+        if (entry !== 'collection.bru' && entry !== 'folder.bru') count++;
+      } else if (entry.endsWith('.yml') || entry.endsWith('.yaml')) {
+        const content = await fs.readFile(fullPath, 'utf-8');
+        if (/^\s*type:\s*http\s*$/m.test(content)) count++;
       }
     } catch {
       // skip
@@ -61,6 +72,13 @@ export default async function execute(params: Record<string, unknown>): Promise<
       '--collection-name', collectionName,
     ];
 
+    // The definition declares collection_format with default 'bru', but
+    // bru 4 defaults to 'opencollection' when the flag is absent, so the
+    // format must be passed explicitly or callers get YAML collections
+    // (and a requests_created count of 0) when they asked for .bru.
+    const collectionFormat =
+      params.collection_format === 'opencollection' ? 'opencollection' : 'bru';
+    args.push('--collection-format', collectionFormat);
     if (params.group_by) args.push('--group-by', params.group_by as string);
     if (params.insecure === true) args.push('--insecure');
 
@@ -70,17 +88,20 @@ export default async function execute(params: Record<string, unknown>): Promise<
 
     logger.info('OpenAPI import completed');
 
-    // Count generated .bru files using a portable recursive walk
+    // bru creates the collection in a subdirectory named after it.
+    const nestedOutput = path.join(absoluteOutput, collectionName);
+    const collectionPath = existsSync(nestedOutput) ? nestedOutput : absoluteOutput;
+
     let requestsCreated = 0;
     try {
-      requestsCreated = await countBruFilesRecursively(absoluteOutput);
+      requestsCreated = await countRequestFilesRecursively(collectionPath);
     } catch {
       // best-effort count
     }
 
     return {
       success: true,
-      collection_path: absoluteOutput,
+      collection_path: collectionPath,
       collection_name: collectionName,
       requests_created: requestsCreated,
       message: `Collection "${collectionName}" imported from OpenAPI spec`,

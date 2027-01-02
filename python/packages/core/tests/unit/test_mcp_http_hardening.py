@@ -346,3 +346,15 @@ async def test_replay_falls_through_to_live_receive_and_get_is_forwarded(
     status, _ = await _call_full(config["app"], "GET", "/mcp", auth)
     assert status == 0
     sm.handle_request.assert_awaited_once()
+
+
+def test_stop_sets_should_exit_and_is_noop_when_not_running() -> None:
+    matimo = MagicMock()
+    matimo.list_tools.return_value = []
+    server = MCPServer(matimo, MCPServerOptions(transport="http"))
+    server.stop()  # not running: no-op, no error
+    fake_uv = MagicMock()
+    fake_uv.should_exit = False
+    server._uv_server = fake_uv
+    server.stop()
+    assert fake_uv.should_exit is True

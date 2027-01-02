@@ -42,6 +42,7 @@ import httpx
 
 from matimo.approval.channels import normalize_approval_preview, preview_summary_lines
 from matimo.approval.handler import ApprovalRequest
+from matimo.core.http_client import async_client
 from matimo.policy.audit_sink import redact_secrets
 
 SLACK_APPROVE_ACTION = "matimo_approve"
@@ -150,7 +151,7 @@ class _SlackWebClient:
         self._base = api_base_url.rstrip("/")
 
     async def post_message(self, message: SlackPostMessage) -> dict[str, str]:
-        async with httpx.AsyncClient(transport=self._transport) as client:
+        async with async_client(transport=self._transport) as client:
             response = await client.post(
                 f"{self._base}/chat.postMessage",
                 headers={

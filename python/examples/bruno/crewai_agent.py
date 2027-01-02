@@ -39,14 +39,28 @@ The crew autonomously:
 import asyncio
 import json
 import os
+import sys
+import tempfile
+from pathlib import Path
 from typing import Any
 
 from dotenv import load_dotenv
 from crewai import Agent, Crew, Task
 from langchain_openai import ChatOpenAI
 
-from matimo import Matimo
+from matimo import ApprovalRequest, Matimo
 from matimo_bruno import get_tools_path
+
+# Fresh temp workspace: never write into the tracked example-collections/
+# sample-api collection that ships with the repo.
+WORKSPACE = Path(tempfile.mkdtemp(prefix="matimo-bruno-crewai-"))
+
+
+async def approve(request: ApprovalRequest) -> bool:
+    # Operator-run example, temp workspace only. Without an approver the
+    # destructive Bruno tools are denied by default.
+    print(f"   🔒 Approved: {request.tool_name}")
+    return True
 
 
 class BrunoTools:
@@ -102,7 +116,7 @@ class BrunoTools:
             {
                 "collection_path": collection_path,
                 "bail_on_failure": False,
-                "report_path": "./example-collections/report.json",
+                "report_path": str(WORKSPACE / "report.json"),
             },
         )
         return json.dumps(
@@ -185,11 +199,11 @@ async def main() -> None:
     if not os.getenv("OPENAI_API_KEY"):
         print("❌ Error: OPENAI_API_KEY not found in environment or .env file")
         print("   Set OPENAI_API_KEY in .env file or environment to use this example")
-        return
+        sys.exit(1)
 
     # Initialize Matimo
     print("🚀 Initializing Matimo...")
-    matimo = await Matimo.init(get_tools_path())
+    matimo = await Matimo.init(get_tools_path(), on_approval=approve)
     BrunoTools(matimo)
 
     all_tools = matimo.list_tools()
@@ -227,15 +241,15 @@ async def main() -> None:
 
     # Define tasks
     create_task = Task(
-        description="""Create a new Bruno collection called "sample-api-tests" 
-        at path ./example-collections/sample-api-crewai.
+        description=f"""Create a new Bruno collection called "sample-api-tests" 
+        at path {WORKSPACE}/sample-api-crewai.
         Report the creation status.""",
         agent=orchestrator,
         expected_output="Collection created successfully",
     )
 
     build_task = Task(
-        description="""Add 4 HTTP requests to collection at ./example-collections/sample-api-crewai:
+        description=f"""Add 4 HTTP requests to collection at {WORKSPACE}/sample-api-crewai:
         1. GET https://jsonplaceholder.typicode.com/todos?_limit=5
         2. POST https://jsonplaceholder.typicode.com/todos with body
         3. PUT https://jsonplaceholder.typicode.com/todos/1 with body
@@ -247,25 +261,25 @@ async def main() -> None:
     )
 
     info_task = Task(
-        description="Get information about the collection at ./example-collections/sample-api-crewai to verify all requests are present.",
+        description=f"Get information about the collection at {WORKSPACE}/sample-api-crewai to verify all requests are present.",
         agent=orchestrator,
         expected_output="Collection info showing all requests",
     )
 
     run_task = Task(
-        description="Run the complete collection at ./example-collections/sample-api-crewai to execute all tests.",
+        description=f"Run the complete collection at {WORKSPACE}/sample-api-crewai to execute all tests.",
         agent=executor,
         expected_output="Collection execution results with summary",
     )
 
     debug_task = Task(
-        description="Execute the GET request individually from collection at ./example-collections/sample-api-crewai.",
+        description=f"Execute the GET request individually from collection at {WORKSPACE}/sample-api-crewai.",
         agent=executor,
         expected_output="Single request execution result",
     )
 
     import_task = Task(
-        description="Import a test collection from Swagger Petstore OpenAPI spec (https://petstore.swagger.io/v2/swagger.json) to ./example-collections/petstore-crewai.",
+        description=f"Import a test collection from Swagger Petstore OpenAPI spec (https://petstore.swagger.io/v2/swagger.json) to {WORKSPACE}/petstore-crewai.",
         agent=orchestrator,
         expected_output="OpenAPI import successful",
     )
@@ -301,6 +315,7 @@ async def main() -> None:
         import traceback
 
         traceback.print_exc()
+        sys.exit(1)
 
 
 if __name__ == "__main__":

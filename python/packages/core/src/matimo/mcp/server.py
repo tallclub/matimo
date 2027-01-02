@@ -148,6 +148,7 @@ class MCPServer:
             self._options.on_hitl is not None or getattr(matimo, "_on_hitl", None) is not None,
         )
         self._server: Any = None
+        self._uv_server: Any = None
         # Resolved auth secrets held in memory, never written to process.env.
         # Populated by _seed_environment_secrets() during start().
         self._resolved_secrets: dict[str, str] = {}
@@ -434,7 +435,25 @@ class MCPServer:
             timeout_keep_alive=65,
         )
         uv_server = uvicorn.Server(config)
-        await uv_server.serve()
+        self._uv_server = uv_server
+        try:
+            await uv_server.serve()
+        finally:
+            self._uv_server = None
+
+    def stop(self) -> None:
+        """Ask the HTTP server to shut down gracefully.
+
+        Sets uvicorn's should_exit flag so serve() returns on its own and
+        the lifespan shutdown (which closes the MCP session manager's
+        anyio cancel scope) runs in the task that entered it. Cancelling
+        the start() task instead raises "Attempted to exit cancel scope in
+        a different task than it was entered in" during shutdown. No-op
+        when the HTTP server is not running. Await the start() task after
+        calling stop() to wait for shutdown to finish.
+        """
+        if self._uv_server is not None:
+            self._uv_server.should_exit = True
 
     def _get_mcp_tools(self) -> list[Any]:
         """Convert Matimo tools to MCP Tool objects, filtering auth parameters."""

@@ -30,6 +30,7 @@ from matimo.auth.oauth2_config import (
     TokenResponse,
 )
 from matimo.auth.oauth2_provider_loader import OAuth2ProviderLoader
+from matimo.core.http_client import async_client
 from matimo.core.models import OAuth2Endpoints
 from matimo.errors import ErrorCode, MatimoError
 
@@ -160,7 +161,7 @@ class OAuth2Handler:
     ) -> OAuth2Token:
         """Exchange an authorization code for an access token."""
         try:
-            async with httpx.AsyncClient() as client:
+            async with async_client() as client:
                 response = await client.post(
                     self._endpoints.token_url,
                     json={
@@ -212,7 +213,7 @@ class OAuth2Handler:
             )
 
         try:
-            async with httpx.AsyncClient() as client:
+            async with async_client() as client:
                 response = await client.post(
                     self._endpoints.token_url,
                     json={
@@ -247,7 +248,7 @@ class OAuth2Handler:
             return
 
         try:
-            async with httpx.AsyncClient() as client:
+            async with async_client() as client:
                 await client.post(
                     self._endpoints.revoke_url,
                     json={

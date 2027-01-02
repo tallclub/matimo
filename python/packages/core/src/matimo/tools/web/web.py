@@ -5,6 +5,7 @@ import time
 
 import httpx
 
+from matimo.core.http_client import async_client
 from matimo.errors import ErrorCode, MatimoError
 from matimo.policy.ssrf import is_blocked_url, ssrf_event_hooks
 
@@ -33,7 +34,7 @@ async def run(params: dict) -> dict:  # type: ignore[type-arg]
 
     start = time.monotonic()
     try:
-        async with httpx.AsyncClient(
+        async with async_client(
             follow_redirects=follow_redirects,
             timeout=timeout_ms / 1000.0,
             event_hooks=ssrf_event_hooks(),

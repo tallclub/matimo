@@ -14,6 +14,7 @@ from urllib.parse import quote
 
 import httpx
 
+from matimo.core.http_client import async_client
 from matimo.core.models import HttpExecution, ToolDefinition
 from matimo.core.parameter_pattern import assert_allowed_host
 from matimo.encodings.parameter_encoding import apply_parameter_encodings
@@ -162,7 +163,7 @@ class HttpExecutor:
         timeout_s = timeout_ms / 1000.0
 
         try:
-            async with httpx.AsyncClient(
+            async with async_client(
                 timeout=timeout_s, event_hooks=ssrf_event_hooks()
             ) as client, client.stream(
                 method=exec_cfg.method,

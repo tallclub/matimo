@@ -70,13 +70,24 @@ async def main() -> None:
     )
 
     async def click_approve() -> None:
-        while not slack_handler.handle_action(
-            {
-                "user": {"id": "U_FINANCE"},
-                "actions": [{"action_id": SLACK_APPROVE_ACTION, "value": "req-1"}],
-            }
-        ):
+        # Request ids are random UUIDs, so click the value on the button in
+        # the recorded Slack message, exactly as a real button click would.
+        # Bounded: fail loudly instead of hanging if no message arrives.
+        for _ in range(100):
+            for message in slack.messages:
+                for block in message.blocks:
+                    for element in block.get("elements", []):
+                        if element.get("action_id") == SLACK_APPROVE_ACTION and slack_handler.handle_action(
+                            {
+                                "user": {"id": "U_FINANCE"},
+                                "actions": [
+                                    {"action_id": SLACK_APPROVE_ACTION, "value": element["value"]}
+                                ],
+                            }
+                        ):
+                            return
             await asyncio.sleep(0.1)
+        raise RuntimeError("no Slack approval message arrived within 10s")
 
     clicker = asyncio.ensure_future(click_approve())
     approved = await on_approval(
