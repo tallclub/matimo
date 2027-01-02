@@ -1,5 +1,5 @@
 """
-Content validator — validates untrusted tool definitions against policy rules.
+Content validator, validates untrusted tool definitions against policy rules.
 Mirrors: packages/core/src/policy/content-validator.ts
 """
 from __future__ import annotations
@@ -42,7 +42,7 @@ def validate_tool_content(
       blocked-domain          high
       forced-draft-status     medium
 
-    skip_rules: rule ids to skip (e.g. {'forced-approval', 'forced-draft-status'}) —
+    skip_rules: rule ids to skip (e.g. {'forced-approval', 'forced-draft-status'}),
     used when re-validating a tool that has already been legitimately approved via
     matimo_approve_tool, whose requires_approval/status fields are expected to have
     changed from their forced-draft values. All other rules still run.
@@ -116,7 +116,7 @@ def validate_tool_content(
                 message=f"Tool name '{tool_name}' uses reserved namespace '{ns}'",
             ))
 
-    # 6. Forced approval flag — untrusted tools must declare requires_approval
+    # 6. Forced approval flag, untrusted tools must declare requires_approval
     if "forced-approval" not in skip and not tool.requires_approval:
         violations.append(ContentViolation(
             rule="forced-approval",

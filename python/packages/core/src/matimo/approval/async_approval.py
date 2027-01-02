@@ -17,7 +17,7 @@ Security properties:
   are re-hashed on consume/import so edited params never execute.
 - Single-use: resume consumes the approval before executing, so a
   failed execution cannot be replayed with the same token. Snapshot
-  import merges monotonically — re-importing an older snapshot can
+  import merges monotonically, re-importing an older snapshot can
   never revive a consumed/denied/expired approval.
 - Expiry bounds both the decision and the resume.
 - Self-approval is refused when the requester (``context.agent_id``) and
@@ -29,7 +29,7 @@ Security properties:
 
 The store is in-memory per instance. Hosts that need approvals to
 survive a restart can persist ``export_snapshot()`` and restore it with
-``import_snapshot()`` — snapshots contain params, so store them like the
+``import_snapshot()``, snapshots contain params, so store them like the
 call itself; tokens are hashes only. Restart restore requires a
 stable secret: set ``approval_secret`` (or ``MATIMO_APPROVAL_SECRET``)
 on the instance, otherwise an ephemeral per-store secret is generated
@@ -134,7 +134,7 @@ class AsyncApprovalTicket:
     expires_at: str = ""
 
     def to_dict(self) -> dict[str, Any]:
-        """Wire format — identical keys to the TypeScript ticket."""
+        """Wire format, identical keys to the TypeScript ticket."""
         return {
             "approvalId": self.approval_id,
             "token": self.token,
@@ -164,7 +164,7 @@ class AsyncApprovalView:
     consumed_at: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        """Wire format — identical keys to the TypeScript view."""
+        """Wire format, identical keys to the TypeScript view."""
         return {
             "approvalId": self.approval_id,
             "tool": self.tool,
@@ -201,7 +201,7 @@ class AsyncApprovalRecord:
     consumed_at: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        """Snapshot record — camelCase wire keys, token as hash only."""
+        """Snapshot record, camelCase wire keys, token as hash only."""
         return {
             "approvalId": self.approval_id,
             "tokenHash": self.token_hash,
@@ -378,7 +378,7 @@ class AsyncApprovalStore:
                 f"Approval {approval_id} is {record.status}, not approved",
                 approval_id,
             )
-        # Stored params must still hash to the approved fingerprint —
+        # Stored params must still hash to the approved fingerprint,
         # edited snapshot params never execute.
         if hash_approval_params(record.tool, record.params) != record.params_hash:
             raise _approval_error(

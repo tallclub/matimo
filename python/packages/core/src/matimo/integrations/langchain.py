@@ -1,5 +1,5 @@
 """
-LangChain integration — converts Matimo tools to LangChain StructuredTools.
+LangChain integration, converts Matimo tools to LangChain StructuredTools.
 Mirrors: packages/core/src/integrations/langchain.ts
 
 Lazy-imports langchain-core to avoid a hard dependency.
@@ -30,7 +30,7 @@ def convert_tools_to_langchain(
     Convert a list of Matimo ToolDefinitions to LangChain StructuredTool objects.
 
     Secret parameters (token, key, secret, password) are excluded from the
-    LangChain schema so the LLM never sees them — they are injected at call time
+    LangChain schema so the LLM never sees them, they are injected at call time
     from the credentials dict or environment.
 
     Args:
@@ -113,8 +113,8 @@ def _make_langchain_tool(
 # are not surfaced via MCP Resources. These helpers provide a spec-compliant
 # alternative that preserves the progressive disclosure model:
 #
-#   Level 1 — Discovery : get_skills_metadata()        → name + description only
-#   Level 2 — Activation: build_relevant_skill_prompt() → semantic search → load matched content
+#   Level 1, Discovery : get_skills_metadata()        → name + description only
+#   Level 2, Activation: build_relevant_skill_prompt() → semantic search → load matched content
 #
 # Mirrors: packages/core/src/integrations/langchain.ts (getSkillsMetadata / buildRelevantSkillPrompt)
 
@@ -122,7 +122,7 @@ def _make_langchain_tool(
 def get_skills_metadata(matimo: Matimo) -> list[dict[str, str]]:
     """Return Level-1 metadata (name + description) for all available skills.
 
-    Token-safe — only a few lines per skill. Include this in the system prompt
+    Token-safe, only a few lines per skill. Include this in the system prompt
     so the agent knows what skills exist and can request them by name.
 
     Args:
@@ -198,6 +198,6 @@ async def build_relevant_skill_prompt(
 
     prompt_header = (
         header
-        or "The following skills are relevant to the current request — apply their guidelines:"
+        or "The following skills are relevant to the current request, apply their guidelines:"
     )
     return "\n\n".join([prompt_header, *blocks])

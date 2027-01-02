@@ -1,6 +1,6 @@
 """
 Attenuated delegation: a parent agent hands a sub-agent strictly
-narrower permissions — fewer tools, lower max risk, subset of roles,
+narrower permissions, fewer tools, lower max risk, subset of roles,
 no later expiry, no larger call budget. Widening is refused at
 delegation time, and every delegated call is re-checked at execute
 time (revocation, expiry, budget, tool pattern, risk).
@@ -20,7 +20,7 @@ time (revocation, expiry, budget, tool pattern, risk).
 The host creates root delegations and is the authority for them; only
 child delegations are attenuation-checked against their parent. The
 delegated identity (agent_id/roles/environment) always wins over any
-context passed to a delegated execute() — a sub-agent cannot escalate
+context passed to a delegated execute(), a sub-agent cannot escalate
 by supplying its own context. Caller-supplied ``approved`` /
 ``on_approval`` options are stripped for the same reason: a sub-agent
 cannot approve its own call.
@@ -351,7 +351,7 @@ class DelegatedAgent:
         ]
 
     def delegate(self, **request: Any) -> DelegatedAgent:  # noqa: ANN401
-        """Delegate further — narrower only. Widening raises DELEGATION_DENIED."""
+        """Delegate further, narrower only. Widening raises DELEGATION_DENIED."""
         grant = resolve_delegation(
             self._snapshot,
             parent_remaining_calls=self.remaining_calls,

@@ -113,7 +113,7 @@ def classify_mcp_tool_risk(tool: McpToolInfo) -> RiskLevel:
     Classify a third-party MCP tool. Name heuristics first, server annotations
     last: annotations are the (untrusted) server's own claim, so a
     ``readOnlyHint`` can never lower the risk a payment/write/destructive name
-    implies, and it cannot make an unrecognised tool low either — unknown
+    implies, and it cannot make an unrecognised tool low either, unknown
     tools are medium (approval-gated by default), never assumed read-only.
     ``destructiveHint`` only ever raises risk. The one way to low is a
     read-shaped name with no write/payment/destructive token anywhere in it

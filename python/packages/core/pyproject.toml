@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "matimo-core"
 version = "0.6.0"
-description = "Matimo core — framework-agnostic SDK: pre-built providers, skills layer, MCP, and a policy engine you control"
+description = "Matimo core, framework-agnostic SDK: pre-built providers, skills layer, MCP, and a policy engine you control"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11.5"
@@ -119,7 +119,7 @@ target-version = "py311"
 select = ["E", "F", "I", "UP", "B", "S", "ANN"]
 ignore = ["ANN101", "ANN102", "S603", "S607"]
 
-# S101: pytest uses `assert` by design — stripping it with -O is not a concern in test code.
+# S101: pytest uses `assert` by design, stripping it with -O is not a concern in test code.
 # S105/S106: test fixtures use literal strings as mock tokens, not real secrets.
 [tool.ruff.lint.per-file-ignores]
 # S101/S105/S106: asserts and hardcoded passwords are fine in tests

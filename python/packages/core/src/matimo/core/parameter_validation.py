@@ -3,8 +3,8 @@ Argument validation for tool calls (B3).
 
 Every ``execute()`` call is checked against the tool's declared
 ``parameters`` schema BEFORE policy, human approval (including MCP
-elicitation) or execution, so a malformed call — e.g. a refund with
-``amount_usd="lots"`` or a missing required field — is rejected
+elicitation) or execution, so a malformed call, e.g. a refund with
+``amount_usd="lots"`` or a missing required field, is rejected
 outright instead of being put in front of an approver or, worse,
 executed.
 
@@ -18,7 +18,7 @@ both test suites:
   (NaN/Infinity are rejected).
 - ``required=True`` parameters must be present and non-None, unless
   the parameter declares a ``default`` (the default is not applied
-  here — that is pre-existing behaviour; validation only).
+  here, that is pre-existing behaviour; validation only).
 - Optional parameters may be omitted or explicitly None.
 - ``enum``, when declared, is enforced with strict equality
   (``1`` does not match ``True`` and vice versa).
@@ -31,7 +31,7 @@ both test suites:
   pass credential parameters that are not declared in the YAML.
 - All violations are collected and reported together, in parameter
   declaration order. Error details name the field, the expected and
-  received *types* — never the received value, which may be a secret.
+  received *types*, never the received value, which may be a secret.
 """
 
 from __future__ import annotations

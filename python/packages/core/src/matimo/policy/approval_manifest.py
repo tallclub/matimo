@@ -1,5 +1,5 @@
 """
-Approval manifest — HMAC-signed on-disk record of approved tools.
+Approval manifest, HMAC-signed on-disk record of approved tools.
 Mirrors: packages/core/src/policy/approval-manifest.ts
 """
 
@@ -147,7 +147,7 @@ class ApprovalManifest:
     Mirrors: ApprovalManifest in approval-manifest.ts
 
     Uses an ephemeral UUID signing key if MATIMO_APPROVAL_SECRET is not set.
-    Ephemeral keys mean approvals do not survive process restarts — which is
+    Ephemeral keys mean approvals do not survive process restarts, which is
     the safe default.
 
     Security:
@@ -221,7 +221,7 @@ class ApprovalManifest:
             return False
         if not timing_safe_equal_strings(record.hash, content_hash):
             return False
-        # TTL check — if configured, reject approvals older than ttl_seconds
+        # TTL check, if configured, reject approvals older than ttl_seconds
         if self._ttl_seconds is not None:
             # Fail closed if timestamp is missing or unparsable
             if not record.approved_at:
@@ -306,14 +306,14 @@ class ApprovalManifest:
             data = json.loads(raw)
             for entry in data.get("approvals", []):
                 if not all(isinstance(entry.get(field), str) for field in ("name", "hash", "signature")):
-                    logger.warning("Approval record with non-string fields — discarding")
+                    logger.warning("Approval record with non-string fields, discarding")
                     continue
                 record = ApprovalRecord(**entry)
                 if self._verify_signature(record):
                     self._records[record.name] = record
                 else:
                     logger.warning(
-                        "Approval record for '%s' has invalid signature — discarding",
+                        "Approval record for '%s' has invalid signature, discarding",
                         entry.get("name", "?"),
                     )
         except Exception as exc:

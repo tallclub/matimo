@@ -1,4 +1,4 @@
-"""matimo_search_tools — search the loaded tool registry by keyword."""
+"""matimo_search_tools, search the loaded tool registry by keyword."""
 from __future__ import annotations
 
 import logging

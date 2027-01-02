@@ -1,5 +1,5 @@
 """
-MCP tool converter — converts Matimo parameter schemas to MCP JSON Schema.
+MCP tool converter, converts Matimo parameter schemas to MCP JSON Schema.
 Mirrors: packages/core/src/mcp/tool-converter.ts
 """
 from __future__ import annotations
@@ -38,7 +38,7 @@ def convert_parameters_to_mcp_schema(
 ) -> dict[str, Any]:
     """
     Convert a Matimo parameters dict to a JSON Schema object suitable for
-    MCP inputSchema. Auth parameters are excluded — they are injected server-side.
+    MCP inputSchema. Auth parameters are excluded, they are injected server-side.
 
     Returns a JSON Schema of type: object with properties + required list.
     """
@@ -46,7 +46,7 @@ def convert_parameters_to_mcp_schema(
     required: list[str] = []
 
     for name, param in parameters.items():
-        # Skip auth parameters — they are injected by the MCP server
+        # Skip auth parameters, they are injected by the MCP server
         if _is_auth_parameter(name):
             continue
         properties[name] = _parameter_to_json_schema(param)
@@ -112,7 +112,7 @@ def derive_tool_annotations(tool: ToolDefinition) -> dict[str, bool]:
                 "openWorldHint": True,
             }
     else:
-        # Unknown execution type — treat conservatively (matches
+        # Unknown execution type, treat conservatively (matches
         # _classify_automatic_risk's HIGH fallback for unrecognized types).
         annotations = {
             "readOnlyHint": False,
@@ -131,7 +131,7 @@ def humanize_tool_name(name: str) -> str:
     """
     Convert a snake_case tool name into a human-readable title for MCP
     clients, e.g. `slack_get_channel_history` -> `Slack Get Channel History`.
-    Mirrors humanizeToolName() in tool-converter.ts — only the first
+    Mirrors humanizeToolName() in tool-converter.ts, only the first
     character of each word is uppercased, the remainder is left as-is.
     """
     return " ".join(word[0].upper() + word[1:] for word in name.split("_") if word)

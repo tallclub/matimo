@@ -59,7 +59,7 @@ class DotenvSecretResolver:
             self._loaded = True
         except ImportError:
             logger.warning(
-                "python-dotenv not installed — DotenvSecretResolver unavailable. "
+                "python-dotenv not installed, DotenvSecretResolver unavailable. "
                 "Install with: pip install matimo[dotenv]"
             )
 
@@ -118,7 +118,7 @@ class VaultSecretResolver:
             import hvac
         except ImportError:
             logger.warning(
-                "hvac not installed — VaultSecretResolver unavailable. "
+                "hvac not installed, VaultSecretResolver unavailable. "
                 "Install with: pip install matimo[vault]"
             )
             return {}
@@ -129,7 +129,7 @@ class VaultSecretResolver:
             self._cache = {k: str(v) for k, v in data.items()}
             self._cache_ts = now
         except Exception as exc:
-            logger.warning("VaultSecretResolver unreachable — falling back to next resolver: %s", exc)
+            logger.warning("VaultSecretResolver unreachable, falling back to next resolver: %s", exc)
         return self._cache
 
 
@@ -176,7 +176,7 @@ class AwsSecretsManagerResolver:
             import boto3
         except ImportError:
             logger.warning(
-                "boto3 not installed — AwsSecretsManagerResolver unavailable. "
+                "boto3 not installed, AwsSecretsManagerResolver unavailable. "
                 "Install with: pip install matimo[aws]"
             )
             return {}
@@ -188,7 +188,7 @@ class AwsSecretsManagerResolver:
             self._cache = {k: str(v) for k, v in data.items()}
             self._cache_ts = now
         except Exception as exc:
-            logger.warning("AwsSecretsManagerResolver unreachable — falling back to next resolver: %s", exc)
+            logger.warning("AwsSecretsManagerResolver unreachable, falling back to next resolver: %s", exc)
         return self._cache
 
 

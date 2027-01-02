@@ -49,9 +49,9 @@ def get_tier_for_tool(
     Mirrors: getTierForTool() in packages/core/src/policy/default-policy.ts
 
     Tiers:
-      blocked           — never execute (function/command, reserved namespace, SSRF)
-      approval-required — POST/PUT/PATCH/DELETE HTTP or has auth placeholders
-      auto              — low-risk read-only GET with no auth required
+      blocked: never execute (function/command, reserved namespace, SSRF)
+      approval-required, POST/PUT/PATCH/DELETE HTTP or has auth placeholders
+      auto: low-risk read-only GET with no auth required
     """
     protected = (
         config.protected_namespaces
@@ -59,7 +59,7 @@ def get_tier_for_tool(
         else _DEFAULT_PROTECTED_NAMESPACES
     )
 
-    # TIER 3 — BLOCKED
+    # TIER 3, BLOCKED
     if any(tool.name.startswith(ns) for ns in protected):
         return PolicyTier.BLOCKED
     exec_type = tool.execution.type
@@ -70,7 +70,7 @@ def get_tier_for_tool(
         if _is_blocked_url(url):
             return PolicyTier.BLOCKED
 
-    # TIER 2 — APPROVAL REQUIRED
+    # TIER 2, APPROVAL REQUIRED
     if exec_type == "http":
         method = (getattr(tool.execution, "method", None) or "GET").upper()
         if method != "GET":
@@ -78,7 +78,7 @@ def get_tier_for_tool(
         if _has_auth_placeholders(tool):
             return PolicyTier.APPROVAL_REQUIRED
 
-    # TIER 1 — AUTO (low-risk read-only)
+    # TIER 1, AUTO (low-risk read-only)
     return PolicyTier.AUTO
 
 
@@ -119,7 +119,7 @@ def _collect_str(obj: object, out: list[str]) -> None:
 @runtime_checkable
 class PolicyEngine(Protocol):
     """
-    Policy engine protocol — can_execute / can_create / filter_for_agent.
+    Policy engine protocol, can_execute / can_create / filter_for_agent.
     Mirrors: PolicyEngine interface in policy/types.ts
     """
 
@@ -135,7 +135,7 @@ class PolicyEngine(Protocol):
         self, context: PolicyContext, tools: list[ToolDefinition]
     ) -> list[ToolDefinition]: ...
 
-    # can_reload is intentionally NOT declared here — it's optional so
+    # can_reload is intentionally NOT declared here, it's optional so
     # third-party PolicyEngine implementations aren't broken by this Protocol.
     # Call sites (Matimo.reload()) check `hasattr(engine, "can_reload")` and
     # fall back to `can_create` when it's absent. DefaultPolicyEngine below
@@ -148,9 +148,9 @@ class DefaultPolicyEngine:
     Mirrors: DefaultPolicyEngine in default-policy.ts
 
     Tiers:
-      auto              — execute without approval
-      approval-required — quarantine until HITL clears
-      blocked           — never execute
+      auto: execute without approval
+      approval-required, quarantine until HITL clears
+      blocked: never execute
     """
 
     def __init__(
@@ -261,7 +261,7 @@ class DefaultPolicyEngine:
         Check whether an already-legitimately-approved tool may be reloaded.
         Same evaluation as `can_create`, except the two rules whose sole
         purpose is "a *new proposal* cannot self-declare approval/non-draft
-        status" are skipped — a real approval via matimo_approve_tool
+        status" are skipped, a real approval via matimo_approve_tool
         legitimately changes those fields. All other content rules still apply.
         """
         return self._evaluate_untrusted_tool(
@@ -303,7 +303,7 @@ class DefaultPolicyEngine:
                     risk_level=RiskLevel.HIGH,
                 )
 
-            # Remaining (medium/low) violations — e.g. forced-draft-status, which fires
+            # Remaining (medium/low) violations, e.g. forced-draft-status, which fires
             # when a tool's status no longer matches 'draft' without a legitimate approval
             # (skip_rules only suppresses it for already-approved reloads, i.e. the
             # on-disk YAML hash matches a signed approval record). A tool claiming

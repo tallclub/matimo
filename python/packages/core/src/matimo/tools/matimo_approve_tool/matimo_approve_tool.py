@@ -1,4 +1,4 @@
-"""matimo_approve_tool — approve a draft tool for production use."""
+"""matimo_approve_tool, approve a draft tool for production use."""
 from __future__ import annotations
 
 import hashlib
@@ -94,10 +94,10 @@ async def run(params: dict, context: FunctionToolContext | None = None) -> dict:
     except Exception as exc:
         return {"success": False, "message": f"Content validation error: {exc}"}
 
-    # Update status in definition.yaml to 'approved' — write first, so the approval
+    # Update status in definition.yaml to 'approved', write first, so the approval
     # hash below is computed from the file's *final* on-disk content. Hashing
     # yaml_content (pre-mutation) here would make is_approved() unable to ever
-    # match the tool's own post-approval file — approvals would silently never
+    # match the tool's own post-approval file, approvals would silently never
     # validate.
     parsed["status"] = "approved"
     updated_yaml = yaml.dump(parsed, default_flow_style=False, allow_unicode=True)

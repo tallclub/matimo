@@ -26,7 +26,7 @@ GovernanceMode = Literal["secure", "legacy"]
   POST/PUT/PATCH/DELETE writes, ``type: command`` tools, function tools
   declaring ``risk: medium`` or higher) need per-call approval unless their
   YAML sets ``requires_approval: false``.
-- "legacy": the earlier defaults — only tools that declare
+- "legacy": the earlier defaults, only tools that declare
   ``requires_approval: true`` (or hit a destructive keyword) need approval.
 
 Security fixes made in 0.2.0 apply in both modes. Mirrors GovernanceMode in types.ts.

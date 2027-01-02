@@ -1,5 +1,5 @@
 """
-Command executor — spawns subprocess for 'type: command' tools.
+Command executor, spawns subprocess for 'type: command' tools.
 Mirrors: packages/core/src/executors/command-executor.ts
 """
 from __future__ import annotations
@@ -28,7 +28,7 @@ class CommandExecutor:
     Mirrors: CommandExecutor in command-executor.ts
 
     Security:
-    - Credentials merged onto env for the child process only — never logged.
+    - Credentials merged onto env for the child process only, never logged.
     - Shell=False by default to prevent shell injection.
     """
 
@@ -54,11 +54,11 @@ class CommandExecutor:
                 {"tool_name": tool.name, "execution_type": exec_cfg.type},
             )
 
-        # SECURITY: command must be a fixed executable — never a templated value.
+        # SECURITY: command must be a fixed executable, never a templated value.
         # Only 'args' may contain {placeholder} tokens.
         if _PLACEHOLDER_RE.search(exec_cfg.command):
             raise MatimoError(
-                f"execution.command must not contain parameter placeholders — only 'args' may be "
+                f"execution.command must not contain parameter placeholders, only 'args' may be "
                 f"templated. Found: '{exec_cfg.command}'. Move the dynamic part into 'args'.",
                 ErrorCode.EXECUTION_FAILED,
                 {"tool_name": tool.name},

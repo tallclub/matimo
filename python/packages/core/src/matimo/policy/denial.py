@@ -98,7 +98,7 @@ class StructuredDenial:
     safe_alternative: SafeAlternative
 
     def to_dict(self) -> dict[str, Any]:
-        """The wire format — identical keys to the TypeScript StructuredDenial."""
+        """The wire format, identical keys to the TypeScript StructuredDenial."""
         return {
             "code": self.code,
             "reason": self.reason,

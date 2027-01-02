@@ -1,5 +1,5 @@
 """
-Matimo — Main entry point for the Python SDK.
+Matimo, Main entry point for the Python SDK.
 Mirrors: packages/core/src/matimo-instance.ts (MatimoInstance class)
 
 Usage:
@@ -194,7 +194,7 @@ class Matimo:
     Main entry point for the Matimo Python SDK.
     Mirrors: MatimoInstance in matimo-instance.ts
 
-    Never instantiate directly — use Matimo.init() instead.
+    Never instantiate directly, use Matimo.init() instead.
     """
 
     def __init__(
@@ -263,7 +263,7 @@ class Matimo:
         # shadow mode impossible to miss in the logs: allowed calls still run.
         if self.get_enforcement() == "shadow":
             self._logger.warn(
-                'enforcement="shadow" — allowed calls execute for real; calls that '
+                'enforcement="shadow", allowed calls execute for real; calls that '
                 "would require approval or would be blocked are withheld and "
                 "returned as shadow decisions. No approver will be asked."
             )
@@ -323,7 +323,7 @@ class Matimo:
                            Defaults to auto-discovery if auto_discover=True.
             auto_discover: Scan installed matimo-* packages for additional tools.
             policy:        Custom PolicyEngine instance.
-            policy_config: Shorthand — build a DefaultPolicyEngine with this config.
+            policy_config: Shorthand, build a DefaultPolicyEngine with this config.
             policy_file:   Path to a policy.yaml file.
             trusted_paths: Paths considered developer-authored (skip content validation).
             untrusted_paths: Paths considered agent-created (undergo content validation).
@@ -349,7 +349,7 @@ class Matimo:
                            observed. "enforce" (default): denials block and
                            approval-required calls ask a human. "shadow":
                            every gate is evaluated but no real approver is
-                           asked — allowed calls execute for real (not a dry
+                           asked, allowed calls execute for real (not a dry
                            run), while calls that would require approval or
                            would be blocked are withheld and execute()
                            returns a structured shadow decision instead of
@@ -394,7 +394,7 @@ class Matimo:
         # Build policy engine
         engine = cls._build_policy_engine(policy, policy_config, policy_file, trusted_paths, untrusted_paths)
 
-        # Approval manifest — used by reload() to distinguish an already-legitimately-
+        # Approval manifest, used by reload() to distinguish an already-legitimately-
         # approved tool (via matimo_approve_tool) from a brand-new/never-approved one.
         approval_manifest = ApprovalManifest(
             approval_dir or ".",
@@ -411,7 +411,7 @@ class Matimo:
             except MatimoError as exc:
                 matimo_logger.warn(f"Failed to register tool '{tool.name}': {exc}")
 
-        matimo_logger.info(f"Matimo initialised — {registry.count()} tool(s) loaded from {len(paths)} path(s)")
+        matimo_logger.info(f"Matimo initialised, {registry.count()} tool(s) loaded from {len(paths)} path(s)")
 
         # Load skills (optional)
         skill_reg = SkillRegistry()
@@ -424,7 +424,7 @@ class Matimo:
         if core_skills.is_dir() and str(core_skills) not in skill_discovery_paths:
             skill_discovery_paths.append(str(core_skills))
 
-        # With auto_discover, also pick up each provider's skills/ directory — the
+        # With auto_discover, also pick up each provider's skills/ directory, the
         # sibling of its tools/ directory, as in the TypeScript SDK
         if auto_discover:
             for tool_path in discovered:
@@ -490,7 +490,7 @@ class Matimo:
         Policy is checked now (a policy-denied call gets no token); the
         approval itself is bound to these exact params, expires after
         ``ttl_seconds`` (default 1h), and can be resumed exactly once
-        with :meth:`resume_async_approval`. The token is returned once —
+        with :meth:`resume_async_approval`. The token is returned once,
         only its hash is stored.
         """
         tool = self._registry.get_or_raise(tool_name)
@@ -591,7 +591,7 @@ class Matimo:
         in the approval manifest, like a HITL approval.
 
         The recorded decision is presented to ``execute()`` over the
-        internal trusted channel (waiver strict mode, B4) — never as
+        internal trusted channel (waiver strict mode, B4), never as
         the public ``approved=True`` waiver, which secure mode ignores.
         Mandatory-human calls (``execute`` with a shell,
         ``matimo_approve_tool``) are the exception: the async decision
@@ -662,7 +662,7 @@ class Matimo:
         options: PreflightOptions | None = None,
     ) -> PreflightResult:
         """
-        Agent Preflight: "can I do this?" — evaluate every gate
+        Agent Preflight: "can I do this?", evaluate every gate
         ``execute()`` would apply (tool lookup, policy, parameter sanity,
         quarantine, per-call approval, host limits) WITHOUT executing the
         tool and WITHOUT asking an approver.
@@ -671,7 +671,7 @@ class Matimo:
         ``require_approval`` / ``deny``), a stable ``code``, the
         ``approver`` who would decide, a redacted ``diff`` of the proposed
         change, and a ``safe_alternative`` when the call as proposed should
-        not run. Never raises for a denied call — denial is data here, so
+        not run. Never raises for a denied call, denial is data here, so
         agents can branch on it. ``result.to_dict()`` is the same JSON
         shape the TypeScript SDK returns.
         """
@@ -760,11 +760,11 @@ class Matimo:
                          (``Matimo.init(on_approval=...)``) instead.
 
         Returns:
-            Tool execution result — arbitrary value (JSON, text, etc.).
+            Tool execution result, arbitrary value (JSON, text, etc.).
             Under enforcement="shadow", a call that would require approval
             or would be blocked is withheld instead: it returns a structured
             shadow decision (shadow=True, executed=False, success=False,
-            decision, gate, reason, redactedParams — the same keys as the
+            decision, gate, reason, redactedParams, the same keys as the
             TypeScript SDK) and no approver is asked. Allowed calls execute
             and return their normal result.
 
@@ -840,7 +840,7 @@ class Matimo:
         tool = self._registry.get_or_raise(tool_name)
         ctx = context or PolicyContext()
 
-        # Approval-integrity check — an untrusted (agent-created) tool claiming
+        # Approval-integrity check, an untrusted (agent-created) tool claiming
         # `status: approved` may only run while its current on-disk YAML matches
         # a signed approval record. Editing the definition after approval voids
         # that approval, and neither HITL quarantine nor the per-call prompt may
@@ -873,8 +873,8 @@ class Matimo:
                 },
             )
 
-        # Argument validation first — before policy, human approval (incl.
-        # MCP elicitation) or execution — so a malformed call is rejected
+        # Argument validation first, before policy, human approval (incl.
+        # MCP elicitation) or execution, so a malformed call is rejected
         # outright instead of being put in front of an approver or run.
         assert_valid_tool_parameters(tool, params)
 
@@ -883,7 +883,7 @@ class Matimo:
         # front of a human approver or an executor.
         validate_parameter_patterns(tool, params)
 
-        # Policy check — always runs. `approved` only skips the per-call
+        # Policy check, always runs. `approved` only skips the per-call
         # approval prompt below; it can never override a policy denial or
         # quarantine (same as MatimoInstance.execute()). Every gate is
         # evaluated before any of them is acted on, so shadow mode can
@@ -931,9 +931,9 @@ class Matimo:
                 # generic result handling never mistakes this for a completed call.
                 return {**shadow_decision, "success": False}
             # Allowed: fall through and execute for real. The gates below are
-            # already known to pass without asking anyone — policy allowed
+            # already known to pass without asking anyone, policy allowed
             # (or quarantine was manifest-approved) and approval is not
-            # required or would be bypassed — so enforcement would not
+            # required or would be bypassed, so enforcement would not
             # prompt either.
         else:
             if isinstance(decision, PolicyDenied):
@@ -1029,7 +1029,7 @@ class Matimo:
     ) -> DiffPreview:
         """
         Compute the diff preview for a call without executing it: what will
-        change, and whether it can be undone. Pure and declarative — it
+        change, and whether it can be undone. Pure and declarative, it
         renders the declared summary template (or a generic param listing)
         and NEVER runs ``preview.code`` or any other user code, so
         computing a preview cannot cause side effects before a human
@@ -1134,7 +1134,7 @@ class Matimo:
         """
         Undo an earlier execution by running its declared compensating
         action. A compensating tool goes through execute(), so policy,
-        quarantine and approval gates all apply to the undo itself — undo
+        quarantine and approval gates all apply to the undo itself, undo
         is not a bypass. Each execution can be undone once; a failed undo
         leaves it undoable. Records are in-memory only: undo does not
         survive a restart. Mirrors MatimoInstance.undo() in TypeScript.
@@ -1365,8 +1365,8 @@ class Matimo:
                 cause=exc,
             ) from exc
 
-        # Cap the result size here — the one place every execution path
-        # (direct SDK, LangChain, CrewAI, MCP) funnels through — so an
+        # Cap the result size here, the one place every execution path
+        # (direct SDK, LangChain, CrewAI, MCP) funnels through, so an
         # oversized page doesn't silently consume the caller's whole
         # context budget regardless of which entry point they used.
         result = apply_response_size_guardrail(tool, raw_result, self._default_max_response_size)
@@ -1522,8 +1522,8 @@ class Matimo:
         _require_call_approval exactly, so shadow classification can never
         call a call "allowed" that enforcement would have prompted on:
         approval is bypassed by a pre-approved pattern / auto-approve, by a
-        genuine trusted-channel approval, or — outside waiver-strict mode
-        (secure governance or production) only — by the caller's
+        genuine trusted-channel approval, or, outside waiver-strict mode
+        (secure governance or production) only, by the caller's
         approved=True. Never for a mandatory-human call."""
         handler = self._approval_handler
         mandatory_human = tool.name in NEVER_PRE_APPROVED_TOOLS or (
@@ -1556,7 +1556,7 @@ class Matimo:
         Enforce the budget guard/kill switch for one call, raising
         POLICY_DENIED when denied or when the amount is
         non-finite/negative/non-numeric (fail closed). The amount is
-        ``budget_amount``, else ``params["amount"]``, else 0 — but only
+        ``budget_amount``, else ``params["amount"]``, else 0, but only
         consulted when a spend cap applies to this tool or the host
         supplied it explicitly, so rate-limit/kill-only guards never
         reject a call over an unrelated ``amount`` param.
@@ -1679,9 +1679,9 @@ class Matimo:
 
     def add_skill_path(self, skill_path: str) -> None:
         """
-        Add a skill path at runtime — the mutable counterpart to the
+        Add a skill path at runtime, the mutable counterpart to the
         construction-time `skill_paths` option. A skill path is a filesystem
-        directory (local disk, or anything the OS mounts as one — NFS/EFS/SMB,
+        directory (local disk, or anything the OS mounts as one, NFS/EFS/SMB,
         a synced git checkout, a FUSE-mounted bucket); it is read on the next
         `reload_skills()` call, not eagerly. For skills that don't live on a
         filesystem (Postgres, S3 via its API, an internal service), use
@@ -1701,7 +1701,7 @@ class Matimo:
         The "storage can be anywhere" answer for skills: a host with skills in
         Postgres, MongoDB, S3, or an internal API fetches them however it
         wants and pushes plain SkillDefinition objects straight into the
-        running instance — visible immediately to list_skills()/search_skills().
+        running instance, visible immediately to list_skills()/search_skills().
         """
         self._skill_registry.register(skill)
 
@@ -1736,7 +1736,7 @@ class Matimo:
         """
         Build a per-request system-prompt snippet from semantically relevant skills.
         Instance-method counterpart to the standalone `build_relevant_skill_prompt()`
-        in `matimo.integrations.langchain` — for integrators who already hold a
+        in `matimo.integrations.langchain`, for integrators who already hold a
         `Matimo` instance and would rather call a method than import a free function.
         Both call styles do the same thing; see `docs/skills/SKILLS.md`.
         """
@@ -1800,7 +1800,7 @@ class Matimo:
         Untrusted tools (under a configured untrusted_paths entry) are re-validated via
         the policy engine on every reload: an already-legitimately-approved tool (its
         current on-disk YAML hash matches a signed approval record) is evaluated with
-        can_reload() instead of can_create() — otherwise the tool's own post-approval
+        can_reload() instead of can_create(), otherwise the tool's own post-approval
         status/requires_approval fields would trip the "new proposal" content rules on
         every reload. Falls back to can_create()'s stricter gate for anything never
         legitimately approved, including a hand-edited `status: approved` that bypassed
@@ -1809,7 +1809,7 @@ class Matimo:
         result = ReloadResult()
 
         # Approvals are typically granted by matimo_approve_tool, which constructs its
-        # own ApprovalManifest instance per call — refresh so this reload sees approvals
+        # own ApprovalManifest instance per call, refresh so this reload sees approvals
         # written since this Matimo instance was created or last reloaded.
         if self._approval_manifest is not None:
             self._approval_manifest.refresh()
@@ -1966,7 +1966,7 @@ class Matimo:
     def _is_legitimately_approved(self, tool: ToolDefinition) -> bool:
         """
         Check whether a tool's *current on-disk YAML* matches a signed approval
-        record — i.e. it was approved via matimo_approve_tool and hasn't been
+        record, i.e. it was approved via matimo_approve_tool and hasn't been
         modified since. Hashes the raw file content the same way
         matimo_approve_tool does, since that's what the approval record's hash
         was computed against.
@@ -1991,7 +1991,7 @@ class Matimo:
         post-approval edit, a forged status, an expired approval, or a
         manifest signed under a different (e.g. ephemeral, pre-restart)
         secret all void it. Trusted/developer-authored tools are not
-        checked — they may legitimately declare `status: approved` in YAML.
+        checked, they may legitimately declare `status: approved` in YAML.
         """
         if tool.status.value != "approved" or not self._is_untrusted_tool(tool):
             return None
@@ -2003,7 +2003,7 @@ class Matimo:
             return None
         return (
             f"Tool '{tool.name}' claims status 'approved' but its current "
-            "definition does not match a signed approval record — editing a "
+            "definition does not match a signed approval record, editing a "
             "tool after approval voids that approval. A reviewer other than "
             "its creator must re-approve the current definition with "
             "matimo_approve_tool before it can run."
@@ -2048,7 +2048,7 @@ class Matimo:
         Resolve a quarantined tool. Mirrors #resolveHITL in matimo-instance.ts:
         1. A matching signed approval in the manifest lets the tool through.
         2. Otherwise ask the HITL callback; an approval is recorded in the manifest.
-        3. No callback — fail closed.
+        3. No callback, fail closed.
         """
         import asyncio
 
@@ -2060,7 +2060,7 @@ class Matimo:
             return True
 
         if self._on_hitl is None:
-            self._logger.warn(f"Tool '{tool.name}' requires HITL approval but no on_hitl callback is set — denying")
+            self._logger.warn(f"Tool '{tool.name}' requires HITL approval but no on_hitl callback is set, denying")
             self._emit_quarantine_outcome(tool.name, approved=False)
             return False
 
@@ -2090,7 +2090,7 @@ class Matimo:
                 approved = await asyncio.wait_for(self._on_hitl(request), timeout=timeout_s)
             except TimeoutError:
                 self._logger.warn(
-                    f"HITL callback timed out after {self._hitl_timeout_ms}ms for tool '{tool.name}' — auto-rejecting"
+                    f"HITL callback timed out after {self._hitl_timeout_ms}ms for tool '{tool.name}', auto-rejecting"
                 )
                 approved = False
         else:
@@ -2130,7 +2130,7 @@ class Matimo:
         in MatimoInstance.execute().
 
         Waiver strict mode (B4): in "secure" governance (the default) or
-        production, per-call waivers cannot bypass the gate — neither
+        production, per-call waivers cannot bypass the gate, neither
         `approved=True` nor a caller-supplied `on_approval` that could
         simply approve itself. Only the host-configured path decides:
         instance `on_approval`, the global handler, operator pre-approval,
@@ -2258,7 +2258,7 @@ class Matimo:
                 )
         except MatimoError as error:
             # Includes a callback that cannot ask anyone (e.g. an MCP client
-            # without elicitation) — audited as a denial, as in TS.
+            # without elicitation), audited as a denial, as in TS.
             self._emit_event(
                 {
                     "type": "tool:approval_denied",
@@ -2348,7 +2348,7 @@ class _MatimoNamespace:
     @staticmethod
     async def init(
         tool_paths: str | list[str] | None = None,
-        **kwargs: Any,  # noqa: ANN401 — forwarded unchanged to Matimo.init
+        **kwargs: Any,  # noqa: ANN401, forwarded unchanged to Matimo.init
     ) -> Matimo:
         return await Matimo.init(tool_paths, **kwargs)
 

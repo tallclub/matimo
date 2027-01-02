@@ -1,4 +1,4 @@
-"""Tests for ``matimo doctor`` — config, tools, reviewer wiring, audit.
+"""Tests for ``matimo doctor``, config, tools, reviewer wiring, audit.
 
 Mirrors typescript/packages/cli/test/unit/commands/doctor.test.ts.
 """

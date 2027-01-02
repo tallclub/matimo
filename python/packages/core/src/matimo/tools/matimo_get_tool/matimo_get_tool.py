@@ -1,4 +1,4 @@
-"""matimo_get_tool — retrieve the full definition of a tool (YAML + parsed fields)."""
+"""matimo_get_tool, retrieve the full definition of a tool (YAML + parsed fields)."""
 from __future__ import annotations
 
 import logging

@@ -2,7 +2,7 @@ name: matimo_list_skills
 version: '1.0.0'
 risk: low
 description: >-
-  Level 1 metadata discovery — list all skills available to the system.
+  Level 1 metadata discovery, list all skills available to the system.
   
   Skills are auto-discovered in this order (priority):
   1. From global Matimo instance (if initialized)

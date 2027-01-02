@@ -94,7 +94,7 @@ class MCPServerOptions:
     # argument is supplied by the client/model, so by default (False) approval
     # is asked of the user via MCP elicitation instead.
     trust_client_approval: bool = False
-    # Policy context applied to every tool call from MCP clients — the identity
+    # Policy context applied to every tool call from MCP clients, the identity
     # and roles the operator grants this server's callers, e.g.
     # PolicyContext(agent_id="claude-desktop", roles=["admin"]) for a single-user
     # local server so matimo_approve_tool can be used. Default: none (no roles).
@@ -148,7 +148,7 @@ class MCPServer:
             self._options.on_hitl is not None or getattr(matimo, "_on_hitl", None) is not None,
         )
         self._server: Any = None
-        # Resolved auth secrets held in memory — never written to process.env.
+        # Resolved auth secrets held in memory, never written to process.env.
         # Populated by _seed_environment_secrets() during start().
         self._resolved_secrets: dict[str, str] = {}
         self._active_token: str | None = None
@@ -166,7 +166,7 @@ class MCPServer:
 
     async def start(self) -> None:
         """Start the MCP server on the configured transport."""
-        # Suppress logging in stdio mode — JSON-RPC protocol requires clean stdout/stderr.
+        # Suppress logging in stdio mode, JSON-RPC protocol requires clean stdout/stderr.
         # Mirrors the TypeScript behaviour: setGlobalMatimoLogger(createLogger({ logLevel: 'silent' }))
         if self._options.transport == "stdio":
             logging.getLogger("matimo").setLevel(logging.CRITICAL + 1)
@@ -202,7 +202,7 @@ class MCPServer:
         """Build a Server using the mcp 2.x constructor-callback registration API.
 
         The Server constructor takes on_list_tools/on_call_tool/on_list_resources/
-        on_read_resource callables directly — there is no post-construction
+        on_read_resource callables directly, there is no post-construction
         decorator to register them with, and the callbacks' wrapped return types
         (ListToolsResult, CallToolResult, ListResourcesResult, ReadResourceResult)
         are the wrapped result types mcp 2.x requires.
@@ -320,7 +320,7 @@ class MCPServer:
             async def respond(
                 status: int, body: bytes, extra: list[tuple[bytes, bytes]] | None = None
             ) -> None:
-                # CORS grant is echoed only for an allowlisted origin — never
+                # CORS grant is echoed only for an allowlisted origin, never
                 # a wildcard. Vary: Origin keeps caches from replaying a grant
                 # (or a refusal) to a different origin.
                 cors = cors_origin(origin, self._allowed_origins)
@@ -349,7 +349,7 @@ class MCPServer:
                 await respond(403, _json.dumps({"error": "Origin not allowed"}).encode())
                 return
 
-            # CORS preflight — respond without auth check, but only grant
+            # CORS preflight, respond without auth check, but only grant
             # CORS to an allowlisted origin (handled inside respond()).
             if method == "OPTIONS":
                 await respond(204, b"", [
@@ -376,7 +376,7 @@ class MCPServer:
                 await respond(200, body)
                 return
 
-            # MCP protocol endpoint — only /mcp and / are valid MCP paths.
+            # MCP protocol endpoint, only /mcp and / are valid MCP paths.
             # All other paths get a 404 with a helpful message so that
             # misconfigured clients fail fast rather than silently timing out.
             if path not in ("/mcp", "/"):
@@ -471,9 +471,9 @@ class MCPServer:
         name: str,
         arguments: dict[str, Any],
         *,
-        session: Any | None = None,  # noqa: ANN401 — mcp ServerSession
+        session: Any | None = None,  # noqa: ANN401, mcp ServerSession
         request_id: str | int | None = None,
-    ) -> list[Any] | Any:  # noqa: ANN401 — success path returns list[TextContent], error path a CallToolResult
+    ) -> list[Any] | Any:  # noqa: ANN401, success path returns list[TextContent], error path a CallToolResult
         """Execute a Matimo tool and return MCP TextContent, or a CallToolResult on error.
 
         A call that needs approval is put to the human behind ``session`` via
@@ -493,7 +493,7 @@ class MCPServer:
         matimo_approved: bool = arguments.get("_matimo_approved") is True
         clean_args = {k: v for k, v in arguments.items() if k != "_matimo_approved"}
 
-        # Get tool definition once — used for fallback secrets.
+        # Get tool definition once, used for fallback secrets.
         tool_def = self._matimo.get_tool(name)
 
         # Credentials: prefer pre-resolved secrets from startup (_seed_environment_secrets).
@@ -525,16 +525,16 @@ class MCPServer:
             return [mcp_types.TextContent(type="text", text=output)]
         except MatimoError as exc:
             return self._build_error_result(mcp_types, exc.code.value, exc.details, str(exc))
-        except Exception as exc:  # noqa: BLE001 — mirrors TS: any non-MatimoError becomes UNKNOWN_ERROR
+        except Exception as exc:  # noqa: BLE001, mirrors TS: any non-MatimoError becomes UNKNOWN_ERROR
             return self._build_error_result(mcp_types, ErrorCode.UNKNOWN_ERROR.value, {}, str(exc))
 
     @staticmethod
     def _build_error_result(
-        mcp_types: Any,  # noqa: ANN401 — the MCP Server type is from an optional dependency (mcp)
+        mcp_types: Any,  # noqa: ANN401, the MCP Server type is from an optional dependency (mcp)
         code: str,
         details: dict[str, Any],
         message: str,
-    ) -> Any:  # noqa: ANN401 — return type mirrors mcp_types.CallToolResult, an optional dependency
+    ) -> Any:  # noqa: ANN401, return type mirrors mcp_types.CallToolResult, an optional dependency
         """Build an MCP CallToolResult carrying structured error data.
 
         Mirrors the catch block in mcp-server.ts's registerTool() handler:

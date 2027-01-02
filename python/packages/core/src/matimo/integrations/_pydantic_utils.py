@@ -1,6 +1,6 @@
 """
 Shared Pydantic utilities for integrations (LangChain, CrewAI, etc.).
-Internal module — not part of the public API.
+Internal module, not part of the public API.
 """
 
 from __future__ import annotations
@@ -50,7 +50,7 @@ def _resolve_python_type(param: Parameter) -> Any:  # noqa: ANN401
 
     Recurses into `param.items` for arrays so pydantic emits a concrete
     `items` schema (e.g. `list[str]`) instead of bare `list`/`list[Any]`.
-    A bare list renders as JSON-schema `{"type": "array", "items": {}}` —
+    A bare list renders as JSON-schema `{"type": "array", "items": {}}`,
     an `items` entry with no 'type' key, which OpenAI's function-calling
     schema validator rejects (most visibly once an optional array field's
     schema is wrapped in `anyOf`). Undeclared item types default to `str`,

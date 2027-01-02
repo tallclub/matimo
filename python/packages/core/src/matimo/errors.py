@@ -7,7 +7,7 @@ The constructor sanitises its message, ``details`` and ``cause``, because
 errors are routinely logged, serialised and shown to models. Before this,
 ``from_http_error`` stored the raw httpx exception as ``__cause__``, and an
 httpx exception's ``request`` holds the request headers (Authorization,
-X-Api-Key…), URL and body — so a traceback, a structured logger or
+X-Api-Key…), URL and body, so a traceback, a structured logger or
 ``error.__cause__.request.headers`` leaked every credential the request
 used. The TypeScript SDK mirrors this in matimo-error.ts (AxiosError
 carries ``config`` the same way).
@@ -57,7 +57,7 @@ def _is_secret_error_key(key: str) -> bool:
     return any(segment in _SECRET_KEY_SEGMENTS for segment in normalised.split("_"))
 
 
-# Mirrors the pattern list in redactSensitiveText() — keep in sync
+# Mirrors the pattern list in redactSensitiveText(), keep in sync
 # (conformance/security/error-redaction.json runs in both suites).
 _REDACT_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     # PEM private-key blocks (and a lone header line with no END marker)
@@ -181,7 +181,7 @@ def _sanitize_value(value: Any, depth: int, seen: set[int]) -> Any:  # noqa: ANN
                     for k, v in value.items()
                 }
             return [_sanitize_value(item, depth + 1, seen) for item in value]
-        except Exception:  # noqa: BLE001 — hostile mapping/iterable: fail closed
+        except Exception:  # noqa: BLE001, hostile mapping/iterable: fail closed
             return "[Unserializable]"
         finally:
             seen.discard(marker)
@@ -196,7 +196,7 @@ class SanitizedCauseError(Exception):
     """Log-safe stand-in for an original exception used as a cause.
 
     Carries only the original type name and redacted message (plus
-    allowlisted scalar attributes), never the original object — an httpx
+    allowlisted scalar attributes), never the original object, an httpx
     exception's ``request``/``response`` would otherwise leak headers and
     credentials into tracebacks and logs. Mirrors the plain ``Error``
     produced by ``sanitizeErrorCause`` in matimo-error.ts.
@@ -248,7 +248,7 @@ def _sanitize_cause(cause: Any, depth: int) -> Any:  # noqa: ANN401
 
 
 class ErrorCode(StrEnum):
-    """Structured error codes — mirrors TypeScript ErrorCode enum."""
+    """Structured error codes, mirrors TypeScript ErrorCode enum."""
 
     INVALID_SCHEMA = "INVALID_SCHEMA"
     EXECUTION_FAILED = "EXECUTION_FAILED"
@@ -276,7 +276,7 @@ class MatimoError(Exception):
     ``message``, ``details`` and ``cause`` are sanitised in the
     constructor: ``__cause__``/``cause`` is therefore never the original
     exception object, and ``details`` is a redacted copy. Callers must
-    not re-attach the raw exception with ``raise … from exc`` — that
+    not re-attach the raw exception with ``raise … from exc``, that
     overwrites the sanitised cause; set ``__suppress_context__`` and
     raise the MatimoError itself instead.
     """
@@ -299,7 +299,7 @@ class MatimoError(Exception):
             self.__suppress_context__ = True
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialise to a plain dict — safe for logging (never contains secrets)."""
+        """Serialise to a plain dict, safe for logging (never contains secrets)."""
         result: dict[str, Any] = {
             "name": "MatimoError",
             "message": str(self),
@@ -322,7 +322,7 @@ class MatimoError(Exception):
 
 
 # ---------------------------------------------------------------------------
-# Convenience constructors — mirror TypeScript helpers
+# Convenience constructors, mirror TypeScript helpers
 # ---------------------------------------------------------------------------
 
 
@@ -341,8 +341,8 @@ def from_http_error(error: Exception, message: str = "HTTP request failed") -> M
 
     Maps HTTP status codes to specific ErrorCodes (401/403 -> AUTH_FAILED,
     429 -> RATE_LIMIT_EXCEEDED) rather than always collapsing to
-    EXECUTION_FAILED, and records ``retryable`` so callers — including the
-    MCP boundary — can tell a caller whether a failure is worth retrying.
+    EXECUTION_FAILED, and records ``retryable`` so callers, including the
+    MCP boundary, can tell a caller whether a failure is worth retrying.
     Mirrors the status-code branch of fromHttpError() in matimo-error.ts
     (TIMEOUT / NETWORK_ERROR are handled upstream in http_executor.py,
     which only ever calls this function for actual HTTPStatusError).
@@ -359,9 +359,9 @@ def from_http_error(error: Exception, message: str = "HTTP request failed") -> M
         status_code = getattr(response, "status_code", None)
         details["status_code"] = status_code
         try:
-            details["body"] = response.text[:500]  # truncate — never log full body
+            details["body"] = response.text[:500]  # truncate, never log full body
         except Exception:  # noqa: BLE001, S110
-            pass  # response.text access failed — continue without body
+            pass  # response.text access failed, continue without body
 
         if status_code in (401, 403):
             code = ErrorCode.AUTH_FAILED

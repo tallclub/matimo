@@ -1,5 +1,5 @@
 """
-Policy loader — parses policy.yaml and returns a DefaultPolicyEngine.
+Policy loader, parses policy.yaml and returns a DefaultPolicyEngine.
 Mirrors: packages/core/src/policy/policy-loader.ts
 """
 from __future__ import annotations
@@ -26,7 +26,7 @@ def load_policy_from_file(
     """
     Load a policy.yaml file and return a configured DefaultPolicyEngine.
 
-    Expected YAML keys (all optional — safe defaults if omitted):
+    Expected YAML keys (all optional, safe defaults if omitted):
       allowedDomains: [...]
       allowedCredentials: [...]
       allowedHttpMethods: [GET, POST]

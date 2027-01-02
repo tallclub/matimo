@@ -3,8 +3,8 @@ Shadow (observe) enforcement.
 Mirrors: packages/core/src/policy/shadow.ts
 
 With ``enforcement="shadow"`` the SDK still evaluates every gate a call
-would face under normal enforcement — policy, HITL quarantine and per-call
-approval — but it never asks a real approver. A call that is allowed runs
+would face under normal enforcement, policy, HITL quarantine and per-call
+approval, but it never asks a real approver. A call that is allowed runs
 for real and returns its normal result. A call that would require approval
 or would be blocked is withheld (not executed) and ``execute()`` returns the
 structured shadow decision instead of raising, so a host can audit what
@@ -61,8 +61,8 @@ def classify_shadow_decision(
     """
     Classify one call's gate outcomes into a shadow decision. Pure: it asks
     no approver, writes no manifest and executes nothing. Gate precedence
-    matches enforcement order — policy denial first, then quarantine, then
-    per-call approval — so the reported gate is the first one that would
+    matches enforcement order, policy denial first, then quarantine, then
+    per-call approval, so the reported gate is the first one that would
     have stopped the call.
 
     ``executed`` means "not withheld": an allowed call is then run, and the
@@ -73,7 +73,7 @@ def classify_shadow_decision(
     has a signed approval in the manifest passes quarantine without a human
     being asked, in shadow mode exactly as under enforcement, and an
     approval that would be bypassed (pre-approved pattern / auto-approve,
-    or the caller's ``approved`` flag — never for a mandatory-human call)
+    or the caller's ``approved`` flag, never for a mandatory-human call)
     does not withhold the call.
     """
     base: dict[str, Any] = {

@@ -1,5 +1,5 @@
 """
-MatimoSync — synchronous wrapper around the async Matimo instance.
+MatimoSync, synchronous wrapper around the async Matimo instance.
 
 Designed for Django, Flask, scripting, and other sync-native Python environments
 where async/await is inconvenient.
@@ -55,11 +55,11 @@ class MatimoSync:
     @classmethod
     def init(
         cls,
-        *args: Any,  # noqa: ANN401 — mirrors Matimo.init(*args) signature
+        *args: Any,  # noqa: ANN401, mirrors Matimo.init(*args) signature
         **kwargs: Any,  # noqa: ANN401
     ) -> MatimoSync:
         """
-        Synchronous factory — mirrors ``await Matimo.init()``.
+        Synchronous factory, mirrors ``await Matimo.init()``.
 
         Accepts identical arguments to :meth:`~matimo.instance.Matimo.init`.
 
@@ -81,8 +81,8 @@ class MatimoSync:
         self,
         tool_name: str,
         params: dict[str, Any] | None = None,
-        **kwargs: Any,  # noqa: ANN401 — pass-through for credentials= etc.
-    ) -> Any:  # noqa: ANN401 — tool results are arbitrary JSON values
+        **kwargs: Any,  # noqa: ANN401, pass-through for credentials= etc.
+    ) -> Any:  # noqa: ANN401, tool results are arbitrary JSON values
         """
         Execute a tool synchronously.
 
@@ -103,7 +103,7 @@ class MatimoSync:
         """Search tools by name or description."""
         return self._instance.search_tools(query)
 
-    def reload(self) -> Any:  # noqa: ANN401 — ReloadResult but avoids circular import
+    def reload(self) -> Any:  # noqa: ANN401, ReloadResult but avoids circular import
         """Hot-reload tool definitions from disk."""
         return asyncio.run(self._instance.reload())
 
@@ -112,7 +112,7 @@ class MatimoSync:
         asyncio.run(self._instance.close())
 
     # ------------------------------------------------------------------
-    # Escape hatch — access the underlying async instance
+    # Escape hatch, access the underlying async instance
     # ------------------------------------------------------------------
 
     @property

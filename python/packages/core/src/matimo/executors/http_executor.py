@@ -1,5 +1,5 @@
 """
-HTTP executor — makes HTTP requests for 'type: http' tools.
+HTTP executor, makes HTTP requests for 'type: http' tools.
 Mirrors: packages/core/src/executors/http-executor.ts
 """
 from __future__ import annotations
@@ -95,11 +95,11 @@ class HttpExecutor:
         if tool.authentication and tool.authentication.type and tool.authentication.type.value == "basic":
             headers = self._apply_basic_auth(headers, tool, creds)
 
-        # 6. Build query params — skip optional params that were not provided
+        # 6. Build query params, skip optional params that were not provided
         query_params: dict[str, str] = {}
         for k, v in (exec_cfg.query_params or exec_cfg.params or {}).items():
             # If the value is a bare placeholder like "{cursor}", check whether the
-            # referenced param is optional and was not supplied — if so, omit it.
+            # referenced param is optional and was not supplied, if so, omit it.
             bare_match = re.fullmatch(r"\{([^}]+)\}", str(v)) if v is not None else None
             if bare_match:
                 placeholder_name = bare_match.group(1)
@@ -111,7 +111,7 @@ class HttpExecutor:
                 query_params[k] = self._template(v, working_params, creds)
             except MatimoError as exc:
                 if exc.code == ErrorCode.INVALID_PARAMETER:
-                    # Optional param not provided — omit from query string
+                    # Optional param not provided, omit from query string
                     param_def = (tool.parameters or {}).get(k)
                     is_optional = param_def is None or not getattr(param_def, "required", True)
                     if is_optional:
@@ -135,7 +135,7 @@ class HttpExecutor:
 
         # 9. Re-check SSRF against the fully-resolved URL, right before the real
         # request fires. Creation/approval-time validation only ever sees the raw,
-        # unresolved URL (with {placeholders} blanked out) — a URL like
+        # unresolved URL (with {placeholders} blanked out), a URL like
         # `http://{host}/{path}` passes that check unconditionally and is never
         # re-checked once a real value (e.g. 169.254.169.254) is substituted in.
         if is_ssrf_target(url):
@@ -211,7 +211,7 @@ class HttpExecutor:
                 cause=exc,
             )
 
-        # 11. Parse response — parsed from the manually-buffered `body` bytes
+        # 11. Parse response, parsed from the manually-buffered `body` bytes
         # above rather than response.json()/response.text, since accessing
         # httpx's cached content property after a streamed read is unreliable
         # across httpx versions (raises ResponseNotRead in some).
@@ -260,7 +260,7 @@ class HttpExecutor:
         creds: dict[str, str],
         param_definitions: dict[str, Any] | None = None,
     ) -> Any:  # noqa: ANN401
-        # Returns the same JSON-like structure (str/dict/list/None) — Any is accurate.
+        # Returns the same JSON-like structure (str/dict/list/None), Any is accurate.
         """Recursively template strings within dicts/lists.
 
         When a string value is exactly a single placeholder (e.g. ``"{page_size}"``)
@@ -348,7 +348,7 @@ class HttpExecutor:
         password = creds.get(password_env) or os.environ.get(password_env, "")
 
         if not username and not password:
-            return headers  # no basic creds available — let request proceed
+            return headers  # no basic creds available, let request proceed
 
         token = base64.b64encode(f"{username}:{password}".encode()).decode()
         headers = dict(headers)

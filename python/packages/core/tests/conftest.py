@@ -32,7 +32,7 @@ FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
 
 # ---------------------------------------------------------------------------
-# Fixture tool definitions (inline — fast, no I/O)
+# Fixture tool definitions (inline, fast, no I/O)
 # ---------------------------------------------------------------------------
 
 

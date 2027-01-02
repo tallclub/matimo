@@ -2,7 +2,7 @@
 Matimo structured logger.
 Mirrors: packages/core/src/logging/logger.ts + winston-logger.ts
 
-Uses stdlib logging — configured once via setup_logger() or MATIMO_LOG_LEVEL env var.
+Uses stdlib logging, configured once via setup_logger() or MATIMO_LOG_LEVEL env var.
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ _LEVEL_MAP: dict[str, int] = {
 }
 
 # ---------------------------------------------------------------------------
-# MatimoLogger protocol — thin adapter around stdlib Logger
+# MatimoLogger protocol, thin adapter around stdlib Logger
 # ---------------------------------------------------------------------------
 
 

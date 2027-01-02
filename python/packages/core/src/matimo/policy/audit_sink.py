@@ -1,5 +1,5 @@
 """
-Audit sinks — durable destinations for Matimo's audit events.
+Audit sinks, durable destinations for Matimo's audit events.
 
 ``on_event`` hands events to host code; an ``AuditSink`` is the same stream
 with a storage contract. ``JsonlFileSink`` appends one hash-chained JSON line
@@ -8,8 +8,8 @@ per event, so deleting, reordering or editing any line breaks
 
 A hash chain alone cannot detect *tail truncation*: deleting the last lines
 leaves a shorter chain that still verifies. ``JsonlFileSink`` therefore also
-maintains a chain-head anchor — a small commitment to ``{entries, headHash}``
-— after every write, by default in a sidecar file (``<log>.anchor.json``).
+maintains a chain-head anchor, a small commitment to ``{entries, headHash}``,
+after every write, by default in a sidecar file (``<log>.anchor.json``).
 ``verify_audit_log`` checks the log against the anchor, so a truncated tail,
 a rewritten chain, or a deleted log is reported invalid instead of passing
 as a shorter valid log.
@@ -133,7 +133,7 @@ class AuditLogVerification:
     """True only when an anchor was checked and commits to exactly this head:
     same entry count, same head hash, valid signature when signed. A valid
     but unanchored log (legacy, or ahead of its anchor after a crash) has
-    ``anchored=False`` — its tail could have been truncated undetectably."""
+    ``anchored=False``, its tail could have been truncated undetectably."""
     anchor_entries: int | None = None
     """Entry count the anchor commits to, when an anchor was read."""
     line: int | None = None
@@ -203,8 +203,8 @@ def create_audit_anchor(entries: int, head_hash: str, secret: str | None = None)
 
 
 def _anchor_problem(anchor: AuditAnchor, secret: str | None) -> str | None:
-    """Why ``anchor`` cannot be trusted, or None when it is well-formed and —
-    relative to ``secret`` — correctly signed. A signed anchor needs the
+    """Why ``anchor`` cannot be trusted, or None when it is well-formed and,
+    relative to ``secret``, correctly signed. A signed anchor needs the
     secret to check; a configured secret requires anchors to be signed."""
     if (
         anchor.version != 1
@@ -314,7 +314,7 @@ class JsonlFileSink:
                 continued from its last entry.
             anchor_store: Anchor storage. Defaults to a
                 ``FileAuditAnchorStore`` at ``<file_path>.anchor.json`` (or
-                ``anchor_path``). Pass ``False`` to disable anchoring — tail
+                ``anchor_path``). Pass ``False`` to disable anchoring, tail
                 truncation then goes undetected again.
             anchor_path: Sidecar anchor location. Mutually exclusive with
                 ``anchor_store``.
@@ -326,7 +326,7 @@ class JsonlFileSink:
         Raises ValueError when the existing log does not verify against its
         anchor (tail truncated, chain rewritten, anchor forged): continuing
         such a log would re-anchor the tampered head and launder the
-        truncation. A legacy log with no anchor is adopted as-is — its
+        truncation. A legacy log with no anchor is adopted as-is, its
         pre-anchor history cannot be proven, but every entry from the first
         new write on is anchored.
         """
@@ -390,8 +390,8 @@ def verify_audit_log(
     strict_anchor: bool = False,
 ) -> AuditLogVerification:
     """Check a JSONL audit log: sequence numbers run 1..n, every ``prevHash``
-    is the previous line's ``hash``, every ``hash`` matches its entry, and —
-    when an anchor exists (sidecar by default) — the log still reaches the
+    is the previous line's ``hash``, every ``hash`` matches its entry, and,
+    when an anchor exists (sidecar by default), the log still reaches the
     anchored head. A log shorter than its anchor is tail truncation and is
     invalid, as is a same-length log whose head hash differs from the
     anchor's.

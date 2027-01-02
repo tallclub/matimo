@@ -236,5 +236,5 @@ notes:
     pages on the same hostname as the starting URL, bounded by maxPages/maxDepth/
     maxDurationMs, and honors robots.txt by default. SSRF protections block requests
     to localhost, loopback, link-local/cloud-metadata, and RFC1918 private ranges.
-    Crawling a large or slow site can take a long time even within these bounds —
+    Crawling a large or slow site can take a long time even within these bounds,
     tune maxPages/maxDepth/maxDurationMs to the target site.

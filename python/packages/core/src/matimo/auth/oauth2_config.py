@@ -1,5 +1,5 @@
 """
-OAuth2 Configuration Types — PROVIDER-AGNOSTIC + YAML-DRIVEN.
+OAuth2 Configuration Types, PROVIDER-AGNOSTIC + YAML-DRIVEN.
 
 Mirrors: packages/core/src/auth/oauth2-config.ts
 
@@ -7,9 +7,9 @@ Matimo supports OAuth2 for any provider via YAML configuration.
 Provider definitions are loaded from tools/[provider]/definition.yaml.
 
 Configuration Priority (highest → lowest):
-  1. ``config.endpoints`` — runtime override (user provides directly)
-  2. ``OAUTH_PROVIDER_AUTH_URL`` env var — deployment override
-  3. YAML definition (tools/[provider]/definition.yaml) — package default
+  1. ``config.endpoints``, runtime override (user provides directly)
+  2. ``OAUTH_PROVIDER_AUTH_URL`` env var, deployment override
+  3. YAML definition (tools/[provider]/definition.yaml), package default
 """
 from __future__ import annotations
 
@@ -64,7 +64,7 @@ class OAuth2Token(BaseModel):
     """
     Structured token returned by OAuth2Handler.
 
-    Store this in your DB/file/cache — Matimo does NOT store tokens.
+    Store this in your DB/file/cache, Matimo does NOT store tokens.
     Pass ``access_token`` to any Matimo tool that needs OAuth.
     """
 

@@ -1,5 +1,5 @@
 """
-Agent Preflight API — "can I do this?" without doing it.
+Agent Preflight API, "can I do this?" without doing it.
 
 ``evaluate_preflight`` is the pure decision core behind
 ``Matimo.preflight()`` / ``can_i()``. It mirrors the gate order of
@@ -9,7 +9,7 @@ agent can check a call, show a human the diff, or pick the safe
 alternative before committing to anything.
 
 ``PreflightResult.to_dict()`` emits exactly the same JSON keys as the
-TypeScript SDK's ``PreflightResult`` — one wire format for agents in both
+TypeScript SDK's ``PreflightResult``, one wire format for agents in both
 languages. Secret-named parameter values are redacted in ``diff`` and
 ``safeAlternative.params``.
 
@@ -135,7 +135,7 @@ class PreflightResult:
     executed: bool = False
 
     def to_dict(self) -> dict[str, Any]:
-        """The wire format — identical keys to the TypeScript PreflightResult."""
+        """The wire format, identical keys to the TypeScript PreflightResult."""
         return {
             "tool": self.tool,
             "decision": self.decision,

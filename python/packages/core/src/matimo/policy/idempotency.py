@@ -115,7 +115,7 @@ class IdempotencyStore:
     ) -> tuple[Any, bool]:
         """
         Run ``fn`` once for (principal, tool_name, key). Returns
-        (result, replayed) — replayed only for the SAME principal.
+        (result, replayed), replayed only for the SAME principal.
         Raises IDEMPOTENCY_CONFLICT when that principal used the key
         with other params (params-hash mismatch).
         """

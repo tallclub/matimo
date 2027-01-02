@@ -1,5 +1,5 @@
 """
-Approval handler — human-in-the-loop approval gating for sensitive tools.
+Approval handler, human-in-the-loop approval gating for sensitive tools.
 Mirrors: packages/core/src/approval/approval-handler.ts
 """
 from __future__ import annotations
@@ -62,7 +62,7 @@ def definition_requires_approval(tool: ToolDefinition, mode: GovernanceMode = "s
     `requires_approval` in the YAML always wins, so a developer can opt a tool
     out with `requires_approval: false`. When it is absent, in "secure" mode
     every tool whose execution risk is medium or above needs approval by
-    default — HTTP POST/PUT/PATCH/DELETE writes, `type: command` (shell)
+    default, HTTP POST/PUT/PATCH/DELETE writes, `type: command` (shell)
     tools, and function tools declaring `risk: medium` or higher (or no risk
     at all). Wiring an `on_approval` reviewer therefore gates medium writes
     without also having to enable HITL quarantine; the two callbacks are no
@@ -94,7 +94,7 @@ class ApprovalRequest:
     tool_name: str
     description: str | None = None
     params: dict[str, Any] = field(default_factory=dict)
-    # Risk of this call, when known — approver routing matches on it.
+    # Risk of this call, when known, approver routing matches on it.
     risk_level: RiskLevel | None = None
     # Who/what asked. Routing never lets the requester approve their own call,
     # and a named approver equal to the requester is refused (self-approval).
@@ -137,7 +137,7 @@ def normalize_approval_decision(
 ) -> ApprovalDecision:
     """Normalise whatever an approval callback returned.
 
-    Only an exact ``True`` or ``approved=True`` approves — truthy stand-ins
+    Only an exact ``True`` or ``approved=True`` approves, truthy stand-ins
     (``"yes"``, ``1``, ``{"approved": "true"}``) fail closed.
     ``approver_id`` counts only as a non-empty string. Mirrors
     normalizeApprovalDecision() in TypeScript.
@@ -291,7 +291,7 @@ class ApprovalHandler:
         instance passes its own `on_approval` here).
         """
         callback = callback if callback is not None else self._callback
-        # 1-2. MATIMO_AUTO_APPROVE (CI / testing) or an approved pattern —
+        # 1-2. MATIMO_AUTO_APPROVE (CI / testing) or an approved pattern,
         # never for NEVER_PRE_APPROVED_TOOLS
         if self.is_pre_approved(request.tool_name, request.params):
             logger.debug(
@@ -326,7 +326,7 @@ class ApprovalHandler:
 
         # 4. No callback → default deny
         logger.warning(
-            "Approval required for tool '%s' but no callback configured — denying",
+            "Approval required for tool '%s' but no callback configured, denying",
             request.tool_name,
         )
         return ApprovalDecision(approved=False)

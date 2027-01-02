@@ -14,8 +14,8 @@ A tool may declare, in its YAML definition:
       description: "Restore the previous value"
 
 Preview is PURE and declarative: it runs no user code. A legacy
-``preview.code`` declaration is never executed — not by ``preview()``,
-and not while building the diff an approver decides on — because a
+``preview.code`` declaration is never executed, not by ``preview()``,
+and not while building the diff an approver decides on, because a
 hook with side effects would act before the human approve/deny
 decision (and on denial). The preview is the summary template plus
 the redacted params as ``set`` changes, claiming no before-state it
@@ -197,7 +197,7 @@ def render_template(template: str, roots: dict[str, Any], what: str) -> str:
     Render a ``{placeholder}`` template against named roots. A placeholder is
     either ``root.path`` or a bare name looked up in the first root.
     Secret-named values are redacted before rendering. Raises
-    INVALID_PARAMETER when a placeholder cannot be resolved — a declared
+    INVALID_PARAMETER when a placeholder cannot be resolved, a declared
     template naming a missing value is a definition bug, and a preview must
     not silently misdescribe the call an approver is about to allow.
     Mirrors renderTemplate() in preview.ts. Note: a legitimately-None value
@@ -220,7 +220,7 @@ def resolve_undo_params(
     """
     Resolve undo parameter templates against the original params and result.
     A template that is exactly one placeholder keeps the value's type;
-    anything else is rendered as a string. Values are NOT redacted — they
+    anything else is rendered as a string. Values are NOT redacted, they
     are inputs to the compensating call, not display text.
     Mirrors resolveUndoParams() in preview.ts.
     """
@@ -294,7 +294,7 @@ def build_preview(
 ) -> DiffPreview:
     """
     Build a DiffPreview declaratively: the summary template (or generic
-    description) plus the redacted params as ``set`` changes. Pure — no
+    description) plus the redacted params as ``set`` changes. Pure, no
     hook code is executed, so this is safe before a human approve/deny
     decision. A declared ``preview.code`` is flagged via
     ``preview_code_not_executed``, never run. Mirrors buildPreview().

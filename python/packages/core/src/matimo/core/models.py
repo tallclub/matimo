@@ -191,7 +191,7 @@ class FunctionExecution(BaseModel):
     model_config = ConfigDict(extra="allow")
 
     type: Literal["function"]
-    code: str   # path to .py (or .ts — auto-resolved to .py sibling)
+    code: str   # path to .py (or .ts, auto-resolved to .py sibling)
     timeout: int | None = None  # milliseconds
 
 
@@ -253,7 +253,7 @@ class ToolExample(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# ToolDefinition — the central model
+# ToolDefinition, the central model
 # ---------------------------------------------------------------------------
 
 
@@ -288,7 +288,7 @@ class ToolDefinition(BaseModel):
     preview: PreviewDeclaration | None = None
     undo: UndoDeclaration | None = None
 
-    # Injected programmatically after loading — not from YAML
+    # Injected programmatically after loading, not from YAML
     _definition_path: str | None = None
 
     @model_validator(mode="after")
@@ -308,7 +308,7 @@ class ToolDefinition(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# ExecutionResult / ExecutionContext — runtime types
+# ExecutionResult / ExecutionContext, runtime types
 # ---------------------------------------------------------------------------
 
 
@@ -466,7 +466,7 @@ class SkillDefinition(BaseModel):
 
 
 class SkillSummary(BaseModel):
-    """Skill summary for discovery (Level 1 — minimal context)."""
+    """Skill summary for discovery (Level 1, minimal context)."""
 
     name: str
     description: str
@@ -499,7 +499,7 @@ class SkillContentOptions(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Policy context (mirrors TS PolicyContext — imported here for circular-safety)
+# Policy context (mirrors TS PolicyContext, imported here for circular-safety)
 # ---------------------------------------------------------------------------
 
 
@@ -529,7 +529,7 @@ class ExecuteOptions(BaseModel):
     credentials: dict[str, str] | None = None
     context: PolicyContext | None = None
     """
-    Skip approval check — use when the caller (e.g. MCP layer) already confirmed
+    Skip approval check, use when the caller (e.g. MCP layer) already confirmed
     approval out-of-band. Does not override policy-level quarantine.
     """
     approved: bool | None = None

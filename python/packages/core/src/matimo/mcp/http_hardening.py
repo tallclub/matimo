@@ -52,7 +52,7 @@ def validate_allowed_origins(allowed_origins: list[str] | None) -> list[str]:
     for entry in allowed_origins or []:
         if not isinstance(entry, str) or entry.strip() == "*":
             raise MatimoError(
-                "MCP server: wildcard allowed_origins ('*') is not permitted — "
+                "MCP server: wildcard allowed_origins ('*') is not permitted, "
                 "list each exact browser origin allowed to call this server, "
                 "e.g. allowed_origins=['https://app.example.com']. "
                 "Non-browser clients need no entry.",
@@ -61,7 +61,7 @@ def validate_allowed_origins(allowed_origins: list[str] | None) -> list[str]:
         origin = normalize_origin(entry)
         if origin is None:
             raise MatimoError(
-                f"MCP server: invalid allowed_origins entry {entry!r} — expected an "
+                f"MCP server: invalid allowed_origins entry {entry!r}, expected an "
                 "exact origin like 'https://app.example.com' or 'http://localhost:5173' "
                 "(scheme + host + optional port, no path).",
                 ErrorCode.INVALID_PARAMETER,
@@ -105,7 +105,7 @@ def assert_hitl_handler(enable_hitl: bool, has_handler: bool) -> None:
     """Fail loud at startup when HITL quarantine has nobody to ask (B6)."""
     if enable_hitl and not has_handler:
         raise MatimoError(
-            "MCP server: policy enable_hitl=True but no on_hitl handler is set — "
+            "MCP server: policy enable_hitl=True but no on_hitl handler is set, "
             "quarantined calls would be denied without a human ever being asked "
             "(MCP elicitation decides per-call approval, not HITL quarantine). "
             "Pass on_hitl=<async callback> to MCPServerOptions (or on_hitl= to "

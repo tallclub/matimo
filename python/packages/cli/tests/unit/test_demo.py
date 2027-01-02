@@ -1,4 +1,4 @@
-"""``matimo demo`` — genuine end-to-end run.
+"""``matimo demo``, genuine end-to-end run.
 
 Real Matimo instance, real policy engine, local mock tools, scripted
 approver. No network, no credentials, nothing mocked except the

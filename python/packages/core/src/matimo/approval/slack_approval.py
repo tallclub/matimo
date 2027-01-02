@@ -1,5 +1,5 @@
 """
-Slack approval channel (feature 9) — mock-first.
+Slack approval channel (feature 9), mock-first.
 Mirrors typescript/packages/core/src/approval/slack-approval.ts.
 
 ``MockSlackClient`` needs no token and no network: it records the Block Kit
@@ -106,7 +106,7 @@ def create_slack_web_client(
     if not resolved:
         raise ValueError(
             "Slack live mode requires a real bot token: pass token= or set SLACK_BOT_TOKEN "
-            "(chat:write scope). Use MockSlackClient for demos/tests — it needs no token."
+            "(chat:write scope). Use MockSlackClient for demos/tests, it needs no token."
         )
     return _SlackWebClient(resolved, transport=transport, api_base_url=api_base_url)
 
@@ -117,7 +117,7 @@ def build_slack_approval_blocks(
     """Block Kit payload for one approval request. Secrets in params are redacted."""
     mentions = " ".join(f"<@{i}>" for i in (approver_ids or []))
     params = json.dumps(redact_secrets(request.params or {}), indent=2)[:1500]
-    header = f":lock: Approval needed: `{request.tool_name}`" + (f" — {mentions}" if mentions else "")
+    header = f":lock: Approval needed: `{request.tool_name}`" + (f", {mentions}" if mentions else "")
     lines = [header]
     if request.description:
         lines.append(request.description)

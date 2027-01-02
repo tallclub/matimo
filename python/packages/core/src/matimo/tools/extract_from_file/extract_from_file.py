@@ -1,4 +1,4 @@
-"""Extract-from-file tool — extract text from local/remote PDF, DOCX, TXT, and CSV files.
+"""Extract-from-file tool, extract text from local/remote PDF, DOCX, TXT, and CSV files.
 
 Mirrors: typescript/packages/core/tools/extract_from_file/extract_from_file.ts
 """
@@ -61,7 +61,7 @@ def _count_words(text: str) -> int:
 
 
 def _analyze_csv(text: str) -> tuple[int, int]:
-    """Return (row_count, column_count) — row_count excludes the header row."""
+    """Return (row_count, column_count), row_count excludes the header row."""
     reader = csv.reader(io.StringIO(text))
     rows = [row for row in reader if row]
     column_count = len(rows[0]) if rows else 0

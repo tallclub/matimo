@@ -1,4 +1,4 @@
-"""matimo_create_skill — create a new skill (SKILL.md) on disk."""
+"""matimo_create_skill, create a new skill (SKILL.md) on disk."""
 from __future__ import annotations
 
 import logging

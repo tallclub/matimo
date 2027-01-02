@@ -1,5 +1,5 @@
 """
-Matimo Python SDK — Public API
+Matimo Python SDK, Public API
 ================================
 
 Write tools once in YAML, use them everywhere.
@@ -373,7 +373,7 @@ def get_core_tools_path() -> str:
         return str(Path(__file__).parent / "tools")
 
 # ---------------------------------------------------------------------------
-# Integrations (lazy — raise ImportError with hint on missing optional dep)
+# Integrations (lazy, raise ImportError with hint on missing optional dep)
 # ---------------------------------------------------------------------------
 
 

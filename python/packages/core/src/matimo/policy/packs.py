@@ -1,7 +1,7 @@
 """
 Built-in policy packs: ready-made rule sets for common agent workflows.
 
-A policy pack is plain data — an ordered list of rules. ``evaluate_policy_pack``
+A policy pack is plain data, an ordered list of rules. ``evaluate_policy_pack``
 walks the rules in order; the first rule whose tool-name pattern matches and
 whose optional parameter condition holds decides the call. When no rule
 matches, the pack's default decision applies (``allow`` for every built-in
@@ -10,12 +10,12 @@ pack, so a pack only ever *adds* gates for the workflow it describes).
 Packs are advisory inputs to your own gate, not a replacement for the policy
 engine: wire the decision into your approval flow, e.g. treat
 ``require_approval`` as "ask a human" and ``block`` as "never run".
-Thresholds are starting points — copy a pack with ``create_policy_pack`` and
+Thresholds are starting points, copy a pack with ``create_policy_pack`` and
 tune the numbers to your business.
 
 Money units: thresholds are in *major* currency units (e.g. dollars),
 except the ``stripe_*`` rules, whose ``amount`` is in *minor* units (cents
-for USD-style currencies) and whose thresholds are scaled accordingly — a
+for USD-style currencies) and whose thresholds are scaled accordingly, a
 $150 Stripe refund is ``amount=15000`` and must not trip a "over 10000"
 block. Params named ``*_cents`` / ``*_minor`` / ``*_paise`` are converted
 from minor units before comparison. For zero-decimal currencies (e.g. JPY)
@@ -146,7 +146,7 @@ _READ_VERBS = frozenset(
     ).split()
 )
 # Write verbs: any of these segments disqualifies a name as read-only.
-# Defence-in-depth only — the default-deny rule below means a verb
+# Defence-in-depth only, the default-deny rule below means a verb
 # nobody listed (mark/reset/override yesterday, a novel verb tomorrow)
 # is still not read-only, because it is not a known segment.
 _WRITE_VERBS = frozenset(
@@ -213,7 +213,7 @@ def is_read_only_tool_name(tool_name: str) -> bool:
     ``frobnicate_refund_status`` or ``get_and_frobnicate_refund_status``
     are NOT read-only, while ``get_refund_status`` and
     ``stripe_get_refund_status`` are. A name with no verb at all
-    (``refund_status``) is not read-only either — ambiguity goes to
+    (``refund_status``) is not read-only either, ambiguity goes to
     approval, never to allow. Mirrors isReadOnlyToolName in packs.ts.
     """
     segments = _tool_name_segments(tool_name)

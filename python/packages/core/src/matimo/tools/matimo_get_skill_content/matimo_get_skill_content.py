@@ -1,4 +1,4 @@
-"""matimo_get_skill_content — load only specific sections of a skill."""
+"""matimo_get_skill_content, load only specific sections of a skill."""
 from __future__ import annotations
 
 import logging

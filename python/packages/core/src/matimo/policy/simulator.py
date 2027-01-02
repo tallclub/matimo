@@ -3,8 +3,8 @@ Policy simulator / replay.
 Mirrors: packages/core/src/policy/simulator.ts
 
 Replays recorded tool calls against a candidate policy and reports, per
-call, what the candidate policy *would* have done — allow it, require a
-human approval, or block it — plus the diff against the decision that was
+call, what the candidate policy *would* have done, allow it, require a
+human approval, or block it, plus the diff against the decision that was
 recorded at the time. It NEVER executes a tool, never asks a human, and
 reads no environment variables: the same input always produces the same
 report, in this SDK and in the TypeScript SDK
@@ -186,7 +186,7 @@ def simulate_policy(
     ``policy`` is the candidate PolicyConfig (or a dict with policy.yaml /
     TypeScript camelCase keys); ignored when ``engine`` is given.
     ``governance_mode`` defaults to the candidate policy's governance mode,
-    else "secure" — as in execute(). ``scan_all_params`` scans every string
+    else "secure", as in execute(). ``scan_all_params`` scans every string
     param for destructive keywords, as MATIMO_APPROVAL_SCAN_ALL_PARAMS=true
     does at runtime; by default only a command tool's ``command`` param and
     any ``sql`` param are scanned. Calls may be RecordedCall objects or
@@ -328,7 +328,7 @@ def format_simulation_report(report: SimulationReport) -> str:
     """Human-readable report. Byte-identical to the TypeScript formatter."""
     s = report.summary
     lines = [
-        f"Policy simulation: {s.total} call(s) — would_allow {s.would_allow}, "
+        f"Policy simulation: {s.total} call(s), would_allow {s.would_allow}, "
         f"would_require_approval {s.would_require_approval}, "
         f"would_block {s.would_block}; changed {s.changed}, "
         f"unchanged {s.unchanged}, "
@@ -339,7 +339,7 @@ def format_simulation_report(report: SimulationReport) -> str:
             recorded = "no recorded decision"
         else:
             recorded = f"recorded {r.recorded_decision}" + (", changed" if r.changed else "")
-        lines.append(f"#{r.index + 1} {r.tool_name}: {r.outcome} ({recorded}, gate {r.gate}) — {r.reason}")
+        lines.append(f"#{r.index + 1} {r.tool_name}: {r.outcome} ({recorded}, gate {r.gate}), {r.reason}")
     return "\n".join(lines)
 
 
@@ -400,7 +400,7 @@ def _parse_items(text: str, label: str) -> list[Any]:
     try:
         parsed = json.loads(trimmed)
     except json.JSONDecodeError:
-        # Not one JSON document — try JSONL, one object per line.
+        # Not one JSON document, try JSONL, one object per line.
         items: list[Any] = []
         for i, line in enumerate(line for line in trimmed.split("\n") if line.strip() != ""):
             try:

@@ -1,5 +1,5 @@
 """
-OAuth2Handler — Provider-Agnostic OAuth2 Flow Manager.
+OAuth2Handler, Provider-Agnostic OAuth2 Flow Manager.
 
 Mirrors: packages/core/src/auth/oauth2-handler.ts
 
@@ -85,7 +85,7 @@ class OAuth2Handler:
         Resolve OAuth2 endpoints with layered configuration.
 
         Priority (highest → lowest):
-          1. config.endpoints — user provided at runtime
+          1. config.endpoints, user provided at runtime
           2. Environment variables: OAUTH_{PROVIDER}_AUTH_URL, …
           3. YAML definition from provider loader
         """
@@ -206,7 +206,7 @@ class OAuth2Handler:
 
         if not current_token.refresh_token:
             raise MatimoError(
-                f"Cannot refresh token for user: {user_id} — no refresh_token available",
+                f"Cannot refresh token for user: {user_id}, no refresh_token available",
                 ErrorCode.AUTH_FAILED,
                 details={"user_id": user_id, "provider": self._config.provider},
             )
@@ -257,7 +257,7 @@ class OAuth2Handler:
                     },
                 )
         except Exception:  # noqa: BLE001, S110
-            # Intentionally silent — token may already be revoked before this call
+            # Intentionally silent, token may already be revoked before this call
             pass
 
     def is_token_valid(self, token: OAuth2Token) -> bool:

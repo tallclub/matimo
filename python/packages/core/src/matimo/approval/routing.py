@@ -6,7 +6,7 @@ A request is matched to the first route whose tool glob / risk /
 numeric-param threshold fits; that tier's approvers are asked in parallel
 until ``quorum`` approve (or enough deny that quorum is impossible); if the
 tier does not decide within its SLA the request escalates to the next tier.
-Exhausting every tier denies — silence is never consent. The requester can
+Exhausting every tier denies, silence is never consent. The requester can
 never approve their own request (two-person rule).
 """
 
