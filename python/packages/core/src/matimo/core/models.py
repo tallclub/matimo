@@ -12,6 +12,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from matimo.policy.preview import PreviewDeclaration, UndoDeclaration
+
 # ---------------------------------------------------------------------------
 # Parameter
 # ---------------------------------------------------------------------------
@@ -34,7 +36,14 @@ class Parameter(BaseModel):
     description: str = ""
     required: bool | None = None
     enum: list[str | int | bool] | None = None
+    # Regex the supplied string value must match in full, enforced before
+    # policy/approval/execution (pins provider host parts; see
+    # core/parameter_pattern.py).
+    pattern: str | None = None
     default: Any = None
+    # Inclusive bounds for type=number parameters, enforced before execution.
+    min: float | None = None
+    max: float | None = None
     examples: list[Any] | None = None
     # Nested types
     items: Parameter | None = None          # for type=array
@@ -140,6 +149,10 @@ class HttpExecution(BaseModel):
     body: Any = None
     params: dict[str, str] = Field(default_factory=dict)
     query_params: dict[str, str] = Field(default_factory=dict)
+    # Hostnames this tool may call: exact hosts, or "*.example.com" for
+    # any subdomain. Enforced on the fully-resolved URL before headers
+    # (and credentials) are templated or sent.
+    allowed_hosts: list[str] = Field(default_factory=list)
     parameter_encodings: list[ParameterEncoding] = Field(default_factory=list)
     parameter_encoding: list[ParameterEncodingConfig] = Field(default_factory=list)
     timeout: int | None = None  # milliseconds
@@ -270,6 +283,10 @@ class ToolDefinition(BaseModel):
     deprecation_message: str | None = None
     tags: list[str] = Field(default_factory=list)
     status: ToolStatus = ToolStatus.STABLE
+    # Diff-preview declaration (summary template and/or code hook) and
+    # undo/compensating-action declaration. See policy/preview.py.
+    preview: PreviewDeclaration | None = None
+    undo: UndoDeclaration | None = None
 
     # Injected programmatically after loading — not from YAML
     _definition_path: str | None = None

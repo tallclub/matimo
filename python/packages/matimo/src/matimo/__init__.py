@@ -28,7 +28,7 @@ try:
     from importlib.metadata import version as _pkg_version
     __version__ = _pkg_version("matimo")
 except Exception:
-    __version__ = "0.5.0"  # fallback for editable / source installs
+    __version__ = "0.6.0"  # fallback for editable / source installs
 
 # ---------------------------------------------------------------------------
 # matimo-core re-exports
@@ -37,13 +37,38 @@ except Exception:
 # ---------------------------------------------------------------------------
 
 # Approval
+from matimo.approval.channels import (  # noqa: E402
+    ApprovalChannelRequest,
+    EmailApprovalChannel,
+    MobilePushApprovalChannel,
+    MultiChannelApprovalChannel,
+    TeamsApprovalChannel,
+    TelegramApprovalChannel,
+    create_approval_callback,
+    parse_approval_decision,
+    redact_params,
+)
 from matimo.approval.handler import (  # noqa: E402
     ApprovalCallback,
+    ApprovalDecision,
     ApprovalHandler,
     ApprovalRequest,
     definition_requires_approval,
     get_global_approval_handler,
+    is_waiver_strict_mode,
     set_global_approval_handler,
+)
+from matimo.approval.async_approval import (  # noqa: E402
+    DEFAULT_ASYNC_APPROVAL_TTL_SECONDS,
+    MAX_ASYNC_APPROVAL_TTL_SECONDS,
+    AsyncApprovalRecord,
+    AsyncApprovalStatus,
+    AsyncApprovalStore,
+    AsyncApprovalTicket,
+    AsyncApprovalView,
+    hash_approval_params,
+    hash_approval_token,
+    sign_approval_snapshot,
 )
 
 # Auth
@@ -92,6 +117,10 @@ from matimo.core.models import (  # noqa: E402
     ValidationError,
     ValidationResult,
 )
+from matimo.core.parameter_validation import (  # noqa: E402
+    assert_valid_tool_parameters,
+    validate_tool_parameters,
+)
 from matimo.core.registry import ToolRegistry  # noqa: E402
 
 # Skills
@@ -121,11 +150,16 @@ from matimo.encodings.parameter_encoding import apply_parameter_encodings  # noq
 
 # Errors
 from matimo.errors import (  # noqa: E402
+    ERROR_REDACTED,
     ErrorCode,
     MatimoError,
+    SanitizedCauseError,
     create_execution_error,
     create_validation_error,
     from_http_error,
+    redact_sensitive_text,
+    sanitize_error_cause,
+    sanitize_error_value,
 )
 
 # Executors
@@ -157,26 +191,128 @@ from matimo.mcp.server import MCPServer, MCPServerOptions, create_mcp_server  # 
 from matimo.mcp.tool_converter import convert_parameters_to_mcp_schema  # noqa: E402
 
 # Policy
-from matimo.policy.approval_manifest import ApprovalManifest, ApprovalRecord  # noqa: E402
+from matimo.policy.approval_manifest import (  # noqa: E402
+    MIN_APPROVAL_SECRET_LENGTH,
+    ApprovalManifest,
+    ApprovalRecord,
+    approval_secret_problem,
+    timing_safe_equal_strings,
+)
 from matimo.policy.audit_sink import (  # noqa: E402
+    AUDIT_ANCHOR_SECRET_ENV,
     AUDIT_GENESIS_HASH,
+    AuditAnchor,
+    AuditAnchorStore,
     AuditLogVerification,
     AuditSink,
+    FileAuditAnchorStore,
     JsonlFileSink,
+    create_audit_anchor,
+    default_audit_anchor_path,
     hash_audit_entry,
     redact_secrets,
     verify_audit_log,
 )
 from matimo.policy.content_validator import ContentViolation, validate_tool_content  # noqa: E402
 from matimo.policy.default_policy import DefaultPolicyEngine, PolicyEngine, get_tier_for_tool  # noqa: E402
+from matimo.policy.evidence import (  # noqa: E402
+    EVIDENCE_FORMAT,
+    EvidenceBundleVerification,
+    build_evidence_bundle,
+    evidence_to_csv,
+    export_evidence_bundle,
+    read_audit_log,
+    verify_evidence_bundle,
+)
+from matimo.policy.denial import (  # noqa: E402
+    DENIAL_CODES,
+    DenialCode,
+    DenialInput,
+    SafeAlternative,
+    StructuredDenial,
+    build_denial,
+    default_safe_alternative,
+    denial_code_for_policy_reason,
+    denial_details,
+    get_denial,
+    is_denial,
+)
+from matimo.policy.delegation import (  # noqa: E402
+    DelegatedAgent,
+    DelegationGrant,
+    attenuation_problems,
+    resolve_delegation,
+    risk_rank,
+    tool_pattern_is_subset,
+    tool_pattern_matches,
+)
+from matimo.policy.idempotency import IdempotencyStore, idempotency_principal, params_fingerprint  # noqa: E402
 from matimo.policy.integrity_tracker import IntegrityAction, ToolIntegrityTracker  # noqa: E402
+from matimo.policy.packs import (  # noqa: E402
+    PolicyPack,
+    PolicyPackEvaluation,
+    PolicyPackRule,
+    create_policy_pack,
+    evaluate_policy_pack,
+    evaluate_policy_packs,
+    get_policy_pack,
+    is_read_only_tool_name,
+    list_policy_packs,
+)
+from matimo.policy.otel import OtelAuditSink, OtelSpanData, event_to_span  # noqa: E402
+from matimo.policy.budgets import BudgetDecision, BudgetGuard, KillSwitch  # noqa: E402
 from matimo.policy.policy_loader import load_policy_from_file  # noqa: E402
+from matimo.policy.preview import (  # noqa: E402
+    ChangeKind,
+    DiffPreview,
+    ExecutionReceipt,
+    PreviewChange,
+    PreviewDeclaration,
+    UndoDeclaration,
+    build_preview,
+    normalize_change,
+    render_template,
+    resolve_undo_params,
+    validate_preview_undo,
+)
+from matimo.policy.preflight import (  # noqa: E402
+    PreflightCode,
+    PreflightDecision,
+    PreflightDiffEntry,
+    PreflightInput,
+    PreflightLimitExceeded,
+    PreflightOptions,
+    PreflightParameterError,
+    PreflightResult,
+    PreflightSafeAlternative,
+    check_preflight_parameters,
+    evaluate_preflight,
+)
 from matimo.policy.risk_classifier import (  # noqa: E402
     classify_execution_risk,
     classify_risk,
     meets_risk_threshold,
 )
+from matimo.policy.simulator import (  # noqa: E402
+    RecordedCall,
+    SimulationGate,
+    SimulationOutcome,
+    SimulationReport,
+    SimulationResult,
+    SimulationSummary,
+    format_simulation_report,
+    parse_recorded_calls,
+    parse_tool_definitions,
+    simulate_policy,
+)
+from matimo.policy.shadow import (  # noqa: E402
+    ShadowDecisionKind,
+    ShadowGate,
+    assert_enforcement_mode,
+    classify_shadow_decision,
+)
 from matimo.policy.types import (  # noqa: E402
+    EnforcementMode,
     GovernanceMode,
     HITLCallback,
     HITLRequest,
@@ -297,6 +433,41 @@ def get_core_tools_path() -> str:
     raise FileNotFoundError("Could not locate matimo bundled tools directory")
 
 
+from matimo.approval.routing import (  # noqa: E402
+    ApprovalRoute,
+    ApproverFn,
+    ApproverTier,
+    RoutedApprovalOptions,
+    RoutingEvent,
+    RoutingEventType,
+    create_routed_approval_callback,
+    resolve_route,
+)
+from matimo.approval.slack_approval import (  # noqa: E402
+    SLACK_APPROVE_ACTION,
+    SLACK_DENY_ACTION,
+    MockSlackClient,
+    RecordedSlackMessage,
+    SlackActionPayload,
+    SlackApprovalHandler,
+    SlackApprovalOptions,
+    SlackClient,
+    SlackPostMessage,
+    SlackWebClientOptions,
+    build_slack_approval_blocks,
+    create_slack_web_client,
+)
+from matimo.mcp.client_governance import (  # noqa: E402
+    GovernedMcpClient,
+    GovernedMcpClientOptions,
+    McpClientLike,
+    McpGovernanceEvent,
+    McpGovernanceEventType,
+    McpToolInfo,
+    classify_mcp_tool_risk,
+    govern_mcp_client,
+)
+
 __all__ = [
     # Core models
     "ToolDefinition", "Parameter", "ParameterType", "AuthConfig", "AuthType",
@@ -322,21 +493,59 @@ __all__ = [
     "OAuth2Handler", "OAuth2ProviderLoader",
     "OAuth2Config", "OAuth2Token", "AuthorizationOptions", "TokenResponse",
     # Approval
-    "ApprovalHandler", "ApprovalRequest", "ApprovalCallback",
+    "ApprovalHandler", "ApprovalRequest", "ApprovalCallback", "ApprovalDecision",
     "get_global_approval_handler", "set_global_approval_handler",
-    "definition_requires_approval",
+    "definition_requires_approval", "is_waiver_strict_mode",
+    "AsyncApprovalStore", "AsyncApprovalTicket", "AsyncApprovalView",
+    "AsyncApprovalRecord", "AsyncApprovalStatus",
+    "hash_approval_token", "hash_approval_params", "sign_approval_snapshot",
+    "DEFAULT_ASYNC_APPROVAL_TTL_SECONDS", "MAX_ASYNC_APPROVAL_TTL_SECONDS",
+    "ApprovalChannelRequest", "EmailApprovalChannel", "TeamsApprovalChannel",
+    "TelegramApprovalChannel", "MobilePushApprovalChannel",
+    "MultiChannelApprovalChannel", "create_approval_callback",
+    "parse_approval_decision", "redact_params",
     # Encodings
     "apply_parameter_encodings",
     # Policy
     "PolicyEngine", "DefaultPolicyEngine", "PolicyConfig",
     "PolicyDecision", "PolicyAllowed", "PolicyDenied", "PolicyPendingApproval",
     "RiskLevel", "PolicyTier", "MatimoEvent", "MatimoEventHandler", "GovernanceMode",
+    "EnforcementMode", "ShadowDecisionKind", "ShadowGate",
+    "classify_shadow_decision", "assert_enforcement_mode",
     "HITLCallback", "HITLRequest", "ContentViolation", "validate_tool_content",
+    "validate_tool_parameters", "assert_valid_tool_parameters",
     "classify_risk", "classify_execution_risk", "meets_risk_threshold",
     "get_tier_for_tool", "ToolIntegrityTracker", "IntegrityAction",
-    "ApprovalManifest", "ApprovalRecord", "load_policy_from_file",
+    "ApprovalManifest", "ApprovalRecord", "approval_secret_problem",
+    "timing_safe_equal_strings", "MIN_APPROVAL_SECRET_LENGTH", "load_policy_from_file",
+    "simulate_policy", "parse_recorded_calls", "parse_tool_definitions",
+    "format_simulation_report", "RecordedCall", "SimulationOutcome",
+    "SimulationGate", "SimulationResult", "SimulationSummary", "SimulationReport",
+    "PolicyPack", "PolicyPackRule", "PolicyPackEvaluation",
+    "list_policy_packs", "get_policy_pack", "create_policy_pack",
+    "evaluate_policy_pack", "evaluate_policy_packs", "is_read_only_tool_name",
+    "evaluate_preflight", "check_preflight_parameters",
+    "PreflightResult", "PreflightOptions", "PreflightInput", "PreflightDecision",
+    "PreflightCode", "PreflightDiffEntry", "PreflightSafeAlternative",
+    "PreflightParameterError", "PreflightLimitExceeded",
+    "EVIDENCE_FORMAT", "EvidenceBundleVerification", "build_evidence_bundle",
+    "evidence_to_csv", "export_evidence_bundle", "read_audit_log",
+    "verify_evidence_bundle", "OtelAuditSink", "OtelSpanData", "event_to_span",
+    "build_denial", "denial_details", "denial_code_for_policy_reason",
+    "default_safe_alternative", "get_denial", "is_denial", "DENIAL_CODES",
+    "DenialCode", "DenialInput", "SafeAlternative", "StructuredDenial",
+    "BudgetGuard", "BudgetDecision", "KillSwitch",
     "AuditSink", "JsonlFileSink", "AuditLogVerification", "verify_audit_log",
+    "AuditAnchor", "AuditAnchorStore", "FileAuditAnchorStore",
+    "create_audit_anchor", "default_audit_anchor_path",
     "redact_secrets", "hash_audit_entry", "AUDIT_GENESIS_HASH",
+    "AUDIT_ANCHOR_SECRET_ENV",
+    "PreviewDeclaration", "UndoDeclaration", "DiffPreview", "PreviewChange",
+    "ChangeKind", "ExecutionReceipt", "build_preview", "normalize_change",
+    "render_template", "resolve_undo_params", "validate_preview_undo",
+    "DelegatedAgent", "DelegationGrant", "resolve_delegation",
+    "attenuation_problems", "tool_pattern_matches", "tool_pattern_is_subset",
+    "risk_rank", "IdempotencyStore", "params_fingerprint", "idempotency_principal",
     # MCP
     "MCPServer", "MCPServerOptions", "create_mcp_server",
     "convert_parameters_to_mcp_schema",
@@ -355,8 +564,12 @@ __all__ = [
     # Errors
     "MatimoError", "ErrorCode",
     "create_execution_error", "create_validation_error", "from_http_error",
+    "redact_sensitive_text", "sanitize_error_value", "sanitize_error_cause",
+    "SanitizedCauseError", "ERROR_REDACTED",
     # Instance
     "Matimo", "MatimoSync", "matimo", "InitOptions", "ReloadResult",
     # Core tools path
     "get_core_tools_path",
+    # Re-exported (meta-package parity)
+    "ApprovalRoute", "ApproverFn", "ApproverTier", "RoutedApprovalOptions", "RoutingEvent", "RoutingEventType", "create_routed_approval_callback", "resolve_route", "SlackApprovalHandler", "SlackApprovalOptions", "MockSlackClient", "SlackClient", "SlackPostMessage", "RecordedSlackMessage", "SlackActionPayload", "SlackWebClientOptions", "create_slack_web_client", "build_slack_approval_blocks", "SLACK_APPROVE_ACTION", "SLACK_DENY_ACTION", "GovernedMcpClient", "GovernedMcpClientOptions", "McpToolInfo", "McpClientLike", "McpGovernanceEvent", "McpGovernanceEventType", "classify_mcp_tool_risk", "govern_mcp_client",
 ]

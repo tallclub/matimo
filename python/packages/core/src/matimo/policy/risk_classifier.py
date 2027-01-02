@@ -68,7 +68,13 @@ def classify_risk(tool: ToolDefinition) -> RiskLevel:
     """
     automatic_risk = _classify_automatic_risk(tool)
     if tool.risk:
-        return max_risk(automatic_risk, RiskLevel(tool.risk))
+        try:
+            declared = RiskLevel(tool.risk)
+        except ValueError:
+            # An unparseable declared risk must fail closed, never crash
+            # the gate (doctor reads raw definitions) or rank as low.
+            return RiskLevel.CRITICAL
+        return max_risk(automatic_risk, declared)
     return automatic_risk
 
 
@@ -87,7 +93,13 @@ def classify_execution_risk(tool: ToolDefinition) -> RiskLevel:
     """
     if tool.execution.type != "function":
         return classify_risk(tool)
-    declared = RiskLevel(tool.risk) if tool.risk else RiskLevel.HIGH
+    if tool.risk:
+        try:
+            declared = RiskLevel(tool.risk)
+        except ValueError:
+            return RiskLevel.CRITICAL
+    else:
+        declared = RiskLevel.HIGH
     return max_risk(declared, RiskLevel.HIGH) if tool.requires_approval else declared
 
 

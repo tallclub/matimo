@@ -35,6 +35,8 @@ def load_policy_from_file(
       protectedNamespaces: [matimo_]
       enableHITL: false
       quarantineRiskLevels: [medium]
+      governanceMode: secure
+      enforcement: enforce
 
     Raises:
         MatimoError(FILE_NOT_FOUND) if the file does not exist.

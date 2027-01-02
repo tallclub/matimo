@@ -761,8 +761,9 @@ class TestMatimoInstanceMissingLines:
             matimo_logger=MagicMock(),
         )
         with patch.object(matimo._command_executor, "execute", new=AsyncMock(return_value={"ok": True})):
-            # command tools need per-call approval by default; approve out of band
-            result = await matimo.execute("cmd_tool", {}, approved=True)
+            # command tools need per-call approval by default; host approves
+            matimo.set_approval_callback(AsyncMock(return_value=True))
+            result = await matimo.execute("cmd_tool", {})
         assert result["ok"] is True
 
     @pytest.mark.asyncio
@@ -775,6 +776,7 @@ class TestMatimoInstanceMissingLines:
         fn_tool = ToolDefinition(
             name="fn_tool",
             description="test",
+            risk="low",
             execution=FunctionExecution(type="function", code=str(py_file)),
         )
         fn_tool.set_definition_path(str(tmp_path / "definition.yaml"))
@@ -1175,8 +1177,9 @@ class TestInstanceSkillsAndCoverage:
         instance = await Matimo.init(core_tools_dir)
         reload_result = ReloadResult(loaded=5, removed=1, revalidated=0, rejected=[])
         with patch.object(instance, "reload", new=AsyncMock(return_value=reload_result)):
-            # matimo_reload_tools declares requires_approval; approve out of band
-            result = await instance.execute("matimo_reload_tools", {}, approved=True)
+            # matimo_reload_tools declares requires_approval; host approves
+            instance.set_approval_callback(AsyncMock(return_value=True))
+            result = await instance.execute("matimo_reload_tools", {})
         assert result["success"] is True
         assert result["loaded"] == 5
         assert result["removed"] == 1

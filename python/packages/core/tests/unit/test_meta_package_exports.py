@@ -33,3 +33,24 @@ def test_new_risk_helpers_import_from_matimo() -> None:
 
     assert callable(classify_execution_risk)
     assert meets_risk_threshold("high", "medium") is True
+
+
+def test_routing_slack_mcp_names_import_from_matimo() -> None:
+    """Features 8-10 public names must be reachable from the meta package,
+    at parity with the TypeScript index exports."""
+    import matimo
+
+    for name in (
+        "ApprovalRoute", "ApproverFn", "ApproverTier", "RoutedApprovalOptions",
+        "RoutingEvent", "RoutingEventType", "create_routed_approval_callback",
+        "resolve_route", "SlackApprovalHandler", "SlackApprovalOptions",
+        "MockSlackClient", "SlackClient", "SlackPostMessage",
+        "RecordedSlackMessage", "SlackActionPayload", "SlackWebClientOptions",
+        "create_slack_web_client", "build_slack_approval_blocks",
+        "SLACK_APPROVE_ACTION", "SLACK_DENY_ACTION", "GovernedMcpClient",
+        "GovernedMcpClientOptions", "McpToolInfo", "McpClientLike",
+        "McpGovernanceEvent", "McpGovernanceEventType",
+        "classify_mcp_tool_risk", "govern_mcp_client",
+    ):
+        assert hasattr(matimo, name), name
+        assert name in matimo.__all__, name

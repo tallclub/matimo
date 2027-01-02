@@ -1,0 +1,63 @@
+name: shopify_cancel_order
+version: '1.0.0'
+description: Cancel an order. Refunds/restocking are separate steps in Shopify; this only cancels. Always requires human approval.
+risk: high
+requires_approval: true
+
+parameters:
+  shop_domain:
+    type: string
+    required: true
+    pattern: '^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.myshopify\.com$'
+    description: Shop domain, e.g. my-store.myshopify.com. Must be a *.myshopify.com host; no scheme, path, port or other domain.
+  order_id:
+    type: number
+    required: true
+    description: Order id.
+  reason:
+    type: string
+    required: false
+    description: customer, fraud, inventory, declined or other.
+  email:
+    type: boolean
+    required: false
+    description: Whether to email the customer about the cancellation.
+
+execution:
+  type: http
+  method: POST
+  url: 'https://{shop_domain}/admin/api/2024-10/orders/{order_id}/cancel.json'
+  allowed_hosts: ['*.myshopify.com']
+  headers:
+    X-Shopify-Access-Token: '{MATIMO_SHOPIFY_ACCESS_TOKEN}'
+    Content-Type: application/json
+  body:
+    reason: '{reason}'
+    email: '{email}'
+  timeout: 30000
+
+authentication:
+  type: bearer
+  location: header
+  name: X-Shopify-Access-Token
+  notes:
+    env: MATIMO_SHOPIFY_ACCESS_TOKEN
+
+output_schema:
+  type: object
+  properties:
+    success: { type: boolean }
+    data: { type: object }
+    statusCode: { type: number }
+  required: [success, statusCode]
+
+error_handling:
+  retry: 0
+
+examples:
+  - name: 'shopify_cancel_order example'
+    params:
+      shop_domain: 'my-store.myshopify.com'
+      order_id: 987654321
+      reason: 'customer'
+    expected_result: 'Cancelled order object.'

@@ -87,6 +87,13 @@ class TestRiskClassifier:
         )
         assert classify_risk(tool) == RiskLevel.CRITICAL
 
+    def test_invalid_declared_risk_fails_closed_critical(self) -> None:
+        # 'spicy' must not crash the gate or rank as low (doctor reads raw
+        # definitions; a medium write with a bogus risk stays gated).
+        tool = _make_http_tool(method="POST")
+        tool.risk = "spicy"
+        assert classify_risk(tool) == RiskLevel.CRITICAL
+
     def test_declared_risk_can_raise_automatic_risk(self) -> None:
         # HTTP GET is automatically LOW — declaring 'high' should raise it.
         tool = _make_http_tool(method="GET")
@@ -423,6 +430,32 @@ class TestDefaultPolicyEngine:
             description="forged",
             requires_approval=True,
             status=ToolStatus.APPROVED,  # not 'draft' — self-declared, never legitimately approved
+            execution=HttpExecution(type="http", method="GET", url="https://api.example.com/data"),
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tool.set_definition_path(f"{tmpdir}/definition.yaml")
+            engine.register_untrusted_path(tmpdir)
+            ctx = PolicyContext(agent_id="a1")
+            result = engine.can_create(ctx, tool)
+        assert result.allowed is False
+
+    def test_can_create_rejects_hand_edited_approved_status_even_with_hitl(self) -> None:
+        """
+        With HITL quarantine enabled, a forged/edited `status: approved` must
+        still be denied outright — never quarantined. Quarantine would register
+        the tool and a generic HITL approval at execution time would re-sign
+        the edited definition without matimo_approve_tool's admin/creator
+        checks (post-approval edit voids approval).
+        """
+        import tempfile
+        engine = DefaultPolicyEngine(
+            config=PolicyConfig(enable_hitl=True, quarantine_risk_levels=["medium", "high"])
+        )
+        tool = ToolDefinition(
+            name="forged_tool",
+            description="forged",
+            requires_approval=True,
+            status=ToolStatus.APPROVED,
             execution=HttpExecution(type="http", method="GET", url="https://api.example.com/data"),
         )
         with tempfile.TemporaryDirectory() as tmpdir:

@@ -14,6 +14,7 @@ from typing import Any
 import httpx
 
 from matimo.core.models import HttpExecution, ToolDefinition
+from matimo.core.parameter_pattern import assert_allowed_host
 from matimo.encodings.parameter_encoding import apply_parameter_encodings
 from matimo.errors import ErrorCode, MatimoError, from_http_error
 from matimo.policy.content_validator import is_ssrf_target
@@ -78,6 +79,12 @@ class HttpExecutor:
 
         # 3. Template URL + validate all placeholders are present
         url = self._template(exec_cfg.url, working_params, creds)
+
+        # 3b. Host allowlist on the fully-resolved URL, before headers /
+        # credentials are templated: a credential must never be dispatched
+        # to a host the tool did not declare, however the URL parameters
+        # were supplied.
+        assert_allowed_host(tool.name, url, exec_cfg.allowed_hosts)
 
         # 4. Template headers
         headers: dict[str, str] = {}
@@ -184,21 +191,25 @@ class HttpExecutor:
                 response.raise_for_status()
         except httpx.TimeoutException as exc:
             duration = time.monotonic() - start
-            raise MatimoError(
+            # No `from exc` below: that would re-attach the raw httpx
+            # exception (request headers/credentials) over the sanitised cause.
+            raise MatimoError(  # noqa: B904
                 f"Tool '{tool.name}' timed out after {duration:.1f}s",
                 ErrorCode.TIMEOUT,
                 {"tool_name": tool.name, "timeout_ms": timeout_ms},
                 cause=exc,
-            ) from exc
+            )
         except httpx.HTTPStatusError as exc:
-            raise from_http_error(exc, f"HTTP error executing tool '{tool.name}'") from exc
+            raise from_http_error(  # noqa: B904
+                exc, f"HTTP error executing tool '{tool.name}'"
+            )
         except httpx.RequestError as exc:
-            raise MatimoError(
+            raise MatimoError(  # noqa: B904
                 f"Network error executing tool '{tool.name}': {exc}",
                 ErrorCode.NETWORK_ERROR,
                 {"tool_name": tool.name},
                 cause=exc,
-            ) from exc
+            )
 
         # 11. Parse response — parsed from the manually-buffered `body` bytes
         # above rather than response.json()/response.text, since accessing
