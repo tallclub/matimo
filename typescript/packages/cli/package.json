@@ -26,12 +26,13 @@
   ],
   "dependencies": {
     "@matimo/core": "workspace:*",
-    "tsx": "^4.23.15",
-    "js-yaml": "^5.4.2"
+    "js-yaml": "^5.4.2",
+    "tsx": "^4.23.15"
   },
   "devDependencies": {
-    "@types/node": "^25.9.9",
-    "typescript": "^5.9.3"
+    "@types/node": "^26.6.12",
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.0"
   },
   "peerDependencies": {
     "matimo": "workspace:*"
