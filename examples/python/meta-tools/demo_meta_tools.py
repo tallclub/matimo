@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Matimo meta-tools example — an agent creates a tool, a human governs it.
+"""Matimo meta-tools example, an agent creates a tool, a human governs it.
 
 The agent proposes github_user_lookup, validates it, creates it as a
 draft. Drafts cannot run. The creator cannot approve its own tool. A
 different human admin approves (HMAC-signed manifest), and only then
-does the tool execute — still approval-gated on every call.
+does the tool execute, still approval-gated on every call.
 
 Run:  pip install matimo==0.5.0 && python demo_meta_tools.py
 The created tool calls the real public GitHub API (read-only GET), so

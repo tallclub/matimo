@@ -90,7 +90,7 @@ Command tools (`type: command`) exist for shell CLIs, ask for approval on every 
 | TypeScript | `typescript/packages/<provider>/test/unit/<tool-name>.test.ts` | Jest, `jest.mock('axios')` |
 | Python | `python/packages/<provider>/tests/unit/test_<tool_name>.py` | pytest, `respx` |
 
-Cover: the YAML loads, required parameters, the request sent (method, URL, body), the success result, an error status, and — for tools that need approval — that a refused approval sends nothing. Never call a live API. Copy the patterns in [TESTING.md](./TESTING.md).
+Cover: the YAML loads, required parameters, the request sent (method, URL, body), the success result, an error status, and, for tools that need approval, that a refused approval sends nothing. Never call a live API. Copy the patterns in [TESTING.md](./TESTING.md).
 
 ## Step 6: Examples
 
@@ -128,7 +128,7 @@ PR description:
 <tool-name>: <one line> (<METHOD> <endpoint>)
 
 ## Risk
-low / medium / high — requires_approval: yes/no, and why
+low / medium / high, requires_approval: yes/no, and why
 
 ## Testing
 - [ ] pnpm validate-tools
@@ -153,7 +153,7 @@ low / medium / high — requires_approval: yes/no, and why
 
 ## See Also
 
-- [ADDING_TOOLS.md](./ADDING_TOOLS.md) — the detailed guide
-- [TOOL_SPECIFICATION.md](./TOOL_SPECIFICATION.md) — every YAML field
-- [TESTING.md](./TESTING.md) — test patterns that run
-- [POLICY_AND_LIFECYCLE.md](../api-reference/POLICY_AND_LIFECYCLE.md) — risk levels and approval
+- [ADDING_TOOLS.md](./ADDING_TOOLS.md), the detailed guide
+- [TOOL_SPECIFICATION.md](./TOOL_SPECIFICATION.md), every YAML field
+- [TESTING.md](./TESTING.md), test patterns that run
+- [POLICY_AND_LIFECYCLE.md](../api-reference/POLICY_AND_LIFECYCLE.md), risk levels and approval

@@ -116,7 +116,7 @@ const handler = new OAuth2Handler({
   // No endpoints provided, env var checked
 });
 
-// Else use the provider's definition.yaml (Priority 3) — needs a loaded loader
+// Else use the provider's definition.yaml (Priority 3), needs a loaded loader
 const loader = new OAuth2ProviderLoader('./node_modules/@matimo');
 await loader.loadProviders();
 const handler = new OAuth2Handler({ provider: 'google', clientId: '...', clientSecret: '...', redirectUri: '...' }, loader);

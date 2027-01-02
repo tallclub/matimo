@@ -1,13 +1,13 @@
 # Governance examples: approver routing, Slack approval, MCP client governance
 
-One scenario, three ways to run it — all with **no API keys and no real
+One scenario, three ways to run it, all with **no API keys and no real
 Slack token** (Slack is an in-memory mock; live mode is flagged below).
 
 | Run it | Where |
 |---|---|
-| TypeScript | [`typescript/examples/governance/approval-routing-slack-mcp.ts`](../../typescript/examples/governance/approval-routing-slack-mcp.ts) — `cd typescript && pnpm install && pnpm build && npx tsx examples/governance/approval-routing-slack-mcp.ts` |
-| Python | [`python/examples/native/governance/approval_routing_slack_mcp.py`](../../python/examples/native/governance/approval_routing_slack_mcp.py) — `cd python && make install && uv run python examples/native/governance/approval_routing_slack_mcp.py` |
-| Colab | [`approval-routing-slack-mcp.ipynb`](./approval-routing-slack-mcp.ipynb) — open in Google Colab; the first cell installs `matimo-core` from this branch |
+| TypeScript | [`typescript/examples/governance/approval-routing-slack-mcp.ts`](../../typescript/examples/governance/approval-routing-slack-mcp.ts), `cd typescript && pnpm install && pnpm build && npx tsx examples/governance/approval-routing-slack-mcp.ts` |
+| Python | [`python/examples/native/governance/approval_routing_slack_mcp.py`](../../python/examples/native/governance/approval_routing_slack_mcp.py), `cd python && make install && uv run python examples/native/governance/approval_routing_slack_mcp.py` |
+| Colab | [`approval-routing-slack-mcp.ipynb`](./approval-routing-slack-mcp.ipynb), open in Google Colab; the first cell installs `matimo-core` from this branch |
 
 What happens: a $1,850 refund routes to the ops lead, who is silent past
 the SLA, so it **escalates** to finance, who approves via a (mock) Slack

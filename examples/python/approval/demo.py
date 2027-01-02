@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Matimo approval example — real execution, mock billing API.
+"""Matimo approval example, real execution, mock billing API.
 
 An agent tries to issue a $1,850 refund to the wrong card. Matimo holds
 the write, the approver sees the exact arguments and denies it. A

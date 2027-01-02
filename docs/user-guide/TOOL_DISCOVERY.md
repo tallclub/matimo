@@ -131,6 +131,6 @@ Agents can also search for themselves with the `matimo_search_tools` and `matimo
 
 ## Next Steps
 
-- [SDK Patterns](./SDK_PATTERNS.md) — factory, decorator and LangChain usage
-- [Tool Specification](../tool-development/TOOL_SPECIFICATION.md) — the fields you can filter on
-- [Authentication](./AUTHENTICATION.md) — credentials per provider
+- [SDK Patterns](./SDK_PATTERNS.md), factory, decorator and LangChain usage
+- [Tool Specification](../tool-development/TOOL_SPECIFICATION.md), the fields you can filter on
+- [Authentication](./AUTHENTICATION.md), credentials per provider

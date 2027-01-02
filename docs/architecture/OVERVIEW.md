@@ -323,11 +323,11 @@ Tools interact with:
 
 When an **untrusted** tool loads (from `untrustedPaths`, or created by an agent), and when `matimo_create_tool` writes one:
 
-- `allowCommandTools` / `allowFunctionTools` — whether untrusted command and function tools may load (default: `false`)
-- `allowedHttpMethods` — HTTP verbs untrusted tools may use (default: `['GET', 'POST']`)
-- `allowedDomains`, `allowedCredentials` — optional allow-lists
-- `protectedNamespaces` — name prefixes untrusted tools cannot take (default: `['matimo_']`)
-- **Content Validator** — 9 rules: `no-function-execution`, `no-command-execution`, `no-ssrf`, `unauthorized-credential`, `reserved-namespace`, `forced-approval`, `blocked-http-method`, `blocked-domain`, `forced-draft-status`
+- `allowCommandTools` / `allowFunctionTools`, whether untrusted command and function tools may load (default: `false`)
+- `allowedHttpMethods`, HTTP verbs untrusted tools may use (default: `['GET', 'POST']`)
+- `allowedDomains`, `allowedCredentials`, optional allow-lists
+- `protectedNamespaces`, name prefixes untrusted tools cannot take (default: `['matimo_']`)
+- **Content Validator**, 9 rules: `no-function-execution`, `no-command-execution`, `no-ssrf`, `unauthorized-credential`, `reserved-namespace`, `forced-approval`, `blocked-http-method`, `blocked-domain`, `forced-draft-status`
 
 On **every call**, `canExecute()`:
 
@@ -391,7 +391,7 @@ packages/core/skills/
 └── skills-catalog/SKILL.md       # Which skills exist
 ```
 
-Agent runtime skills live in `./matimo-tools/skills/` (created by `matimo_create_skill`). Skills also support progressive disclosure — `matimo_search_skills` finds the right skill by meaning, `matimo_get_skill_sections` inventories its headings and token costs, and `matimo_get_skill_content` loads only the needed sections instead of the whole file.
+Agent runtime skills live in `./matimo-tools/skills/` (created by `matimo_create_skill`). Skills also support progressive disclosure, `matimo_search_skills` finds the right skill by meaning, `matimo_get_skill_sections` inventories its headings and token costs, and `matimo_get_skill_content` loads only the needed sections instead of the whole file.
 
 For full details see [Skills System](../skills/SKILLS.md).
 
@@ -771,7 +771,7 @@ Application recovery
 ```
 
 HTTP-sourced errors are mapped to specific codes rather than a single
-generic failure — 401/403 → `AUTH_FAILED`, 429 → `RATE_LIMIT_EXCEEDED`,
+generic failure, 401/403 → `AUTH_FAILED`, 429 → `RATE_LIMIT_EXCEEDED`,
 other 4xx/5xx → `EXECUTION_FAILED`; a `retryable` flag on `details`
 tells the caller whether the failure is worth retrying (true for 429
 and 5xx). Network-level failures with no HTTP response at all (timeout,
@@ -782,7 +782,7 @@ The MCP server surfaces this same structured data across the protocol
 boundary: a failed tool call returns `isError: true` with a
 `structuredContent` field carrying `{ code, statusCode, retryable,
 message }`, rather than flattening the error into freeform text. See
-[MCP Server docs — Tool Metadata & Error Responses](../MCP.md#tool-metadata--error-responses)
+[MCP Server docs, Tool Metadata & Error Responses](../MCP.md#tool-metadata--error-responses)
 for the exact shape and [Error Codes Reference](../api-reference/ERRORS.md)
 for the full code list.
 
@@ -881,11 +881,11 @@ There is no plug-in point for executors. A new execution type means a new `execu
 
 ## Next Steps
 
-- **[SDK Usage Patterns](../user-guide/SDK_PATTERNS.md)** — How to use Matimo
-- **[Tool Specification](../tool-development/YAML_TOOLS.md)** — How to build tools
-- **[Policy Engine & Lifecycle](../api-reference/POLICY_AND_LIFECYCLE.md)** — Security controls and tool lifecycle
-- **[Meta-Tools Reference](../api-reference/META_TOOLS.md)** — Built-in tool management
-- **[Approval System](../api-reference/APPROVAL-SYSTEM.md)** — Who approves a call, and how
-- **[Skills System](../skills/SKILLS.md)** — Domain knowledge via SKILL.md
-- **[Logging](../api-reference/LOGGING.md)** — Winston logger integration
-- **[Troubleshooting](../troubleshooting/FAQ.md)** — Common issues
+- **[SDK Usage Patterns](../user-guide/SDK_PATTERNS.md)**, How to use Matimo
+- **[Tool Specification](../tool-development/YAML_TOOLS.md)**, How to build tools
+- **[Policy Engine & Lifecycle](../api-reference/POLICY_AND_LIFECYCLE.md)**, Security controls and tool lifecycle
+- **[Meta-Tools Reference](../api-reference/META_TOOLS.md)**, Built-in tool management
+- **[Approval System](../api-reference/APPROVAL-SYSTEM.md)**, Who approves a call, and how
+- **[Skills System](../skills/SKILLS.md)**, Domain knowledge via SKILL.md
+- **[Logging](../api-reference/LOGGING.md)**, Winston logger integration
+- **[Troubleshooting](../troubleshooting/FAQ.md)**, Common issues

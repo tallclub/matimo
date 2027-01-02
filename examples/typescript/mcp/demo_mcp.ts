@@ -1,5 +1,5 @@
 /**
- * Matimo MCP example — real MCP client <-> Matimo MCP server over stdio.
+ * Matimo MCP example, real MCP client <-> Matimo MCP server over stdio.
  *
  * A routine MCP read passes instantly. A risky MCP write (refund) makes
  * Matimo ask the human behind the MCP client via elicitation, showing the

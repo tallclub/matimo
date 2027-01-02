@@ -1,4 +1,4 @@
-# API Reference — Complete SDK
+# API Reference, Complete SDK
 
 Complete reference for the Matimo SDK in **TypeScript** and **Python**. For a simpler introduction, see [Quick Start](../getting-started/QUICK_START.md) or [SDK Patterns](../user-guide/SDK_PATTERNS.md).
 
@@ -32,7 +32,7 @@ Complete reference for the Matimo SDK in **TypeScript** and **Python**. For a si
 
 ---
 
-## TypeScript SDK — `MatimoInstance`
+## TypeScript SDK, `MatimoInstance`
 
 Main entry point for the Matimo TypeScript SDK.
 
@@ -48,7 +48,7 @@ static async init(options?: InitOptions | string): Promise<MatimoInstance>
 
 **Parameters:**
 
-- `options` (InitOptions | string, optional) — a single directory path, or:
+- `options` (InitOptions | string, optional), a single directory path, or:
 
 | Option | Type | Description |
 |--------|------|-------------|
@@ -66,7 +66,7 @@ static async init(options?: InitOptions | string): Promise<MatimoInstance>
 | `onEvent` | `MatimoEventHandler` | Receives every governance and execution event ([Types](TYPES.md)) |
 | `auditSink` | `AuditSink` | Durable destination for the same events, e.g. `new JsonlFileSink(path)` |
 | `approvalSecret` / `approvalDir` / `approvalTtlSeconds` | | Signing secret (else `MATIMO_APPROVAL_SECRET`, else ephemeral), location (default: cwd) and expiry of `matimo_approve_tool` approvals |
-| `defaultMaxResponseSize` | `number` | Response-size cap in bytes for tools that don't set `output_schema.max_response_size` (built-in default 262144 / 256 KB — see [Response Size Guardrail](../architecture/OVERVIEW.md#tool-execution-flow)) |
+| `defaultMaxResponseSize` | `number` | Response-size cap in bytes for tools that don't set `output_schema.max_response_size` (built-in default 262144 / 256 KB, see [Response Size Guardrail](../architecture/OVERVIEW.md#tool-execution-flow)) |
 | `defaultSkillWriteDir` | `string` | Where `matimo_create_skill` writes when the caller gives no `target_dir` |
 | `logLevel` / `logFormat` | | Logger settings |
 
@@ -125,11 +125,11 @@ interface ExecuteOptions {
   credentials?: Record<string, string>;
   /** Who is calling: checked by the policy engine (environment, roles, agentId). */
   context?: PolicyContext;
-  /** Skip the approval prompt for this call only — honoured only in legacy
+  /** Skip the approval prompt for this call only, honoured only in legacy
    * governance outside production (waiver strict mode); policy denials and
    * HITL still apply. */
   approved?: boolean;
-  /** Reviewer for this call only — honoured only in legacy governance
+  /** Reviewer for this call only, honoured only in legacy governance
    * outside production; ignored in secure mode/production. */
   onApproval?: ApprovalCallback;
 }
@@ -145,7 +145,7 @@ interface ExecuteOptions {
 - `options.approved` (boolean, optional) - Skips only the approval prompt, and only in legacy governance outside production (waiver strict mode)
 - `options.onApproval` (ApprovalCallback, optional) - Reviewer for this one call, honoured only in legacy governance outside production; configure the instance `onApproval` instead
 
-**Returns:** `Promise<unknown>` - Tool result (validated against output schema). If the raw result exceeds the effective response-size cap (`output_schema.max_response_size`, else `defaultMaxResponseSize`, else a built-in 256 KB), it is truncated rather than rejected — see [Response Size Guardrail](../architecture/OVERVIEW.md#tool-execution-flow).
+**Returns:** `Promise<unknown>` - Tool result (validated against output schema). If the raw result exceeds the effective response-size cap (`output_schema.max_response_size`, else `defaultMaxResponseSize`, else a built-in 256 KB), it is truncated rather than rejected, see [Response Size Guardrail](../architecture/OVERVIEW.md#tool-execution-flow).
 
 **Throws:**
 
@@ -195,14 +195,14 @@ import { MatimoInstance } from 'matimo';
 
 const matimo = await MatimoInstance.init({ autoDiscover: true });
 
-// Tenant A — uses their own Slack token
+// Tenant A, uses their own Slack token
 await matimo.execute(
   'slack-send-message',
   { channel: '#general', text: 'Hello from Tenant A' },
   { credentials: { SLACK_BOT_TOKEN: 'xoxb-tenant-a-token' } }
 );
 
-// Tenant B — same process, completely isolated credentials
+// Tenant B, same process, completely isolated credentials
 await matimo.execute(
   'slack-send-message',
   { channel: '#general', text: 'Hello from Tenant B' },
@@ -226,15 +226,15 @@ Credential keys must match the env-var names the tool's YAML definition
 references (e.g. `SLACK_BOT_TOKEN`, `GITHUB_TOKEN`). The credential
 value is resolved in this order for each placeholder found in the tool YAML:
 
-1. `credentials[paramName]` — per-call override (highest priority)
-2. `credentials[MATIMO_${paramName}]` — prefixed per-call override
-3. `process.env[MATIMO_${paramName}]` — prefixed env var
-4. `process.env[paramName]` — direct env var (lowest priority)
+1. `credentials[paramName]`, per-call override (highest priority)
+2. `credentials[MATIMO_${paramName}]`, prefixed per-call override
+3. `process.env[MATIMO_${paramName}]`, prefixed env var
+4. `process.env[paramName]`, direct env var (lowest priority)
 
 **Security notes:**
 - Credential values are **never logged** by the Matimo SDK.
-- Credentials are **never persisted** — held in memory only for the life of the call.
-- `process.env` is **never modified** — each call's credentials are isolated.
+- Credentials are **never persisted**, held in memory only for the life of the call.
+- `process.env` is **never modified**, each call's credentials are isolated.
 - For `command` tools, credentials are merged into the child-process environment
   (`{ ...process.env, ...credentials }`) and not leaked back to the parent process.
 
@@ -257,9 +257,9 @@ getRequiredCredentials(toolName: string): string[]
 
 **Parameters:**
 
-- `toolName` (string, required) — Exact tool name
+- `toolName` (string, required), Exact tool name
 
-**Returns:** `string[]` — Array of credential key names the tool requires (empty if the tool needs no auth)
+**Returns:** `string[]`, Array of credential key names the tool requires (empty if the tool needs no auth)
 
 **Throws:** `MatimoError(TOOL_NOT_FOUND)` if the tool doesn't exist
 
@@ -417,16 +417,16 @@ Use decorators for clean, declarative tool execution in class-based code.
 | `getGovernanceMode()` | `get_governance_mode()` | `'secure'` or `'legacy'` |
 | `getApprovalManifest()` | `get_approval_manifest()` | The manifest `matimo_approve_tool` records approvals in |
 | `reloadTools()` | `reload()` | Re-read tool directories; returns `{ loaded, removed, revalidated, rejected }` |
-| `setHITLCallback(cb)` | — | Set or clear the HITL callback (Python: pass `on_hitl` to `init()`) |
-| `reloadPolicy(configOrFile?)` | — | Swap the policy engine and re-check tools |
-| `getToolsByTag(tag)` | — | Tools carrying a tag |
+| `setHITLCallback(cb)` | - | Set or clear the HITL callback (Python: pass `on_hitl` to `init()`) |
+| `reloadPolicy(configOrFile?)` | - | Swap the policy engine and re-check tools |
+| `getToolsByTag(tag)` | - | Tools carrying a tag |
 | `registerSkill(skill)` / `registerSkills([...])` | `register_skill(skill)` / `register_skills([...])` | Add skills from your own storage (dropped by the next `reloadSkills()`) |
 | `addSkillPath(dir)` + `reloadSkills()` | `add_skill_path(dir)` + `reload_skills()` | Mount another skills directory at runtime; returns `{ loaded, removed }` |
 | `getSkillSections(name)` | `get_skill_sections(name)` | Section headings and token estimates |
 | `getSkillContent(name, { sections, maxTokens, includePreamble, maxDepth })` | `get_skill_content(name, SkillContentOptions(...))` | Load part of a skill |
 | `buildSkillPromptContext(query, { topK })` | `build_skill_prompt_context(query, top_k=...)` | Relevant skills (TF-IDF), formatted for a system prompt |
 | `getDefaultSkillWriteDir()` | `get_default_skill_write_dir()` | Where `matimo_create_skill` writes by default |
-| `getSkillResource(name, path)` | — | Read a file bundled with a skill |
+| `getSkillResource(name, path)` | - | Read a file bundled with a skill |
 
 Runnable demos of these, needing no API keys: `typescript/examples/tools/policy/approval-modes-demo.ts`, `skills/skills-registry-demo.ts`, and the Python twins under `python/examples/native/`.
 
@@ -455,7 +455,7 @@ function tool(toolName: string): MethodDecorator;
 - Tool name must match exactly (case-sensitive)
 - Method parameters must match tool parameters (by order or destructuring)
 
-**Example — Simple Tool Execution:**
+**Example, Simple Tool Execution:**
 
 ```typescript
 import { tool, setGlobalMatimoInstance, MatimoInstance } from 'matimo';
@@ -476,7 +476,7 @@ const result = await calc.add('add', 5, 3);
 console.log(result); // { result: 8 }
 ```
 
-**Example — Slack Agent:**
+**Example, Slack Agent:**
 
 ```typescript
 import { tool, setGlobalMatimoInstance, MatimoInstance, MatimoError } from 'matimo';
@@ -511,7 +511,7 @@ try {
 }
 ```
 
-**Example — With Error Handling:**
+**Example, With Error Handling:**
 
 ```typescript
 import { tool, setGlobalMatimoInstance, MatimoInstance, MatimoError } from 'matimo';
@@ -724,7 +724,7 @@ interface ToolDefinition {
   examples?: Example[]; // Usage examples
   requires_approval?: boolean; // Whether execution needs human approval
   risk?: 'low' | 'medium' | 'high' | 'critical'; // Self-declared risk (can only raise the automatically-computed level, never lower it)
-  status?: 'draft' | 'approved' | 'deprecated'; // Lifecycle status — see POLICY_AND_LIFECYCLE.md
+  status?: 'draft' | 'approved' | 'deprecated'; // Lifecycle status, see POLICY_AND_LIFECYCLE.md
   tags?: string[]; // Free-form categorization tags
   deprecated?: boolean;
   deprecation_message?: string;
@@ -785,7 +785,7 @@ interface AuthConfig {
 
 ---
 
-## Python SDK — `Matimo` API
+## Python SDK, `Matimo` API
 
 Complete Python SDK reference. Mirrors the TypeScript `MatimoInstance` API with Python conventions (`snake_case`, `asyncio`).
 
@@ -838,7 +838,7 @@ async def init(
 ) -> 'Matimo'
 ```
 
-Every option is a direct keyword-only argument on `init()` itself — there is no `InitOptions` wrapper object in Python (unlike an options-bag pattern you may have seen elsewhere).
+Every option is a direct keyword-only argument on `init()` itself, there is no `InitOptions` wrapper object in Python (unlike an options-bag pattern you may have seen elsewhere).
 
 **Parameters:**
 
@@ -864,9 +864,9 @@ Every option is a direct keyword-only argument on `init()` itself — there is n
 | `log_level` | `str` | `None` | `'debug' \| 'info' \| 'warn' \| 'error' \| 'silent'` (resolved from env/defaults when unset) |
 | `log_format` | `str` | `None` | `'simple' \| 'json'` (resolved from env/defaults when unset) |
 | `default_skill_write_dir` | `str` | `None` | Where `matimo_create_skill` writes when the caller gives no `target_dir` |
-| `default_max_response_size` | `int` | `None` | Instance-wide response-size cap in bytes, applied to every tool call via `execute()` unless that tool's own `output_schema.max_response_size` overrides it (falls back to a built-in 262144 / 256 KB when unset — see [Response Size Guardrail](../architecture/OVERVIEW.md#tool-execution-flow)) |
+| `default_max_response_size` | `int` | `None` | Instance-wide response-size cap in bytes, applied to every tool call via `execute()` unless that tool's own `output_schema.max_response_size` overrides it (falls back to a built-in 262144 / 256 KB when unset, see [Response Size Guardrail](../architecture/OVERVIEW.md#tool-execution-flow)) |
 
-If no `policy`/`policy_config`/`policy_file` is given, `init()` always constructs a `DefaultPolicyEngine()` — a zero-config Python instance is never left ungated (this always was Python's behavior; the equivalent TypeScript `MatimoInstance.init()` was fixed to match it).
+If no `policy`/`policy_config`/`policy_file` is given, `init()` always constructs a `DefaultPolicyEngine()`, a zero-config Python instance is never left ungated (this always was Python's behavior; the equivalent TypeScript `MatimoInstance.init()` was fixed to match it).
 
 **Examples:**
 
@@ -874,7 +874,7 @@ If no `policy`/`policy_config`/`policy_file` is given, `init()` always construct
 import asyncio
 from matimo import ApprovalRequest, Matimo, PolicyConfig
 
-# Simplest — load from a directory
+# Simplest, load from a directory
 matimo = await Matimo.init('./tools')
 
 # All installed provider packages
@@ -923,7 +923,7 @@ async def execute(
 
 `context`, `approved` and `on_approval` behave as in TypeScript: the caller's identity and roles, skip-the-prompt for a call the host already confirmed, and a reviewer for this call only.
 
-Execute a tool by name. Raises `MatimoError` on failure. If the raw result exceeds the effective response-size cap (`output_schema.max_response_size`, else `default_max_response_size`, else a built-in 256 KB), it's truncated rather than rejected — see [Response Size Guardrail](../architecture/OVERVIEW.md#tool-execution-flow).
+Execute a tool by name. Raises `MatimoError` on failure. If the raw result exceeds the effective response-size cap (`output_schema.max_response_size`, else `default_max_response_size`, else a built-in 256 KB), it's truncated rather than rejected, see [Response Size Guardrail](../architecture/OVERVIEW.md#tool-execution-flow).
 
 ```python
 from matimo import Matimo, MatimoError
@@ -965,7 +965,7 @@ tools = matimo.list_tools()
 print(f"Loaded {len(tools)} tools")
 
 for tool in tools:
-    print(f"  {tool.name} v{tool.version} — {tool.description}")
+    print(f"  {tool.name} v{tool.version}, {tool.description}")
 ```
 
 ---
@@ -1007,7 +1007,7 @@ async def reload(self) -> ReloadResult
 ```
 
 Hot-reload all tools from their source paths. Untrusted tools are re-validated against the active
-policy — already-approved tools are checked with the looser `can_reload()` gate, everything else
+policy, already-approved tools are checked with the looser `can_reload()` gate, everything else
 with the stricter `can_create()` gate (see POLICY_AND_LIFECYCLE.md).
 
 ```python
@@ -1016,8 +1016,8 @@ print(f"Loaded: {result.loaded}, removed: {result.removed}, rejected: {result.re
 ```
 
 `ReloadResult` has `loaded`, `removed`, `revalidated`, `rejected`, and `rolled_back` fields (mirroring
-TypeScript's `ReloadResult`). Note: unlike the TypeScript SDK — which snapshots the registry and
-restores it on a mid-load I/O failure, setting `rolledBack: true` — Python's `reload()` does not yet
+TypeScript's `ReloadResult`). Note: unlike the TypeScript SDK, which snapshots the registry and
+restores it on a mid-load I/O failure, setting `rolledBack: true`, Python's `reload()` does not yet
 implement that snapshot/restore behavior, so `rolled_back` is currently always `False`.
 
 ---
@@ -1211,7 +1211,7 @@ except MatimoError as e:
 
 ## See Also
 
-- [Quick Start](../getting-started/QUICK_START.md) — 5-minute guide
-- [SDK Patterns](../user-guide/SDK_PATTERNS.md) — Factory, Decorator, LangChain patterns
-- [LangChain Integration](../framework-integrations/LANGCHAIN.md) — AI agent integration
-- [Architecture Overview](../architecture/OVERVIEW.md) — System design
+- [Quick Start](../getting-started/QUICK_START.md), 5-minute guide
+- [SDK Patterns](../user-guide/SDK_PATTERNS.md), Factory, Decorator, LangChain patterns
+- [LangChain Integration](../framework-integrations/LANGCHAIN.md), AI agent integration
+- [Architecture Overview](../architecture/OVERVIEW.md), System design

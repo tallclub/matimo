@@ -1,8 +1,8 @@
-# Matimo — The Agent That Builds Itself
+# Matimo, The Agent That Builds Itself
 
 ## Project Overview
 
-Matimo is a framework-agnostic SDK that enables agents to autonomously build new tools and skills at runtime. Define tools once in YAML, deploy everywhere — SDK, LangChain, MCP, CrewAI, or any AI framework.
+Matimo is a framework-agnostic SDK that enables agents to autonomously build new tools and skills at runtime. Define tools once in YAML, deploy everywhere, SDK, LangChain, MCP, CrewAI, or any AI framework.
 
 **Core Innovation:** Unlike traditional tool SDKs, Matimo allows agents to extend themselves by creating new tools and domain knowledge (skills) without server restarts. All agent-created capabilities are validated by a policy engine and governed by human-in-the-loop controls.
 
@@ -161,13 +161,13 @@ npx matimo mcp --transport http --port 3000  # HTTP mode
 
 ## What NOT to Do
 
-- **Don't hardcode secrets** — Use environment variables (Matimo checks `MATIMO_<PARAM>` first, then `<PARAM>`, e.g. `MATIMO_AUTH_TYPE` / `AUTH_TYPE`)
-- **Don't skip validation** — Always use Zod for parameter/response parsing
-- **Don't log sensitive data** — Never expose API keys, tokens, or PII in logs
-- **Don't modify YAML outside tool definitions** — Keep changes in packages/{provider}/tools/
-- **Don't use `any` type** — Maintain strict TypeScript
-- **Don't skip tests before commit** — Run `pnpm test` and lint before pushing
-- **Don't trust agent-created tools without policy validation** — All tools go through security checks
+- **Don't hardcode secrets**, Use environment variables (Matimo checks `MATIMO_<PARAM>` first, then `<PARAM>`, e.g. `MATIMO_AUTH_TYPE` / `AUTH_TYPE`)
+- **Don't skip validation**, Always use Zod for parameter/response parsing
+- **Don't log sensitive data**, Never expose API keys, tokens, or PII in logs
+- **Don't modify YAML outside tool definitions**, Keep changes in packages/{provider}/tools/
+- **Don't use `any` type**, Maintain strict TypeScript
+- **Don't skip tests before commit**, Run `pnpm test` and lint before pushing
+- **Don't trust agent-created tools without policy validation**, All tools go through security checks
 
 ## Learning Resources
 
@@ -192,7 +192,7 @@ See [Contributing Guide](https://github.com/tallclub/matimo/blob/main/CONTRIBUTI
 
 ## Version
 
-v0.2.0 — **Governance by Default** (TypeScript and Python, released Oct 4, 2026)
+v0.2.0, **Governance by Default** (TypeScript and Python, released Oct 4, 2026)
 
 Read [Upgrading to 0.2.0](https://github.com/tallclub/matimo/blob/main/docs/api-reference/POLICY_AND_LIFECYCLE.md#upgrading-to-020) before upgrading. `governanceMode: 'legacy'` restores the old approval default.
 
@@ -256,8 +256,8 @@ CrewAI and Agno work the same way. See the [framework guides](https://docs.matim
 ## Maintenance & Ownership
 
 Matimo is maintained by:
-- **[tallclub](https://github.com/tallclub)** — Creator and primary maintainer
-- **[Roaiq Technologies Private Limited](https://roaiq.com)** — Co-maintainer and strategic partner
+- **[tallclub](https://github.com/tallclub)**, Creator and primary maintainer
+- **[Roaiq Technologies Private Limited](https://roaiq.com)**, Co-maintainer and strategic partner
 
 Open source contributions welcome! See [Contributing Guide](https://github.com/tallclub/matimo/blob/main/CONTRIBUTING.md).
 

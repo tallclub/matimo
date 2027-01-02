@@ -4,7 +4,7 @@
  * Run via demo_mcp.ts, or point any MCP client (Claude Desktop, Cursor)
  * at:  npx tsx mcp_server.ts
  * Approval for requires_approval tools is asked of the human behind the
- * MCP client via MCP elicitation — the model cannot approve its own call.
+ * MCP client via MCP elicitation, the model cannot approve its own call.
  */
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";

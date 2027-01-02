@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Matimo skills example — SKILL.md playbooks agents discover by meaning.
+"""Matimo skills example, SKILL.md playbooks agents discover by meaning.
 
 Matimo OSS ships 7 bundled skills (Agent Skills spec) and semantic
 search over them. Creating a new skill is approval-gated like any

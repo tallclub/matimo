@@ -1,5 +1,5 @@
 # ============================================================================
-#  Matimo Python SDK — Workspace Makefile
+#  Matimo Python SDK, Workspace Makefile
 #  mirrors: typescript/package.json scripts
 #
 #  Usage:  make <target>
@@ -126,7 +126,7 @@ format-check:
 	$(UV_RUN) ruff format --check packages/ scripts/
 
 # ── Type checking ─────────────────────────────────────────────────────────────
-# mypy is a dev dep of packages/core — run it from there so it can find all stubs.
+# mypy is a dev dep of packages/core, run it from there so it can find all stubs.
 typecheck:
 	cd $(CORE) && $(UV_RUN) mypy src/
 

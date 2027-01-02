@@ -7,7 +7,7 @@ Each pair shows the same governed-write story in both languages:
 | --- | --- |
 | `approval/` | A risky write (`issue_refund`, `requires_approval: true`) is held for a human who sees the exact arguments. Denied = never executes. Approved = executes exactly as shown. A routine read passes with no approval. Every decision lands in a hash-chained audit log, verified at the end. |
 | `mcp/` | The same tools exposed by a Matimo MCP server over stdio. A real MCP client connects; approval for the risky write is asked of the human behind the client via MCP elicitation, so the model cannot approve its own call. Skills are listed as MCP resources (`skills://...`). |
-| `meta-tools/` | An agent proposes a new tool (`github_user_lookup`). It is validated, created as a draft that cannot run, the creator cannot approve its own tool, a different human admin approves it (HMAC-signed manifest), and only then does it execute — still approval-gated on every call. |
+| `meta-tools/` | An agent proposes a new tool (`github_user_lookup`). It is validated, created as a draft that cannot run, the creator cannot approve its own tool, a different human admin approves it (HMAC-signed manifest), and only then does it execute, still approval-gated on every call. |
 | `skills/` | The 7 bundled `SKILL.md` playbooks, semantic search over them, approval-gated creation of a new skill, reload, and the next agent finding and loading it by search. |
 
 ## Run them
@@ -42,7 +42,7 @@ Each script prints what the agent, Matimo, the human approver, and the
 (mock) billing system do, asserts the expected outcome, and exits
 non-zero if reality disagrees.
 
-## Honesty notes — what is real, what is mocked
+## Honesty notes, what is real, what is mocked
 
 - **Matimo itself is real.** These scripts run the published
   `matimo==0.5.0` (PyPI) / `matimo@0.5.0` (npm) packages. They were

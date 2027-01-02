@@ -1,4 +1,4 @@
-# Development Standards — Code Quality Rules
+# Development Standards, Code Quality Rules
 
 Code quality standards and best practices for Matimo. Covers both **Python** and **TypeScript** SDKs.
 
@@ -65,7 +65,7 @@ class Parameter(BaseModel):
     required: bool = False
     description: str | None = None
 
-# Pydantic validates on construction — never trust raw dicts
+# Pydantic validates on construction, never trust raw dicts
 tool = ToolDefinition.model_validate(raw_yaml)
 ```
 
@@ -223,13 +223,13 @@ The `python/` workspace root has a **Makefile** that mirrors the TypeScript `pac
 |----------|-----------------|--------------|
 | `make install` | `pnpm install` | `uv sync --all-extras --dev` |
 | `make test` | `pnpm test` | Run full pytest suite |
-| `make test-unit` | — | Unit tests only |
-| `make test-integration` | — | Integration tests only |
+| `make test-unit` | - | Unit tests only |
+| `make test-integration` | - | Integration tests only |
 | `make test-coverage` | `pnpm test:coverage` | Tests + HTML coverage report |
 | `make lint` | `pnpm lint` | Ruff check (read-only) |
 | `make lint-fix` | `pnpm lint:fix` | Ruff check --fix |
 | `make format` | `pnpm format` | Ruff format (write) |
-| `make format-check` | — | Ruff format --check (CI) |
+| `make format-check` | - | Ruff format --check (CI) |
 | `make typecheck` | `pnpm build` | mypy strict on `packages/core/src` |
 | `make validate-tools` | `pnpm validate-tools` | Validate all YAML definitions |
 | `make build` | `pnpm build` | Build all provider packages |
@@ -474,7 +474,7 @@ throw new Error('Something went wrong');
 throw new Error(`Failed with token: ${apiKey}`);
 ```
 
-> Matimo's own built-in HTTP executor already does this HTTP-error → `MatimoError` wrapping for you via `fromHttpError()`/`from_http_error()`, and doesn't collapse every status to `EXECUTION_FAILED` — it maps 401/403 → `AUTH_FAILED`, 429 → `RATE_LIMIT_EXCEEDED`, and records a `retryable` flag on `details`. Reach for the pattern above only when writing a custom `type: function` executor that talks to something other than a standard HTTP tool. See the [Error Codes Reference](../api-reference/ERRORS.md).
+> Matimo's own built-in HTTP executor already does this HTTP-error → `MatimoError` wrapping for you via `fromHttpError()`/`from_http_error()`, and doesn't collapse every status to `EXECUTION_FAILED`, it maps 401/403 → `AUTH_FAILED`, 429 → `RATE_LIMIT_EXCEEDED`, and records a `retryable` flag on `details`. Reach for the pattern above only when writing a custom `type: function` executor that talks to something other than a standard HTTP tool. See the [Error Codes Reference](../api-reference/ERRORS.md).
 
 ### Error Handling Pattern
 
@@ -947,7 +947,7 @@ const validated = schema.parse(userInput);
 
 ## See Also
 
-- [CONTRIBUTING.md](../../CONTRIBUTING.md) — Contribution guide
-- [COMMIT_GUIDELINES.md](../community/COMMIT_GUIDELINES.md) — Commit standards
-- [QUICK_START.md](../getting-started/QUICK_START.md) — Get started
-- [API_REFERENCE.md](../api-reference/SDK.md) — SDK documentation
+- [CONTRIBUTING.md](../../CONTRIBUTING.md), Contribution guide
+- [COMMIT_GUIDELINES.md](../community/COMMIT_GUIDELINES.md), Commit standards
+- [QUICK_START.md](../getting-started/QUICK_START.md), Get started
+- [API_REFERENCE.md](../api-reference/SDK.md), SDK documentation

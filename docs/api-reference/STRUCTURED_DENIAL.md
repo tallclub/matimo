@@ -1,9 +1,9 @@
 # Machine-Readable Denial + Safe Alternative
 
 When a gate refuses a call, agents should not have to parse prose to
-decide what to do next. Every gate refusal — policy denial, HITL
+decide what to do next. Every gate refusal, policy denial, HITL
 quarantine rejection, approval denied, approval unavailable, tool not
-found — carries a structured denial on the thrown error:
+found, carries a structured denial on the thrown error:
 
 ```json
 {
@@ -22,7 +22,7 @@ found — carries a structured denial on the thrown error:
 It lives at `error.details.denial`, with `error.details.denialCode` and
 `error.details.safeAlternative` as shortcuts. Existing `MatimoError`
 codes (`POLICY_DENIED`, `TOOL_NOT_FOUND`, `EXECUTION_FAILED`) and detail
-keys are unchanged — this is additive.
+keys are unchanged, this is additive.
 
 ```typescript
 import { getDenial, isDenial } from '@matimo/core';
