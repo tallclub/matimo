@@ -1,0 +1,375 @@
+{
+  "description": "Argument validation (B3): a tool call's params are checked against the tool's declared parameters before policy, human approval (incl. MCP elicitation) or execution. Both SDKs load this file and must produce identical error lists (field, code, message, expectedType, receivedType) from validateToolParameters / validate_tool_parameters, in declaration order. NaN/Infinity/undefined cannot be expressed in JSON and are covered by each SDK's unit tests instead.",
+  "tool": {
+    "name": "refund_create",
+    "parameters": {
+      "customer_id": {
+        "description": "Customer to refund",
+        "required": true,
+        "type": "string"
+      },
+      "amount_usd": {
+        "description": "Refund amount",
+        "max": 10000,
+        "min": 0,
+        "required": true,
+        "type": "number"
+      },
+      "reason": {
+        "description": "Reason code",
+        "enum": [
+          "duplicate",
+          "fraud",
+          "goodwill"
+        ],
+        "required": false,
+        "type": "string"
+      },
+      "notify": {
+        "description": "Email the customer",
+        "required": false,
+        "type": "boolean"
+      },
+      "line_items": {
+        "description": "Items being refunded",
+        "items": {
+          "properties": {
+            "sku": {
+              "required": true,
+              "type": "string"
+            },
+            "qty": {
+              "min": 1,
+              "required": true,
+              "type": "number"
+            }
+          },
+          "type": "object"
+        },
+        "required": false,
+        "type": "array"
+      },
+      "tags": {
+        "description": "Free-form tags",
+        "items": {
+          "type": "string"
+        },
+        "required": false,
+        "type": "array"
+      },
+      "currency": {
+        "default": "USD",
+        "description": "Currency",
+        "required": true,
+        "type": "string"
+      }
+    }
+  },
+  "cases": [
+    {
+      "expected_errors": [],
+      "name": "valid minimal call (required-with-default may be omitted)",
+      "params": {
+        "amount_usd": 42,
+        "customer_id": "cus_1"
+      }
+    },
+    {
+      "expected_errors": [],
+      "name": "valid full call, unknown extra parameter allowed (auth injection)",
+      "params": {
+        "STRIPE_API_KEY": "injected-by-caller",
+        "amount_usd": 42.5,
+        "currency": "EUR",
+        "customer_id": "cus_1",
+        "line_items": [
+          {
+            "qty": 2,
+            "sku": "A1"
+          }
+        ],
+        "notify": true,
+        "reason": "duplicate",
+        "tags": [
+          "vip"
+        ]
+      }
+    },
+    {
+      "expected_errors": [],
+      "name": "optional parameters may be explicitly null",
+      "params": {
+        "amount_usd": 42,
+        "customer_id": "cus_1",
+        "notify": null,
+        "reason": null,
+        "tags": null
+      }
+    },
+    {
+      "expected_errors": [
+        {
+          "code": "invalid_type",
+          "expectedType": "number",
+          "field": "amount_usd",
+          "message": "expected number, received string",
+          "receivedType": "string"
+        }
+      ],
+      "name": "amount_usd as a word is rejected, not coerced",
+      "params": {
+        "amount_usd": "lots",
+        "customer_id": "cus_1"
+      }
+    },
+    {
+      "expected_errors": [
+        {
+          "code": "invalid_type",
+          "expectedType": "number",
+          "field": "amount_usd",
+          "message": "expected number, received string",
+          "receivedType": "string"
+        }
+      ],
+      "name": "numeric string is not coerced to number",
+      "params": {
+        "amount_usd": "42",
+        "customer_id": "cus_1"
+      }
+    },
+    {
+      "expected_errors": [
+        {
+          "code": "missing_required",
+          "expectedType": "string",
+          "field": "customer_id",
+          "message": "missing required parameter"
+        },
+        {
+          "code": "missing_required",
+          "expectedType": "number",
+          "field": "amount_usd",
+          "message": "missing required parameter"
+        }
+      ],
+      "name": "missing required fields are all reported, in declaration order",
+      "params": {}
+    },
+    {
+      "expected_errors": [
+        {
+          "code": "missing_required",
+          "expectedType": "string",
+          "field": "customer_id",
+          "message": "missing required parameter"
+        }
+      ],
+      "name": "required field explicitly null counts as missing",
+      "params": {
+        "amount_usd": 42,
+        "customer_id": null
+      }
+    },
+    {
+      "expected_errors": [
+        {
+          "code": "invalid_type",
+          "expectedType": "number",
+          "field": "amount_usd",
+          "message": "expected number, received boolean",
+          "receivedType": "boolean"
+        },
+        {
+          "code": "invalid_type",
+          "expectedType": "boolean",
+          "field": "notify",
+          "message": "expected boolean, received number",
+          "receivedType": "number"
+        }
+      ],
+      "name": "boolean is not a number and number is not a boolean",
+      "params": {
+        "amount_usd": true,
+        "customer_id": "cus_1",
+        "notify": 1
+      }
+    },
+    {
+      "expected_errors": [
+        {
+          "code": "invalid_enum",
+          "expectedType": "string",
+          "field": "reason",
+          "message": "expected one of \"duplicate\", \"fraud\", \"goodwill\"",
+          "receivedType": "string"
+        }
+      ],
+      "name": "enum violation",
+      "params": {
+        "amount_usd": 42,
+        "customer_id": "cus_1",
+        "reason": "changed-my-mind"
+      }
+    },
+    {
+      "expected_errors": [
+        {
+          "code": "out_of_range",
+          "expectedType": "number",
+          "field": "amount_usd",
+          "message": "expected number >= 0, received -5",
+          "receivedType": "number"
+        }
+      ],
+      "name": "min and max bounds",
+      "params": {
+        "amount_usd": -5,
+        "customer_id": "cus_1"
+      }
+    },
+    {
+      "expected_errors": [
+        {
+          "code": "out_of_range",
+          "expectedType": "number",
+          "field": "amount_usd",
+          "message": "expected number <= 10000, received 10001",
+          "receivedType": "number"
+        }
+      ],
+      "name": "above max bound",
+      "params": {
+        "amount_usd": 10001,
+        "customer_id": "cus_1"
+      }
+    },
+    {
+      "expected_errors": [
+        {
+          "code": "missing_required",
+          "expectedType": "string",
+          "field": "line_items[0].sku",
+          "message": "missing required parameter"
+        },
+        {
+          "code": "invalid_type",
+          "expectedType": "number",
+          "field": "line_items[0].qty",
+          "message": "expected number, received string",
+          "receivedType": "string"
+        },
+        {
+          "code": "out_of_range",
+          "expectedType": "number",
+          "field": "line_items[1].qty",
+          "message": "expected number >= 1, received 0",
+          "receivedType": "number"
+        }
+      ],
+      "name": "nested object: missing required and wrong type inside array item",
+      "params": {
+        "amount_usd": 42,
+        "customer_id": "cus_1",
+        "line_items": [
+          {
+            "qty": "two"
+          },
+          {
+            "qty": 0,
+            "sku": "B2"
+          }
+        ]
+      }
+    },
+    {
+      "expected_errors": [
+        {
+          "code": "invalid_type",
+          "expectedType": "string",
+          "field": "tags[1]",
+          "message": "expected string, received number",
+          "receivedType": "number"
+        }
+      ],
+      "name": "array item wrong type",
+      "params": {
+        "amount_usd": 42,
+        "customer_id": "cus_1",
+        "tags": [
+          "ok",
+          7
+        ]
+      }
+    },
+    {
+      "expected_errors": [
+        {
+          "code": "invalid_type",
+          "expectedType": "array",
+          "field": "line_items",
+          "message": "expected array, received object",
+          "receivedType": "object"
+        },
+        {
+          "code": "invalid_type",
+          "expectedType": "array",
+          "field": "tags",
+          "message": "expected array, received string",
+          "receivedType": "string"
+        }
+      ],
+      "name": "object parameter given an array, array parameter given an object",
+      "params": {
+        "amount_usd": 42,
+        "customer_id": "cus_1",
+        "line_items": {
+          "sku": "A1"
+        },
+        "tags": "vip"
+      }
+    },
+    {
+      "expected_errors": [
+        {
+          "code": "invalid_params",
+          "expectedType": "object",
+          "field": "(root)",
+          "message": "expected object, received string",
+          "receivedType": "string"
+        }
+      ],
+      "name": "params is not an object",
+      "params": "refund please"
+    },
+    {
+      "expected_errors": [
+        {
+          "code": "invalid_params",
+          "expectedType": "object",
+          "field": "(root)",
+          "message": "expected object, received array",
+          "receivedType": "array"
+        }
+      ],
+      "name": "params is an array",
+      "params": [
+        "cus_1",
+        42
+      ]
+    },
+    {
+      "expected_errors": [
+        {
+          "code": "invalid_params",
+          "expectedType": "object",
+          "field": "(root)",
+          "message": "expected object, received null",
+          "receivedType": "null"
+        }
+      ],
+      "name": "params is null",
+      "params": null
+    }
+  ]
+}

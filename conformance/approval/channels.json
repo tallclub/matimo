@@ -1,0 +1,219 @@
+{
+  "decision_cases": [
+    {
+      "name": "bool true",
+      "response": true,
+      "expected": true
+    },
+    {
+      "name": "bool false",
+      "response": false,
+      "expected": false
+    },
+    {
+      "name": "approved true",
+      "response": {
+        "approved": true
+      },
+      "expected": true
+    },
+    {
+      "name": "approved false",
+      "response": {
+        "approved": false
+      },
+      "expected": false
+    },
+    {
+      "name": "decision approved",
+      "response": {
+        "decision": "Approved"
+      },
+      "expected": true
+    },
+    {
+      "name": "decision denied",
+      "response": {
+        "decision": "denied"
+      },
+      "expected": false
+    },
+    {
+      "name": "status yes",
+      "response": {
+        "status": "yes"
+      },
+      "expected": true
+    },
+    {
+      "name": "status rejected",
+      "response": {
+        "status": "rejected"
+      },
+      "expected": false
+    },
+    {
+      "name": "unknown word",
+      "response": {
+        "decision": "maybe"
+      },
+      "expected": null
+    },
+    {
+      "name": "empty dict",
+      "response": {},
+      "expected": null
+    },
+    {
+      "name": "null",
+      "response": null,
+      "expected": null
+    },
+    {
+      "name": "string",
+      "response": "approved",
+      "expected": null
+    }
+  ],
+  "redact_cases": [
+    {
+      "name": "secret keys",
+      "params": {
+        "amount": 42,
+        "api_key": "sk-1",
+        "Authorization": "Bearer x",
+        "note": "ok"
+      },
+      "expected": {
+        "amount": 42,
+        "api_key": "[REDACTED]",
+        "Authorization": "[REDACTED]",
+        "note": "ok"
+      }
+    },
+    {
+      "name": "long string cut",
+      "params": {
+        "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "expected": {
+        "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u2026"
+      }
+    },
+    {
+      "name": "plain",
+      "params": {
+        "a": 1
+      },
+      "expected": {
+        "a": 1
+      }
+    },
+    {
+      "name": "nested password and headers",
+      "params": {
+        "user": {
+          "name": "Ada",
+          "password": "hunter2",
+          "profile": {
+            "apiToken": "tok-1"
+          }
+        },
+        "headers": {
+          "Authorization": "Bearer abc123",
+          "X-Api-Key": "key-1",
+          "Content-Type": "application/json"
+        },
+        "amount": 42
+      },
+      "expected": {
+        "user": {
+          "name": "Ada",
+          "password": "[REDACTED]",
+          "profile": {
+            "apiToken": "[REDACTED]"
+          }
+        },
+        "headers": {
+          "Authorization": "[REDACTED]",
+          "X-Api-Key": "[REDACTED]",
+          "Content-Type": "application/json"
+        },
+        "amount": 42
+      }
+    },
+    {
+      "name": "array of objects and casing variants",
+      "params": {
+        "items": [
+          {
+            "PASSWORD": "p1"
+          },
+          {
+            "Passwd": "p2"
+          },
+          {
+            "client_secret": "s1"
+          },
+          {
+            "author": "Ada"
+          },
+          {
+            "note": "ok"
+          }
+        ],
+        "AUTHORIZATION": "Bearer xyz",
+        "auth_token": "t1",
+        "cookie": "session=abc"
+      },
+      "expected": {
+        "items": [
+          {
+            "PASSWORD": "[REDACTED]"
+          },
+          {
+            "Passwd": "[REDACTED]"
+          },
+          {
+            "client_secret": "[REDACTED]"
+          },
+          {
+            "author": "Ada"
+          },
+          {
+            "note": "ok"
+          }
+        ],
+        "AUTHORIZATION": "[REDACTED]",
+        "auth_token": "[REDACTED]",
+        "cookie": "[REDACTED]"
+      }
+    },
+    {
+      "name": "credential fragments in strings",
+      "params": {
+        "note": "call with Bearer abc123 please",
+        "debug": "password=hunter2&x=1",
+        "url": "https://example.com/cb?token=abc123&next=/home"
+      },
+      "expected": {
+        "note": "call with Bearer [REDACTED] please",
+        "debug": "password=[REDACTED]&x=1",
+        "url": "https://example.com/cb?token=[REDACTED]&next=/home"
+      }
+    },
+    {
+      "name": "nested long string cut",
+      "params": {
+        "outer": {
+          "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      "expected": {
+        "outer": {
+          "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u2026"
+        }
+      }
+    }
+  ]
+}

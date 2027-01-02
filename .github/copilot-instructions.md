@@ -3,11 +3,11 @@
 ## 30-Second Summary
 
 **Matimo** is a configuration-driven AI tools SDK. Define tools **once in YAML** and execute them from:
-- **TypeScript SDK** (`MatimoInstance.init()` → `execute()`) — factory, decorator, LangChain, MCP patterns
-- **Python SDK** (`Matimo.init()` → `execute()`) — factory, decorator, LangChain, CrewAI, MCP patterns
-- **10 provider packages** — Slack, GitHub, Gmail, Notion, Postgres, Twilio, HubSpot, Mailchimp (TS + Python)
+- **TypeScript SDK** (`MatimoInstance.init()` → `execute()`), factory, decorator, LangChain, MCP patterns
+- **Python SDK** (`Matimo.init()` → `execute()`), factory, decorator, LangChain, CrewAI, MCP patterns
+- **10 provider packages**, Slack, GitHub, Gmail, Notion, Postgres, Twilio, HubSpot, Mailchimp (TS + Python)
 
-**The big idea:** Write YAML once, use everywhere — across frameworks, languages, and agent runtimes.
+**The big idea:** Write YAML once, use everywhere, across frameworks, languages, and agent runtimes.
 
 ---
 
@@ -38,7 +38,7 @@ matimo/
 │   ├── packages/hubspot/
 │   ├── packages/mailchimp/
 │   └── examples/        # native/, langchain/, crewai/ usage patterns
-│       └── mcp/         # HTTP MCP server (port 3101) — exposes all tools via JSON-RPC
+│       └── mcp/         # HTTP MCP server (port 3101), exposes all tools via JSON-RPC
 ├── docs/                # GitHub Pages documentation (matimo.dev/docs)
 │   └── mcp/             # MCP setup & developer guides (SETUP_GUIDE, QUICK_REFERENCE, etc.)
 ├── landing-page/        # Marketing site (matimo.dev)
@@ -86,15 +86,15 @@ matimo/
 
 ---
 
-## Key Modules — TypeScript (`typescript/packages/core/src/`)
+## Key Modules, TypeScript (`typescript/packages/core/src/`)
 
 | Module | Purpose |
 |--------|---------|
-| `matimo-instance.ts` | `MatimoInstance` — single entry point; `init()`, `execute()`, `reload()`, `listTools()`, `searchTools()` |
+| `matimo-instance.ts` | `MatimoInstance`, single entry point; `init()`, `execute()`, `reload()`, `listTools()`, `searchTools()` |
 | `core/tool-loader.ts` | Parse YAML → `ToolDefinition[]`, Zod validation |
 | `core/tool-registry.ts` | In-memory `Map<name, ToolDefinition>` |
 | `core/skill-loader.ts` | Load `.md` skill files with YAML frontmatter |
-| `core/skill-registry.ts` | `SkillRegistry` — search, semantic search (TF-IDF) |
+| `core/skill-registry.ts` | `SkillRegistry`, search, semantic search (TF-IDF) |
 | `core/tfidf-embedding.ts` | TF-IDF embedding provider |
 | `core/schema.ts` | Zod schemas for all YAML contracts |
 | `executors/command-executor.ts` | Spawn processes, template args |
@@ -105,33 +105,33 @@ matimo/
 | `auth/oauth2-handler.ts` | Provider-agnostic OAuth2 flows |
 | `auth/oauth2-provider-loader.ts` | Load OAuth2 provider configs from YAML |
 | `policy/types.ts` | `PolicyDecision`, `RiskLevel`, `PolicyTier`, HITL types, event types |
-| `policy/default-policy.ts` | `DefaultPolicyEngine` — allow/deny/quarantine |
-| `policy/risk-classifier.ts` | `classifyRisk()` — assigns risk level to tools |
+| `policy/default-policy.ts` | `DefaultPolicyEngine`, allow/deny/quarantine |
+| `policy/risk-classifier.ts` | `classifyRisk()`, assigns risk level to tools |
 | `policy/content-validator.ts` | Pattern-based content violation detection |
 | `policy/integrity-tracker.ts` | Hash-based tamper detection |
-| `policy/approval-manifest.ts` | `ApprovalManifest` — persisted approval records |
+| `policy/approval-manifest.ts` | `ApprovalManifest`, persisted approval records |
 | `policy/policy-loader.ts` | Load policy config from YAML |
-| `approval/approval-handler.ts` | `ApprovalHandler` — HITL workflow management |
-| `mcp/mcp-server.ts` | `MCPServer` — serve tools over MCP (Claude, etc.) |
+| `approval/approval-handler.ts` | `ApprovalHandler`, HITL workflow management |
+| `mcp/mcp-server.ts` | `MCPServer`, serve tools over MCP (Claude, etc.) |
 | `mcp/tool-converter.ts` | Convert `ToolDefinition` → MCP tool schema |
 | `mcp/secrets/` | `EnvResolver`, `DotenvResolver`, `VaultResolver`, `AwsResolver`, `ResolverChain` |
 | `logging/logger.ts` | `MatimoLogger` interface |
 | `logging/winston-logger.ts` | Winston-backed logger with JSON/simple formats |
 | `errors/matimo-error.ts` | `MatimoError` + `ErrorCode` enum |
-| `encodings/parameter-encoding.ts` | `applyParameterEncodings()` — json/base64/csv |
+| `encodings/parameter-encoding.ts` | `applyParameterEncodings()`, json/base64/csv |
 
 ---
 
-## Key Modules — Python (`python/packages/core/src/matimo/`)
+## Key Modules, Python (`python/packages/core/src/matimo/`)
 
 | Module | Purpose |
 |--------|---------|
-| `instance.py` | `Matimo` — `init()`, `execute()`, `reload()`, `list_tools()`, `search_tools()`, `get_tools_for_agent()` |
-| `core/loader.py` | `ToolLoader` — parse YAML → `ToolDefinition` (Pydantic v2) |
-| `core/registry.py` | `ToolRegistry` — in-memory store |
+| `instance.py` | `Matimo`, `init()`, `execute()`, `reload()`, `list_tools()`, `search_tools()`, `get_tools_for_agent()` |
+| `core/loader.py` | `ToolLoader`, parse YAML → `ToolDefinition` (Pydantic v2) |
+| `core/registry.py` | `ToolRegistry`, in-memory store |
 | `core/models.py` | All Pydantic v2 models: `ToolDefinition`, `Parameter`, `ExecutionResult`, `InitOptions`, etc. |
-| `core/skill_loader.py` | `SkillLoader` — load `.md` skill files |
-| `core/skill_registry.py` | `SkillRegistry` — search, async semantic search |
+| `core/skill_loader.py` | `SkillLoader`, load `.md` skill files |
+| `core/skill_registry.py` | `SkillRegistry`, search, async semantic search |
 | `core/skill_content_parser.py` | Parse skill markdown sections |
 | `core/tfidf_embedding.py` | TF-IDF embedding provider |
 | `executors/command_executor.py` | Spawn subprocesses, template args |
@@ -141,17 +141,17 @@ matimo/
 | `integrations/langchain.py` | `convert_tools_to_langchain()` → `StructuredTool` list |
 | `integrations/crewai.py` | `convert_tools_to_crewai()` → `BaseTool` list |
 | `auth/injection.py` | `inject_auth_parameters()`, `extract_parameter_placeholders()` |
-| `auth/oauth2_handler.py` | `OAuth2Handler` — provider-agnostic OAuth2 |
+| `auth/oauth2_handler.py` | `OAuth2Handler`, provider-agnostic OAuth2 |
 | `auth/oauth2_config.py` | `OAuth2Config`, `OAuth2Token`, `TokenResponse` |
 | `auth/oauth2_provider_loader.py` | `OAuth2ProviderLoader` |
 | `policy/types.py` | `PolicyDecision`, `RiskLevel`, `PolicyTier`, `MatimoEvent`, HITL types |
 | `policy/default_policy.py` | `DefaultPolicyEngine`, `PolicyEngine` ABC |
 | `policy/risk_classifier.py` | `classify_risk()` |
 | `policy/content_validator.py` | `validate_tool_content()`, `ContentViolation` |
-| `policy/integrity_tracker.py` | `ToolIntegrityTracker` — hash-based tamper detection |
+| `policy/integrity_tracker.py` | `ToolIntegrityTracker`, hash-based tamper detection |
 | `policy/approval_manifest.py` | `ApprovalManifest`, `ApprovalRecord` |
 | `policy/policy_loader.py` | `load_policy_from_file()` |
-| `approval/handler.py` | `ApprovalHandler` — HITL workflow |
+| `approval/handler.py` | `ApprovalHandler`, HITL workflow |
 | `mcp/server.py` | `MCPServer`, `MCPServerOptions`, `create_mcp_server()` |
 | `mcp/tool_converter.py` | `convert_parameters_to_mcp_schema()` |
 | `mcp/secrets/__init__.py` | `EnvSecretResolver`, `DotenvSecretResolver`, `VaultSecretResolver`, `AwsSecretsManagerResolver`, `SecretResolverChain`, `create_resolver_chain()` |
@@ -169,7 +169,7 @@ pnpm install           # Install all workspace dependencies
 pnpm build             # Compile TypeScript → dist/
 pnpm test              # Run all 1884 Jest tests
 pnpm test:watch        # Watch mode for TDD
-pnpm test:coverage     # Coverage — must meet 95%+ thresholds
+pnpm test:coverage     # Coverage, must meet 95%+ thresholds
 pnpm lint              # ESLint
 pnpm lint:fix          # Auto-fix lint
 pnpm format            # Prettier
@@ -187,7 +187,7 @@ uv run -w . ruff check packages/ --unsafe-fixes # Fix everything possible
 uv run pytest packages/core/tests/              # Run all 160 tests
 uv run pytest packages/core/tests/ \
   --cov=packages/core/src/matimo \
-  --cov-report=term-missing                     # Coverage report — target 95%+
+  --cov-report=term-missing                     # Coverage report, target 95%+
 ```
 
 ### Pre-commit Hook (Husky, both SDKs)
@@ -201,20 +201,20 @@ uv run pytest packages/core/tests/ \
 
 ### Coverage Target: **95%+ for both TypeScript and Python**
 
-**TypeScript** — enforced via `jest.config.cjs` `coverageThreshold`:
+**TypeScript**, enforced via `jest.config.cjs` `coverageThreshold`:
 ```javascript
 branches: 87, functions: 97, lines: 95, statements: 95
 ```
-Run `pnpm test:coverage` — CI fails if thresholds not met.
+Run `pnpm test:coverage`, CI fails if thresholds not met.
 
-**Python** — enforced via `pyproject.toml`:
+**Python**, enforced via `pyproject.toml`:
 ```toml
 [tool.coverage.report]
-fail_under = 95   # target — raise to 95 once gaps are closed
+fail_under = 95   # target, raise to 95 once gaps are closed
 ```
 Run `uv run pytest --cov=packages/core/src/matimo --cov-report=term-missing`.
 
-**Python modules currently below 95% — need tests, not ignores:**
+**Python modules currently below 95%, need tests, not ignores:**
 - `core/skill_content_parser.py` (15%), `core/skill_loader.py` (16%), `core/skill_registry.py` (25%)
 - `core/tfidf_embedding.py` (30%), `mcp/tool_converter.py` (14%), `mcp/secrets/` (27%)
 - `auth/oauth2_handler.py` (29%), `auth/oauth2_provider_loader.py` (33%)
@@ -224,7 +224,7 @@ Run `uv run pytest --cov=packages/core/src/matimo --cov-report=term-missing`.
 ### TypeScript Test Organisation
 ```
 packages/core/test/
-├── unit/          # Per-class tests — describe/it/expect, Jest mocks
+├── unit/          # Per-class tests, describe/it/expect, Jest mocks
 ├── integration/   # YAML → load → execute → validate end-to-end flows
 └── fixtures/      # Real YAML definitions consumed by tests
 ```
@@ -290,10 +290,10 @@ ignore = ["ANN101", "ANN102", "S603", "S607"]
 ```
 
 Key rules:
-- **ANN** — all public functions must have type annotations; use `object` not `Any` where possible
-- **S** — no hardcoded secrets, no subprocess shell injection
-- **UP** — modern Python syntax (`X | Y` not `Union[X, Y]`, `X | None` not `Optional[X]`)
-- **ANN401** — add `# noqa: ANN401` **with a comment explaining why** `Any` is genuinely needed
+- **ANN**, all public functions must have type annotations; use `object` not `Any` where possible
+- **S**, no hardcoded secrets, no subprocess shell injection
+- **UP**, modern Python syntax (`X | Y` not `Union[X, Y]`, `X | None` not `Optional[X]`)
+- **ANN401**, add `# noqa: ANN401` **with a comment explaining why** `Any` is genuinely needed
 
 Justified `# noqa: ANN401` cases (never suppress without written reason):
 - Pydantic `@model_validator(mode="before")` input (pydantic passes raw data)
@@ -301,16 +301,16 @@ Justified `# noqa: ANN401` cases (never suppress without written reason):
 - Optional-dep return types (`langchain-core`, `crewai`, `mcp` not guaranteed installed)
 
 ### TypeScript Type Safety
-- **No `any`** — ESLint warns; use `unknown` or specific types
-- **Strict mode** — `tsconfig.json` `strict: true`
+- **No `any`**, ESLint warns; use `unknown` or specific types
+- **Strict mode**, `tsconfig.json` `strict: true`
 - **Zod** for all YAML/JSON runtime validation; never trust raw input
-- **Discriminated unions** — `{ type: 'command', command: string }` pattern
+- **Discriminated unions**, `{ type: 'command', command: string }` pattern
 
 ### Logging
 **TypeScript**: Winston via `getGlobalMatimoLogger()` / `setGlobalMatimoLogger()`
 **Python**: `MatimoLogger` wrapping stdlib `logging` via `get_global_matimo_logger()` / `set_global_matimo_logger()`
-- Levels: `silent | error | warn | info | debug` — env: `MATIMO_LOG_LEVEL`
-- Format: JSON (production) / simple (dev) — env: `MATIMO_LOG_FORMAT`
+- Levels: `silent | error | warn | info | debug`, env: `MATIMO_LOG_LEVEL`
+- Format: JSON (production) / simple (dev), env: `MATIMO_LOG_FORMAT`
 - **Never** log secrets; **never** use `console.log` / `print` in core SDK packages
 
 ### Error Handling
@@ -480,7 +480,7 @@ results = await matimo.semantic_search_skills('sending messages')
 
 ## Tool & Parameter Naming Conventions
 
-### Tool Names — `{provider}_{action}` snake_case
+### Tool Names, `{provider}_{action}` snake_case
 
 All tools (provider and meta) use **snake_case with underscores**. Kebab-case variants (`slack-send-message`) exist only in legacy files and must not be used for new tools.
 
@@ -490,9 +490,9 @@ All tools (provider and meta) use **snake_case with underscores**. Kebab-case va
 | `{provider}_{resource}_{action}` | `slack_get_channel_history`, `notion_create_page` |
 | `matimo_{action}` (meta-tools) | `matimo_create_tool`, `matimo_reload_tools` |
 
-### Parameter Names — simple lowercase
+### Parameter Names, simple lowercase
 
-Parameter names are **simple lowercase** — no prefix, no underscores. Match the provider API's natural semantics:
+Parameter names are **simple lowercase**, no prefix, no underscores. Match the provider API's natural semantics:
 
 ```yaml
 parameters:
@@ -504,7 +504,7 @@ parameters:
     type: string
 ```
 
-### Template Substitution — `{paramName}`
+### Template Substitution, `{paramName}`
 
 Parameters are referenced in `execution` using `{paramName}` syntax in URLs, headers, and body:
 
@@ -514,15 +514,15 @@ execution:
   method: POST
   url: 'https://api.github.com/repos/{owner}/{repo}/issues'
   headers:
-    Authorization: 'Bearer {GITHUB_TOKEN}'   # env var — ALL_CAPS
+    Authorization: 'Bearer {GITHUB_TOKEN}'   # env var, ALL_CAPS
   body:
     title: '{title}'
     body: '{body}'
 ```
 
 **Rules:**
-- `{UPPER_CASE}` — resolved from environment / secrets chain (never hardcode)
-- `{lower_case}` — resolved from call-time parameters
+- `{UPPER_CASE}`, resolved from environment / secrets chain (never hardcode)
+- `{lower_case}`, resolved from call-time parameters
 - `{paramName}` substitution applies in: `url`, `args`, `body`, `headers`
 
 ---
@@ -547,7 +547,7 @@ Matimo ships **10 built-in meta-tools** (`matimo_*`) that agents use to create a
 **Usage example (the self-maintenance loop):**
 
 ```python
-# Python — agent creates and immediately uses a new tool
+# Python, agent creates and immediately uses a new tool
 result = await matimo.execute('matimo_create_tool', {
     'name': 'stripe_list_customers',
     'definition': yaml_content,   # YAML string
@@ -558,7 +558,7 @@ customers = await matimo.execute('stripe_list_customers', {'limit': 10})
 ```
 
 ```typescript
-// TypeScript — same pattern
+// TypeScript, same pattern
 await matimo.execute('matimo_create_tool', { name, definition, target_dir });
 await matimo.execute('matimo_reload_tools');
 const result = await matimo.execute('stripe_list_customers', { limit: 10 });
@@ -636,7 +636,7 @@ Provider tools are written as files. `matimo_create_tool` is only for agents cre
 name: slack_send_channel_message
 description: Post a message to a Slack channel.
 version: '1.0.0'
-# status: draft | approved | deprecated — leave unset (= approved); any other value makes TypeScript skip the tool
+# status: draft | approved | deprecated, leave unset (= approved); any other value makes TypeScript skip the tool
 
 parameters:
   channel:
@@ -684,8 +684,8 @@ examples:
 **Key rules:**
 - `{paramName}` is substituted at execution time in args, URL, body, and headers
 - `status: draft` tools are **blocked** by the default policy engine
-- `output_schema` is validated — executor throws `EXECUTION_FAILED` on mismatch
-- Provider tools live under `packages/{provider}/tools/` — never under `packages/core/`
+- `output_schema` is validated, executor throws `EXECUTION_FAILED` on mismatch
+- Provider tools live under `packages/{provider}/tools/`, never under `packages/core/`
 
 ---
 
@@ -737,28 +737,28 @@ The agent loads the skill, calls MCP meta-tools, generates YAML + TS + Python co
 ## Critical Do's & Don'ts
 
 ✅ **DO:**
-- Run `pnpm test` / `uv run pytest` before committing — all tests must pass
-- Meet **95%+ coverage** for all modified modules — write tests, not ignores or suppressions
+- Run `pnpm test` / `uv run pytest` before committing, all tests must pass
+- Meet **95%+ coverage** for all modified modules, write tests, not ignores or suppressions
 - Use `MatimoError` (`ErrorCode`) in TypeScript and `MatimoError` (`ErrorCode`) in Python for all failures
-- Use `getGlobalMatimoLogger()` (TS) / `get_global_matimo_logger()` (Python) — never silent failures
+- Use `getGlobalMatimoLogger()` (TS) / `get_global_matimo_logger()` (Python), never silent failures
 - Use **Zod** (TS) / **Pydantic v2** (Python) for all runtime input validation
 - Use `{paramName}` templating in YAML for parameter substitution
 - Keep tools single-purpose
 - Follow conventional commits with `<type>(<scope>)` format
 - Run lint + format check before pushing (pre-commit catches this)
-- Name all tools in **snake_case** (`slack_send_channel_message`) — new tools only
-- Use **simple lowercase** parameter names (`channel`, `text`) — no prefixes or underscores
-- Call meta-tools as `matimo_*` — `matimo_create_tool`, `matimo_reload_tools`, etc.
+- Name all tools in **snake_case** (`slack_send_channel_message`), new tools only
+- Use **simple lowercase** parameter names (`channel`, `text`), no prefixes or underscores
+- Call meta-tools as `matimo_*`, `matimo_create_tool`, `matimo_reload_tools`, etc.
 
 ❌ **DON'T:**
-- Hardcode secrets — always load from env or resolver chain
-- Log secrets anywhere — not in errors, not in debug output
+- Hardcode secrets, always load from env or resolver chain
+- Log secrets anywhere, not in errors, not in debug output
 - Add `ignore` / `noqa` / `pragma: no cover` suppressions without a written justification comment
 - Use `any` (TS) or `Any` (Python) without genuinely unavoidable reason
-- Use `console.log` / `print` in core SDK packages — use the logger
+- Use `console.log` / `print` in core SDK packages, use the logger
 - Commit without passing lint and tests
 - Place tool YAML outside `packages/{provider}/tools/`
-- Mark coverage gaps with `pragma: no cover` — close them with real tests
+- Mark coverage gaps with `pragma: no cover`, close them with real tests
 - Skip pre-commit hooks (`--no-verify`) except in genuine emergencies
-- Use kebab-case tool names (`slack-send-message`) — snake_case only for new tools
-- Prefix parameter names (`channel_id`, `message_text`) — use simple names matching the provider API
+- Use kebab-case tool names (`slack-send-message`), snake_case only for new tools
+- Prefix parameter names (`channel_id`, `message_text`), use simple names matching the provider API

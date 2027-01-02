@@ -30,6 +30,12 @@ Matimo is AI agent governance from ROAIQ: an agent's tool calls are checked agai
 
 Matimo is a governance layer for the tools AI agents call. Define a tool once in YAML; run it from Python, TypeScript, LangChain, CrewAI or MCP. A policy engine sits between the agent and every tool: it classifies the call by risk (low, medium, high, critical), applies deterministic security rules, asks a human when the risk calls for it, and emits an audit event. That holds for built-in tools, third-party providers and tools an agent writes for itself.
 
+<p align="center">
+  <img src="./docs/assets/matimo-demo.svg" alt="Matimo holds a $1,850 agent refund for human approval, denies it, then approves a corrected $42 refund; a routine read passes unasked and the audit log verifies" width="900">
+</p>
+
+<p align="center"><em>Real run of Matimo OSS 0.5.0. Billing tools are local mocks and approver decisions are scripted; in production the approval callback is your Slack, dashboard or CLI prompt.</em></p>
+
 ## Who this is for
 
 - **Agents that call external systems** (APIs, databases, email, shell) and need risk gates, human approval and an audit trail.
@@ -38,7 +44,19 @@ Matimo is a governance layer for the tools AI agents call. Define a tool once in
 
 ## Quick Start (no API keys needed)
 
-**About 30 seconds · no API keys · `pip install matimo`**
+**About 30 seconds · no API keys**
+
+See governance work end to end first, one command, local mock tools and a
+scripted approver (both labelled in the output), the real policy engine:
+
+```bash
+npx matimo demo        # TypeScript / Node
+# or, with Python:  pip install matimo && matimo demo
+```
+
+A low-risk read runs immediately; a $1,850 refund is held for approval and
+denied before the handler runs; the corrected $42 refund is approved and
+executes. Add `--json` for machine-readable output.
 
 `calculator` is built in and needs no credentials, so you can see a governed tool call working right away.
 
@@ -135,7 +153,7 @@ Calls that need approval and have no reviewer are refused, not run. See the [App
 | Risk | Typical shape | Behaviour |
 |---|---|---|
 | low | HTTP `GET` | runs |
-| medium | HTTP `POST`, `PUT`, `PATCH` | runs, or asks first when HITL is on |
+| medium | HTTP `POST`, `PUT`, `PATCH` | asks a human before every call (secure mode; opt out per tool with `requires_approval: false`) |
 | high | HTTP `DELETE`, shell commands, `requires_approval: true` | asks a human before every call |
 | critical | arbitrary code, such as `execute` | blocked for agent-created tools; developer-authored `function` tools use their declared `risk:` |
 
@@ -151,6 +169,12 @@ Matimo ships 15 meta-tools (`matimo_validate_tool`, `matimo_create_tool`, `matim
     <img src="./website/src/assets/diagrams/agent-tool-lifecycle-light.svg" alt="Agent tool lifecycle: validate, create a draft that asks a human, reload, approve with a human, then reload and use, where each call still asks a human." width="560">
   </picture>
 </p>
+
+<p align="center">
+  <img src="./docs/assets/matimo-meta-tools.svg" alt="An agent creates a new tool with Matimo meta-tools: validated, created as a draft that cannot run, creator self-approval refused, a different human admin approves, then the tool executes against the real GitHub API still approval-gated per call" width="900">
+</p>
+
+<p align="center"><em>Real run of Matimo OSS 0.5.0; human approvals are scripted for repeatability. The created tool calls the real public GitHub API (read-only).</em></p>
 
 <details>
 <summary>Show the full create, approve and reload flow</summary>
@@ -196,16 +220,28 @@ An agent-written HTTP tool, by contrast, is accepted as a `draft` in state `pend
 
 Every integration goes through the same policy engine, so a rule you set once applies everywhere.
 
+<p align="center">
+  <img src="./docs/assets/matimo-mcp.svg" alt="Matimo governing MCP tool calls: a risky refund write is held for human approval via MCP elicitation showing exact arguments, denied, then a corrected call approved and executed; skills listed as MCP resources" width="900">
+</p>
+
+<p align="center"><em>Real MCP client talking to the Matimo MCP server over stdio. Billing tools are local mocks and elicitation answers are scripted; in Claude Desktop or Cursor a person clicks.</em></p>
+
 ## What's included
 
 - **Policy engine**: risk classification, 9 content rules, per-call approval, HITL quarantine, HMAC-signed approvals, hash-chained audit log, policy hot-reload.
 - **Core tools**: [files and code](./docs/api-reference/FILE_AND_CODE_TOOLS.md) (read, write, edit, search, find files, edit notebooks, run commands in the foreground or background), web fetch and scrape, file conversion and a calculator. The file and command tools ask for approval, reads included; only `execute_output` does not.
-- **10 provider packages, 129 tools in total**: Slack, Gmail, GitHub, Notion, HubSpot, Postgres, Twilio, Mailchimp, Microsoft Graph, Bruno. Needs each provider's credentials.
+- **14 provider packages, 153 tools in total**: Slack, Gmail, GitHub, Notion, HubSpot, Postgres, Twilio, Mailchimp, Microsoft Graph, Bruno, plus governed-write-only Stripe, Shopify, Zendesk and Salesforce (every write risk-classified and approval-gated). Needs each provider's credentials.
 - **Governed Composio catalog** (TypeScript only): 449 more tools routed through [Composio](https://composio.dev) with Matimo's policy and HITL on top. See [why](./typescript/packages/composio/README.md#-credit-where-its-due).
 - **Skills**: `SKILL.md` knowledge files ([Agent Skills spec](https://agentskills.io)) with TF-IDF search and section loading. See [Skills](./docs/skills/SKILLS.md).
 - **CLI** (`npm install -g @matimo/cli`): `matimo list`, `matimo search`, `matimo install`, `matimo mcp setup`.
 
 The two SDKs aim for parity; the Composio catalog and a few instance methods are TypeScript-only (see [SDK.md](./docs/api-reference/SDK.md)).
+
+<p align="center">
+  <img src="./docs/assets/matimo-skills.svg" alt="Matimo skills: 7 bundled SKILL.md playbooks, semantic search finds the meta-tools lifecycle skill, creating a new refund-playbook skill is approval-gated, after reload the next agent finds and loads it" width="900">
+</p>
+
+<p align="center"><em>Real run of Matimo OSS 0.5.0: a new SKILL.md is created under approval, reloaded, and found by the next agent.</em></p>
 
 **0.5.0** (one version for both SDKs): six new file and code tools, `search` matches the same files in TypeScript and Python and works on Windows, and two security fixes. `search` and Python `execute` behave differently, so read the [CHANGELOG](./CHANGELOG.md) before upgrading.
 

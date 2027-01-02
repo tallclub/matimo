@@ -6,15 +6,15 @@
 matimo/
 ├── .github/
 │   ├── agents/
-│   │   ├── matimo-tool-creator.agent.md          [OLD — 1,500 lines]
-│   │   └── matimo-tool-creator-refactored.agent.md [NEW — 200 lines] ✅
+│   │   ├── matimo-tool-creator.agent.md          [OLD, 1,500 lines]
+│   │   └── matimo-tool-creator-refactored.agent.md [NEW, 200 lines] ✅
 │   │
 │   └── skills/
 │       ├── tool-creation/
 │       │   └── SKILL.md                           [Existing]
 │       │
 │       └── matimo-provider-creation/
-│           └── SKILL.md                           [NEW — 400+ lines] ✅
+│           └── SKILL.md                           [NEW, 400+ lines] ✅
 │               ├── § Part 1: TS & Python structures
 │               ├── § Part 2: YAML definitions (identical for both)
 │               ├── § Part 3: Authentication patterns
@@ -24,12 +24,12 @@ matimo/
 │               ├── § Part 7: Side-by-side examples
 │               └── § Part 8: README template
 │
-├── README_AGENT_SYSTEM.md (NEW) ✅ — Navigation guide
-├── AGENT_SKILL_TOOL_MAP.md (NEW) ✅ — Architecture diagram
-├── AGENT_USAGE_GUIDE.md (NEW) ✅ — How to use system
-├── SYSTEM_COMPLETE.md (NEW) ✅ — Implementation overview
-├── BEFORE_AFTER_COMPARISON.md (NEW) ✅ — Benefits breakdown
-├── DELIVERY_SUMMARY.md (NEW) ✅ — This file
+├── README_AGENT_SYSTEM.md (NEW) ✅, Navigation guide
+├── AGENT_SKILL_TOOL_MAP.md (NEW) ✅, Architecture diagram
+├── AGENT_USAGE_GUIDE.md (NEW) ✅, How to use system
+├── SYSTEM_COMPLETE.md (NEW) ✅, Implementation overview
+├── BEFORE_AFTER_COMPARISON.md (NEW) ✅, Benefits breakdown
+├── DELIVERY_SUMMARY.md (NEW) ✅, This file
 │
 ├── packages/
 │   ├── slack/

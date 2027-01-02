@@ -1,7 +1,7 @@
 version: 2
 
 updates:
-  # Root toolchain (commitlint/husky) — single-project pnpm lockfile, no pnpm-workspace.yaml
+  # Root toolchain (commitlint/husky), single-project pnpm lockfile, no pnpm-workspace.yaml
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
@@ -22,7 +22,7 @@ updates:
       - "dependencies"
       - "npm"
 
-  # TypeScript SDK — pnpm workspace (typescript/pnpm-workspace.yaml)
+  # TypeScript SDK, pnpm workspace (typescript/pnpm-workspace.yaml)
   - package-ecosystem: "npm"
     directory: "/typescript"
     schedule:
@@ -44,7 +44,7 @@ updates:
       - "npm"
       - "typescript"
 
-  # Python SDK — uv workspace (python/uv.lock)
+  # Python SDK, uv workspace (python/uv.lock)
   - package-ecosystem: "pip"
     directory: "/python"
     schedule:
@@ -65,7 +65,7 @@ updates:
       - "dependencies"
       - "python"
 
-  # Python MCP example — separate uv project with its own pyproject.toml + uv.lock
+  # Python MCP example, separate uv project with its own pyproject.toml + uv.lock
   - package-ecosystem: "pip"
     directory: "/python/examples/mcp"
     schedule:
@@ -87,7 +87,7 @@ updates:
       - "python"
       - "examples"
 
-  # Website (Astro + Starlight) — one grouped PR per week
+  # Website (Astro + Starlight), one grouped PR per week
   - package-ecosystem: "npm"
     directory: "/website"
     schedule:

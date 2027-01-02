@@ -60,7 +60,7 @@ Generated Tool in Codebase ✅
 | `execute` | POST to 3101 | Run commands (test, lint, git) | Validation, testing, commits |
 | `search` | POST to 3101 | Search for patterns in codebase | Finding existing tool examples |
 
-**Key Insight**: Agent uses these to scaffold and validate — no manual writing.
+**Key Insight**: Agent uses these to scaffold and validate, no manual writing.
 
 ---
 

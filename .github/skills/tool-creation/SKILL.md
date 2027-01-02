@@ -14,7 +14,7 @@ metadata:
 
 This skill teaches you how to write a correct Matimo tool definition: one YAML file that runs the same way from the SDK, LangChain, CrewAI and MCP.
 
-> **Two audiences — know which one you are:**
+> **Two audiences, know which one you are:**
 >
 > | You are an **agent at runtime** | You are an **SDK developer** |
 > |---|---|
@@ -112,7 +112,7 @@ Any other key is dropped silently when the tool loads.
 
 > **Agents create `type: http` tools only.** `matimo_validate_tool` reports `no-function-execution` or `no-command-execution` for the others, and `matimo_create_tool` refuses them.
 
-### `type: http` — always allowed
+### `type: http`, always allowed
 
 ```yaml
 execution:
@@ -139,7 +139,7 @@ execution:
 
 For agent-created tools, the default policy allows only `GET` and `POST`, only public HTTPS hosts (no `localhost`, private ranges, `169.254.*`, `*.internal`, `*.local`), and only the domains and credentials the developer allowed.
 
-### `type: function` — SDK developers only
+### `type: function`, SDK developers only
 
 ```yaml
 risk: low                         # required for function tools
@@ -163,7 +163,7 @@ export default async function myTool(
 
 The Python executor lives next to it as `my_tool.py` with a `run(params, context)` function. A function tool is classified by its declared `risk:`; `pnpm validate-tools` rejects one without it.
 
-### `type: command` — SDK developers only
+### `type: command`, SDK developers only
 
 ```yaml
 execution:
@@ -249,7 +249,7 @@ authentication:
 
 In TypeScript, if an auth header placeholder (such as `Authorization: 'Bearer {SLACK_BOT_TOKEN}'`) cannot be filled, the call fails with `AUTH_FAILED` and names the variable to set. Python sends the request and the API rejects it.
 
-The `authentication` block documents the credential (`type: api_key | bearer | basic | oauth2`, `location`, `name`). It injects nothing by itself, with one exception — basic auth:
+The `authentication` block documents the credential (`type: api_key | bearer | basic | oauth2`, `location`, `name`). It injects nothing by itself, with one exception, basic auth:
 
 ```yaml
 authentication:

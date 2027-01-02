@@ -1,6 +1,6 @@
-# Matimo — CLAUDE.md
+# Matimo, CLAUDE.md
 
-Framework-agnostic, policy-governed tool-execution SDK for AI agents. Define a tool once in YAML and deploy it to LangChain, CrewAI, MCP, OpenAI, and Claude. MIT licensed, dual TypeScript + Python implementation at feature parity. Competitor: [Composio](https://docs.composio.dev/docs/tools-and-toolkits). A separate hosted product, [Matimo Workbench](https://matimo.ai), builds on top of this governance layer with a visual builder — out of scope for this repo.
+Framework-agnostic, policy-governed tool-execution SDK for AI agents. Define a tool once in YAML and deploy it to LangChain, CrewAI, MCP, OpenAI, and Claude. MIT licensed, dual TypeScript + Python implementation at feature parity. Competitor: [Composio](https://docs.composio.dev/docs/tools-and-toolkits). A separate hosted product, [Matimo Workbench](https://matimo.ai), builds on top of this governance layer with a visual builder, out of scope for this repo.
 
 **Package manager:** pnpm 8.15.0 | **Node:** ≥18 | **Python:** 3.11
 
@@ -12,10 +12,10 @@ Governance-first: every tool call (built-in, third-party, or agent-created) pass
 
 ## Workspace structure
 
-> **Root `packages/` and root `examples/` are dead leftovers — do not add files there.** The TypeScript SDK was restructured into `typescript/` (commit `dfefb3c`, "restructure monorepo into typescript/python directories"). Verified directly: `git ls-files packages/` and `git ls-files examples/` both return 0 — nothing under either root directory is git-tracked. What's physically on disk there (`dist/`, `node_modules/`, `tsconfig.tsbuildinfo`) is stale local build output from before the restructure. There is no `pnpm-workspace.yaml` at repo root and root `package.json` is only a 3-line devDependency shim (commitlint, husky). The active TS workspace config is `typescript/pnpm-workspace.yaml`; run all `pnpm` commands **from `typescript/`**, not repo root. Real examples live in `typescript/examples/` and `python/examples/`.
+> **Root `packages/` and root `examples/` are dead leftovers, do not add files there.** The TypeScript SDK was restructured into `typescript/` (commit `dfefb3c`, "restructure monorepo into typescript/python directories"). Verified directly: `git ls-files packages/` and `git ls-files examples/` both return 0, nothing under either root directory is git-tracked. What's physically on disk there (`dist/`, `node_modules/`, `tsconfig.tsbuildinfo`) is stale local build output from before the restructure. There is no `pnpm-workspace.yaml` at repo root and root `package.json` is only a 3-line devDependency shim (commitlint, husky). The active TS workspace config is `typescript/pnpm-workspace.yaml`; run all `pnpm` commands **from `typescript/`**, not repo root. Real examples live in `typescript/examples/` and `python/examples/`.
 
 ```
-typescript/                   # THE active pnpm workspace — TypeScript SDK
+typescript/                   # THE active pnpm workspace, TypeScript SDK
   pnpm-workspace.yaml         # Authoritative list of active packages
   packages/
     core/
@@ -23,32 +23,32 @@ typescript/                   # THE active pnpm workspace — TypeScript SDK
       tools/                  # Built-in YAML tools (calculator, read, web, matimo_* meta-tools)
       skills/                 # Core Matimo SKILL.md files (tool-creation, policy-validation…)
       test/                   # Jest unit + integration tests
-    cli/                      # matimo CLI — src/, test/
-    slack/                    # Slack tools — tools/, skills/, test/
-    gmail/                    # Gmail tools — tools/, skills/, test/
-    github/                   # GitHub tools — tools/, skills/
-    hubspot/                  # HubSpot tools — tools/, skills/, test/
-    notion/                   # Notion tools — tools/, skills/, test/
-    postgres/                 # SQL tools — tools/, skills/, test/
-    twilio/                   # Twilio SMS/MMS — tools/, skills/, test/
-    mailchimp/                # Mailchimp tools — tools/, skills/, test/
+    cli/                      # matimo CLI, src/, test/
+    slack/                    # Slack tools, tools/, skills/, test/
+    gmail/                    # Gmail tools, tools/, skills/, test/
+    github/                   # GitHub tools, tools/, skills/
+    hubspot/                  # HubSpot tools, tools/, skills/, test/
+    notion/                   # Notion tools, tools/, skills/, test/
+    postgres/                 # SQL tools, tools/, skills/, test/
+    twilio/                   # Twilio SMS/MMS, tools/, skills/, test/
+    mailchimp/                # Mailchimp tools, tools/, skills/, test/
     microsoft/                # Microsoft tools
-    composio/                 # Composio-routed third-party tools (never call it a "proxy" — see wording note below)
+    composio/                 # Composio-routed third-party tools (never call it a "proxy", see wording note below)
     bruno/                    # WIP package
   examples/
     tools/                    # Per-provider: factory, decorator, langchain, with-approval
     mcp/                      # MCP server examples
-python/                       # Python SDK — full feature parity with typescript/
+python/                       # Python SDK, full feature parity with typescript/
   pyproject.toml              # uv workspace root
   packages/                   # Python package source (uv workspaces), mirrors typescript/packages/ 1:1
   examples/
-    native/                   # Direct SDK — mirrors TS factory pattern
+    native/                   # Direct SDK, mirrors TS factory pattern
     langchain/                # LangChain agents (Python)
     crewai/                   # CrewAI agents
-    mcp/                      # MCP server usage (own uv lockfile — separate uv project)
+    mcp/                      # MCP server usage (own uv lockfile, separate uv project)
 docs/                         # Full docs site: getting-started, api-reference, architecture, tool-development, framework-integrations, mcp, skills
-packages/                     # DEAD — untracked leftover build output, not a workspace. Do not add files here.
-examples/                     # DEAD — untracked leftover, not a workspace. Do not add files here.
+packages/                     # DEAD, untracked leftover build output, not a workspace. Do not add files here.
+examples/                     # DEAD, untracked leftover, not a workspace. Do not add files here.
 ```
 
 ---
@@ -59,7 +59,7 @@ examples/                     # DEAD — untracked leftover, not a workspace. Do
 # TypeScript (run from typescript/, NOT repo root)
 cd typescript
 pnpm install && pnpm build   # pretest also runs build first
-pnpm test              # Jest — all packages
+pnpm test              # Jest, all packages
 pnpm test:coverage     # With coverage (see thresholds below)
 pnpm lint              # ESLint
 pnpm lint:fix          # Auto-fix lint
@@ -70,7 +70,7 @@ pnpm validate-tools    # Validate all YAML definitions against Zod schema
 make install           # uv sync --all-extras --dev
 make test              # all tests
 make test-unit / test-integration
-make test-coverage     # HTML report at htmlcov/index.html (informational — no enforced fail-under)
+make test-coverage     # HTML report at htmlcov/index.html (informational, no enforced fail-under)
 make lint              # ruff check packages/ scripts/
 make format            # ruff format
 make typecheck         # mypy strict, scoped to packages/core/src
@@ -85,16 +85,16 @@ pnpm changelog:preview  # unreleased entries only
 
 ## Conventions
 
-- Conventional Commits: feat/fix/docs/style/refactor/perf/test/chore/ci/revert/example — enforced by commitlint + husky pre-commit.
+- Conventional Commits: feat/fix/docs/style/refactor/perf/test/chore/ci/revert/example, enforced by commitlint + husky pre-commit.
 - TS: strict mode, ESM (`"type": "module"`), Node ≥22.19, pnpm ≥8.
 - Python: version pinned in `python/.python-version` (3.11); ruff for lint/format; mypy strict on `packages/core/src` only.
-- New provider package → mirror an existing one exactly (see `slack` or `github`) in both languages — use the `add-package` skill.
-- Every tool needs a risk classification (low/medium/high/critical) — see `docs/api-reference/POLICY_AND_LIFECYCLE.md`.
-- Coverage target across TS + Python — don't drop coverage on new code (see exact TS thresholds below; Python has no enforced floor but keep new code well-tested).
+- New provider package → mirror an existing one exactly (see `slack` or `github`) in both languages, use the `add-package` skill.
+- Every tool needs a risk classification (low/medium/high/critical), see `docs/api-reference/POLICY_AND_LIFECYCLE.md`.
+- Coverage target across TS + Python, don't drop coverage on new code (see exact TS thresholds below; Python has no enforced floor but keep new code well-tested).
 
 ---
 
-## Adding a new tool — mandatory workflow
+## Adding a new tool, mandatory workflow
 
 **Do every step in order. No shortcuts.**
 
@@ -105,7 +105,7 @@ Fetch the provider's official API reference (WebSearch/WebFetch). Understand: en
 ```
 typescript/packages/<provider>/tools/<tool-name>/definition.yaml
 ```
-- Use `type: http` for any standard REST call — this is the default
+- Use `type: http` for any standard REST call, this is the default
 - Only use `type: function` when you need multi-step logic, response transformation, or file I/O
 - Only use `type: command` for shell CLI tools (requires policy opt-in)
 
@@ -128,7 +128,7 @@ cd typescript && pnpm lint:fix
 cd python && uv run ruff check --fix packages/<provider>
 ```
 
-### 5. Write unit tests — 100% coverage for this tool
+### 5. Write unit tests, 100% coverage for this tool
 
 **TypeScript:** `typescript/packages/<provider>/test/unit/<tool-name>.test.ts`
 - Mock HTTP calls with jest; never hit live APIs
@@ -140,16 +140,16 @@ cd python && uv run ruff check --fix packages/<provider>
 Overall TS coverage must stay at or above the thresholds in `typescript/jest.config.cjs` after your additions (currently lines 95%, functions 97%, branches 87%, statements 95%).
 
 ### 6. Create TypeScript examples
-`typescript/examples/tools/<provider>/` — add to existing files if the provider already has them:
-1. `<provider>-factory.ts` — Direct `MatimoInstance.execute()`
-2. `<provider>-decorator.ts` — `@tool` decorator
-3. `<provider>-langchain.ts` — Real LangChain agent with OpenAI LLM calling this tool
-4. `<provider>-with-approval.ts` — Policy approval flow (for POST/PUT/DELETE tools)
+`typescript/examples/tools/<provider>/`, add to existing files if the provider already has them:
+1. `<provider>-factory.ts`, Direct `MatimoInstance.execute()`
+2. `<provider>-decorator.ts`, `@tool` decorator
+3. `<provider>-langchain.ts`, Real LangChain agent with OpenAI LLM calling this tool
+4. `<provider>-with-approval.ts`, Policy approval flow (for POST/PUT/DELETE tools)
 
 ### 7. Create Python examples
-1. `python/examples/native/<provider>/<tool-name>_example.py` — Direct SDK
-2. `python/examples/langchain/<provider>/<tool-name>_langchain_agent.py` — LangChain
-3. `python/examples/crewai/<provider>/<tool-name>_crewai_agent.py` — CrewAI
+1. `python/examples/native/<provider>/<tool-name>_example.py`, Direct SDK
+2. `python/examples/langchain/<provider>/<tool-name>_langchain_agent.py`, LangChain
+3. `python/examples/crewai/<provider>/<tool-name>_crewai_agent.py`, CrewAI
 
 ### 8. Final gate check
 ```bash
@@ -167,7 +167,7 @@ name: provider_tool_name       # snake_case; must match directory name
 description: |
   Clear description of what the tool does.
 version: '1.0.0'
-# status: draft | approved | deprecated — leave unset for provider tools (unset = approved).
+# status: draft | approved | deprecated, leave unset for provider tools (unset = approved).
 # Any other value (e.g. "stable") makes the TypeScript loader skip the tool.
 
 parameters:
@@ -221,7 +221,7 @@ notes:
   caution: 'Any important warning'
 ```
 
-`typescript/packages/core/src/core/schema.ts` is the authoritative Zod source for these rules — check it when the YAML validator rejects something this doc doesn't explain.
+`typescript/packages/core/src/core/schema.ts` is the authoritative Zod source for these rules, check it when the YAML validator rejects something this doc doesn't explain.
 
 ---
 
@@ -267,7 +267,7 @@ Add to `typescript/pnpm-workspace.yaml` after creating. `python/packages/<name>/
 | Unit tests | `typescript/packages/<provider>/test/unit/` | `python/packages/<provider>/tests/unit/` |
 | Integration tests | `typescript/packages/<provider>/test/integration/` | `python/packages/<provider>/tests/integration/` |
 | Framework | Jest (ts-jest) | pytest + respx + asyncio |
-| Coverage floor (enforced) | lines 95%, functions 97%, branches 87%, statements 95% (`typescript/jest.config.cjs`) | none enforced — `make test-coverage` is informational only |
+| Coverage floor (enforced) | lines 95%, functions 97%, branches 87%, statements 95% (`typescript/jest.config.cjs`) | none enforced, `make test-coverage` is informational only |
 | New tool target | 100% unit coverage | 100% unit coverage |
 
 Never call live APIs in unit tests. Mock all HTTP.
@@ -276,7 +276,7 @@ Never call live APIs in unit tests. Mock all HTTP.
 
 ## Policy engine
 
-Every tool call — built-in, third-party, or agent-created — is classified into one of four risk levels (`low`/`medium`/`high`/`critical`, see `typescript/packages/core/src/policy/risk-classifier.ts`) and then gated:
+Every tool call, built-in, third-party, or agent-created, is classified into one of four risk levels (`low`/`medium`/`high`/`critical`, see `typescript/packages/core/src/policy/risk-classifier.ts`) and then gated:
 
 | Tier | Triggers | Behaviour |
 |------|---------|-----------|
@@ -293,7 +293,7 @@ Full reference: `docs/api-reference/POLICY_AND_LIFECYCLE.md`.
 Both SDKs share one version number from v0.4.0 on: every `typescript/packages/*/package.json` and every `python/packages/*/pyproject.toml` (plus `__version__` in the Python `__init__.py` files and the `matimo-core>=X,<Y` pins) move together. Earlier releases versioned the two independently.
 
 1. Bump `version` in `typescript/package.json` and all `typescript/packages/*/package.json`
-2. `cd typescript && pnpm build && pnpm test` — must pass
+2. `cd typescript && pnpm build && pnpm test`, must pass
 3. Commit: `git commit -m "chore: release vX.Y.Z"`
 4. Tag: `git tag vX.Y.Z && git push --tags`
 5. CI publishes to npm and PyPI
@@ -306,7 +306,7 @@ Use the `release` skill for a guided flow with commit history summary and change
 
 | Path | Purpose |
 |------|---------|
-| `typescript/packages/core/src/core/schema.ts` | Zod schemas — authoritative YAML validation rules |
+| `typescript/packages/core/src/core/schema.ts` | Zod schemas, authoritative YAML validation rules |
 | `typescript/packages/core/src/matimo-instance.ts` | TypeScript SDK main entry point |
 | `typescript/packages/core/src/mcp/mcp-server.ts` | MCP stdio + HTTP transport |
 | `typescript/packages/core/src/policy/` | Policy engine (risk classifier, HITL, content validator) |
@@ -353,8 +353,8 @@ Plan, as its own PR **after** 0.4.0 is published (not on the release branch):
 
 ## Don't
 
-- Don't add files under root `packages/` or root `examples/` — both are untracked, dead leftovers from before the `typescript/`/`python/` restructure.
+- Don't add files under root `packages/` or root `examples/`, both are untracked, dead leftovers from before the `typescript/`/`python/` restructure.
 - Don't add a provider without a matching risk classification per tool.
-- Don't let TS and Python SDKs drift — new features ship to both unless the user says otherwise.
-- Don't hand-edit `pnpm-lock.yaml` / `uv.lock` — regenerate via the package manager.
-- Don't describe `@matimo/composio` as a "proxy" of Composio's API — say it "wraps"/"calls"/"routes through" Composio instead.
+- Don't let TS and Python SDKs drift, new features ship to both unless the user says otherwise.
+- Don't hand-edit `pnpm-lock.yaml` / `uv.lock`, regenerate via the package manager.
+- Don't describe `@matimo/composio` as a "proxy" of Composio's API, say it "wraps"/"calls"/"routes through" Composio instead.
