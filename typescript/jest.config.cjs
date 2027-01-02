@@ -55,7 +55,10 @@ module.exports = {
     }]
   },
   transformIgnorePatterns: [
-    '/node_modules/',
-    '/dist/'
+    // parse5 8 and its entities dependency are ESM-only; let ts-jest
+    // transform them (pnpm layout: node_modules/.pnpm/<pkg>@<version>/...)
+    '/node_modules/(?!(\\.pnpm/)?(parse5|entities)[@/])',
+    // Project build output only; must not match parse5/dist inside node_modules
+    '^((?!node_modules).)*/dist/'
   ]
 };
