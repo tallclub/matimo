@@ -130,7 +130,7 @@ describe('MatimoError', () => {
     });
 
     it('should classify a missing response as a network-level error, not a fake 500', () => {
-      // No `response` field at all — this is not an HTTP status error, it's a
+      // No `response` field at all, this is not an HTTP status error, it's a
       // network/transport failure, so `statusCode` is intentionally absent
       // rather than faked as 500.
       const httpError = { message: 'Network error' };

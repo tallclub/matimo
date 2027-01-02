@@ -122,7 +122,7 @@ export function timingSafeEqualStrings(a: unknown, b: unknown): boolean {
  * Production detection for the secret guard: `MATIMO_ENV` or `NODE_ENV`
  * containing `prod` (case-insensitive), matching the default policy's
  * environment check, so `prod`, `production` and `PRODUCTION-us-east`
- * all count — an exact `=== 'production'` match silently missed them.
+ * all count, an exact `=== 'production'` match silently missed them.
  */
 function isProductionEnv(): boolean {
   return [process.env.MATIMO_ENV, process.env.NODE_ENV].some((value) =>
@@ -240,7 +240,7 @@ export class ApprovalManifest {
     // Hash mismatch = YAML was modified after approval → revoked
     if (!timingSafeEqualStrings(record.hash, currentYamlHash)) return false;
 
-    // TTL check — if configured, reject approvals older than ttlSeconds
+    // TTL check, if configured, reject approvals older than ttlSeconds
     if (this.ttlSeconds !== undefined) {
       // Fail closed if timestamp is missing or unparsable
       if (!record.approvedAt) return false;
@@ -355,7 +355,7 @@ export class ApprovalManifest {
         }
       }
     } catch {
-      // Corrupted manifest — start fresh
+      // Corrupted manifest, start fresh
       const logger = getGlobalMatimoLogger();
       logger.warn('Failed to load approval manifest, starting fresh', {
         path: this.manifestPath,

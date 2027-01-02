@@ -1,7 +1,7 @@
 /**
  * Dotenv Secret Resolver
  *
- * Reads secrets from a .env file. Does NOT mutate process.env —
+ * Reads secrets from a .env file. Does NOT mutate process.env,
  * the resolver chain handles merging and priority.
  * For local development convenience only.
  */

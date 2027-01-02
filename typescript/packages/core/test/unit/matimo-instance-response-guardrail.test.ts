@@ -3,8 +3,8 @@ import path from 'path';
 import axios from 'axios';
 
 // Confirms the response-size guardrail (Fix 3) fires inside
-// MatimoInstance.execute() itself — the single choke point every execution
-// path (direct SDK, LangChain, CrewAI, MCP) funnels through — rather than
+// MatimoInstance.execute() itself, the single choke point every execution
+// path (direct SDK, LangChain, CrewAI, MCP) funnels through, rather than
 // being MCP-specific or executor-specific.
 jest.mock('axios');
 const mockedAxios = axios as jest.Mocked<typeof axios>;

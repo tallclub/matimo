@@ -1,5 +1,5 @@
 /**
- * Matimo MCP Server — public API
+ * Matimo MCP Server, public API
  *
  * Usage:
  *   import { MCPServer, createMCPServer } from '@matimo/core/mcp';
@@ -46,7 +46,7 @@ export {
   createResolverChain,
 } from './secrets/index.js';
 
-// MCP client governance — govern a third-party MCP server's tools
+// MCP client governance, govern a third-party MCP server's tools
 export { GovernedMcpClient, governMcpClient, classifyMcpToolRisk } from './client-governance.js';
 export type {
   McpClientLike,

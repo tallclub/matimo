@@ -13,13 +13,13 @@
  * Only successful results are cached: a call that throws or reports
  * `{ success: false }` frees its key,
  * so a genuine retry can proceed (a tool that failed after a side effect
- * is the tool author's problem to make safe — document it in the tool).
+ * is the tool author's problem to make safe, document it in the tool).
  * A replay skips approval: the first call already asked. Records are
  * in-memory with a TTL; idempotency does not survive a restart.
  *
  * Keys are scoped to the calling principal (see `idempotencyPrincipal`):
  * the same key presented by a different agent / tenant / credential set
- * is a different record, so one caller can never replay — or learn —
+ * is a different record, so one caller can never replay, or learn,
  * another caller's result, and never inherits its approval. Within a
  * principal's scope the params fingerprint still binds the key: same
  * key + different params is a conflict, not a second execution.

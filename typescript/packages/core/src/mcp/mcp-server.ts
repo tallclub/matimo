@@ -98,7 +98,7 @@ export interface MCPServerOptions {
    */
   trustClientApproval?: boolean;
   /**
-   * Policy context applied to every tool call from MCP clients — the identity
+   * Policy context applied to every tool call from MCP clients, the identity
    * and roles the operator grants this server's callers, e.g.
    * `{ agentId: 'claude-desktop', roles: ['admin'] }` for a single-user local
    * server so matimo_approve_tool can be used. Default: none (no roles).
@@ -220,7 +220,7 @@ export class MCPServer {
   private activeToken: string | null = null;
   /** Registered skill resources, keyed by skill name, for lifecycle management */
   private registeredSkillResources = new Map<string, { remove(): void }>();
-  /** Resolved auth secrets held in memory — never written to process.env */
+  /** Resolved auth secrets held in memory, never written to process.env */
   private resolvedSecrets: Record<string, string> = {};
   /** Normalised exact browser origins allowed on the HTTP transport */
   private readonly allowedOrigins: string[];
@@ -276,7 +276,7 @@ export class MCPServer {
     }
     this.filteredTools = tools;
 
-    // Notify MCP clients of tool list change (stdio only — single server)
+    // Notify MCP clients of tool list change (stdio only, single server)
     if (
       this.mcpServer &&
       typeof (this.mcpServer as Record<string, unknown>).sendToolListChanged === 'function'
@@ -408,7 +408,7 @@ export class MCPServer {
     // Resolve all at once (efficient for batch-capable resolvers)
     const resolved = await this.resolverChain.resolveAll([...allPlaceholders]);
 
-    // Store resolved secrets in memory only — never write to process.env.
+    // Store resolved secrets in memory only, never write to process.env.
     // Secrets are injected as per-call credentials to matimo.execute() instead,
     // preventing accidental leakage into child processes spawned by other code.
     for (const [key, value] of Object.entries(resolved)) {
@@ -437,7 +437,7 @@ export class MCPServer {
       try {
         handle.remove();
       } catch {
-        // Ignore — resource may already have been removed
+        // Ignore, resource may already have been removed
       }
     }
     this.registeredSkillResources.clear();
@@ -484,12 +484,12 @@ export class MCPServer {
 
   /**
    * Create a new McpServer instance with all filtered tools registered.
-   * Each call returns a fresh server — used per-session in HTTP mode.
+   * Each call returns a fresh server, used per-session in HTTP mode.
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private async createMcpServerWithTools(): Promise<any> {
     const { McpServer } = await import(
-      // @ts-ignore — TS2307: module not found at compile time, resolves at runtime
+      // @ts-ignore, TS2307: module not found at compile time, resolves at runtime
       '@modelcontextprotocol/sdk/server/mcp.js'
     );
     const logger = getGlobalMatimoLogger();
@@ -558,7 +558,7 @@ export class MCPServer {
               const message = error instanceof Error ? error.message : String(error);
 
               // Carry the structured error code/status/retryability across the
-              // MCP boundary instead of dropping it — `structuredContent` is
+              // MCP boundary instead of dropping it, `structuredContent` is
               // safe to attach here regardless of any registered outputSchema,
               // since the MCP SDK skips output validation whenever isError is
               // true (and Matimo never registers a success-path outputSchema).
@@ -603,7 +603,7 @@ export class MCPServer {
 
     // Register skills as MCP resources (skills://name)
     // This allows agents (Claude Desktop, Cursor, etc.) to attach skills directly
-    // from the resource picker — no tool calls needed.
+    // from the resource picker, no tool calls needed.
     this.registerSkillResources(server, matimo, logger);
 
     return server;
@@ -614,7 +614,7 @@ export class MCPServer {
    */
   private async connectStdio(): Promise<void> {
     const { StdioServerTransport } = await import(
-      // @ts-ignore — TS2307: module not found at compile time, resolves at runtime
+      // @ts-ignore, TS2307: module not found at compile time, resolves at runtime
       '@modelcontextprotocol/sdk/server/stdio.js'
     );
 
@@ -639,13 +639,13 @@ export class MCPServer {
   private async connectHttp(): Promise<void> {
     const http = await import('http');
     const { StreamableHTTPServerTransport } = (await import(
-      // @ts-ignore — TS2307: module not found at compile time, resolves at runtime
+      // @ts-ignore, TS2307: module not found at compile time, resolves at runtime
       '@modelcontextprotocol/sdk/server/streamableHttp.js'
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     )) as any;
     const { randomUUID } = await import('crypto');
     const { isInitializeRequest } = (await import(
-      // @ts-ignore — TS2307: module not found at compile time, resolves at runtime
+      // @ts-ignore, TS2307: module not found at compile time, resolves at runtime
       '@modelcontextprotocol/sdk/types.js'
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     )) as any;
@@ -682,7 +682,7 @@ export class MCPServer {
         res.end(JSON.stringify({ error: 'Origin not allowed' }));
         return;
       }
-      // CORS grant is echoed only for an allowlisted origin — never a wildcard.
+      // CORS grant is echoed only for an allowlisted origin, never a wildcard.
       const cors = corsOrigin(origin, this.allowedOrigins);
       if (cors !== null) {
         res.setHeader('Access-Control-Allow-Origin', cors);
@@ -974,7 +974,7 @@ export class MCPServer {
 
   /**
    * Create a self-signed certificate using openssl CLI.
-   * Throws if openssl is unavailable or fails — provide --cert and --key paths as an alternative.
+   * Throws if openssl is unavailable or fails, provide --cert and --key paths as an alternative.
    */
   // istanbul ignore next -- requires openssl CLI; covered by integration tests
   private async createSelfSignedCertViaCli(keyPem: string): Promise<string> {

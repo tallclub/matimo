@@ -221,7 +221,7 @@ Example code here.`;
 
     it('should truncate to a non-empty prefix when a single top-level heading wraps everything', () => {
       // Regression test: when the whole skill lives under one H1 (a common
-      // shape — SKILL.md with a single title heading and nested H2/H3s),
+      // shape, SKILL.md with a single title heading and nested H2/H3s),
       // renderSection() used to flatten the entire subtree into one blob
       // before any budget check ran. A maxTokens below the total then made
       // the *whole* top-level section fail the budget check and get

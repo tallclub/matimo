@@ -16,8 +16,8 @@
  * ```
  *
  * Preview is PURE and declarative: it runs no user code. A legacy
- * `preview.code` declaration is never executed — not by `preview()`,
- * and not while building the diff an approver decides on — because a
+ * `preview.code` declaration is never executed, not by `preview()`,
+ * and not while building the diff an approver decides on, because a
  * hook with side effects would act before the human approve/deny
  * decision (and on denial). The preview is the summary template plus
  * the redacted params as `set` changes, claiming no before-state it
@@ -118,7 +118,7 @@ function renderValue(value: unknown): string {
  * Render a `{placeholder}` template against named roots. A placeholder is
  * either `root.path` or a bare name looked up in the first root. Secret-named
  * values are redacted before rendering. Throws INVALID_PARAMETER when a
- * placeholder cannot be resolved — a declared template that names a missing
+ * placeholder cannot be resolved, a declared template that names a missing
  * value is a definition bug, and a preview must not silently misdescribe
  * the call an approver is about to allow.
  */
@@ -153,7 +153,7 @@ export function renderTemplate(
  * Resolve undo parameter templates against the original params and result.
  * A template that is exactly one placeholder keeps the value's type
  * (`"{result.previous}"` may resolve to a number/object); anything else is
- * rendered as a string. Unlike summaries, values are NOT redacted here —
+ * rendered as a string. Unlike summaries, values are NOT redacted here,
  * they are inputs to the compensating call, not display text.
  */
 export function resolveUndoParams(
@@ -257,7 +257,7 @@ export function normalizeChange(raw: unknown): PreviewChange {
 /**
  * Build a DiffPreview declaratively from a tool and its params: the
  * summary template (or generic description) plus the redacted params
- * as `set` changes. Pure — no hook code is executed, so this is safe
+ * as `set` changes. Pure, no hook code is executed, so this is safe
  * to compute before a human approve/deny decision. A declared
  * `preview.code` is flagged via `previewCodeNotExecuted`, never run.
  */

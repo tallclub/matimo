@@ -3,7 +3,7 @@
  *
  * Matimo already ships an MCP server (its own tools, governed). This is the
  * other direction: wrap a third-party MCP server's client so every tool it
- * exposes passes Matimo policy before the agent can see or call it —
+ * exposes passes Matimo policy before the agent can see or call it,
  * allow/deny globs, risk classification from MCP annotations + name
  * heuristics, human approval at/above a risk threshold, and an audit event
  * per decision with secrets redacted.
@@ -177,7 +177,7 @@ function nameTokens(name: string): string[] {
  * Classify a third-party MCP tool. Name heuristics first, server annotations
  * last: annotations are the (untrusted) server's own claim, so a
  * `readOnlyHint` can never lower the risk a payment/write/destructive name
- * implies, and it cannot make an unrecognised tool `low` either — unknown
+ * implies, and it cannot make an unrecognised tool `low` either, unknown
  * tools are `medium` (approval-gated by default), never assumed read-only.
  * `destructiveHint` only ever raises risk. The one way to `low` is a
  * read-shaped name with no write/payment/destructive token anywhere in it

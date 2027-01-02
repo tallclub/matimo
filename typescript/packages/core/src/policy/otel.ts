@@ -1,5 +1,5 @@
 /**
- * OpenTelemetry audit sink — Matimo events as spans.
+ * OpenTelemetry audit sink, Matimo events as spans.
  *
  * `OtelAuditSink` is an `AuditSink` (see audit-sink.ts) that turns every
  * governance event into one span on a tracer you supply, so approvals,

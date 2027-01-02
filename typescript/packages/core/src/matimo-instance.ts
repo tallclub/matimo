@@ -165,7 +165,7 @@ export interface InitOptions extends LoggerConfig {
   /**
    * Whether gate decisions are enforced or only observed. 'enforce'
    * (default): denials block and approval-required calls ask a human.
-   * 'shadow': every gate is evaluated but no real approver is asked —
+   * 'shadow': every gate is evaluated but no real approver is asked,
    * allowed calls execute for real (not a dry run), while calls that would
    * require approval or would be blocked are withheld and `execute()`
    * returns a structured shadow decision instead of throwing. Every
@@ -203,7 +203,7 @@ export interface InitOptions extends LoggerConfig {
    * `execute()` before approval and execution: a denied call never runs
    * and is never counted; an allowed call is counted at the gate (so
    * concurrent calls cannot jointly overshoot a cap, and a call that
-   * later fails still counts — conservative for money movement). The
+   * later fails still counts, conservative for money movement). The
    * amount charged is `options.budgetAmount`, else a numeric
    * `params.amount`, else 0. Without a guard, `MATIMO_KILL_SWITCH=1` at
    * init still installs a kill-only guard so the env var is a real
@@ -267,7 +267,7 @@ export class MatimoInstance {
   private defaultMaxResponseSize: number | undefined;
   private defaultSkillWriteDir: string | undefined;
 
-  // Policy engine fields — runtime-enforced encapsulation via ES #private
+  // Policy engine fields, runtime-enforced encapsulation via ES #private
   #policy: PolicyEngine;
   #integrityTracker: ToolIntegrityTracker;
   #approvalManifest: ApprovalManifest | null;
@@ -343,7 +343,7 @@ export class MatimoInstance {
       this.logger.warn(AUTO_APPROVE_WARNING);
     }
 
-    // Policy engine setup — always present; static init() defaults to a
+    // Policy engine setup, always present; static init() defaults to a
     // DefaultPolicyEngine() when the caller supplies no policy option.
     this.#policy = policyOptions.policy;
     this.#trustedPaths = policyOptions.trustedPaths ?? [];
@@ -385,7 +385,7 @@ export class MatimoInstance {
     // shadow mode impossible to miss in the logs: allowed calls still run.
     if (this.getEnforcement() === 'shadow') {
       this.logger.warn(
-        "enforcement: 'shadow' — allowed calls execute for real; calls that would " +
+        "enforcement: 'shadow', allowed calls execute for real; calls that would " +
           'require approval or would be blocked are withheld and returned as ' +
           'shadow decisions. No approver will be asked.'
       );
@@ -497,7 +497,7 @@ export class MatimoInstance {
       logger.debug(`Auto-discovered tool paths`, { count: discoveredPaths.length });
 
       // Also discover skill paths from the same @matimo/* packages
-      // Each discovered tool path is like @matimo/slack/tools/ — sibling skills/ may exist
+      // Each discovered tool path is like @matimo/slack/tools/, sibling skills/ may exist
       for (const toolPath of discoveredPaths) {
         const pkgDir = path.dirname(toolPath); // e.g. @matimo/slack/
         const pkgSkillsPath = path.join(pkgDir, 'skills');
@@ -508,7 +508,7 @@ export class MatimoInstance {
       logger.debug(`Auto-discovered skill paths`, { count: skillPaths.length });
     }
 
-    // Build policy engine. Always construct one — a zero-config call gets a
+    // Build policy engine. Always construct one, a zero-config call gets a
     // DefaultPolicyEngine() so execute() is never left ungated (matches Python's
     // Matimo.init(), which cannot reach a "no policy" state either).
     let policy: PolicyEngine;
@@ -605,7 +605,7 @@ export class MatimoInstance {
    * Policy is checked now (a policy-denied call gets no token); the
    * approval itself is bound to these exact params, expires after
    * `ttlSeconds` (default 1h), and can be resumed exactly once with
-   * {@link resumeAsyncApproval}. The token is returned once — only its
+   * {@link resumeAsyncApproval}. The token is returned once, only its
    * hash is stored.
    */
   requestAsyncApproval(
@@ -695,7 +695,7 @@ export class MatimoInstance {
    * approval manifest, like a HITL approval.
    *
    * The recorded decision is presented to `execute()` over the internal
-   * trusted channel (waiver strict mode, B4) — never as the public
+   * trusted channel (waiver strict mode, B4), never as the public
    * `approved: true` waiver, which secure mode ignores. Mandatory-human
    * calls (`execute` with a shell, `matimo_approve_tool`) are the
    * exception: the async decision does not waive them, the
@@ -777,7 +777,7 @@ export class MatimoInstance {
   }
 
   /**
-   * Agent Preflight: "can I do this?" — evaluate every gate `execute()`
+   * Agent Preflight: "can I do this?", evaluate every gate `execute()`
    * would apply (tool lookup, policy, parameter sanity, quarantine,
    * per-call approval, host limits) WITHOUT executing the tool and
    * WITHOUT asking an approver.
@@ -785,7 +785,7 @@ export class MatimoInstance {
    * Returns a machine-readable decision (`allow` / `require_approval` /
    * `deny`), a stable `code`, the `approver` who would decide, a redacted
    * `diff` of the proposed change, and a `safeAlternative` when the call
-   * as proposed should not run. Never throws for a denied call — denial
+   * as proposed should not run. Never throws for a denied call, denial
    * is data here, so agents can branch on it.
    */
   preflight(
@@ -932,8 +932,8 @@ export class MatimoInstance {
       });
     }
 
-    // Argument validation first — before policy, human approval (incl.
-    // MCP elicitation) or execution — so a malformed call is rejected
+    // Argument validation first, before policy, human approval (incl.
+    // MCP elicitation) or execution, so a malformed call is rejected
     // outright instead of being put in front of an approver or run.
     assertValidToolParameters(tool, params);
 
@@ -961,7 +961,7 @@ export class MatimoInstance {
       // effects; acting on it (below) is what enforcement means.
       const policyContext: PolicyContext = options?.context ?? {};
 
-      // Approval-integrity check — an untrusted (agent-created) tool claiming
+      // Approval-integrity check, an untrusted (agent-created) tool claiming
       // `status: approved` may only run while its current on-disk YAML matches
       // a signed approval record. Editing the definition after approval voids
       // that approval, and neither HITL quarantine nor the per-call prompt may
@@ -1041,7 +1041,7 @@ export class MatimoInstance {
         );
 
       // Waiver strict mode (B4): in `secure` governance (the default) or
-      // production, per-call waivers cannot bypass the gate — neither
+      // production, per-call waivers cannot bypass the gate, neither
       // `approved: true` nor a caller-supplied `onApproval` that could
       // simply approve itself. Only the host-configured path decides:
       // instance `onApproval`, the global handler, operator pre-approval,
@@ -1107,9 +1107,9 @@ export class MatimoInstance {
           return { ...shadowDecision, success: false };
         }
         // Allowed: fall through and execute for real. The gates below are
-        // already known to pass without asking anyone — policy allowed (or
+        // already known to pass without asking anyone, policy allowed (or
         // quarantine was manifest-approved) and approval is not required or
-        // would be bypassed — so enforcement would not prompt either.
+        // would be bypassed, so enforcement would not prompt either.
       } else {
         if (decision.allowed === false) {
           this.#emitEvent({
@@ -1135,7 +1135,7 @@ export class MatimoInstance {
           );
         }
 
-        // Handle quarantined tools — check approval manifest or invoke HITL callback
+        // Handle quarantined tools, check approval manifest or invoke HITL callback
         if (decision.allowed === 'pending_approval') {
           const approved = await this.#resolveHITL(tool, decision, policyContext);
           if (!approved) {
@@ -1225,7 +1225,7 @@ export class MatimoInstance {
       // have taken time and other calls may have filled the cap meanwhile,
       // so re-check here. Denied calls are not counted; allowed calls are
       // counted at this gate even if execution later fails (conservative
-      // for money movement — the tool may have charged before erroring).
+      // for money movement, the tool may have charged before erroring).
       this.#enforceBudget(toolName, params, options, policyContext, true);
 
       run = { traceId: randomUUID(), startedAt: Date.now() };
@@ -1288,8 +1288,8 @@ export class MatimoInstance {
             )
           : await executor.execute(effectiveTool, finalParams, credentials);
 
-      // Cap the result size here — the one place every execution path
-      // (direct SDK, LangChain, CrewAI, MCP) funnels through — so an
+      // Cap the result size here, the one place every execution path
+      // (direct SDK, LangChain, CrewAI, MCP) funnels through, so an
       // oversized page doesn't silently consume the caller's whole
       // context budget regardless of which entry point they used.
       const result = applyResponseSizeGuardrail(
@@ -1320,7 +1320,7 @@ export class MatimoInstance {
 
   /**
    * Compute the diff preview for a call without executing it: what will
-   * change, and whether it can be undone. Pure and declarative — it
+   * change, and whether it can be undone. Pure and declarative, it
    * renders the declared summary template (or a generic param listing)
    * and NEVER runs `preview.code` or any other user code, so computing
    * a preview cannot cause side effects before a human approve/deny
@@ -1400,7 +1400,7 @@ export class MatimoInstance {
   /**
    * Undo an earlier execution by running its declared compensating action.
    * A compensating tool goes through execute(), so policy, quarantine and
-   * approval gates all apply to the undo itself — undo is not a bypass.
+   * approval gates all apply to the undo itself, undo is not a bypass.
    * Each execution can be undone once; a failed undo leaves it undoable.
    * Records are in-memory only: undo does not survive a restart.
    */
@@ -1784,7 +1784,7 @@ export class MatimoInstance {
   }
 
   /**
-   * Get selective skill content — only the sections an agent needs.
+   * Get selective skill content, only the sections an agent needs.
    * Prevents dumping entire SKILL.md files into the LLM context window.
    *
    * @example
@@ -1860,9 +1860,9 @@ export class MatimoInstance {
   }
 
   /**
-   * Add a skill path at runtime — the mutable counterpart to the
+   * Add a skill path at runtime, the mutable counterpart to the
    * construction-time `skillPaths` option. A `skillPath` is a filesystem
-   * directory (local disk, or anything the OS mounts as one — NFS/EFS/SMB,
+   * directory (local disk, or anything the OS mounts as one, NFS/EFS/SMB,
    * a synced git checkout, a FUSE-mounted bucket); it is read on the next
    * `reloadSkills()` call, not eagerly. For skills that don't live on a
    * filesystem (Postgres, S3 via its API, an internal service), use
@@ -1892,7 +1892,7 @@ export class MatimoInstance {
    * The "storage can be anywhere" answer for skills: a host with skills in
    * Postgres, MongoDB, S3, or an internal API fetches them however it
    * wants and pushes plain `SkillDefinition` objects straight into the
-   * running instance — visible immediately to `listSkills()`/
+   * running instance, visible immediately to `listSkills()`/
    * `searchSkills()`/the `matimo_search_skills` meta-tool.
    *
    * @example
@@ -1913,7 +1913,7 @@ export class MatimoInstance {
    * Emit a `skill:created` event to the configured `onEvent` handler.
    * Called by the `matimo_create_skill` meta-tool after it successfully
    * writes a new skill to disk, so a host can observe an agent's skill
-   * creation in real time and mirror it into its own storage — the
+   * creation in real time and mirror it into its own storage, the
    * counterpart to `registerSkill()` for content flowing the other way.
    */
   notifySkillCreated(skillName: string, source: 'user' | 'catalog' = 'user'): void {
@@ -1928,7 +1928,7 @@ export class MatimoInstance {
   /**
    * Build a per-request system prompt snippet from semantically relevant skills.
    * Instance-method counterpart to the standalone `buildRelevantSkillPrompt()`
-   * export in `integrations/langchain.js` — for integrators who already hold a
+   * export in `integrations/langchain.js`, for integrators who already hold a
    * `MatimoInstance` and would rather call a method than import a free function.
    * Both call styles do the same thing; see `docs/skills/SKILLS.md`.
    *
@@ -1949,10 +1949,10 @@ export class MatimoInstance {
    * 1. Scans the execution config for all parameter placeholders
    * 2. For each parameter not provided by user, checks if it looks like auth (TOKEN, KEY, SECRET, etc.)
    * 3. If yes, attempts to load from (in order of priority):
-   *    a. `credentials[paramName]`          — per-call override (multi-tenant)
-   *    b. `credentials[MATIMO_${paramName}]` — prefixed per-call override
-   *    c. `process.env[MATIMO_${paramName}]` — prefixed env var
-   *    d. `process.env[paramName]`           — direct env var
+   *    a. `credentials[paramName]`: per-call override (multi-tenant)
+   *    b. `credentials[MATIMO_${paramName}]`, prefixed per-call override
+   *    c. `process.env[MATIMO_${paramName}]`, prefixed env var
+   *    d. `process.env[paramName]`: direct env var
    *
    * Credential values are never logged.
    */
@@ -1990,7 +1990,7 @@ export class MatimoInstance {
 
       if (isAuthParam) {
         // Lookup order:
-        // 1. Per-call credentials (multi-tenant override — never touches process.env)
+        // 1. Per-call credentials (multi-tenant override, never touches process.env)
         // 2. Per-call credentials with MATIMO_ prefix
         // 3. Environment variable with MATIMO_ prefix
         // 4. Environment variable with the exact param name
@@ -2015,7 +2015,7 @@ export class MatimoInstance {
 
   /**
    * After injectAuthParameters(), verify no auth-looking placeholders remain unfilled.
-   * Only checks HTTP headers (where auth credentials are injected) — not query params or body.
+   * Only checks HTTP headers (where auth credentials are injected), not query params or body.
    * Throws AUTH_FAILED with actionable guidance naming the missing env var(s).
    */
   private assertAuthParamsFilled(
@@ -2039,7 +2039,7 @@ export class MatimoInstance {
     const placeholderRegex = /\{([^}]+)\}/g;
     const missing: string[] = [];
 
-    // Only inspect headers — auth credentials belong there, not in query_params or body
+    // Only inspect headers, auth credentials belong there, not in query_params or body
     for (const [headerName, headerValue] of Object.entries(execution.headers)) {
       if (typeof headerValue !== 'string') continue;
       // Only check headers that look auth-related (Authorization, X-API-Key, etc.)
@@ -2200,7 +2200,7 @@ export class MatimoInstance {
 
   /**
    * Check whether a tool's *current on-disk YAML* matches a signed approval
-   * record — i.e. it was approved via matimo_approve_tool and hasn't been
+   * record, i.e. it was approved via matimo_approve_tool and hasn't been
    * modified since. Hashes the raw file content the same way
    * matimo_approve_tool does (not JSON.stringify(tool)), since that's what
    * the approval record's hash was computed against.
@@ -2222,7 +2222,7 @@ export class MatimoInstance {
    * hashes to a signed, unexpired approval record; a post-approval edit, a
    * forged status, an expired approval, or a manifest signed under a
    * different (e.g. ephemeral, pre-restart) secret all void it.
-   * Trusted/developer-authored tools are not checked — they may legitimately
+   * Trusted/developer-authored tools are not checked, they may legitimately
    * declare `status: approved` in YAML. Mirrors _voided_approval_reason()
    * in the Python SDK.
    */
@@ -2236,7 +2236,7 @@ export class MatimoInstance {
     if (this.#isLegitimatelyApproved(tool, defPath)) return null;
     return (
       `Tool '${tool.name}' claims status 'approved' but its current ` +
-      'definition does not match a signed approval record — editing a ' +
+      'definition does not match a signed approval record, editing a ' +
       'tool after approval voids that approval. A reviewer other than ' +
       'its creator must re-approve the current definition with ' +
       'matimo_approve_tool before it can run.'
@@ -2281,7 +2281,7 @@ export class MatimoInstance {
     const snapshot = this.registry.getAll();
 
     // Approvals are typically granted by matimo_approve_tool, which constructs
-    // its own ApprovalManifest instance per call — refresh so this reload sees
+    // its own ApprovalManifest instance per call, refresh so this reload sees
     // approvals written since this MatimoInstance was created or last reloaded.
     this.#approvalManifest?.refresh();
 
@@ -2299,7 +2299,7 @@ export class MatimoInstance {
     try {
       allTools = this.loader.loadToolsFromMultiplePaths(this.toolPaths);
     } catch (err) {
-      // I/O failure during load — restore snapshot and signal rollback
+      // I/O failure during load, restore snapshot and signal rollback
       this.registry.registerAll(snapshot);
       result.rolledBack = true;
       this.logger.error('reloadTools: failed to load tools, rolled back to previous state', {
@@ -2319,7 +2319,7 @@ export class MatimoInstance {
         // Run policy validation on untrusted tools. If the tool was already
         // legitimately approved via matimo_approve_tool (its current on-disk YAML
         // hash matches a signed approval record), use the looser canReload() gate
-        // instead of canCreate() — otherwise the tool's own post-approval
+        // instead of canCreate(), otherwise the tool's own post-approval
         // status/requires_approval fields trip the "new proposal" rules on every
         // reload and it can never actually be used. Falls back to canCreate()'s
         // stricter gate for anything never legitimately approved (including a
@@ -2451,7 +2451,7 @@ export class MatimoInstance {
 
   /**
    * Check if a policy engine is active.
-   * Always true — a zero-config instance still gets a DefaultPolicyEngine().
+   * Always true, a zero-config instance still gets a DefaultPolicyEngine().
    */
   hasPolicy(): boolean {
     return true;
@@ -2567,7 +2567,7 @@ export class MatimoInstance {
    * the pre-approval check; `record=true` is the atomic check-and-record
    * gate right before execution. Throws POLICY_DENIED when denied or when
    * the amount is non-finite/negative/non-numeric (fail closed). The
-   * amount is `options.budgetAmount`, else `params.amount`, else 0 — but
+   * amount is `options.budgetAmount`, else `params.amount`, else 0, but
    * only consulted when a spend cap applies to this tool or the host
    * supplied it explicitly, so rate-limit/kill-only guards never reject a
    * call over an unrelated `amount` param.
@@ -2666,7 +2666,7 @@ export class MatimoInstance {
    * - If `configOrFile` is a string, re-reads and parses the YAML file.
    * - If omitted and the instance was initialized with `policyFile`, re-reads that file.
    *
-   * The new policy is validated before swap — if validation fails, the old policy remains active.
+   * The new policy is validated before swap, if validation fails, the old policy remains active.
    * After swap, all tools are re-validated against the new policy via `reloadTools()`.
    *
    * @returns The ReloadResult from the subsequent tool re-validation.
@@ -2685,7 +2685,7 @@ export class MatimoInstance {
       // Re-read the original policy file
       newPolicy = loadPolicyFromFile(this.#policyFile);
     } else if ('updateConfig' in this.#policy) {
-      // No config provided and no file — nothing to reload
+      // No config provided and no file, nothing to reload
       this.logger.warn('reloadPolicy: no config or file provided, nothing to reload');
       return {
         loaded: 0,
@@ -2722,8 +2722,8 @@ export class MatimoInstance {
    * Resolve a quarantined tool via HITL callback or approval manifest.
    *
    * Resolution order:
-   * 1. Check approval manifest — if already approved, allow.
-   * 2. Invoke HITL callback — if set, ask the human.
+   * 1. Check approval manifest, if already approved, allow.
+   * 2. Invoke HITL callback, if set, ask the human.
    * 3. If no callback, reject by default (safe fail-closed).
    */
   async #resolveHITL(
@@ -2736,7 +2736,7 @@ export class MatimoInstance {
     },
     context: PolicyContext
   ): Promise<boolean> {
-    // 1. Check approval manifest — previously approved tools pass through.
+    // 1. Check approval manifest, previously approved tools pass through.
     if (this.#isQuarantinePreApproved(tool)) {
       return true;
     }
@@ -2771,7 +2771,7 @@ export class MatimoInstance {
 
         if (result === MatimoInstance.HITL_TIMEOUT_SENTINEL) {
           this.logger.warn(
-            `HITL callback timed out after ${this.#hitlTimeoutMs}ms for tool '${tool.name}' — auto-rejecting`
+            `HITL callback timed out after ${this.#hitlTimeoutMs}ms for tool '${tool.name}', auto-rejecting`
           );
           approved = false;
         } else {
@@ -2792,7 +2792,7 @@ export class MatimoInstance {
       return approved;
     }
 
-    // 3. No callback — fail closed
+    // 3. No callback, fail closed
     return false;
   }
 }

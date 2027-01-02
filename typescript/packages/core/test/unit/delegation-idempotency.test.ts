@@ -224,7 +224,7 @@ describe('delegation + idempotency instance behaviour', () => {
   it('a mid-chain 2-call grant caps ALL descendants (not 2 per child)', async () => {
     // Regression: budget used to live only on the root chain, so a
     // capped intermediate grant under an uncapped root gave every
-    // child its own 2 calls — 5 children made 10 calls.
+    // child its own 2 calls, 5 children made 10 calls.
     const root = matimo.delegate({ agentId: 'uncapped-root', tools: ['search_*'], maxRisk: 'low' });
     const mid = root.delegate({ agentId: 'capped-mid', maxCalls: 2 });
     let succeeded = 0;
@@ -235,7 +235,7 @@ describe('delegation + idempotency instance behaviour', () => {
           await child.execute('search_web', { query: 'x' });
           succeeded++;
         } catch {
-          // budget exhausted — expected for 8 of the 10 attempts
+          // budget exhausted, expected for 8 of the 10 attempts
         }
       }
     }
@@ -269,7 +269,7 @@ describe('delegation + idempotency instance behaviour', () => {
       (child.grant as { maxCalls: number }).maxCalls = 999;
       (child.grant.tools as string[]).push('delete_record');
     } catch {
-      // frozen grant — mutation refused outright is fine too
+      // frozen grant, mutation refused outright is fine too
     }
     await child.execute('search_web', { query: 'a' });
     await expect(child.execute('search_web', { query: 'b' })).rejects.toThrow(/budget exhausted/);
@@ -363,7 +363,7 @@ describe('delegation + idempotency instance behaviour', () => {
     expect(child.callsUsed).toBe(2);
   });
 
-  it('idempotency keys are scoped per caller — no cross-caller replay', async () => {
+  it('idempotency keys are scoped per caller, no cross-caller replay', async () => {
     const alice = await matimo.execute(
       'charge_card',
       { amount: 42 },

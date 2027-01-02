@@ -98,7 +98,7 @@ export class HttpExecutor {
       method,
       url: finalUrl,
       // Coarse upstream ceiling independent of the JSON-level response-size
-      // guardrail applied later in MatimoInstance.execute() — stops a
+      // guardrail applied later in MatimoInstance.execute(), stops a
       // pathologically huge download before it's even fully buffered.
       maxContentLength: HTTP_MAX_CONTENT_LENGTH_BYTES,
       maxBodyLength: HTTP_MAX_CONTENT_LENGTH_BYTES,
@@ -153,7 +153,7 @@ export class HttpExecutor {
 
     // Re-check SSRF against the fully-resolved URL, right before the real request
     // fires. Creation/approval-time validation only ever sees the raw, unresolved
-    // URL (with {placeholders} blanked out) — a URL like `http://{host}/{path}`
+    // URL (with {placeholders} blanked out), a URL like `http://{host}/{path}`
     // passes that check unconditionally and is never re-checked once a real value
     // (e.g. 169.254.169.254) is substituted in at execution time.
     if (isSSRFTarget(finalUrl)) {
@@ -195,7 +195,7 @@ export class HttpExecutor {
    * No pre-computed base64 credential string required.
    *
    * When `credentials` is provided the lookup order is:
-   *   1. `credentials[envVarName]`  (per-call override — multi-tenant use)
+   *   1. `credentials[envVarName]`  (per-call override, multi-tenant use)
    *   2. `process.env[envVarName]`  (singleton / single-tenant fallback)
    *
    * Credential values are never logged or included in error details.

@@ -71,7 +71,7 @@ describe('applyResponseSizeGuardrail', () => {
 
     const truncated = applyResponseSizeGuardrail(tool, result, 5_000) as Record<string, unknown>;
 
-    // Small fields must survive completely unchanged — no data loss.
+    // Small fields must survive completely unchanged, no data loss.
     expect(truncated.success).toBe(true);
     expect(truncated.statusCode).toBe(200);
     expect(truncated.headers).toEqual({ 'content-type': 'application/json' });
@@ -106,7 +106,7 @@ describe('applyResponseSizeGuardrail', () => {
   it('falls back to DEFAULT_MAX_RESPONSE_SIZE_BYTES when neither per-tool nor instance default is set', () => {
     const tool = makeTool();
     const small = { ok: true };
-    // Well under the default cap — should pass through unchanged.
+    // Well under the default cap, should pass through unchanged.
     expect(applyResponseSizeGuardrail(tool, small)).toEqual(small);
 
     const huge = Array.from({ length: 200_000 }, (_, i) => ({ id: i, blob: 'z'.repeat(50) }));

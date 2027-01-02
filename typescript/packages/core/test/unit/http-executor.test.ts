@@ -1253,7 +1253,7 @@ describe('HttpExecutor', () => {
     // Creation/approval-time validation only ever sees the raw URL with
     // {placeholders} blanked out, so `url: "http://{host}/{path}"` passes
     // unconditionally. These tests prove the executor itself blocks a
-    // blocked target once a real value is substituted in at execution time —
+    // blocked target once a real value is substituted in at execution time,
     // and that the HTTP client is never invoked when it does.
     const templatedTool = {
       name: 'templated-host',

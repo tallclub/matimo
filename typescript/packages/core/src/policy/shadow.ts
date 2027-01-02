@@ -2,8 +2,8 @@
  * Shadow (observe) enforcement.
  *
  * With `enforcement: 'shadow'` the SDK still evaluates every gate a call
- * would face under normal enforcement — policy, HITL quarantine and per-call
- * approval — but it never asks a real approver. A call that is allowed runs
+ * would face under normal enforcement, policy, HITL quarantine and per-call
+ * approval, but it never asks a real approver. A call that is allowed runs
  * for real and returns its normal result. A call that would require approval
  * or would be blocked is withheld (not executed) and `execute()` returns the
  * structured {@link ShadowDecision} instead of throwing, so a host can audit
@@ -90,8 +90,8 @@ export function assertEnforcementMode(value: unknown): EnforcementMode {
 /**
  * Classify one call's gate outcomes into a shadow decision. Pure: it asks no
  * approver, writes no manifest and executes nothing. Gate precedence matches
- * enforcement order — policy denial first, then quarantine, then per-call
- * approval — so the reported gate is the first one that would have stopped
+ * enforcement order, policy denial first, then quarantine, then per-call
+ * approval, so the reported gate is the first one that would have stopped
  * the call.
  */
 export function classifyShadowDecision(input: ShadowDecisionInput): ShadowDecision {

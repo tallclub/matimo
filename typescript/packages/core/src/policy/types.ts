@@ -20,7 +20,7 @@ export type RiskLevel = 'low' | 'medium' | 'high' | 'critical';
  *   POST/PUT/PATCH/DELETE writes, `type: command` tools, function tools
  *   declaring `risk: medium` or higher) need per-call approval unless their
  *   YAML sets `requires_approval: false`.
- * - `legacy`: the earlier defaults — only tools that declare
+ * - `legacy`: the earlier defaults, only tools that declare
  *   `requires_approval: true` (or hit a destructive keyword) need approval.
  *
  * Security fixes made in 0.2.0 apply in both modes.
@@ -64,10 +64,10 @@ export type PolicyTier = 'auto' | 'approval-required' | 'blocked';
 
 /**
  * Identity and environment context passed by the host application.
- * Matimo does not authenticate — this is whatever the caller provides.
+ * Matimo does not authenticate, this is whatever the caller provides.
  */
 export interface PolicyContext {
-  /** Identifier for the calling agent (optional — SDK doesn't mandate identity) */
+  /** Identifier for the calling agent (optional, SDK doesn't mandate identity) */
   agentId?: string;
   /** Deployment environment (e.g. 'dev', 'staging', 'prod') */
   environment?: string;
@@ -131,7 +131,7 @@ export interface ValidationContext {
   /**
    * Rule ids to skip during validation (e.g. 'forced-approval', 'forced-draft-status').
    * Used when re-validating a tool that has already been legitimately approved via
-   * matimo_approve_tool — its `requires_approval`/`status` fields are expected to have
+   * matimo_approve_tool, its `requires_approval`/`status` fields are expected to have
    * changed from their forced-draft values, so those two rules no longer apply. All
    * other rules (SSRF, credentials, reserved namespace, HTTP method/domain) still run.
    */
@@ -152,7 +152,7 @@ export interface PolicyConfig {
   allowedHttpMethods?: string[];
   /** Allow agent-created tools with execution type 'command' (default: false). */
   allowCommandTools?: boolean;
-  /** Allow agent-created tools with execution type 'function' (default: false — always false for untrusted). */
+  /** Allow agent-created tools with execution type 'function' (default: false, always false for untrusted). */
   allowFunctionTools?: boolean;
   /** Tool name prefixes reserved for built-in tools (default: ['matimo_']). */
   protectedNamespaces?: string[];

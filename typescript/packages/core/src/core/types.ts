@@ -14,7 +14,7 @@ import type {
 export interface Parameter {
   type: 'string' | 'number' | 'boolean' | 'array' | 'object';
   // Required on top-level tool parameters by convention; optional here so nested
-  // items/properties sub-schemas (e.g. `items: { type: string }`) don't need one —
+  // items/properties sub-schemas (e.g. `items: { type: string }`) don't need one,
   // the parent array/object parameter's description already documents the field.
   description?: string;
   required?: boolean;
@@ -43,13 +43,13 @@ export interface AuthConfig {
   name?: string;
   scheme?: string;
   /**
-   * For type: basic — name of the environment variable holding the HTTP Basic Auth username.
+   * For type: basic, name of the environment variable holding the HTTP Basic Auth username.
    * HttpExecutor will read this env var and the password_env var, base64-encode them as
    * "username:password", and inject `Authorization: Basic <encoded>` automatically.
    */
   username_env?: string;
   /**
-   * For type: basic — name of the environment variable holding the HTTP Basic Auth password.
+   * For type: basic, name of the environment variable holding the HTTP Basic Auth password.
    * Used together with username_env to build the Authorization header automatically.
    */
   password_env?: string;
@@ -241,7 +241,7 @@ export interface ValidationResult {
  * // Single-tenant (reads from process.env)
  * await matimo.execute('slack-send-message', { channel: '#general', text: 'Hello' });
  *
- * // Multi-tenant (credentials supplied per call — never touches process.env)
+ * // Multi-tenant (credentials supplied per call, never touches process.env)
  * await matimo.execute('slack-send-message', { channel: '#general', text: 'Hello' }, {
  *   credentials: { SLACK_BOT_TOKEN: 'xoxb-tenant-a-token' },
  * });
@@ -263,7 +263,7 @@ export interface ExecuteOptions {
    *   (`{ ...process.env, ...credentials }`), so spawned scripts see them normally.
    * - **FunctionExecutor**: passed as `context.credentials` to the tool function.
    *
-   * When NOT provided the current behaviour is unchanged — credentials are read
+   * When NOT provided the current behaviour is unchanged, credentials are read
    * from `process.env` as before (fully backward-compatible).
    *
    * SECURITY: values are never logged, never persisted, and held only for the
@@ -282,7 +282,7 @@ export interface ExecuteOptions {
    * Default: false
    *
    * Waiver strict mode (B4): ignored in the default `secure` governance
-   * mode and in production — a per-call flag cannot waive the approval
+   * mode and in production, a per-call flag cannot waive the approval
    * gate there. Honoured only under explicit `legacy` governance outside
    * production. Host integrations that obtain confirmation themselves
    * (MCP elicitation / trustClientApproval) use an internal channel.
@@ -308,7 +308,7 @@ export interface ExecuteOptions {
   /**
    * Idempotency key for this call. A retry with the same key and params
    * replays the first result instead of executing again (and skips
-   * approval — the first call already asked); a concurrent duplicate
+   * approval, the first call already asked); a concurrent duplicate
    * shares the in-flight call. Same key, different params throws
    * IDEMPOTENCY_CONFLICT. Only successes are cached; records are
    * in-memory with a TTL (see InitOptions.idempotencyTtlSeconds).
@@ -401,7 +401,7 @@ export interface SkillDefinition {
   /**
    * Names of other skills this one depends on. Unscheduled placeholder for
    * future skill composition (a skill declaring it needs another loaded
-   * first) — nothing in the loader, registry, or meta-tools reads or
+   * first), nothing in the loader, registry, or meta-tools reads or
    * enforces this field today. Left in place intentionally; not active work.
    */
   dependsOn?: string[];

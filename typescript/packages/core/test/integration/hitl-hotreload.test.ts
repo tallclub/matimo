@@ -93,7 +93,7 @@ execution:
       });
 
       // A command tool is high risk, which is at or above the default HITL
-      // threshold (medium) — trusted or not, a rejecting reviewer blocks it.
+      // threshold (medium), trusted or not, a rejecting reviewer blocks it.
       await expect(matimo.execute('rejected-tool', {})).rejects.toThrow(
         /quarantined and was not approved/
       );
@@ -493,7 +493,7 @@ execution:
       // Update the file on disk
       fs.writeFileSync(policyPath, `enableHITL: true\n`);
 
-      // Reload without arguments — should re-read the original file
+      // Reload without arguments, should re-read the original file
       const result = await matimo.reloadPolicy();
       expect(result.loaded).toBeGreaterThanOrEqual(1);
     });

@@ -13,7 +13,7 @@ import {
 } from '../../src/approval/channels';
 
 /**
- * Approval channels — mirrors python test_approval_channels.py.
+ * Approval channels, mirrors python test_approval_channels.py.
  * Mock-verified only: senders are fakes. Live delivery needs real provider
  * credentials (mail, Teams webhook, Telegram bot, push service).
  */

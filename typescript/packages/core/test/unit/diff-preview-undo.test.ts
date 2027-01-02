@@ -139,7 +139,7 @@ describe('diff preview + undo instance behaviour', () => {
           `const previous = d[params.id]; d[params.id] = params.value; write(d); ` +
           `return { success: true, id: params.id, value: params.value, previous }; };\n`,
         // Side-effecting hook: if preview ever runs this, the marker
-        // file appears — tests assert it never does.
+        // file appears, tests assert it never does.
         'preview.js':
           `const fs = require('fs'); const path = require('path');\n` +
           `module.exports = async (params) => { ` +
@@ -282,7 +282,7 @@ describe('diff preview + undo instance behaviour', () => {
     approvals = [];
     const undone = (await matimo.undo(receipt.executionId)) as { value: string };
     expect(undone.value).toBe('open');
-    // The compensating call needed approval too — undo is not a bypass.
+    // The compensating call needed approval too, undo is not a bypass.
     expect(approvals).toHaveLength(1);
     expect(events.filter((e) => e.type === 'tool:undone')).toHaveLength(1);
     expect(matimo.listUndoable().map((r) => r.executionId)).not.toContain(receipt.executionId);

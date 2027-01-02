@@ -1,7 +1,7 @@
 import { CommandExecutor } from '../../src/executors/command-executor';
 
 // CommandExecutor spawns processes directly (no shell), so test commands must be real,
-// directly-spawnable executables on every platform — shell builtins like POSIX `echo`/`sh`
+// directly-spawnable executables on every platform, shell builtins like POSIX `echo`/`sh`
 // or POSIX-only binaries like `sleep` don't exist as standalone executables on Windows.
 // process.execPath (the Node binary running these tests) is guaranteed present everywhere.
 const NODE = process.execPath;

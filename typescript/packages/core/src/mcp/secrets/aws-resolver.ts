@@ -2,7 +2,7 @@
  * AWS Secrets Manager Secret Resolver
  *
  * Reads secrets from AWS Secrets Manager.
- * Lazy-imports @aws-sdk/client-secrets-manager — optional peer dependency.
+ * Lazy-imports @aws-sdk/client-secrets-manager, optional peer dependency.
  * Uses AWS default credential chain (IAM roles, env vars, instance profiles).
  * Implements TTL-based caching to reduce API calls.
  *
@@ -56,7 +56,7 @@ export class AwsSecretsManagerResolver implements SecretResolver {
     }
 
     try {
-      // @ts-ignore — optional peer dependency, may not be installed
+      // @ts-ignore, optional peer dependency, may not be installed
       const awsModule = await import('@aws-sdk/client-secrets-manager');
       const { SecretsManagerClient } = awsModule;
 
@@ -104,7 +104,7 @@ export class AwsSecretsManagerResolver implements SecretResolver {
       const client = await this.getClient();
 
       // Dynamic import for the command class
-      // @ts-ignore — optional peer dependency, may not be installed
+      // @ts-ignore, optional peer dependency, may not be installed
       const awsModule = await import('@aws-sdk/client-secrets-manager');
       const { GetSecretValueCommand } = awsModule;
 
@@ -124,7 +124,7 @@ export class AwsSecretsManagerResolver implements SecretResolver {
       try {
         this.cache = JSON.parse(response.SecretString) as Record<string, string>;
       } catch {
-        logger.warn('AWS secret is not valid JSON — treating as single value', {
+        logger.warn('AWS secret is not valid JSON, treating as single value', {
           resolver: this.name,
           secretId: this.secretId,
         });
@@ -146,7 +146,7 @@ export class AwsSecretsManagerResolver implements SecretResolver {
         throw error;
       }
 
-      logger.warn('AWS Secrets Manager resolver unreachable — falling back to next resolver', {
+      logger.warn('AWS Secrets Manager resolver unreachable, falling back to next resolver', {
         resolver: this.name,
         error: error instanceof Error ? error.message : String(error),
       });

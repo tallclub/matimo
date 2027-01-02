@@ -1,5 +1,5 @@
 /**
- * Agent Preflight API — "can I do this?" without doing it.
+ * Agent Preflight API, "can I do this?" without doing it.
  *
  * `evaluatePreflight` is the pure decision core behind
  * `MatimoInstance.preflight()` / `canI()`. It mirrors the gate order of
@@ -8,7 +8,7 @@
  * agent can check a call, show a human the diff, or pick the safe
  * alternative before committing to anything.
  *
- * The result is a plain JSON object with a stable, machine-readable shape —
+ * The result is a plain JSON object with a stable, machine-readable shape,
  * identical on the wire in the TypeScript and Python SDKs (Python's
  * `PreflightResult.to_dict()` emits exactly these keys). Secret-named
  * parameter values are redacted in `diff` and `safeAlternative.params`.

@@ -2,8 +2,8 @@
  * Policy simulator / replay.
  *
  * Replays recorded tool calls against a candidate policy and reports, per
- * call, what the candidate policy *would* have done — allow it, require a
- * human approval, or block it — plus the diff against the decision that was
+ * call, what the candidate policy *would* have done, allow it, require a
+ * human approval, or block it, plus the diff against the decision that was
  * recorded at the time. It NEVER executes a tool, never asks a human, and
  * reads no environment variables: the same input always produces the same
  * report, in this SDK and in the Python SDK
@@ -87,7 +87,7 @@ export interface SimulationOptions {
   tools?: ToolDefinition[] | Record<string, ToolDefinition>;
   /**
    * Governance mode for the approval default. Defaults to the candidate
-   * policy's `governanceMode`, else 'secure' — as in execute().
+   * policy's `governanceMode`, else 'secure', as in execute().
    */
   governanceMode?: GovernanceMode;
   /**
@@ -278,7 +278,7 @@ function indexTools(
 }
 
 /**
- * The report as a plain object with snake_case keys — the canonical JSON
+ * The report as a plain object with snake_case keys, the canonical JSON
  * shape shared with the Python SDK (CLI `--json` output).
  */
 export function serializeSimulationReport(report: SimulationReport): Record<string, unknown> {
@@ -309,7 +309,7 @@ export function serializeSimulationReport(report: SimulationReport): Record<stri
 export function formatSimulationReport(report: SimulationReport): string {
   const s = report.summary;
   const lines = [
-    `Policy simulation: ${s.total} call(s) — would_allow ${s.wouldAllow}, ` +
+    `Policy simulation: ${s.total} call(s), would_allow ${s.wouldAllow}, ` +
       `would_require_approval ${s.wouldRequireApproval}, would_block ${s.wouldBlock}; ` +
       `changed ${s.changed}, unchanged ${s.unchanged}, ` +
       `no recorded decision ${s.withoutRecordedDecision}`,
@@ -320,7 +320,7 @@ export function formatSimulationReport(report: SimulationReport): string {
         ? 'no recorded decision'
         : `recorded ${r.recordedDecision}${r.changed ? ', changed' : ''}`;
     lines.push(
-      `#${r.index + 1} ${r.toolName}: ${r.outcome} (${recorded}, gate ${r.gate}) — ${r.reason}`
+      `#${r.index + 1} ${r.toolName}: ${r.outcome} (${recorded}, gate ${r.gate}), ${r.reason}`
     );
   }
   return lines.join('\n');
@@ -390,7 +390,7 @@ function parseItems(text: string, label: string): unknown[] {
     throw new Error(`${label} must be a JSON array, object, or JSONL`);
   } catch (err) {
     if (err instanceof SyntaxError) {
-      // Not one JSON document — try JSONL, one object per line.
+      // Not one JSON document, try JSONL, one object per line.
       return trimmed
         .split('\n')
         .filter((line) => line.trim() !== '')

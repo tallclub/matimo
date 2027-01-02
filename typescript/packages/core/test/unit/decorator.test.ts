@@ -601,7 +601,7 @@ describe('Decorator Helper Functions', () => {
       const spyExecute = jest.spyOn(matimo, 'execute');
 
       const thisArg = { matimo };
-      // calculator declares 5 parameters (operation, a, b, expression, precision) —
+      // calculator declares 5 parameters (operation, a, b, expression, precision),
       // pass more than that to verify the trailing args are dropped.
       const args = ['add', 2, 3, 'unused-expression', 0, 'extra', 'args'];
 

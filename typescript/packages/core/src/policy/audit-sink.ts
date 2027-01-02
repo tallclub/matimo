@@ -1,5 +1,5 @@
 /**
- * Audit sinks — durable destinations for Matimo's audit events.
+ * Audit sinks, durable destinations for Matimo's audit events.
  *
  * `onEvent` hands events to host code; an `AuditSink` is the same stream with
  * a storage contract. `JsonlFileSink` appends one hash-chained JSON line per
@@ -7,8 +7,8 @@
  *
  * A hash chain alone cannot detect *tail truncation*: deleting the last lines
  * leaves a shorter chain that still verifies. `JsonlFileSink` therefore also
- * maintains a chain-head anchor — a small commitment to `{ entries, headHash }`
- * — after every write, by default in a sidecar file (`<log>.anchor.json`).
+ * maintains a chain-head anchor, a small commitment to `{ entries, headHash }`
+ *, after every write, by default in a sidecar file (`<log>.anchor.json`).
  * `verifyAuditLog` checks the log against the anchor, so a truncated tail, a
  * rewritten chain, or a deleted log is reported invalid instead of passing as
  * a shorter valid log.
@@ -71,7 +71,7 @@ export interface JsonlFileSinkOptions {
   /**
    * Anchor storage. Defaults to a `FileAuditAnchorStore` at
    * `<log file>.anchor.json` (or `anchorPath`). Pass `null` to disable
-   * anchoring — tail truncation then goes undetected again.
+   * anchoring, tail truncation then goes undetected again.
    */
   anchorStore?: AuditAnchorStore | null;
   /** Sidecar anchor location. Mutually exclusive with `anchorStore`. */
@@ -122,7 +122,7 @@ export interface AuditLogVerification {
    * True only when an anchor was checked and commits to exactly this head:
    * same entry count, same head hash, valid signature when signed. A valid
    * but unanchored log (legacy, or ahead of its anchor after a crash) has
-   * `anchored: false` — its tail could have been truncated undetectably.
+   * `anchored: false`, its tail could have been truncated undetectably.
    */
   anchored: boolean;
   /** Entry count the anchor commits to, when an anchor was read. */
@@ -218,8 +218,8 @@ export function createAuditAnchor(entries: number, headHash: string, secret?: st
 }
 
 /**
- * Why `anchor` cannot be trusted, or undefined when it is well-formed and —
- * relative to `secret` — correctly signed. A signed anchor needs the secret
+ * Why `anchor` cannot be trusted, or undefined when it is well-formed and,
+ * relative to `secret`, correctly signed. A signed anchor needs the secret
  * to check; a configured secret requires anchors to be signed.
  */
 function anchorProblem(anchor: AuditAnchor, secret: string | undefined): string | undefined {
@@ -338,7 +338,7 @@ export class JsonlFileSink implements AuditSink {
    * Throws when the existing log does not verify against its anchor (tail
    * truncated, chain rewritten, anchor forged): continuing such a log would
    * re-anchor the tampered head and launder the truncation. A legacy log
-   * with no anchor is adopted as-is — its pre-anchor history cannot be
+   * with no anchor is adopted as-is, its pre-anchor history cannot be
    * proven, but every entry from the first new write on is anchored.
    */
   constructor(filePath: string, options: JsonlFileSinkOptions = {}) {
@@ -402,8 +402,8 @@ export class JsonlFileSink implements AuditSink {
 
 /**
  * Check a JSONL audit log: sequence numbers run 1..n, every `prevHash` is
- * the previous line's `hash`, every `hash` matches its entry, and — when an
- * anchor exists (sidecar by default) — the log still reaches the anchored
+ * the previous line's `hash`, every `hash` matches its entry, and, when an
+ * anchor exists (sidecar by default), the log still reaches the anchored
  * head. A log shorter than its anchor is tail truncation and is invalid, as
  * is a same-length log whose head hash differs from the anchor's.
  */

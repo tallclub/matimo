@@ -6,7 +6,7 @@ import type { MatimoEvent } from '../../src/policy/events';
 
 /**
  * tool:executed / tool:execution_failed carry exactly the fields in
- * conformance/events/execution-events.json — the same spec the Python SDK's
+ * conformance/events/execution-events.json, the same spec the Python SDK's
  * test_execution_events.py asserts.
  */
 const spec = JSON.parse(

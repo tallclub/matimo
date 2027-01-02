@@ -5,7 +5,7 @@ import { MatimoInstance } from '../../src/matimo-instance';
 import { BudgetGuard, KillSwitch, type BudgetGuardOptions } from '../../src/policy/budgets';
 
 /**
- * Budgets/kill switch — mirrors python test_budgets.py.
+ * Budgets/kill switch, mirrors python test_budgets.py.
  * Step sequences are the shared conformance fixture both suites assert.
  */
 

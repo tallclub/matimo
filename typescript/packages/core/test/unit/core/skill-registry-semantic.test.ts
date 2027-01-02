@@ -11,7 +11,7 @@ function makeSkill(name: string, description: string, body = ''): SkillDefinitio
   };
 }
 
-describe('SkillRegistry — Semantic Search & Content Access', () => {
+describe('SkillRegistry, Semantic Search & Content Access', () => {
   let registry: SkillRegistry;
 
   beforeEach(() => {

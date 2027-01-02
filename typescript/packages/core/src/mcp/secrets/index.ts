@@ -1,5 +1,5 @@
 /**
- * Secret Resolvers — public API
+ * Secret Resolvers, public API
  *
  * Re-exports all resolver types, implementations, and the chain factory.
  */

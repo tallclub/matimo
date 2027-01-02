@@ -87,13 +87,13 @@ execution:
 
     // Second reload: this is the regression the whole fix is for. Before the fix,
     // the tool's own post-approval status ('approved', requires_approval still true)
-    // trips Rule 9 ("forced-draft-status") against canCreate() and gets rejected —
+    // trips Rule 9 ("forced-draft-status") against canCreate() and gets rejected,
     // the SDK's own documented workflow could never actually complete.
     const postApprovalReload = await matimo.reloadTools();
     expect(postApprovalReload.rejected).not.toContain('my-tool');
     expect(matimo.getTool('my-tool')).toBeDefined();
 
-    // And the tool must actually be usable — not just present in the registry.
+    // And the tool must actually be usable, not just present in the registry.
     mockedAxios.request.mockResolvedValue({ status: 200, data: { ok: true } });
     matimo.setApprovalCallback(async () => true);
     const result = (await matimo.execute('my-tool', {})) as {
@@ -165,7 +165,7 @@ execution:
     });
 
     // An agent (or attacker) writes status: approved directly, forging the field
-    // without ever calling matimo_approve_tool — no approval manifest record exists.
+    // without ever calling matimo_approve_tool, no approval manifest record exists.
     writeToolYaml(
       'forged-tool',
       `
@@ -184,7 +184,7 @@ execution:
     const result = await matimo.reloadTools();
 
     // No approval manifest record exists for this hash, so #isLegitimatelyApproved()
-    // is false and reloadTools() falls back to canCreate() — which still enforces
+    // is false and reloadTools() falls back to canCreate(), which still enforces
     // Rule 9 (forced-draft-status) against the self-declared 'approved' status.
     expect(result.rejected).toContain('forged-tool');
     expect(matimo.getTool('forged-tool')).toBeUndefined();

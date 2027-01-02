@@ -6,7 +6,7 @@
  * errors are routinely logged, serialised to JSON and shown to models.
  * Before this, `fromHttpError` stored the raw AxiosError as `cause`, and
  * an AxiosError's `config` holds the request headers (Authorization,
- * X-Api-Key…), basic-auth credentials, proxy credentials and body — so
+ * X-Api-Key…), basic-auth credentials, proxy credentials and body, so
  * `util.inspect(error)`, a structured logger or `error.cause.config`
  * leaked every credential the request used. The Python SDK mirrors this
  * in errors.py (httpx exceptions carry the request the same way).
@@ -93,7 +93,7 @@ function isSecretErrorKey(key: string): boolean {
  * JWTs and well-known API-key shapes (Stripe `sk_live_`/`sk_test_`/
  * `rk_live_`/`whsec_`, Shopify `shpat_` and siblings, OpenAI/Anthropic,
  * GitHub/GitLab, Slack, AWS, Google, npm, PyPI, SendGrid, Hugging Face).
- * Mirrors `redact_sensitive_text` in errors.py — keep the patterns in sync
+ * Mirrors `redact_sensitive_text` in errors.py, keep the patterns in sync
  * (conformance/security/error-redaction.json runs in both suites).
  */
 export function redactSensitiveText(text: string): string {
@@ -304,7 +304,7 @@ export class MatimoError extends Error {
  *
  * Maps HTTP status codes and network-level failure modes to specific
  * `ErrorCode`s (rather than always collapsing to `EXECUTION_FAILED`) so
- * callers — including the MCP boundary — can tell a model whether a
+ * callers, including the MCP boundary, can tell a model whether a
  * failure is worth retrying (`details.retryable`) and roughly why.
  *
  * The raw error is never retained: the constructor sanitises the cause
@@ -335,7 +335,7 @@ export function fromHttpError(error: unknown, message = 'HTTP request failed'): 
     return new MatimoError(message, code, meta, error);
   }
 
-  // No response — a network-level failure (timeout, DNS, connection refused)
+  // No response, a network-level failure (timeout, DNS, connection refused)
   // or a non-HTTP error entirely. There is no real HTTP status here, so
   // `statusCode` is intentionally omitted rather than faked as 500.
   const nodeErrorCode = asAny?.code as string | undefined;

@@ -1,5 +1,5 @@
 /**
- * Policy Engine — barrel export.
+ * Policy Engine, barrel export.
  */
 
 export type {

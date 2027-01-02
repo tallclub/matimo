@@ -186,7 +186,7 @@ export function isSSRFTarget(url: string): boolean {
     const parsed = new URL(cleanUrl);
     hostname = parsed.hostname.toLowerCase();
   } catch {
-    // If URL can't be parsed, it may contain only placeholders — allow it
+    // If URL can't be parsed, it may contain only placeholders, allow it
     return false;
   }
 

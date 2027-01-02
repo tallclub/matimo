@@ -194,7 +194,7 @@ execution:
 
     expect(matimo.listTools()).toHaveLength(1);
 
-    // Add a command tool in untrusted path — should be rejected by policy
+    // Add a command tool in untrusted path, should be rejected by policy
     writeToolYaml(
       'bad-tool',
       `

@@ -39,7 +39,7 @@ import type { PolicyEngine, PolicyConfig } from './types.js';
 import { MatimoError, ErrorCode } from '../errors/matimo-error.js';
 
 // ──────────────────────────────────────────────────────────────────────────────
-// Zod schema — validates the YAML before constructing PolicyConfig
+// Zod schema, validates the YAML before constructing PolicyConfig
 // ──────────────────────────────────────────────────────────────────────────────
 
 // Valid HTTP methods supported by the policy engine

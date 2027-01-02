@@ -9,9 +9,9 @@ import { MatimoInstance } from '../../src/matimo-instance';
  * 1001-1006 (reload rollback), 1036-1052 (reload quarantine),
  * 1201-1239 (#resolveHITL approval manifest & callback paths)
  */
-describe('MatimoInstance — HITL & Reload Paths', () => {
+describe('MatimoInstance, HITL & Reload Paths', () => {
   // Every test here drives matimo.execute() through policy + HITL evaluation
-  // and a real `type: command` (echo) child-process spawn — under CPU
+  // and a real `type: command` (echo) child-process spawn, under CPU
   // contention (parallel CI workers, throttled runners) that chain can
   // exceed Jest's 5000ms default even though the logic itself is correct.
   jest.setTimeout(15000);
@@ -76,7 +76,7 @@ quarantineRiskLevels:
       // Set HITL callback to reject
       matimo.setHITLCallback(async () => false);
 
-      // Attempt to execute the quarantined tool — should throw
+      // Attempt to execute the quarantined tool, should throw
       try {
         await matimo.execute('quarantine-me', {});
       } catch (err: unknown) {
@@ -153,7 +153,7 @@ quarantineRiskLevels:
         return false;
       });
 
-      // Execute — should NOT call callback since tool is pre-approved
+      // Execute, should NOT call callback since tool is pre-approved
       try {
         await matimo.execute('known-tool', {});
       } catch {
@@ -193,7 +193,7 @@ quarantineRiskLevels:
         return true; // Approve
       });
 
-      // First execution — may fail but HITL callback should be invoked if tool is quarantined
+      // First execution, may fail but HITL callback should be invoked if tool is quarantined
       try {
         await matimo.execute('approve-me', {});
       } catch {
@@ -224,13 +224,13 @@ quarantineRiskLevels:
         toolPaths: [toolDir, untrustedDir],
         untrustedPaths: [untrustedDir],
         policyFile,
-        // No approvalDir provided — no approval manifest
+        // No approvalDir provided, no approval manifest
         logLevel: 'silent',
       });
 
       // NO HITL callback set
 
-      // Execute — should fail closed (reject)
+      // Execute, should fail closed (reject)
       try {
         await matimo.execute('no-callback-quarantine', {});
       } catch (err: unknown) {
@@ -255,7 +255,7 @@ quarantineRiskLevels:
       // Spy on reloadTools
       jest.spyOn(matimo, 'reloadTools');
 
-      // Execute matimo_reload_tools — the path should call reloadTools
+      // Execute matimo_reload_tools, the path should call reloadTools
       try {
         await matimo.execute('matimo_reload_tools', {});
       } catch {
@@ -263,7 +263,7 @@ quarantineRiskLevels:
       }
 
       // If matimo_reload_tools exists and is recognized, this would be true
-      // If not, that's still ok — we're focusing on line coverage
+      // If not, that's still ok, we're focusing on line coverage
       expect(typeof matimo.reloadTools).toBe('function');
 
       jest.restoreAllMocks();
@@ -290,7 +290,7 @@ quarantineRiskLevels:
         throw new Error('I/O read failure');
       });
 
-      // Call reloadTools — should catch error and roll back
+      // Call reloadTools, should catch error and roll back
       const result = await matimo.reloadTools();
 
       expect(result.rolledBack).toBe(true);

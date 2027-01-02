@@ -22,7 +22,7 @@ export function parameterToZod(param: Parameter): z.ZodType<unknown> {
   // Handle enum constraints
   if (param.enum && param.enum.length > 0) {
     if (param.enum.length === 1) {
-      // z.union requires at least 2 schemas — handle single-value enum explicitly
+      // z.union requires at least 2 schemas, handle single-value enum explicitly
       schema = z.literal(param.enum[0]);
     } else {
       const enumSchemas = param.enum.map((value) => z.literal(value));
@@ -45,7 +45,7 @@ export function parameterToZod(param: Parameter): z.ZodType<unknown> {
         // z.unknown() serializes to a JSON-schema items entry with no 'type' key,
         // which OpenAI's function-calling schema validator rejects outright
         // (especially once wrapped in the anyOf an optional field produces).
-        // Default untyped items to string — the overwhelming majority of
+        // Default untyped items to string, the overwhelming majority of
         // undeclared array params in this codebase are string lists.
         const itemSchema = param.items ? parameterToZod(param.items) : z.string();
         schema = z.array(itemSchema);
@@ -114,7 +114,7 @@ function isAuthParameter(paramName: string): boolean {
 
 /**
  * Convert a ToolDefinition's parameters to MCP inputSchema format.
- * Excludes auth parameters — those are injected server-side.
+ * Excludes auth parameters, those are injected server-side.
  *
  * @returns A plain object mapping param names to Zod types,
  *          which is what MCP SDK's registerTool() expects for inputSchema.
@@ -125,7 +125,7 @@ export function convertParametersToMcpSchema(
   const schema: Record<string, z.ZodTypeAny> = {};
 
   for (const [name, param] of Object.entries(parameters)) {
-    // Skip auth parameters — they are injected by the MCP server
+    // Skip auth parameters, they are injected by the MCP server
     if (isAuthParameter(name)) {
       continue;
     }
@@ -137,9 +137,9 @@ export function convertParametersToMcpSchema(
 
 /**
  * MCP standard tool-annotation hints (readOnlyHint, destructiveHint,
- * idempotentHint, openWorldHint — see the MCP spec's ToolAnnotations).
+ * idempotentHint, openWorldHint, see the MCP spec's ToolAnnotations).
  * Defined locally, matching the shape of @modelcontextprotocol/sdk's
- * ToolAnnotations, rather than imported — the rest of mcp/ only ever
+ * ToolAnnotations, rather than imported, the rest of mcp/ only ever
  * loads the SDK dynamically (see mcp-server.ts), so this module avoids
  * taking a static compile-time dependency on its type exports.
  */
@@ -152,7 +152,7 @@ export interface McpToolAnnotations {
 
 /**
  * Derive MCP standard tool annotations directly from execution type and
- * HTTP method — more precise than projecting through the aggregate risk
+ * HTTP method, more precise than projecting through the aggregate risk
  * *level* string, since e.g. GET and DELETE can share a risk tier on some
  * tools while having opposite readOnlyHint/destructiveHint values.
  *
@@ -208,7 +208,7 @@ export function deriveToolAnnotations(tool: ToolDefinition): McpToolAnnotations 
         };
     }
   } else {
-    // Unknown execution type — treat conservatively (matches
+    // Unknown execution type, treat conservatively (matches
     // classifyAutomaticRisk's 'high' fallback for unrecognized types).
     annotations = {
       readOnlyHint: false,
@@ -285,7 +285,7 @@ export function toolToMcpRegistration(
 export function extractAuthPlaceholders(tool: ToolDefinition): string[] {
   const placeholders: string[] = [];
   // Use \w+ (word chars only) instead of [^}]+ to avoid polynomial backtracking (ReDoS) on
-  // uncontrolled input — placeholder names are always alphanumeric identifiers anyway.
+  // uncontrolled input, placeholder names are always alphanumeric identifiers anyway.
   const placeholderRegex = /\{(\w+)\}/g;
   const execution = tool.execution;
 

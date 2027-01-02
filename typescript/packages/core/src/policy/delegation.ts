@@ -1,6 +1,6 @@
 /**
  * Attenuated delegation: a parent agent hands a sub-agent strictly
- * narrower permissions — fewer tools, lower max risk, subset of roles,
+ * narrower permissions, fewer tools, lower max risk, subset of roles,
  * no later expiry, no larger call budget. Widening is refused at
  * delegation time, and every delegated call is re-checked at execute
  * time (revocation, expiry, budget, tool pattern, risk).
@@ -22,7 +22,7 @@
  * The host creates root delegations and is the authority for them; only
  * child delegations are attenuation-checked against their parent. The
  * delegated identity (agentId/roles/environment) always wins over any
- * context passed to a delegated execute() — a sub-agent cannot escalate
+ * context passed to a delegated execute(), a sub-agent cannot escalate
  * by supplying its own context. Caller-supplied `approved` / `onApproval`
  * options are stripped for the same reason: a sub-agent cannot approve
  * its own call.
@@ -90,7 +90,7 @@ export function toolPatternMatches(pattern: string, toolName: string): boolean {
 
 /**
  * True when every tool the child pattern allows is also allowed by the
- * parent pattern. Patterns are exact names, `prefix*`, or `*` — the only
+ * parent pattern. Patterns are exact names, `prefix*`, or `*`, the only
  * shapes whose subset relation is decidable without enumerating tools.
  */
 export function toolPatternIsSubset(child: string, parent: string): boolean {
@@ -160,7 +160,7 @@ export function resolveDelegation(
         { agentId: request.agentId, parentAgentId: parent.agentId, problems }
       );
     }
-    // A child never outlives its parent, even if it asked for longer —
+    // A child never outlives its parent, even if it asked for longer,
     // attenuationProblems already refused that; clamp the inherited case.
     if (parent.expiresAt !== undefined) {
       grant.expiresAt = Math.min(grant.expiresAt ?? parent.expiresAt, parent.expiresAt);
@@ -364,7 +364,7 @@ export class DelegatedAgent {
       });
   }
 
-  /** Delegate further — narrower only. Widening throws DELEGATION_DENIED. */
+  /** Delegate further, narrower only. Widening throws DELEGATION_DENIED. */
   delegate(request: DelegationRequest): DelegatedAgent {
     const grant = resolveDelegation(this.grant, request, this.remainingCalls);
     const child = new DelegatedAgent(grant, this.#executor, this.#chain, this);

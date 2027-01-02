@@ -45,7 +45,7 @@ export function validateAllowedOrigins(allowedOrigins: string[] | undefined): st
   for (const entry of allowedOrigins ?? []) {
     if (typeof entry !== 'string' || entry.trim() === '*') {
       throw new MatimoError(
-        "MCP server: wildcard allowedOrigins ('*') is not permitted — " +
+        "MCP server: wildcard allowedOrigins ('*') is not permitted, " +
           'list each exact browser origin allowed to call this server, ' +
           "e.g. allowedOrigins: ['https://app.example.com']. " +
           'Non-browser clients need no entry.',
@@ -55,7 +55,7 @@ export function validateAllowedOrigins(allowedOrigins: string[] | undefined): st
     const origin = normalizeOrigin(entry);
     if (origin === null) {
       throw new MatimoError(
-        `MCP server: invalid allowedOrigins entry '${entry}' — expected an ` +
+        `MCP server: invalid allowedOrigins entry '${entry}', expected an ` +
           "exact origin like 'https://app.example.com' or 'http://localhost:5173' " +
           '(scheme + host + optional port, no path).',
         ErrorCode.INVALID_PARAMETER
@@ -104,7 +104,7 @@ export function corsOrigin(
 export function assertHitlHandler(enableHitl: boolean, hasHandler: boolean): void {
   if (enableHitl && !hasHandler) {
     throw new MatimoError(
-      'MCP server: policy enableHITL is true but no onHITL handler is set — ' +
+      'MCP server: policy enableHITL is true but no onHITL handler is set, ' +
         'quarantined calls would be denied without a human ever being asked ' +
         '(MCP elicitation decides per-call approval, not HITL quarantine). ' +
         'Pass onHITL in MCPServerOptions, or set enableHITL: false.',
