@@ -44,7 +44,9 @@ describe('Gmail Tools Integration', () => {
     process.env.GMAIL_ACCESS_TOKEN = 'ya29.mock-token';
 
     // Initialize MatimoInstance which loads all Gmail tools
-    matimo = await MatimoInstance.init(toolsPath);
+    // Write tools (send/create) ask a reviewer in secure mode; approve so
+    // these tests exercise provider execution, not the approval gate.
+    matimo = await MatimoInstance.init({ toolPaths: [toolsPath], onApproval: async () => true });
   });
 
   afterEach(() => {
@@ -257,10 +259,17 @@ describe('Gmail Tools Integration', () => {
         messageId: 'msg123',
       };
 
-      // gmail-delete-message requires approval; approve this call out of band
-      const result = (await matimo.execute('gmail-delete-message', params, {
-        approved: true,
-      })) as MatimoResult;
+      // gmail-delete-message requires approval. Waiver strict mode (B4)
+      // ignores a per-call `approved: true` in secure governance, so the
+      // host-configured approver decides — as a real host would wire it.
+      const approver = jest.fn(async (request: { toolName: string; params: unknown }) => {
+        expect(request.toolName).toBe('gmail-delete-message');
+        expect(request.params).toEqual(params);
+        return { approved: true, approverId: 'test-host-approver' };
+      });
+      matimo.setApprovalCallback(approver);
+      const result = (await matimo.execute('gmail-delete-message', params)) as MatimoResult;
+      expect(approver).toHaveBeenCalledTimes(1);
 
       expect(result.success).toBe(true);
 

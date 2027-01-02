@@ -64,7 +64,8 @@ execution:
 
       // safe-tool uses command executor, so execute it
       // command tools need per-call approval by default; this test is not about that
-      const result = await matimo.execute('safe-tool', {}, { approved: true });
+      matimo.setApprovalCallback(async () => true);
+      const result = await matimo.execute('safe-tool', {});
       expect(result).toBeDefined();
     });
 
@@ -156,7 +157,8 @@ execution:
       });
 
       // command tools need per-call approval by default; this test is not about that
-      const result = await matimo.execute('post-init-tool', {}, { approved: true });
+      matimo.setApprovalCallback(async () => true);
+      const result = await matimo.execute('post-init-tool', {});
       expect(result).toBeDefined();
     });
 

@@ -72,6 +72,9 @@ function classifyAutomaticRisk(tool: ToolDefinition): RiskLevel {
 export function classifyRisk(tool: ToolDefinition): RiskLevel {
   const automaticRisk = classifyAutomaticRisk(tool);
   if (tool.risk) {
+    // An unparseable declared risk must fail closed: ranking it would
+    // yield undefined comparisons and could ungate a medium write.
+    if (!(tool.risk in SEVERITY_RANK)) return 'critical';
     return maxRisk(automaticRisk, tool.risk as RiskLevel);
   }
   return automaticRisk;
@@ -93,6 +96,7 @@ export function classifyExecutionRisk(tool: ToolDefinition): RiskLevel {
   if (tool.execution.type !== 'function') {
     return classifyRisk(tool);
   }
+  if (tool.risk && !(tool.risk in SEVERITY_RANK)) return 'critical';
   const declared = (tool.risk as RiskLevel | undefined) ?? 'high';
   return tool.requires_approval === true ? maxRisk(declared, 'high') : declared;
 }

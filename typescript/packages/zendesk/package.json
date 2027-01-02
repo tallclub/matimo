@@ -1,0 +1,19 @@
+{
+  "name": "@matimo/zendesk",
+  "version": "0.6.0",
+  "description": "Zendesk governed write tools for Matimo \u2014 tickets and users, each approval-gated.",
+  "license": "MIT",
+  "type": "module",
+  "files": [
+    "tools",
+    "skills",
+    "README.md",
+    "definition.yaml"
+  ],
+  "peerDependencies": {
+    "matimo": "workspace:*"
+  },
+  "devDependencies": {
+    "@matimo/core": "workspace:*"
+  }
+}

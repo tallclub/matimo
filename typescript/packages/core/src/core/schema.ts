@@ -18,7 +18,10 @@ const ParameterShapeSchema: z.ZodType<Parameter> = z.lazy(() =>
     description: z.string().optional(),
     required: z.boolean().optional(),
     enum: z.array(z.any()).optional(),
+    pattern: z.string().optional(),
     default: z.any().optional(),
+    min: z.number().optional(),
+    max: z.number().optional(),
     examples: z.array(z.any()).optional(),
     items: ParameterShapeSchema.optional(),
     properties: z.record(z.string(), ParameterShapeSchema).optional(),
@@ -75,6 +78,7 @@ export const ExecutionConfigSchema = z.discriminatedUnion('type', [
     headers: z.record(z.string(), z.string()).optional(),
     body: z.unknown().optional(),
     query_params: z.record(z.string(), z.string()).optional(),
+    allowed_hosts: z.array(z.string()).optional(),
     parameter_encoding: z
       .array(
         z.object({
@@ -159,6 +163,31 @@ export const RateLimitingSchema = z.object({
 
 export type RateLimiting = z.infer<typeof RateLimitingSchema>;
 
+// Diff-preview declaration: summary template and/or code hook (policy/preview.ts)
+export const PreviewDeclarationSchema = z
+  .object({
+    summary: z.string().min(1).optional(),
+    code: z.string().min(1).optional(),
+  })
+  .refine((preview) => Boolean(preview.summary || preview.code), {
+    message: 'preview must declare summary and/or code',
+  });
+
+// Undo/compensating-action declaration: exactly one of tool / code
+export const UndoDeclarationSchema = z
+  .object({
+    tool: z.string().min(1).optional(),
+    code: z.string().min(1).optional(),
+    params: z.record(z.string(), z.string()).optional(),
+    description: z.string().optional(),
+  })
+  .refine((undo) => Boolean(undo.tool) !== Boolean(undo.code), {
+    message: 'undo must declare exactly one of tool or code',
+  })
+  .refine((undo) => !(undo.code && undo.params !== undefined), {
+    message: 'undo params only apply to a compensating tool, not a code hook',
+  });
+
 // Complete tool definition
 export const ToolDefinitionSchema = z.object({
   name: z.string(),
@@ -185,6 +214,8 @@ export const ToolDefinitionSchema = z.object({
   tags: z.array(z.string()).optional(),
   deprecation_message: z.string().optional(),
   status: z.enum(['draft', 'approved', 'deprecated']).optional(),
+  preview: PreviewDeclarationSchema.optional(),
+  undo: UndoDeclarationSchema.optional(),
   // _definitionPath: z.string().optional(), // Internal use for tracking source file path
 });
 

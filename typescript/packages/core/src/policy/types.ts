@@ -16,14 +16,35 @@ export type RiskLevel = 'low' | 'medium' | 'high' | 'critical';
 /**
  * Which set of defaults governs tools that don't say otherwise.
  *
- * - `secure` (default since 0.2.0): HTTP DELETE and `type: command` tools
- *   need per-call approval unless their YAML sets `requires_approval: false`.
- * - `legacy`: the pre-0.2.0 defaults — only tools that declare
+ * - `secure` (default): tools whose execution risk is medium or above (HTTP
+ *   POST/PUT/PATCH/DELETE writes, `type: command` tools, function tools
+ *   declaring `risk: medium` or higher) need per-call approval unless their
+ *   YAML sets `requires_approval: false`.
+ * - `legacy`: the earlier defaults — only tools that declare
  *   `requires_approval: true` (or hit a destructive keyword) need approval.
  *
  * Security fixes made in 0.2.0 apply in both modes.
  */
 export type GovernanceMode = 'secure' | 'legacy';
+
+// ─── Enforcement Mode ───────────────────────────────────────────────────
+
+/**
+ * Whether gate decisions are enforced or only observed.
+ *
+ * - `enforce` (default): policy denials block, quarantined tools ask the
+ *   HITL callback and approval-required calls ask the approval callback.
+ * - `shadow`: every gate is still evaluated, but no real approver is ever
+ *   asked. Allowed calls execute for real (shadow is not a dry run);
+ *   calls that would require approval or would be blocked are withheld and
+ *   `execute()` returns a structured shadow decision instead of throwing.
+ *   Every decision is emitted as a `tool:shadow_decision` audit event with
+ *   redacted params. See `policy/shadow.ts`.
+ *
+ * This is the open-source SDK behaviour only, not the hosted Matimo
+ * platform's Shadow Mode.
+ */
+export type EnforcementMode = 'enforce' | 'shadow';
 
 // ─── Policy Tiers ────────────────────────────────────────────────────────
 
@@ -170,6 +191,12 @@ export interface PolicyConfig {
    * Default: 'secure'.
    */
   governanceMode?: GovernanceMode;
+  /**
+   * Whether gate decisions are enforced or only observed (see
+   * `EnforcementMode`). `InitOptions.enforcement` overrides it.
+   * Default: 'enforce'.
+   */
+  enforcement?: EnforcementMode;
 }
 
 // ─── Policy Engine Interface ────────────────────────────────────────────

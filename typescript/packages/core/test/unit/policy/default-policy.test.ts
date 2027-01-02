@@ -132,20 +132,25 @@ describe('DefaultPolicyEngine', () => {
       }
     });
 
-    it('should quarantine tools with medium violations when HITL enabled', () => {
-      // Tool that tries to bypass forced-draft-status constraint
+    it('should deny a claimed approval even when HITL quarantine is enabled', () => {
+      // A tool claiming status 'approved' without a signed approval record is
+      // forged or was edited after approval (which voids it). Quarantining it
+      // would register it and let a generic HITL approval at execution time
+      // re-sign the edited definition, so it is denied outright.
       const tool = makeTool({
         execution: { type: 'http', method: 'GET', url: 'https://api.example.com' },
         requires_approval: true,
         status: 'approved', // Should be 'draft' — triggers forced-draft-status violation
       });
-      const engine = new DefaultPolicyEngine({ enableHITL: true });
+      const engine = new DefaultPolicyEngine({
+        enableHITL: true,
+        quarantineRiskLevels: ['medium', 'high'],
+      });
       const result = engine.canCreate({}, tool);
-      expect(result.allowed).toBe('pending_approval');
-      if (result.allowed === 'pending_approval') {
+      expect(result.allowed).toBe(false);
+      if (!result.allowed) {
         expect(result.reason).toContain('forced-draft-status');
         expect(result.riskLevel).toBe('medium');
-        expect(result.toolName).toBe(tool.name);
       }
     });
 

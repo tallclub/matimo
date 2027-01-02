@@ -102,6 +102,16 @@ describe('classifyRisk', () => {
   });
 });
 
+describe('invalid declared risk', () => {
+  it('fails closed as critical instead of ungating a medium write', () => {
+    const tool = makeTool({
+      execution: { type: 'http', method: 'POST', url: 'https://api.example.com' },
+    });
+    (tool as unknown as { risk: string }).risk = 'spicy';
+    expect(classifyRisk(tool)).toBe('critical');
+  });
+});
+
 describe('maxRisk', () => {
   it('returns the more severe of the two levels', () => {
     expect(maxRisk('low', 'critical')).toBe('critical');

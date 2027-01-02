@@ -16,6 +16,8 @@ describe('MatimoInstance - response size guardrail', () => {
     const instance = await MatimoInstance.init({
       toolPaths: [toolsPath],
       defaultMaxResponseSize: 2_000,
+      // edge-case-tool is a POST write, so secure mode asks a reviewer.
+      onApproval: async () => true,
     });
 
     const hugeItems = Array.from({ length: 5000 }, (_, i) => ({
@@ -42,6 +44,8 @@ describe('MatimoInstance - response size guardrail', () => {
     const instance = await MatimoInstance.init({
       toolPaths: [toolsPath],
       defaultMaxResponseSize: 2_000,
+      // edge-case-tool is a POST write, so secure mode asks a reviewer.
+      onApproval: async () => true,
     });
 
     mockedAxios.request.mockResolvedValueOnce({
