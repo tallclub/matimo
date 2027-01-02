@@ -30,7 +30,7 @@ const toolsDir = path.join(
 /**
  * Scripted approver (labelled): denies refunds over $100, approves the rest.
  * Replace with a real human channel (Slack, email, your review UI) in
- * production — see the Slack approval handler in the Matimo docs.
+ * production, see the Slack approval handler in the Matimo docs.
  */
 async function approve(request: ApprovalRequest): Promise<boolean> {
   const amount = Number(request.params.amount_usd ?? 0);

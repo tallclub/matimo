@@ -1,4 +1,4 @@
-"""Stripe governed write tools for Matimo — refunds, invoices, subscriptions and customers, each approval-gated."""
+"""Stripe governed write tools for Matimo, refunds, invoices, subscriptions and customers, each approval-gated."""
 
 from __future__ import annotations
 

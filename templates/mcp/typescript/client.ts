@@ -2,11 +2,11 @@
  * Matimo MCP template client.
  *
  * Spawns server.ts over stdio, lists its tools, then makes two scripted
- * calls (MOCK LLM, labelled: no model is invoked — the calls are what a
+ * calls (MOCK LLM, labelled: no model is invoked, the calls are what a
  * model behind an MCP client would emit).
  *
- *   1. calculator   — low risk, runs unasked
- *   2. issue_refund — requires approval; this client registers no
+ *   1. calculator: low risk, runs unasked
+ *   2. issue_refund, requires approval; this client registers no
  *                     elicitation handler, so Matimo fails closed and the
  *                     refund never runs
  *

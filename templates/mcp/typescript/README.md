@@ -11,6 +11,6 @@ npm start
 
 No API key: the model is a labelled mock (scripted calls). `calculator`
 runs unasked; `issue_refund` requires approval via MCP elicitation and this
-client has no elicitation handler, so Matimo fails closed — the refund never
+client has no elicitation handler, so Matimo fails closed, the refund never
 runs. Register an elicitation handler that asks your user to approve for
 real.

@@ -110,7 +110,7 @@ class TestApproveReloadLifecycle:
     ) -> None:
         from matimo.tools.matimo_approve_tool.matimo_approve_tool import run as approve_run
 
-        # matimo_approve_tool.py has no per-call secret override — it (and Matimo.init())
+        # matimo_approve_tool.py has no per-call secret override, it (and Matimo.init())
         # both fall back to MATIMO_APPROVAL_SECRET, so they must share one to validate
         # each other's HMAC-signed approval records.
         monkeypatch.setenv("MATIMO_APPROVAL_SECRET", "lifecycle-test-hmac-secret")
@@ -159,13 +159,13 @@ class TestApproveReloadLifecycle:
         assert "status: approved" in on_disk_yaml
 
         # Second reload: this is the regression the whole fix is for. Before the fix,
-        # Matimo.reload() ran no policy validation on untrusted tools at all — this proves
+        # Matimo.reload() ran no policy validation on untrusted tools at all, this proves
         # it now does, and that an approved tool survives it.
         post_approval_reload = await matimo.reload()
         assert "my_tool" not in post_approval_reload.rejected
         assert matimo.get_tool("my_tool") is not None
 
-        # And the tool must actually be usable — not just present in the registry.
+        # And the tool must actually be usable, not just present in the registry.
         respx.get("https://api.example.com/data").mock(
             return_value=httpx.Response(200, json={"ok": True})
         )
@@ -245,7 +245,7 @@ class TestApproveReloadLifecycle:
         )
 
         # An agent (or attacker) writes status: approved directly, forging the field
-        # without ever calling matimo_approve_tool — no approval manifest record exists.
+        # without ever calling matimo_approve_tool, no approval manifest record exists.
         tool_dir = untrusted_dir / "forged_tool"
         tool_dir.mkdir()
         (tool_dir / "definition.yaml").write_text(
@@ -262,7 +262,7 @@ class TestApproveReloadLifecycle:
 
         result = await matimo.reload()
 
-        # No approval manifest record exists for this hash, so can_reload() is never used —
+        # No approval manifest record exists for this hash, so can_reload() is never used,
         # reload() falls back to can_create(), which still enforces forced-draft-status
         # against the self-declared 'approved' status.
         assert "forged_tool" in result.rejected

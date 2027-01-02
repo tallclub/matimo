@@ -1,4 +1,4 @@
-"""B4 waiver strict mode — mirrors waiver-strict-mode.test.ts.
+"""B4 waiver strict mode, mirrors waiver-strict-mode.test.ts.
 
 In "secure" governance (default) or production, per-call waivers
 (``approved=True``, per-call ``on_approval``) cannot bypass the approval

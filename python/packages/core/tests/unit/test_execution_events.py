@@ -1,6 +1,6 @@
 """
 tool:executed / tool:execution_failed carry exactly the fields in
-conformance/events/execution-events.json — the same spec the TS SDK's
+conformance/events/execution-events.json, the same spec the TS SDK's
 execution-events.test.ts asserts (camelCase there, snake_case here).
 """
 from __future__ import annotations

@@ -274,7 +274,7 @@ class TestHttpExecutorEdgeCases:
                 query_params={"cursor": "{cursor}"},
             ),
         )
-        # No cursor provided — optional param should be skipped (not raise)
+        # No cursor provided, optional param should be skipped (not raise)
         result = await executor.execute(tool, {})
         assert result == {"items": []}
 
@@ -457,7 +457,7 @@ class TestHttpExecutorEdgeCases:
                 query_params={"limit": "max-{max_size}"},
             ),
         )
-        # max_size not provided and it's optional — should be omitted via try/except
+        # max_size not provided and it's optional, should be omitted via try/except
         result = await executor.execute(tool, {})
         assert result == {"items": []}
 
@@ -640,7 +640,7 @@ class TestHttpExecutorExecutionTimeSSRF:
     Creation/approval-time validation only ever sees the raw URL with
     {placeholders} blanked out, so `url: "http://{host}/{path}"` passes
     unconditionally. These tests prove the executor itself blocks a blocked
-    target once a real value is substituted in at execution time — and that
+    target once a real value is substituted in at execution time, and that
     no HTTP request is ever attempted when it does.
     """
 

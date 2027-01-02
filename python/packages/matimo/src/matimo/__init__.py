@@ -329,7 +329,7 @@ from matimo.policy.types import (  # noqa: E402
 from matimo.sync import MatimoSync  # noqa: E402
 
 # ---------------------------------------------------------------------------
-# Integrations — lazy wrappers so optional deps (langchain-core, crewai) are
+# Integrations, lazy wrappers so optional deps (langchain-core, crewai) are
 # only imported when the function is actually called, matching matimo-core's
 # own behaviour and avoiding ImportError at package import time.
 # ---------------------------------------------------------------------------
@@ -339,7 +339,7 @@ def convert_tools_to_langchain(
     tools: list[ToolDefinition],
     matimo_instance: Matimo,
     credentials: dict[str, str] | None = None,
-) -> list[object]:  # noqa: ANN401 — return type is langchain StructuredTool, optional dep
+) -> list[object]:  # noqa: ANN401, return type is langchain StructuredTool, optional dep
     """Convert Matimo tools to LangChain StructuredTool list. Requires langchain-core."""
     from matimo.integrations.langchain import convert_tools_to_langchain as _inner
     return _inner(tools, matimo_instance, credentials)
@@ -368,7 +368,7 @@ def convert_tools_to_crewai(
     tools: list[ToolDefinition],
     matimo_instance: Matimo,
     credentials: dict[str, str] | None = None,
-) -> list[object]:  # noqa: ANN401 — return type is crewai BaseTool, optional dep
+) -> list[object]:  # noqa: ANN401, return type is crewai BaseTool, optional dep
     """Convert Matimo tools to CrewAI BaseTool list. Requires crewai."""
     from matimo.integrations.crewai import convert_tools_to_crewai as _inner
     return _inner(tools, matimo_instance, credentials)

@@ -1,4 +1,4 @@
-"""Salesforce governed write tools for Matimo — records, tasks and opportunities, each approval-gated."""
+"""Salesforce governed write tools for Matimo, records, tasks and opportunities, each approval-gated."""
 
 from __future__ import annotations
 

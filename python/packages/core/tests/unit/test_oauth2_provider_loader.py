@@ -68,7 +68,7 @@ class TestOAuth2ProviderLoader:
     async def test_skip_non_provider_definition(self, tmp_path: Path) -> None:
         tool_dir = tmp_path / "my-tool"
         tool_dir.mkdir()
-        # This has type=tool, not type=provider — should be skipped
+        # This has type=tool, not type=provider, should be skipped
         (tool_dir / "definition.yaml").write_text(
             "name: my-tool\ntype: tool\nversion: '1.0.0'\n",
             encoding="utf-8",
@@ -82,7 +82,7 @@ class TestOAuth2ProviderLoader:
         bad_dir.mkdir()
         (bad_dir / "definition.yaml").write_text("invalid: yaml: :::\n", encoding="utf-8")
         loader = OAuth2ProviderLoader(str(tmp_path))
-        # Should not raise — invalid files are skipped gracefully
+        # Should not raise, invalid files are skipped gracefully
         await loader.load_providers()
 
     async def test_skip_directory_without_definition_yaml(self, tmp_path: Path) -> None:

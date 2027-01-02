@@ -1,5 +1,5 @@
 """
-enforcement="shadow" — every gate is evaluated, no real approver is asked,
+enforcement="shadow", every gate is evaluated, no real approver is asked,
 allowed calls execute for real, and calls that would require approval or
 would be blocked are withheld and returned as a structured shadow decision.
 Mirrors typescript/packages/core/test/unit/shadow-mode.test.ts; the
@@ -63,7 +63,7 @@ def _write_tool(tool_dir: Path, name: str, extra: str) -> None:
 @pytest.fixture
 def tool_dir(tmp_path: Path) -> Path:
     tools = tmp_path / "tools"
-    # Explicit requires_approval: false — allowed even though command tools
+    # Explicit requires_approval: false, allowed even though command tools
     # ask by default in secure governance mode.
     _write_tool(tools, "echo_allowed", "requires_approval: false\n")
     _write_tool(tools, "echo_guarded", "requires_approval: true\n")

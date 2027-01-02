@@ -1,5 +1,5 @@
 """
-ms_get_email — GET /me/messages
+ms_get_email, GET /me/messages
 https://learn.microsoft.com/en-us/graph/api/user-list-messages
 Mirrors: typescript/packages/microsoft/tools/ms_get_email/ms_get_email.ts
 """

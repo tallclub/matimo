@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "matimo-microsoft"
 version = "0.6.0"
-description = "Matimo provider — Microsoft Graph tools (mail, calendar, Teams, files, SharePoint)"
+description = "Matimo provider, Microsoft Graph tools (mail, calendar, Teams, files, SharePoint)"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11.5"

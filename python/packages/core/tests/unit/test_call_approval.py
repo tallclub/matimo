@@ -1,4 +1,4 @@
-"""Per-call approval in Matimo.execute() — mirrors the approval step in
+"""Per-call approval in Matimo.execute(), mirrors the approval step in
 MatimoInstance.execute() (typescript/packages/core/src/matimo-instance.ts)."""
 from __future__ import annotations
 
@@ -231,7 +231,7 @@ class TestApprovedFlagCannotBypassPolicy:
 
 
 class TestPerInstanceApprovalCallback:
-    """on_approval / set_approval_callback() — mirrors MatimoInstance onApproval."""
+    """on_approval / set_approval_callback(), mirrors MatimoInstance onApproval."""
 
     async def test_on_approval_takes_precedence_over_the_handler_callback(self) -> None:
         handler = _handler(False)
@@ -308,7 +308,7 @@ class TestAutoApproveWarning:
 
 
 class TestApprovalRequiredByDefinition:
-    """definition_requires_approval — mirrors definitionRequiresApproval() in TS."""
+    """definition_requires_approval, mirrors definitionRequiresApproval() in TS."""
 
     async def test_delete_needs_approval_by_default(self) -> None:
         matimo = _matimo(_http_tool("wipe", "DELETE"), handler=_handler())
@@ -326,7 +326,7 @@ class TestApprovalRequiredByDefinition:
 
 
 class TestPerCallApprovalCallback:
-    """execute(on_approval=...) in legacy governance — mirrors
+    """execute(on_approval=...) in legacy governance, mirrors
     ExecuteOptions.onApproval in TS. Waiver strict mode (secure default)
     ignores per-call callbacks; see test_waiver_strict_mode.py."""
 
@@ -365,7 +365,7 @@ class TestPerCallApprovalCallback:
 
 
 class TestNeverPreApproved:
-    """matimo_approve_tool always reaches a human — mirrors NEVER_PRE_APPROVED_TOOLS in TS."""
+    """matimo_approve_tool always reaches a human, mirrors NEVER_PRE_APPROVED_TOOLS in TS."""
 
     def test_auto_approve_and_patterns_do_not_cover_it(self) -> None:
         handler = _handler()

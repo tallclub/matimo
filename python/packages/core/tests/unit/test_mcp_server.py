@@ -28,7 +28,7 @@ def _mcp_modules_patch(mock_mcp_types: MagicMock) -> dict[str, Any]:
     """Build the sys.modules patch dict for `import mcp.types as mcp_types`.
 
     `import a.b as x` resolves `x` via attribute access on the already-imported
-    `a` (i.e. `sys.modules['a'].b`), not via `sys.modules['a.b']` directly — so
+    `a` (i.e. `sys.modules['a'].b`), not via `sys.modules['a.b']` directly, so
     a bare `{"mcp": MagicMock(), "mcp.types": mock_mcp_types}` patch silently
     binds `mcp_types` inside the code under test to `mcp_mock.types` (a
     different, unrelated auto-vivified MagicMock) rather than to
@@ -398,7 +398,7 @@ class TestMCPServerCallTool:
         with patch.dict("sys.modules", _mcp_modules_patch(mock_mcp_types)):
             await server._call_tool("any_tool", {})
 
-        # resolve_all must NOT be called — secrets were pre-resolved
+        # resolve_all must NOT be called, secrets were pre-resolved
         mock_resolver.resolve_all.assert_not_called()
         # execute must be called with the pre-resolved credentials
         matimo.execute.assert_awaited_once()
@@ -572,7 +572,7 @@ class TestSeedEnvironmentSecrets:
 
 
 # ---------------------------------------------------------------------------
-# MCPServer.start — import error path
+# MCPServer.start, import error path
 # ---------------------------------------------------------------------------
 
 
@@ -628,7 +628,7 @@ class TestMCPServerStart:
 
 
 # ---------------------------------------------------------------------------
-# _build_server() — mcp>=2.0 constructor-callback API
+# _build_server(), mcp>=2.0 constructor-callback API
 #
 # mcp 2.0 removed the @server.list_tools()/@server.call_tool()/
 # @server.list_resources()/@server.read_resource() decorators entirely,
@@ -793,7 +793,7 @@ class TestCreateMcpServer:
 
 
 # ---------------------------------------------------------------------------
-# MCPServer._run_http — ASGI handler branches
+# MCPServer._run_http, ASGI handler branches
 # ---------------------------------------------------------------------------
 
 
@@ -1043,7 +1043,7 @@ class TestRunHttpAsgiHandler:
 
 
 class TestBearerTokenMatches:
-    """bearer_token_matches — constant-time; mirrors bearerTokenMatches() in TS."""
+    """bearer_token_matches, constant-time; mirrors bearerTokenMatches() in TS."""
 
     def test_accepts_the_exact_bearer_header(self) -> None:
         from matimo.mcp.server import bearer_token_matches

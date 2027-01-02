@@ -96,7 +96,7 @@ class TestInjectAuthParameters:
 
 class TestExtractPlaceholdersEdgeCases:
     def test_function_tool_returns_empty_set(self) -> None:
-        """Function tools have no URL/headers to scan — returns empty set."""
+        """Function tools have no URL/headers to scan, returns empty set."""
         from matimo.core.models import FunctionExecution
         tool = ToolDefinition(
             name="func_tool",

@@ -1,4 +1,4 @@
-"""Zendesk governed write tools for Matimo — tickets and users, each approval-gated."""
+"""Zendesk governed write tools for Matimo, tickets and users, each approval-gated."""
 
 from __future__ import annotations
 

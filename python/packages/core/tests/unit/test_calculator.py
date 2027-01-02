@@ -63,7 +63,7 @@ class TestDefinition:
         assert len(definition["examples"]) >= 1
 
 
-# ── Binary mode — backward-compatible core operations ────────────────────
+# ── Binary mode, backward-compatible core operations ────────────────────
 
 
 class TestBinaryCoreOperations:
@@ -119,7 +119,7 @@ class TestBinaryCoreOperations:
         assert result["original_operation"] == alias
 
 
-# ── Binary mode — new operations ──────────────────────────────────────────
+# ── Binary mode, new operations ──────────────────────────────────────────
 
 
 class TestBinaryNewOperations:
@@ -200,7 +200,7 @@ class TestBinaryNewOperations:
             await mod.run({"operation": "power", "a": -8, "b": 0.5})
 
 
-# ── Binary mode — validation errors ────────────────────────────────────────
+# ── Binary mode, validation errors ────────────────────────────────────────
 
 
 class TestBinaryValidationErrors:

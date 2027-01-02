@@ -237,7 +237,7 @@ async def test_budget_shared_across_chain(matimo: Any) -> None:  # noqa: ANN401
 async def test_mid_chain_budget_caps_all_descendants(matimo: Any) -> None:  # noqa: ANN401
     # Regression: budget used to live only on the root chain, so a
     # capped intermediate grant under an uncapped root gave every
-    # child its own 2 calls — 5 children made 10 calls.
+    # child its own 2 calls, 5 children made 10 calls.
     root = matimo.delegate(agent_id="uncapped-root", tools=["search_*"], max_risk="low")
     mid = root.delegate(agent_id="capped-mid", max_calls=2)
     succeeded = 0
@@ -248,7 +248,7 @@ async def test_mid_chain_budget_caps_all_descendants(matimo: Any) -> None:  # no
                 await child.execute("search_web", {"query": "x"})
                 succeeded += 1
             except MatimoError:
-                pass  # budget exhausted — expected for 8 of 10 attempts
+                pass  # budget exhausted, expected for 8 of 10 attempts
     assert succeeded == 2
     assert mid.remaining_calls == 0
     with pytest.raises(MatimoError, match="budget exhausted"):

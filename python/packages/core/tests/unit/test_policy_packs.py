@@ -1,4 +1,4 @@
-"""Policy packs — mirrors typescript/packages/core/test/unit/policy-packs.test.ts.
+"""Policy packs, mirrors typescript/packages/core/test/unit/policy-packs.test.ts.
 
 The decision cases are the shared conformance fixture both suites assert.
 """

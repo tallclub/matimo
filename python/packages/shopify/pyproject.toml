@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "matimo-shopify"
 version = "0.6.0"
-description = "Shopify governed write tools for Matimo — products, orders, inventory and discounts, each approval-gated."
+description = "Shopify governed write tools for Matimo, products, orders, inventory and discounts, each approval-gated."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11.5"

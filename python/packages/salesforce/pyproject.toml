@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "matimo-salesforce"
 version = "0.6.0"
-description = "Salesforce governed write tools for Matimo — records, tasks and opportunities, each approval-gated."
+description = "Salesforce governed write tools for Matimo, records, tasks and opportunities, each approval-gated."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11.5"

@@ -152,7 +152,7 @@ async def matimo(tmp_path: Path) -> Any:  # noqa: ANN401
             + "    return {'success': True, 'id': params['id'],"
             + " 'value': params['value'], 'previous': previous}\n",
             # Side-effecting hook: if preview ever runs this, the marker
-            # file appears — tests assert it never does.
+            # file appears, tests assert it never does.
             "preview.py": f"MARKER = {str(tmp_path / 'preview-hook-ran.txt')!r}\n"
             + "def run(params):\n"
             + "    open(MARKER, 'w').write('ran')\n"
@@ -287,7 +287,7 @@ async def test_undo_runs_compensating_tool_through_gates_once(matimo: Any) -> No
     matimo.approvals.clear()
     undone = await matimo.undo(receipt.execution_id)
     assert undone["value"] == "open"
-    # The compensating call needed approval too — undo is not a bypass.
+    # The compensating call needed approval too, undo is not a bypass.
     assert len(matimo.approvals) == 1
     assert [e["type"] for e in matimo.events].count("tool:undone") == 1
     assert receipt.execution_id not in [r.execution_id for r in matimo.list_undoable()]

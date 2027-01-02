@@ -1,5 +1,5 @@
 """
-ms_create_document — PUT /drives/{drive-id}/items/{parent-item-id}:/{filename}:/content
+ms_create_document, PUT /drives/{drive-id}/items/{parent-item-id}:/{filename}:/content
 https://learn.microsoft.com/en-us/graph/api/driveitem-put-content
 Mirrors: typescript/packages/microsoft/tools/ms_create_document/ms_create_document.ts
 
@@ -58,7 +58,7 @@ async def run(params: dict[str, Any]) -> dict[str, Any]:
     raw_content = str(params["content"])
     if encoding == "base64":
         # Mirror Node's lenient Buffer.from(str, 'base64'), which decodes whatever
-        # it can rather than throwing on malformed input — pad out to a multiple
+        # it can rather than throwing on malformed input, pad out to a multiple
         # of 4 and ignore decode errors from stray characters.
         padded = raw_content + "=" * (-len(raw_content) % 4)
         try:
@@ -79,7 +79,7 @@ async def run(params: dict[str, Any]) -> dict[str, Any]:
 
     token = get_access_token(params)
 
-    # By-path addressing uses literal colons as delimiters — only the path SEGMENTS
+    # By-path addressing uses literal colons as delimiters, only the path SEGMENTS
     # (drive id, parent item id, filename) are percent-encoded, not the colons.
     path = (
         f"/drives/{quote(drive_id, safe='')}/items/{quote(parent_item_id, safe='')}"

@@ -1,4 +1,4 @@
-"""Shopify governed write tools for Matimo — products, orders, inventory and discounts, each approval-gated."""
+"""Shopify governed write tools for Matimo, products, orders, inventory and discounts, each approval-gated."""
 
 from __future__ import annotations
 

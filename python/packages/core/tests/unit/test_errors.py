@@ -1,4 +1,4 @@
-"""Unit tests for errors.py — MatimoError, ErrorCode, and helpers."""
+"""Unit tests for errors.py, MatimoError, ErrorCode, and helpers."""
 
 from __future__ import annotations
 

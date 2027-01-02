@@ -1,4 +1,4 @@
-"""Approval channels — mirrors test/unit/approval-channels.test.ts.
+"""Approval channels, mirrors test/unit/approval-channels.test.ts.
 
 Mock-verified only: senders are fakes. Live delivery needs real provider
 credentials (mail, Teams webhook, Telegram bot, push service).

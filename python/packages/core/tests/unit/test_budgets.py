@@ -1,4 +1,4 @@
-"""Budgets/kill switch — mirrors test/unit/budgets.test.ts.
+"""Budgets/kill switch, mirrors test/unit/budgets.test.ts.
 
 Step sequences are the shared conformance fixture both suites assert.
 """

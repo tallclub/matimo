@@ -1,9 +1,9 @@
-"""Post-approval edits void approval — mirrors the tamper cases in
+"""Post-approval edits void approval, mirrors the tamper cases in
 typescript/packages/core/test/integration/approve-reload-lifecycle.test.ts.
 
 An agent-created tool that was legitimately approved, then edited on disk
 (e.g. its URL pointed at a new domain), must be rejected on reload and must
-not execute — not via HITL quarantine, not via the per-call prompt. The only
+not execute, not via HITL quarantine, not via the per-call prompt. The only
 way back is matimo_approve_tool re-approving the current definition.
 """
 from __future__ import annotations

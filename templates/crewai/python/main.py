@@ -32,7 +32,7 @@ async def approve(request: ApprovalRequest) -> bool:
     """Scripted approver (labelled): denies refunds over $100, approves the rest.
 
     Replace with a real human channel (Slack, email, your review UI) in
-    production — see the Slack approval handler in the Matimo docs.
+    production, see the Slack approval handler in the Matimo docs.
     """
     amount = float(request.params.get("amount_usd", 0))
     approved = amount <= 100
@@ -61,7 +61,7 @@ async def main() -> None:
         print(
             f"   -> {tools['issue_refund'].run(customer_id='cus_123', amount_usd=1850)}"
         )
-    except Exception as exc:  # noqa: BLE001 — approval denied surfaces as an error to the agent
+    except Exception as exc:  # noqa: BLE001, approval denied surfaces as an error to the agent
         print(f"   -> blocked: {exc}")
 
 

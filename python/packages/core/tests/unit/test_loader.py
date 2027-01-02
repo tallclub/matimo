@@ -43,12 +43,12 @@ class TestToolLoaderFile:
     def test_provider_definition_skipped(self, loader: ToolLoader, tmp_path: Path) -> None:
         provider_file = tmp_path / "definition.yaml"
         provider_file.write_text("type: provider\nname: my_provider\n")
-        # Provider definitions raise or return None — either is acceptable
+        # Provider definitions raise or return None, either is acceptable
         try:
             result = loader.load_tool_from_file(str(provider_file))
             assert result is None
         except MatimoError:
-            pass  # Also acceptable — provider files are not tools
+            pass  # Also acceptable, provider files are not tools
 
     def test_invalid_yaml_raises(self, loader: ToolLoader, tmp_path: Path) -> None:
         bad_file = tmp_path / "bad.yaml"

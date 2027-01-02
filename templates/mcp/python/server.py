@@ -4,7 +4,7 @@
 Exposes the template tools (calculator, issue_refund, plus Matimo
 meta-tools) to any MCP client. Approval-required tools ask the human behind
 the client via MCP elicitation; a client with no elicitation handler gets a
-fail-closed denial — there is no one to ask, so the call does not run.
+fail-closed denial, there is no one to ask, so the call does not run.
 
 Run standalone: python server.py   (speaks MCP on stdio; no terminal UI)
 """

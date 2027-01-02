@@ -1,4 +1,4 @@
-"""Function tools receive the host-supplied PolicyContext — mirrors
+"""Function tools receive the host-supplied PolicyContext, mirrors
 typescript/packages/core/test/unit/function-tool-context.test.ts."""
 from __future__ import annotations
 

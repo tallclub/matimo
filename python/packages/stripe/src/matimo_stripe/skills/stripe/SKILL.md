@@ -1,6 +1,6 @@
 ---
 name: stripe
-description: "Governed Stripe write tools — every call is risk-classified and approval-gated before it runs."
+description: "Governed Stripe write tools, every call is risk-classified and approval-gated before it runs."
 version: "1.0.0"
 license: "MIT"
 metadata:
@@ -13,7 +13,7 @@ metadata:
 
 # Stripe
 
-Stripe governed write tools for Matimo — refunds, invoices, subscriptions and customers, each approval-gated.
+Stripe governed write tools for Matimo, refunds, invoices, subscriptions and customers, each approval-gated.
 
 ## Authentication
 
