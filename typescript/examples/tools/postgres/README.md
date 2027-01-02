@@ -153,7 +153,7 @@ Matimo asks for approval when the `sql` parameter contains any of these keywords
 `REVOKE`.
 
 The check is a case-insensitive substring match on the whole statement, so a
-`SELECT` that mentions one of them — for example a `created_at` column — asks
+`SELECT` that mentions one of them, for example a `created_at` column, asks
 for approval too. A plain `SELECT` with none of them runs without asking.
 
 ## Troubleshooting

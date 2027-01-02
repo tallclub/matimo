@@ -1,7 +1,7 @@
 {
   "name": "@matimo/bruno",
   "version": "0.6.0",
-  "description": "Bruno CLI tools for Matimo — API collection execution, import, and validation",
+  "description": "Bruno CLI tools for Matimo, API collection execution, import, and validation",
   "license": "MIT",
   "files": [
     "tools",

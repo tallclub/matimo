@@ -39,7 +39,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /**
  * Render a MatimoError with its underlying HTTP status/body, not just the
- * generic wrapper message — e.g. surfaces "401 Unauthorized: token expired"
+ * generic wrapper message, e.g. surfaces "401 Unauthorized: token expired"
  * instead of just "HTTP error executing tool 'gmail-list-messages'".
  */
 function describeError(error: unknown): string {
@@ -231,7 +231,7 @@ async function runDecoratorPatternExamples() {
     console.info('\n📎 Example 4: Get Attachment via @tool Decorator');
     console.info('─'.repeat(60));
     try {
-      // NOTE: no `query: 'has:attachment'` here — Gmail's `q` search param
+      // NOTE: no `query: 'has:attachment'` here, Gmail's `q` search param
       // requires a Google-verified OAuth app; unverified apps get a 403
       // even with gmail.readonly granted. Scan recent messages client-side.
       const listResult = await agent.listMessages(undefined, 10);
@@ -254,7 +254,7 @@ async function runDecoratorPatternExamples() {
 
       if (!found) {
         console.info(
-          `ℹ️  Scanned ${candidates.length} recent messages — none had an attachment. Skipping.`
+          `ℹ️  Scanned ${candidates.length} recent messages, none had an attachment. Skipping.`
         );
       } else {
         const attachmentResult = await agent.getAttachment(found.messageId, found.attachmentId);

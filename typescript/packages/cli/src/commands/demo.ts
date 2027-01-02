@@ -1,18 +1,18 @@
 /**
- * `matimo demo` — one-command, zero-credential tour of Matimo governance.
+ * `matimo demo`, one-command, zero-credential tour of Matimo governance.
  *
  * Runs the real policy engine end to end against two local mock tools
  * (written to a temp directory, deleted afterwards):
  *
- *   1. `demo_get_order`    — low-risk read, `requires_approval: false`:
+ *   1. `demo_get_order`: low-risk read, `requires_approval: false`:
  *      runs immediately, nobody is asked.
- *   2. `demo_issue_refund` — high-risk write, `requires_approval: true`:
+ *   2. `demo_issue_refund`, high-risk write, `requires_approval: true`:
  *      a $1,850 refund is held for approval and denied, so the mock
  *      billing handler never runs; a corrected $42 refund is approved
  *      and executes.
  *
  * The approver is scripted (approves refunds up to $500) and the tools
- * are local mocks — both are labelled as such in the output. In a real
+ * are local mocks, both are labelled as such in the output. In a real
  * deployment the approver is your `onApproval` callback (Slack, email,
  * an admin UI, …) and the tools call your real APIs. Nothing here needs
  * an API key, an account, or network access.
@@ -72,7 +72,7 @@ execution:
   code: './demo_get_order.js'
 `;
 
-const GET_ORDER_JS = `// Local mock — stands in for a real orders API. No network, no credentials.
+const GET_ORDER_JS = `// Local mock, stands in for a real orders API. No network, no credentials.
 module.exports = async (params) => ({
   order_id: params.order_id,
   total_usd: 42,
@@ -100,7 +100,7 @@ execution:
   code: './demo_issue_refund.js'
 `;
 
-const ISSUE_REFUND_JS = `// Local mock — stands in for a real billing API. Appends every refund it
+const ISSUE_REFUND_JS = `// Local mock, stands in for a real billing API. Appends every refund it
 // actually issues to ../ledger.json so the demo can prove a denied call
 // never reached the handler.
 const fs = require('fs');
@@ -251,7 +251,7 @@ export async function runDemo(): Promise<DemoResult> {
 }
 
 function printDemo(result: DemoResult): void {
-  console.info('\n🛡️  Matimo demo — governed tool calls, no API keys needed\n');
+  console.info('\n🛡️  Matimo demo, governed tool calls, no API keys needed\n');
   console.info('   Local mock tools + a scripted approver (approves refunds');
   console.info(`   up to $${result.approvalLimitUsd}). The policy engine, approval`);
   console.info('   gate and audit events below are the real thing.\n');

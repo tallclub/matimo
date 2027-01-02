@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * ASYNC APPROVAL — submit now, human decides later, resume once
+ * ASYNC APPROVAL, submit now, human decides later, resume once
  * ============================================================================
  *
  * requestAsyncApproval() returns a token bound to the exact params with
@@ -10,7 +10,7 @@
  * survive restarts. No API keys, no network. Mirrors async_approval_demo.py.
  *
  * LIMITS: the approver name is caller-supplied and NOT authenticated by
- * Matimo — a real host must verify the approver's identity itself and
+ * Matimo, a real host must verify the approver's identity itself and
  * keep approve/deny away from the requesting agent (who holds the
  * token). Restoring a pre-resume snapshot into a fresh instance can
  * replay a used approval if consumed state was never persisted;

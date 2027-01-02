@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * APPROVAL MODES — who decides, and when a call must ask
+ * APPROVAL MODES, who decides, and when a call must ask
  * ============================================================================
  *
  * A call needs a human's approval when its tool declares
@@ -13,7 +13,7 @@
  * MATIMO_APPROVED_PATTERNS skip the question. Per-call waivers
  * (`approved: true`, per-call `onApproval`) are ignored in secure mode and
  * production (waiver strict mode); they work only under explicit
- * `governanceMode: 'legacy'` outside production — see waiver-strict-mode-demo.
+ * `governanceMode: 'legacy'` outside production, see waiver-strict-mode-demo.
  *
  * Separately, `enableHITL` quarantines every call whose risk is at or above
  * `hitlMinRiskLevel` until `onHITL` approves it, and function tools receive
@@ -147,7 +147,7 @@ async function main(): Promise<void> {
       ...base,
       policyConfig: { enableHITL: true, hitlMinRiskLevel: 'high' },
       onHITL: async (request: HITLRequest) => {
-        console.info(`   🛑 onHITL: ${request.toolName} (${request.riskLevel}) — approved`);
+        console.info(`   🛑 onHITL: ${request.toolName} (${request.riskLevel}), approved`);
         return true;
       },
       onApproval: approve('instance callback'),

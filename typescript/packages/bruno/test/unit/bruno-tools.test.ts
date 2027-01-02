@@ -504,7 +504,7 @@ describe('bruno_list_collections executor', () => {
     fs.mkdirSync(bad);
     fs.writeFileSync(path.join(bad, 'bruno.json'), 'NOT JSON {{{{');
     makeCollection(tmpDir, 'good-col');
-    // Executor includes both — bad one uses dirname as collection name
+    // Executor includes both, bad one uses dirname as collection name
     const result = (await execute({ workspace_path: tmpDir })) as {
       collections: Array<{ name: string }>;
     };

@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * MATIMO DOCTOR — find config, reviewer and policy gaps before they bite
+ * MATIMO DOCTOR, find config, reviewer and policy gaps before they bite
  * ============================================================================
  *
  * `matimo doctor` inspects a project, not just the runtime:

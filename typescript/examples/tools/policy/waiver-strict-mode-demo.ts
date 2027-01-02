@@ -1,8 +1,8 @@
 /**
  * Waiver strict mode (B4): a per-call waiver cannot approve its own call.
  *
- * In the default `secure` governance mode — and in production under any
- * mode — `execute(..., { approved: true })` and a per-call `onApproval`
+ * In the default `secure` governance mode, and in production under any
+ * mode, `execute(..., { approved: true })` and a per-call `onApproval`
  * are ignored. Only the host-configured approver (instance `onApproval`)
  * decides. The explicit escape is `governanceMode: 'legacy'` outside
  * production. Approval requests carry the requester identity, and an

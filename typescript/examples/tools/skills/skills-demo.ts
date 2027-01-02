@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Matimo Skills System — LangChain Agent Demonstration
+ * Matimo Skills System, LangChain Agent Demonstration
  *
  * A REAL LangChain ReAct agent (gpt-4o-mini) that autonomously discovers and
  * uses Matimo's skills system, aligned with the official Agent Skills
@@ -8,18 +8,18 @@
  *
  * Skills are instructional documents (SKILL.md) with YAML frontmatter that
  * agents load on demand via progressive disclosure:
- *   Level 1 — Metadata (name + description) loaded at startup / via list
- *   Level 2 — Full instructions loaded when skill is activated
- *   Level 3 — Bundled resources (scripts/, references/, assets/) as needed
+ *   Level 1, Metadata (name + description) loaded at startup / via list
+ *   Level 2, Full instructions loaded when skill is activated
+ *   Level 3, Bundled resources (scripts/, references/, assets/) as needed
  *
- * Missions (goal-driven — the agent is NOT told which tools to call):
+ * Missions (goal-driven, the agent is NOT told which tools to call):
  *
- *   Mission 1: "Create a code review skill" — agent discovers matimo_create_skill
- *   Mission 2: "What skills are available?" — agent discovers matimo_list_skills
- *   Mission 3: "Read the code review skill and apply it" — agent discovers matimo_get_skill
- *   Mission 4: "Create a security checklist skill" — agent creates another skill
- *   Mission 5: "Validate the skills" — agent discovers matimo_validate_skill
- *   Mission 6: "Apply ALL skills to review this code" — agent reads & applies multiple skills
+ *   Mission 1: "Create a code review skill", agent discovers matimo_create_skill
+ *   Mission 2: "What skills are available?", agent discovers matimo_list_skills
+ *   Mission 3: "Read the code review skill and apply it", agent discovers matimo_get_skill
+ *   Mission 4: "Create a security checklist skill", agent creates another skill
+ *   Mission 5: "Validate the skills", agent discovers matimo_validate_skill
+ *   Mission 6: "Apply ALL skills to review this code", agent reads & applies multiple skills
  *
  * Prerequisites:
  *   - OPENAI_API_KEY in .env or environment
@@ -133,7 +133,7 @@ async function interactiveApproval(request: {
 
   if (approved) {
     approvedWhitelist.add(request.toolName);
-    console.info(`    ${PASS}  Approved — "${request.toolName}" added to session whitelist.`);
+    console.info(`    ${PASS}  Approved, "${request.toolName}" added to session whitelist.`);
   } else {
     console.info(`    \x1b[33m⊘ BLOCKED\x1b[0m  Rejected by human operator.`);
   }
@@ -168,20 +168,20 @@ function processUserData(userData: any) {
 // ─── System Prompt ──────────────────────────────────────────────────────
 
 const AGENT_SYSTEM_PROMPT =
-  `You are an AI agent powered by the Matimo SDK — a configuration-driven tool framework.
+  `You are an AI agent powered by the Matimo SDK, a configuration-driven tool framework.
 
-You work with Agent Skills — a lightweight, open format for giving agents new capabilities and expertise (https://agentskills.io).
+You work with Agent Skills, a lightweight, open format for giving agents new capabilities and expertise (https://agentskills.io).
 
 Skills follow a progressive disclosure model:
-- **Level 1 — Metadata**: List skills to see their names and descriptions (discovery)
-- **Level 2 — Instructions**: Read a skill's SKILL.md to get its full instructions (activation)
-- **Level 3 — Resources**: Skills can bundle scripts/, references/, and assets/ (on demand)
+- **Level 1, Metadata**: List skills to see their names and descriptions (discovery)
+- **Level 2, Instructions**: Read a skill's SKILL.md to get its full instructions (activation)
+- **Level 3, Resources**: Skills can bundle scripts/, references/, and assets/ (on demand)
 
 You have tools for:
-- **Creating skills** — Create SKILL.md files following the Agent Skills spec. The name must be lowercase with hyphens only (e.g. "code-review"), max 64 characters. YAML frontmatter must include "name" and "description" fields. Optional: "license", "compatibility", "metadata".
-- **Listing skills** — Discover available skills (Level 1 metadata).
-- **Reading skills** — Retrieve full SKILL.md content (Level 2). Can also read bundled resource files (Level 3).
-- **Validating skills** — Check a skill against the Agent Skills specification for correctness.
+- **Creating skills**, Create SKILL.md files following the Agent Skills spec. The name must be lowercase with hyphens only (e.g. "code-review"), max 64 characters. YAML frontmatter must include "name" and "description" fields. Optional: "license", "compatibility", "metadata".
+- **Listing skills**, Discover available skills (Level 1 metadata).
+- **Reading skills**, Retrieve full SKILL.md content (Level 2). Can also read bundled resource files (Level 3).
+- **Validating skills**, Check a skill against the Agent Skills specification for correctness.
 
 When creating a skill, the content MUST:
 1. Start with YAML frontmatter enclosed in --- markers
@@ -264,7 +264,7 @@ async function runMission(
 
 async function main(): Promise<void> {
   console.info('\n╔════════════════════════════════════════════════════════════════════╗');
-  console.info('║    Matimo Skills System — LangChain Agent Demonstration            ║');
+  console.info('║    Matimo Skills System, LangChain Agent Demonstration            ║');
   console.info('║    Agent Skills Specification: https://agentskills.io              ║');
   console.info('╚════════════════════════════════════════════════════════════════════╝');
 
@@ -293,7 +293,7 @@ async function main(): Promise<void> {
     setGlobalMatimoInstance(matimo);
 
     const tools = matimo.listTools();
-    result(`Matimo initialized — ${tools.length} tools loaded`, PASS);
+    result(`Matimo initialized, ${tools.length} tools loaded`, PASS);
 
     // Show skills-related tools
     const skillTools = tools.filter((t) => t.name.includes('skill'));
@@ -312,13 +312,13 @@ async function main(): Promise<void> {
 
     // ── PHASE 2: Autonomous Agent Missions ────────────────────────
 
-    header('PHASE 2: Autonomous Agent Missions — Skills Lifecycle');
+    header('PHASE 2: Autonomous Agent Missions, Skills Lifecycle');
 
     // ── Mission 1: Create a code review skill ───────────────────────
 
     subheader('Mission 1: Create a code review skill');
     console.info(
-      '    🎯 Goal: "I need a code review checklist" — agent discovers matimo_create_skill.'
+      '    🎯 Goal: "I need a code review checklist", agent discovers matimo_create_skill.'
     );
     console.info("    🎯 When prompted, type 'y' to approve.\n");
     await runMission(
@@ -349,7 +349,7 @@ Remember: the content MUST start with YAML frontmatter (---) containing name and
 
     subheader('Mission 2: Discover available skills');
     console.info(
-      '    🎯 Goal: "What skills are available?" — agent discovers matimo_list_skills.\n'
+      '    🎯 Goal: "What skills are available?", agent discovers matimo_list_skills.\n'
     );
     await runMission(
       llmWithTools,
@@ -361,7 +361,7 @@ Remember: the content MUST start with YAML frontmatter (---) containing name and
 
     subheader('Mission 3: Read and apply a skill to review code');
     console.info(
-      '    🎯 Goal: "Apply the code review skill to this code" — agent discovers matimo_get_skill.\n'
+      '    🎯 Goal: "Apply the code review skill to this code", agent discovers matimo_get_skill.\n'
     );
     const mission3Result = await runMission(
       llmWithTools,
@@ -382,7 +382,7 @@ ${SAMPLE_CODE_TO_REVIEW}
     // ── Mission 4: Create a security checklist skill ────────────────
 
     subheader('Mission 4: Create a security checklist skill');
-    console.info('    🎯 Goal: "I need a security-focused skill" — agent creates another skill.');
+    console.info('    🎯 Goal: "I need a security-focused skill", agent creates another skill.');
     console.info("    🎯 When prompted, type 'y' to approve.\n");
     await runMission(
       llmWithTools,
@@ -411,18 +411,18 @@ Remember: content MUST start with YAML frontmatter (---) with name and descripti
     // ── Mission 5: Validate both skills against the spec ────────────
 
     subheader('Mission 5: Validate skills against the Agent Skills spec');
-    console.info('    🎯 Goal: "Validate both skills" — agent discovers matimo_validate_skill.\n');
+    console.info('    🎯 Goal: "Validate both skills", agent discovers matimo_validate_skill.\n');
     await runMission(
       llmWithTools,
       matimo,
-      `Validate both skills in "${skillsDir}" — "code-review" and "security-checklist" — to make sure they follow the Agent Skills specification. Report any errors or warnings.`
+      `Validate both skills in "${skillsDir}", "code-review" and "security-checklist", to make sure they follow the Agent Skills specification. Report any errors or warnings.`
     );
 
     // ── Mission 6: Apply ALL skills together ────────────────────────
 
     subheader('Mission 6: Apply ALL skills to review code');
     console.info(
-      '    🎯 Goal: "Apply every available skill" — agent lists, reads, and applies all skills.\n'
+      '    🎯 Goal: "Apply every available skill", agent lists, reads, and applies all skills.\n'
     );
     await runMission(
       llmWithTools,
@@ -454,7 +454,7 @@ ${SAMPLE_CODE_TO_REVIEW}
         const hasName = content.includes('name:');
         const hasDesc = content.includes('description:');
         result(
-          `${dir} — valid SKILL.md`,
+          `${dir}, valid SKILL.md`,
           hasFrontmatter && hasName && hasDesc ? PASS : FAIL,
           `frontmatter=${hasFrontmatter}, name=${hasName}, desc=${hasDesc}`
         );
@@ -464,8 +464,8 @@ ${SAMPLE_CODE_TO_REVIEW}
     // ── PHASE 4: Non-MCP Progressive Disclosure ─────────────────────
     //
     // agentskills.io progressive disclosure model without an MCP server:
-    //   Level 1 (startup)    — getSkillsMetadata() → name + description only (~50 tokens/skill)
-    //   Level 2 (per-request)— buildRelevantSkillPrompt(matimo, query) uses TF-IDF semantic
+    //   Level 1 (startup): getSkillsMetadata() → name + description only (~50 tokens/skill)
+    //   Level 2 (per-request), buildRelevantSkillPrompt(matimo, query) uses TF-IDF semantic
     //                           search to rank skills and loads full content only for the
     //                           top-K matches, keeping context cost proportional to relevance.
     //
@@ -482,42 +482,42 @@ ${SAMPLE_CODE_TO_REVIEW}
       onApproval: interactiveApproval, // Each instance has its own approval callback
     });
 
-    // Level 1 — metadata only
+    // Level 1, metadata only
     const meta = getSkillsMetadata(matimoWithSkills);
     result(
-      `getSkillsMetadata() — Level 1: ${meta.length} skill(s), names + descriptions only`,
+      `getSkillsMetadata(), Level 1: ${meta.length} skill(s), names + descriptions only`,
       meta.length > 0 ? PASS : WARN
     );
     for (const m of meta) {
       result(`  ${m.name}`, PASS, m.description || '(no description)');
     }
 
-    // Level 2a — raw TF-IDF rankings (semanticSearchSkills directly)
+    // Level 2a, raw TF-IDF rankings (semanticSearchSkills directly)
     const testQuery = 'security vulnerability detection';
     const searchResults = await matimoWithSkills.semanticSearchSkills(testQuery, {
       limit: 5,
       minScore: 0.1,
     });
     result(
-      `semanticSearchSkills('${testQuery}') — TF-IDF raw results: ${searchResults.length} match(es)`,
+      `semanticSearchSkills('${testQuery}'), TF-IDF raw results: ${searchResults.length} match(es)`,
       searchResults.length > 0 ? PASS : WARN
     );
     for (const r of searchResults) {
       result(
         `  ${r.skill.name}`,
         PASS,
-        `score: ${r.score.toFixed(4)} — ${r.skill.description?.slice(0, 60) ?? ''}${(r.skill.description?.length ?? 0) > 60 ? '…' : ''}`
+        `score: ${r.score.toFixed(4)}, ${r.skill.description?.slice(0, 60) ?? ''}${(r.skill.description?.length ?? 0) > 60 ? '…' : ''}`
       );
     }
 
-    // Level 2b — semantic search → load full content for top-K matches
+    // Level 2b, semantic search → load full content for top-K matches
     const relevantPrompt = await buildRelevantSkillPrompt(matimoWithSkills, testQuery, {
       topK: 2,
       minScore: 0.1,
       header: 'Apply these skill guidelines:',
     });
     result(
-      `buildRelevantSkillPrompt('${testQuery}') — Level 2: ${relevantPrompt.length} chars loaded`,
+      `buildRelevantSkillPrompt('${testQuery}'), Level 2: ${relevantPrompt.length} chars loaded`,
       relevantPrompt.length > 0 ? PASS : WARN
     );
     if (relevantPrompt.length > 0) {
@@ -525,21 +525,21 @@ ${SAMPLE_CODE_TO_REVIEW}
       console.info(`  "${relevantPrompt.slice(0, 300)}…"\n`);
     }
 
-    // ── PHASE 5: New Meta-Tools — Search, Sections, Content ─────────
+    // ── PHASE 5: New Meta-Tools, Search, Sections, Content ─────────
     //
     // matimo_search_skills / matimo_get_skill_sections / matimo_get_skill_content
     // wrap semanticSearchSkills() / getSkillSections() / getSkillContent() as
     // agent-callable meta-tools (see "Searching and Loading Skills Selectively"
     // in docs/skills/SKILLS.md). Demonstrated here via the two SDK integration
     // patterns that don't require an LLM call: factory (direct execute) and
-    // decorator (@tool-wrapped service class). The third required pattern —
+    // decorator (@tool-wrapped service class). The third required pattern,
     // a LangChain agent calling matimo_search_skills to pick a skill
-    // semantically before loading it — lives in
+    // semantically before loading it, lives in
     // examples/tools/agents/langchain-skills-policy-agent.ts.
 
-    header('PHASE 5: New Meta-Tools — Factory & Decorator Patterns');
+    header('PHASE 5: New Meta-Tools, Factory & Decorator Patterns');
 
-    subheader('5a. Factory pattern — direct matimo.execute()');
+    subheader('5a. Factory pattern, direct matimo.execute()');
 
     const searchExec = (await matimoWithSkills.execute('matimo_search_skills', {
       query: testQuery,
@@ -548,7 +548,7 @@ ${SAMPLE_CODE_TO_REVIEW}
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     })) as any;
     result(
-      `matimo.execute('matimo_search_skills', { query: '${testQuery}' }) — ${searchExec.total} result(s)`,
+      `matimo.execute('matimo_search_skills', { query: '${testQuery}' }), ${searchExec.total} result(s)`,
       searchExec.success ? PASS : FAIL
     );
 
@@ -561,7 +561,7 @@ ${SAMPLE_CODE_TO_REVIEW}
         })) as any)
       : null;
     result(
-      `matimo.execute('matimo_get_skill_sections', { name: '${topSkillName ?? 'n/a'}' }) — ${sectionsExec?.total ?? 0} section(s)`,
+      `matimo.execute('matimo_get_skill_sections', { name: '${topSkillName ?? 'n/a'}' }), ${sectionsExec?.total ?? 0} section(s)`,
       sectionsExec?.success ? PASS : WARN
     );
 
@@ -573,11 +573,11 @@ ${SAMPLE_CODE_TO_REVIEW}
         })) as any)
       : null;
     result(
-      `matimo.execute('matimo_get_skill_content', { name: '${topSkillName ?? 'n/a'}', max_tokens: 200 }) — ${contentExec?.tokensUsed ?? 0} tokens`,
+      `matimo.execute('matimo_get_skill_content', { name: '${topSkillName ?? 'n/a'}', max_tokens: 200 }), ${contentExec?.tokensUsed ?? 0} tokens`,
       contentExec?.success ? PASS : WARN
     );
 
-    subheader('5b. Decorator pattern — @tool-wrapped service class');
+    subheader('5b. Decorator pattern, @tool-wrapped service class');
 
     /** Wraps the 3 new meta-tools as strongly-typed methods, mirroring slack-decorator.ts. */
     class SkillsMetaToolsService {
@@ -603,20 +603,20 @@ ${SAMPLE_CODE_TO_REVIEW}
       }
     }
 
-    // @tool resolves the target instance via the global — route it at matimoWithSkills
+    // @tool resolves the target instance via the global, route it at matimoWithSkills
     // (the instance that has the agent-created skills loaded) for this section.
     setGlobalMatimoInstance(matimoWithSkills);
     const skillsMetaService = new SkillsMetaToolsService();
 
     const decoratorSearch = await skillsMetaService.search(testQuery, 5, 0.1);
     result(
-      `service.search() via @tool('matimo_search_skills') — ${decoratorSearch.total} result(s)`,
+      `service.search() via @tool('matimo_search_skills'), ${decoratorSearch.total} result(s)`,
       decoratorSearch.success ? PASS : FAIL
     );
 
     const decoratorSections = topSkillName ? await skillsMetaService.sections(topSkillName) : null;
     result(
-      `service.sections() via @tool('matimo_get_skill_sections') — ${decoratorSections?.total ?? 0} section(s)`,
+      `service.sections() via @tool('matimo_get_skill_sections'), ${decoratorSections?.total ?? 0} section(s)`,
       decoratorSections?.success ? PASS : WARN
     );
 
@@ -624,7 +624,7 @@ ${SAMPLE_CODE_TO_REVIEW}
       ? await skillsMetaService.content(topSkillName, undefined, 200)
       : null;
     result(
-      `service.content() via @tool('matimo_get_skill_content') — ${decoratorContent?.tokensUsed ?? 0} tokens`,
+      `service.content() via @tool('matimo_get_skill_content'), ${decoratorContent?.tokensUsed ?? 0} tokens`,
       decoratorContent?.success ? PASS : WARN
     );
 
@@ -635,7 +635,7 @@ ${SAMPLE_CODE_TO_REVIEW}
 
     header('SUMMARY');
     console.info(`
-  Skills Lifecycle (Goal-Driven — No Tool Names Given):
+  Skills Lifecycle (Goal-Driven, No Tool Names Given):
     ${skillCreated ? PASS : FAIL}  1. "I need a code review checklist" → created code-review skill
     ${PASS}  2. "What skills are available?" → Level 1 metadata discovery
     ${mission3Passed ? PASS : FAIL}  3. "Apply the skill to this code" → Level 2 activation + applied guidelines
@@ -655,10 +655,10 @@ ${SAMPLE_CODE_TO_REVIEW}
     ${searchResults.length > 0 ? PASS : WARN}  semanticSearchSkills(query) → TF-IDF raw rankings: ${searchResults.length} result(s) with scores
     ${relevantPrompt.length > 0 ? PASS : WARN}  buildRelevantSkillPrompt(query) → Level 2: TF-IDF search → ${relevantPrompt.length} chars loaded
 
-  New Meta-Tools — matimo_search_skills / matimo_get_skill_sections / matimo_get_skill_content:
-    ${searchExec.success ? PASS : FAIL}  Factory pattern   — matimo.execute(...) for all 3 tools
-    ${decoratorSearch.success ? PASS : FAIL}  Decorator pattern — @tool-wrapped service class for all 3 tools
-    ${INFO}  LangChain agent pattern — see examples/tools/agents/langchain-skills-policy-agent.ts
+  New Meta-Tools, matimo_search_skills / matimo_get_skill_sections / matimo_get_skill_content:
+    ${searchExec.success ? PASS : FAIL}  Factory pattern: matimo.execute(...) for all 3 tools
+    ${decoratorSearch.success ? PASS : FAIL}  Decorator pattern, @tool-wrapped service class for all 3 tools
+    ${INFO}  LangChain agent pattern, see examples/tools/agents/langchain-skills-policy-agent.ts
 
   Skills on Disk:
     ${INFO}  Directory: ${skillsDir}

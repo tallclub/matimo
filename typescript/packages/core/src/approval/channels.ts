@@ -2,7 +2,7 @@
  * Approval channels: ask a human over email, Teams, Telegram, or mobile push.
  *
  * Each channel builds a provider-shaped payload and hands it to a *sender*
- * function you inject — your SMTP/API client, webhook POST, bot client, or
+ * function you inject, your SMTP/API client, webhook POST, bot client, or
  * push service. Matimo never holds your provider credentials and never
  * calls a provider itself, so these channels are mock-verified in tests;
  * live delivery needs your credentials and your sender (see each class).

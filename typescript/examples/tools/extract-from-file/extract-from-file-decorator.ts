@@ -73,8 +73,8 @@ async function decoratorExample() {
   console.info('\n🔐 APPROVAL CONFIGURATION:');
   console.info(
     approvedPatterns
-      ? `   ✅ MATIMO_APPROVED_PATTERNS="${approvedPatterns}" — matching extraction requests are pre-approved`
-      : '   ⚠️  INTERACTIVE MODE ENABLED — you will be prompted to approve extractions'
+      ? `   ✅ MATIMO_APPROVED_PATTERNS="${approvedPatterns}", matching extraction requests are pre-approved`
+      : '   ⚠️  INTERACTIVE MODE ENABLED, you will be prompted to approve extractions'
   );
 
   const sampleTxt = path.join(__dirname, 'sample-notes.txt');

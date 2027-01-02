@@ -60,7 +60,7 @@
  *
  * 6. gmail-get-attachment
  *    Parameters: messageId (required), attachmentId (required)
- *    Returns: { attachmentId, size, data } — data is base64url-encoded raw bytes
+ *    Returns: { attachmentId, size, data }, data is base64url-encoded raw bytes
  *    Example: Fetch the raw bytes of an attachment found on a message
  *
  * ============================================================================
@@ -75,7 +75,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /**
  * Render a MatimoError with its underlying HTTP status/body, not just the
- * generic wrapper message — e.g. surfaces "401 Unauthorized: token expired"
+ * generic wrapper message, e.g. surfaces "401 Unauthorized: token expired"
  * instead of just "HTTP error executing tool 'gmail-list-messages'".
  */
 function describeError(error: unknown): string {
@@ -243,7 +243,7 @@ async function runFactoryPatternExamples() {
     try {
       // NOTE: we deliberately do NOT use `query: 'has:attachment'` here.
       // Gmail's `q` search param requires an app that has completed Google's
-      // OAuth verification review — unverified apps get a 403 ("Metadata
+      // OAuth verification review, unverified apps get a 403 ("Metadata
       // scope does not support 'q' parameter") even with gmail.readonly
       // granted. Instead, scan recent messages client-side for an attachment.
       const listResult = await matimo.execute('gmail-list-messages', {
@@ -277,7 +277,7 @@ async function runFactoryPatternExamples() {
 
       if (!found) {
         console.info(
-          `ℹ️  Scanned ${candidates.length} recent messages — none had an attachment. Skipping.`
+          `ℹ️  Scanned ${candidates.length} recent messages, none had an attachment. Skipping.`
         );
       } else {
         const attachmentResult = await matimo.execute('gmail-get-attachment', {

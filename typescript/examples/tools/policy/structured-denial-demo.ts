@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * STRUCTURED DENIAL — branch on codes, not prose
+ * STRUCTURED DENIAL, branch on codes, not prose
  * ============================================================================
  *
  * When a gate refuses a call, the thrown MatimoError carries

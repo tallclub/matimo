@@ -147,18 +147,18 @@ matimo mcp setup
 
 Diagnose a Matimo project, not just the runtime:
 
-- **config** — `policy.yaml` discovery, unknown keys, and policy gaps (legacy
+- **config**, `policy.yaml` discovery, unknown keys, and policy gaps (legacy
   governance, wildcard domains/credentials, `DELETE` allowed, HITL threshold
   above medium, command/function tools allowed, missing `matimo_` namespace)
-- **tools** — every project tool definition (`tools/`, `matimo-tools/`, or
+- **tools**, every project tool definition (`tools/`, `matimo-tools/`, or
   `--tools <dir>`): schema, duplicate names, missing `risk`, missing credential
   env vars, and medium+ writes that would run unasked
-- **reviewer** — whether a human reviewer is wired (`onApproval`/`onHITL` in
+- **reviewer**, whether a human reviewer is wired (`onApproval`/`onHITL` in
   source), `MATIMO_AUTO_APPROVE` / `MATIMO_APPROVED_PATTERNS` bypasses, and
   `MATIMO_APPROVAL_SECRET`
-- **audit** — audit log chain verification and chain-head anchor presence (an
+- **audit**, audit log chain verification and chain-head anchor presence (an
   unanchored log can be tail-truncated undetectably)
-- **runtime** — Node version and installed `@matimo/*` packages
+- **runtime**, Node version and installed `@matimo/*` packages
 
 ```bash
 matimo doctor                              # inspect the current directory
@@ -173,7 +173,7 @@ emits the structured report with stable check ids (`tools.approval-gap`,
 ### `matimo demo`
 
 Zero-credential governance demo: local mock tools and a scripted approver
-(both labelled in the output) run through the real policy engine — a
+(both labelled in the output) run through the real policy engine, a
 low-risk read flows, a $1,850 refund is held for approval and denied
 before the handler runs, and the corrected $42 refund is approved and
 executes. No API keys, no network.
@@ -186,8 +186,8 @@ npx matimo demo --json   # machine-readable result
 ### `matimo simulate`
 
 Replay recorded tool calls (JSON/JSONL) or an audit log against a candidate
-`policy.yaml` and see what it would have done per call —
-`would_allow` / `would_require_approval` / `would_block` — and where that
+`policy.yaml` and see what it would have done per call,
+`would_allow` / `would_require_approval` / `would_block`, and where that
 differs from the recorded decision. Nothing is executed. Audit logs need
 `--tools <tools.json>` (events carry no tool definitions).
 

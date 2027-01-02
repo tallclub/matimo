@@ -1,9 +1,9 @@
 /**
- * Zendesk governed write — approval gate demo (no credentials needed).
+ * Zendesk governed write, approval gate demo (no credentials needed).
  *
  * Every @matimo/zendesk tool declares requires_approval: true, so the
  * call below is held for onApproval. This example's scripted approver
- * denies it, proving the write never reaches Zendesk — which is why it
+ * denies it, proving the write never reaches Zendesk, which is why it
  * runs without MATIMO_ZENDESK_API_TOKEN set. Wire a human approver and set MATIMO_ZENDESK_API_TOKEN
  * to run it for real.
  *
@@ -23,7 +23,7 @@ async function main(): Promise<void> {
     toolPaths: [toolsDir],
     trustedPaths: [toolsDir],
     logLevel: 'silent',
-    // Scripted approver for the example — ask a human in real code.
+    // Scripted approver for the example, ask a human in real code.
     onApproval: async (request) => {
       console.log('Approval asked:', request.toolName, request.params);
       return false;
@@ -38,7 +38,7 @@ async function main(): Promise<void> {
     });
     console.log('EXECUTED (unexpected without approval)');
   } catch {
-    console.log('Denied before any Zendesk API call — governance works.');
+    console.log('Denied before any Zendesk API call, governance works.');
   } finally {
     await matimo.close();
   }

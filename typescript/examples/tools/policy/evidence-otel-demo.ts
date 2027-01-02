@@ -1,13 +1,13 @@
 /**
  * ============================================================================
- * EVIDENCE EXPORT + OPENTELEMETRY — hand an auditor a bundle they can verify
+ * EVIDENCE EXPORT + OPENTELEMETRY, hand an auditor a bundle they can verify
  * ============================================================================
  *
  * 1. Governance events go to two sinks at once: the hash-chained JSONL audit
  *    log (durable record) and OtelAuditSink (one span per event).
  * 2. exportEvidenceBundle packages the log into one JSON document:
  *    entries, chain verification, summary, bundle hash.
- * 3. verifyEvidenceBundle recomputes everything — edit one entry in the
+ * 3. verifyEvidenceBundle recomputes everything, edit one entry in the
  *    exported file without recomputing the hashes and verification fails,
  *    no Matimo install needed to check. Not tamper-proof: the hashes are
  *    unkeyed, so anyone can edit and recompute them; it is tamper-evident
@@ -39,7 +39,7 @@ import {
   type OtelSpanLike,
 } from '@matimo/core';
 
-/** In-memory tracer stand-in — NOT OpenTelemetry, just records the calls. */
+/** In-memory tracer stand-in, NOT OpenTelemetry, just records the calls. */
 class FakeTracer {
   spans: { name: string; attributes: Record<string, unknown>; status?: number }[] = [];
 

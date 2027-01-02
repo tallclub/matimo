@@ -33,7 +33,7 @@ export function requiresMandatoryHumanApproval(
  * An explicit `requires_approval` in the YAML always wins, so a developer can
  * opt a tool out with `requires_approval: false`. When it is absent, in
  * `secure` mode every tool whose execution risk is medium or above needs
- * approval by default — HTTP POST/PUT/PATCH/DELETE writes, `type: command`
+ * approval by default, HTTP POST/PUT/PATCH/DELETE writes, `type: command`
  * (shell) tools, and function tools declaring `risk: medium` or higher (or
  * no risk at all). Wiring an `onApproval` reviewer therefore gates medium
  * writes without also having to enable HITL quarantine; the two callbacks
@@ -57,7 +57,7 @@ export function definitionRequiresApproval(
 /**
  * Destructive keywords that trigger an approval prompt when found in scanned
  * content (a command tool's `command` param, or a `sql` param). Mirrors
- * DEFAULT_DESTRUCTIVE_KEYWORDS in the Python SDK — keep the two lists equal,
+ * DEFAULT_DESTRUCTIVE_KEYWORDS in the Python SDK, keep the two lists equal,
  * the policy simulator's cross-SDK conformance fixture relies on it.
  */
 export const DEFAULT_DESTRUCTIVE_KEYWORDS: readonly string[] = [
@@ -110,7 +110,7 @@ export interface ApprovalRequest {
   toolName: string;
   description?: string;
   params: Record<string, unknown>;
-  /** Risk of this call, when known — approver routing matches on it. */
+  /** Risk of this call, when known, approver routing matches on it. */
   riskLevel?: RiskLevel;
   /**
    * Identity of the caller asking for the call (`PolicyContext.agentId`),
@@ -136,7 +136,7 @@ export interface ApprovalRequest {
  * of a bare boolean lets Matimo enforce requester != approver: a decision
  * whose `approverId` matches the request's `requesterId` (compared trimmed
  * and case-insensitively) is refused as self-approval. A bare boolean
- * carries no approver identity, so there is nothing to compare — the host
+ * carries no approver identity, so there is nothing to compare, the host
  * wiring the callback remains responsible for who it asks.
  */
 export interface ApprovalDecision {
@@ -153,7 +153,7 @@ export type ApprovalCallback = (request: ApprovalRequest) => Promise<boolean | A
 
 /**
  * Normalise whatever an approval callback returned. Only an exact `true`
- * or `{ approved: true }` approves — truthy stand-ins (`'yes'`, `1`,
+ * or `{ approved: true }` approves, truthy stand-ins (`'yes'`, `1`,
  * `{ approved: 'true' }`) fail closed. `approverId` counts only as a
  * non-empty string. Mirrors normalize_approval_decision() in Python.
  */
@@ -192,8 +192,8 @@ export function isProductionEnvironmentName(environment?: string): boolean {
 }
 
 /**
- * Waiver strict mode (B4): whether per-call approval waivers — `approved:
- * true` and a per-call `onApproval` callback supplied to `execute()` — are
+ * Waiver strict mode (B4): whether per-call approval waivers, `approved:
+ * true` and a per-call `onApproval` callback supplied to `execute()`, are
  * ignored, so only the host-configured approval path (instance
  * `onApproval`, global handler, operator pre-approval) can decide.
  *

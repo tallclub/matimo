@@ -7,7 +7,7 @@ import * as readline from 'readline';
  *
  * NOTE: @tool maps positional call-site arguments to the *tool's own*
  * declared parameter order (see convertArgsToParams in tool-decorator.ts),
- * not to this class's parameter names — so listDirectory(command) must be
+ * not to this class's parameter names, so listDirectory(command) must be
  * called with the actual command string, and a no-arg call sends no
  * `command` at all rather than falling back to a JS default value.
  */
@@ -19,7 +19,7 @@ const isWindows = process.platform === 'win32';
  * MATIMO_APPROVED_PATTERNS="execute" instead.
  */
 async function approveCommand(request: ApprovalRequest): Promise<boolean> {
-  console.info(`🔒 Approval required — ${request.toolName}: ${String(request.params.command)}`);
+  console.info(`🔒 Approval required, ${request.toolName}: ${String(request.params.command)}`);
   if (!process.stdin.isTTY) {
     console.info(
       '   ❌ Rejected: no terminal. Pre-approve with MATIMO_APPROVED_PATTERNS="execute"'

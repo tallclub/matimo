@@ -1,5 +1,5 @@
 /**
- * Slack approval channel (feature 9) — mock-first.
+ * Slack approval channel (feature 9), mock-first.
  *
  * `MockSlackClient` needs no token and no network: it records the Block Kit
  * message Matimo would post, and a test/example simulates the button click
@@ -9,7 +9,7 @@
  * and DOES require a real bot token (`SLACK_BOT_TOKEN`, scopes:
  * `chat:write`) plus a Slack app interactivity endpoint that forwards the
  * button payload to `handleAction`. `requiresRealSlackToken` on each client
- * says which mode you are in — the mock never pretends to be live.
+ * says which mode you are in, the mock never pretends to be live.
  *
  * Mirrors python/packages/core/src/matimo/approval/slack_approval.py.
  */
@@ -59,14 +59,14 @@ export interface SlackWebClientOptions {
 
 /**
  * Live Slack Web API client. Throws without a token rather than silently
- * falling back to the mock — a governance channel must not fake delivery.
+ * falling back to the mock, a governance channel must not fake delivery.
  */
 export function createSlackWebClient(options: SlackWebClientOptions = {}): SlackClient {
   const token = options.token ?? process.env.SLACK_BOT_TOKEN;
   if (!token) {
     throw new Error(
       'Slack live mode requires a real bot token: pass { token } or set SLACK_BOT_TOKEN ' +
-        '(chat:write scope). Use MockSlackClient for demos/tests — it needs no token.'
+        '(chat:write scope). Use MockSlackClient for demos/tests, it needs no token.'
     );
   }
   const fetchFn = options.fetchFn ?? fetch;
@@ -104,7 +104,7 @@ export function buildSlackApprovalBlocks(
 ): unknown[] {
   const mentions = approverIds.map((id) => `<@${id}>`).join(' ');
   const params = JSON.stringify(redactSecrets(request.params ?? {}), null, 2).slice(0, 1500);
-  const header = `:lock: Approval needed: \`${request.toolName}\`${mentions ? ` — ${mentions}` : ''}`;
+  const header = `:lock: Approval needed: \`${request.toolName}\`${mentions ? `, ${mentions}` : ''}`;
   const lines = [header];
   if (request.description) lines.push(request.description);
   if (request.riskLevel) lines.push(`Risk: *${request.riskLevel}*`);
@@ -214,7 +214,7 @@ export class SlackApprovalHandler {
   /**
    * Resolve a pending request from a Slack button payload.
    * Returns false (and changes nothing) for unknown requests, unknown
-   * actions, or users outside `approverIds` — a stray click never approves.
+   * actions, or users outside `approverIds`, a stray click never approves.
    */
   handleAction(payload: SlackActionPayload): boolean {
     const action = payload.actions?.[0];

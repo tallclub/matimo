@@ -1,6 +1,6 @@
 ---
 name: tool-discovery
-description: "Find and inspect available tools. Learn how to search the registry, list the tools you created, read a tool's definition and approval state, and find skills — before creating anything new."
+description: "Find and inspect available tools. Learn how to search the registry, list the tools you created, read a tool's definition and approval state, and find skills, before creating anything new."
 metadata:
   category: "Tool Management"
   difficulty: "beginner"
@@ -13,9 +13,9 @@ This skill teaches you how to find the tools you can use **before** you write a 
 
 ## Where Tools Come From
 
-1. **Core tools** — shipped with Matimo: `calculator`, `web`, `read`, `search`, `edit`, `execute` and others, plus the `matimo_*` meta-tools that manage tools and skills.
-2. **Provider tools** — from installed provider packages (Slack, GitHub, Gmail, Notion, HubSpot, and more), loaded by the developer.
-3. **Tools created by agents** — written with `matimo_create_tool` into a directory the developer chose. They start as drafts and run only after a human approves them.
+1. **Core tools**, shipped with Matimo: `calculator`, `web`, `read`, `search`, `edit`, `execute` and others, plus the `matimo_*` meta-tools that manage tools and skills.
+2. **Provider tools**, from installed provider packages (Slack, GitHub, Gmail, Notion, HubSpot, and more), loaded by the developer.
+3. **Tools created by agents**, written with `matimo_create_tool` into a directory the developer chose. They start as drafts and run only after a human approves them.
 
 ## Which Tool Answers Which Question
 
@@ -29,7 +29,7 @@ This skill teaches you how to find the tools you can use **before** you write a 
 
 ---
 
-## matimo_search_tools — search everything that is loaded
+## matimo_search_tools, search everything that is loaded
 
 ```
 matimo_search_tools(query: "slack message", limit: 5)
@@ -44,10 +44,10 @@ matimo_search_tools(query: "slack message", limit: 5)
 ```
 
 - Matches the query against tool names, descriptions and tags.
-- Searches every loaded tool — core, provider and approved agent-created tools.
+- Searches every loaded tool, core, provider and approved agent-created tools.
 - An empty result means nothing loaded matches: try other words before deciding to create a tool.
 
-## matimo_get_tool — read one tool's definition
+## matimo_get_tool, read one tool's definition
 
 ```
 matimo_get_tool(name: "weather_lookup", tool_dir: "<directory>")
@@ -57,7 +57,7 @@ matimo_get_tool(name: "weather_lookup", tool_dir: "<directory>")
 
 Use it to see a tool's parameters before calling it, or to start a new tool from an existing one.
 
-## matimo_list_user_tools — the tools agents created in a directory
+## matimo_list_user_tools, the tools agents created in a directory
 
 ```
 matimo_list_user_tools(tool_dir: "<directory>", include_drafts: true)
@@ -72,9 +72,9 @@ matimo_list_user_tools(tool_dir: "<directory>", include_drafts: true)
 ```
 
 - `include_drafts: false` lists only tools that are no longer drafts.
-- A tool that failed the policy rules is never written by `matimo_create_tool`, and a tool rejected on reload is not loaded — neither appears with a special status. Check the `rejected` list returned by `matimo_reload_tools` instead.
+- A tool that failed the policy rules is never written by `matimo_create_tool`, and a tool rejected on reload is not loaded, neither appears with a special status. Check the `rejected` list returned by `matimo_reload_tools` instead.
 
-## matimo_get_tool_status — can this tool run yet?
+## matimo_get_tool_status, can this tool run yet?
 
 ```
 matimo_get_tool_status(name: "todo_create", tool_dir: "<directory>")
@@ -93,7 +93,7 @@ matimo_get_tool_status(name: "todo_create", tool_dir: "<directory>")
 
 | `approvalState` | Meaning | Can it run? |
 |-----------------|---------|-------------|
-| `pending` | A draft waiting for `matimo_approve_tool`, or a tool that needs approval | No — ask a human to approve it, then reload |
+| `pending` | A draft waiting for `matimo_approve_tool`, or a tool that needs approval | No, ask a human to approve it, then reload |
 | `approved` | Approved, and the file has not changed since | Yes, after `matimo_reload_tools` |
 | `auto-approved` | A low-risk, read-only tool that is not a draft | Yes |
 | `rejected` | The tool is deprecated | No |
@@ -117,7 +117,7 @@ A tool's `risk:` field can raise its level, never lower it.
 
 ## Finding Skills
 
-Skills are guidance documents for a kind of task — such as this one.
+Skills are guidance documents for a kind of task, such as this one.
 
 ```
 matimo_search_skills(query: "create an http tool", limit: 3)
@@ -162,10 +162,10 @@ Then load one with `matimo_get_skill(name: "tool-creation")`, or only the part y
 
 ## Key Principles
 
-1. ✅ **Search before you create** — an existing tool is already approved and tested
-2. ✅ **Read the definition before calling** — use the parameter names it declares
-3. ✅ **Check status, not assumptions** — a created tool is a draft until a human approves it
-4. ✅ **Report honestly** — say which tools are waiting for approval rather than calling them
+1. ✅ **Search before you create**, an existing tool is already approved and tested
+2. ✅ **Read the definition before calling**, use the parameter names it declares
+3. ✅ **Check status, not assumptions**, a created tool is a draft until a human approves it
+4. ✅ **Report honestly**, say which tools are waiting for approval rather than calling them
 
 ---
 

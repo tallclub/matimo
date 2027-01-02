@@ -1,12 +1,12 @@
 /**
  * ============================================================================
- * POLICY SIMULATOR — replay recorded calls against a candidate policy
+ * POLICY SIMULATOR, replay recorded calls against a candidate policy
  * ============================================================================
  *
  * Before tightening a policy, replay what already happened through it.
  * `simulatePolicy` takes recorded calls (or an audit log) plus a candidate
  * policy and reports per call: would_allow, would_require_approval, or
- * would_block — and where that differs from the recorded decision.
+ * would_block, and where that differs from the recorded decision.
  * It never executes a tool and never asks a human.
  *
  * This example:
@@ -110,7 +110,7 @@ function main(): void {
   console.info(formatSimulationReport(audit));
   assert.strictEqual(audit.summary.total, 2);
   assert.strictEqual(audit.summary.changed, 0);
-  console.info('\n✅ Simulation only — no tool was executed.\n');
+  console.info('\n✅ Simulation only, no tool was executed.\n');
 }
 
 main();

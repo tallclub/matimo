@@ -138,18 +138,18 @@ echo -e "y\ny\ny\ny\ny" | pnpm skills:demo
 - Validates YAML frontmatter structure
 
 ### Phase 4: Non-MCP Progressive Disclosure
-- `getSkillsMetadata()` — Level 1 metadata without an LLM
-- `semanticSearchSkills()` / `buildRelevantSkillPrompt()` — TF-IDF ranked Level 2 loading
+- `getSkillsMetadata()`, Level 1 metadata without an LLM
+- `semanticSearchSkills()` / `buildRelevantSkillPrompt()`, TF-IDF ranked Level 2 loading
 
-### Phase 5: New Meta-Tools — Factory & Decorator Patterns
+### Phase 5: New Meta-Tools, Factory & Decorator Patterns
 Demonstrates `matimo_search_skills`, `matimo_get_skill_sections`, and `matimo_get_skill_content` (the
 search → inventory → load workflow, see [docs/skills/SKILLS.md](../../../../docs/skills/SKILLS.md#searching-and-loading-skills-selectively))
 via the two non-LLM SDK integration patterns:
-- **5a. Factory pattern** — direct `matimo.execute('matimo_search_skills', {...})` calls
-- **5b. Decorator pattern** — a `SkillsMetaToolsService` class with `@tool(...)`-wrapped methods, mirroring `slack-decorator.ts`
+- **5a. Factory pattern**, direct `matimo.execute('matimo_search_skills', {...})` calls
+- **5b. Decorator pattern**, a `SkillsMetaToolsService` class with `@tool(...)`-wrapped methods, mirroring `slack-decorator.ts`
 
-The third required pattern — a LangChain agent calling `matimo_search_skills` to pick a skill
-semantically before loading it — lives in
+The third required pattern, a LangChain agent calling `matimo_search_skills` to pick a skill
+semantically before loading it, lives in
 [`examples/tools/agents/langchain-skills-policy-agent.ts`](../agents/langchain-skills-policy-agent.ts)'s
 "Semantic Skill Discovery" demo step.
 

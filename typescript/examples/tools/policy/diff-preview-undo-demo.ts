@@ -1,14 +1,14 @@
 /**
  * ============================================================================
- * DIFF PREVIEW + UNDO — see what will change, then take it back
+ * DIFF PREVIEW + UNDO, see what will change, then take it back
  * ============================================================================
  *
- * A tool declares `preview:` (a declarative summary template — preview
+ * A tool declares `preview:` (a declarative summary template, preview
  * runs no user code) and `undo:`
  * (a compensating tool, or a code hook) in its YAML. Approvers see the diff
  * in the approval request, `preview()` computes it without executing, and
  * `undo(executionId)` runs the compensating action through the same policy
- * and approval gates as any other call — undo is not a bypass.
+ * and approval gates as any other call, undo is not a bypass.
  *
  * No API keys needed; the "record store" is a temp JSON file.
  * Mirrors diff_preview_undo_demo.py.

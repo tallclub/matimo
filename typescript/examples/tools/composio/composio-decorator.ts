@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
  * ============================================================================
- * @matimo/composio — Decorator Pattern Example
+ * @matimo/composio, Decorator Pattern Example
  * ============================================================================
  *
  * PATTERN: @tool class-method decorator with tenant-scoped wrappers
  * ─────────────────────────────────────────────────────────────────────────
- * The @tool decorator transforms class methods into tool dispatchers —
+ * The @tool decorator transforms class methods into tool dispatchers,
  * calling the method calls matimo.execute() under the hood. For Composio
  * tools, this is particularly powerful: you can build a class per toolkit
  * (or per tenant) that pre-fills composio_user_id and
@@ -20,7 +20,7 @@
  *
  * SETUP:
  * ─────────────────────────────────────────────────────────────────────────
- * Same as composio-factory.ts — set COMPOSIO_API_KEY, COMPOSIO_USER_ID,
+ * Same as composio-factory.ts, set COMPOSIO_API_KEY, COMPOSIO_USER_ID,
  * and at least one of JIRA_CONNECTED_ACCOUNT_ID, GOOGLEDRIVE_CONNECTED_ACCOUNT_ID,
  * or GMAIL_CONNECTED_ACCOUNT_ID in your .env file.
  *
@@ -64,7 +64,7 @@ class JiraAgent {
     composio_user_id: string, // eslint-disable-line @typescript-eslint/no-unused-vars
     composio_connected_account_id: string // eslint-disable-line @typescript-eslint/no-unused-vars
   ): Promise<unknown> {
-    // Body replaced by @tool — calls matimo.execute('composio_jira_get_current_user', { composio_user_id, composio_connected_account_id })
+    // Body replaced by @tool, calls matimo.execute('composio_jira_get_current_user', { composio_user_id, composio_connected_account_id })
     return {};
   }
 
@@ -77,7 +77,7 @@ class JiraAgent {
     return {};
   }
 
-  // Convenience wrappers that pre-fill credentials — the caller only provides
+  // Convenience wrappers that pre-fill credentials, the caller only provides
   // business parameters. The Composio plumbing is invisible to callers.
   async whoAmI(): Promise<unknown> {
     return this.getCurrentUser(this.userId, this.accountId);
@@ -176,7 +176,7 @@ async function main(): Promise<void> {
   }
 
   console.info('\n' + '='.repeat(70));
-  console.info('🔌 @matimo/composio — Decorator Pattern');
+  console.info('🔌 @matimo/composio, Decorator Pattern');
   console.info('='.repeat(70));
 
   const matimo = await MatimoInstance.init({ toolPaths: [TOOLS_DIR] });

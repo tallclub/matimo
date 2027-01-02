@@ -18,7 +18,7 @@
  *   are re-hashed on consume/import so edited params never execute.
  * - Single-use: resume consumes the approval before executing, so a
  *   failed execution cannot be replayed with the same token. Snapshot
- *   import merges monotonically — re-importing an older snapshot can
+ *   import merges monotonically, re-importing an older snapshot can
  *   never revive a consumed/denied/expired approval.
  * - Expiry bounds both the decision and the resume.
  * - Self-approval is refused when the requester (`context.agentId`) and
@@ -30,7 +30,7 @@
  *
  * The store is in-memory per instance. Hosts that need approvals to
  * survive a restart can persist `exportSnapshot()` and restore it with
- * `importSnapshot()` — snapshots contain params, so store them like the
+ * `importSnapshot()`, snapshots contain params, so store them like the
  * call itself; tokens are hashes only. Restart restore requires a
  * stable secret: set `approvalSecret` (or `MATIMO_APPROVAL_SECRET`) on
  * the instance, otherwise an ephemeral per-store secret is generated
@@ -340,7 +340,7 @@ export class AsyncApprovalStore {
       );
     }
     // The stored params themselves must still hash to the approved
-    // fingerprint — edited snapshot params never execute.
+    // fingerprint, edited snapshot params never execute.
     if (hashApprovalParams(record.tool, record.params) !== record.paramsHash) {
       throw approvalError(
         'approval_params_mismatch',

@@ -4,17 +4,17 @@
  * MAILCHIMP TOOLS - DECORATOR PATTERN EXAMPLE
  * ============================================================================
  *
- * PATTERN: Decorator Pattern — Complete CRUD Workflow
+ * PATTERN: Decorator Pattern, Complete CRUD Workflow
  * ─────────────────────────────────────────────────────────────────────────
  * Same end-to-end flow as the factory example, but using TypeScript @tool
  * decorators on a class. The decorator intercepts each method call and
  * routes it through MatimoInstance automatically.
  *
  * FLOW:
- *   1. GET    — Fetch audiences, pick the first one automatically
- *   2. READ   — List subscribers, pick the first real contact
- *   3. UPDATE — Update that contact's name
- *   4. CREATE — Build a campaign targeting the audience
+ *   1. GET: Fetch audiences, pick the first one automatically
+ *   2. READ: List subscribers, pick the first real contact
+ *   3. UPDATE, Update that contact's name
+ *   4. CREATE, Build a campaign targeting the audience
  *
  * SETUP:
  * ─────────────────────────────────────────────────────────────────────────
@@ -125,7 +125,7 @@ class MailchimpAgent {
       listId,
       subjectLine,
       'Built automatically by Matimo decorator example.', // preview_text
-      `Matimo Decorator Demo — ${new Date().toISOString().split('T')[0]}`, // title
+      `Matimo Decorator Demo, ${new Date().toISOString().split('T')[0]}`, // title
       fromName, // from_name
       replyTo // reply_to
     );
@@ -159,7 +159,7 @@ async function runMailchimpDecoratorFlow() {
   try {
     // ── STEP 1: GET AUDIENCES ─────────────────────────────────────────────
     console.info('─'.repeat(60));
-    console.info('STEP 1 — Get Audiences   [@tool: mailchimp-get-lists]');
+    console.info('STEP 1, Get Audiences   [@tool: mailchimp-get-lists]');
     console.info('─'.repeat(60));
 
     const listsResult = await agent.fetchAudiences();
@@ -173,7 +173,7 @@ async function runMailchimpDecoratorFlow() {
     console.info(`✅ Found ${listsData.total_items} audience(s):`);
     listsData.lists.forEach((list: any) => {
       console.info(
-        `   • "${list.name}" (${list.id}) — ${list.stats?.member_count ?? 0} subscribers`
+        `   • "${list.name}" (${list.id}), ${list.stats?.member_count ?? 0} subscribers`
       );
     });
 
@@ -183,7 +183,7 @@ async function runMailchimpDecoratorFlow() {
 
     // ── STEP 2: READ SUBSCRIBERS ─ pick a real contact ───────────────────
     console.info('─'.repeat(60));
-    console.info('STEP 2 — Read Subscribers   [@tool: mailchimp-get-list-members]');
+    console.info('STEP 2, Read Subscribers   [@tool: mailchimp-get-list-members]');
     console.info('─'.repeat(60));
 
     const membersResult = await agent.listSubscribers(listId, 5);
@@ -194,17 +194,17 @@ async function runMailchimpDecoratorFlow() {
       process.exit(1);
     }
 
-    console.info(`✅ ${membersData.total_items} total subscribed member(s) — showing up to 5:`);
+    console.info(`✅ ${membersData.total_items} total subscribed member(s), showing up to 5:`);
     membersData.members.forEach((m: any) => console.info(`   • ${m.email_address} (${m.status})`));
 
-    // Use the first real contact from the list — no fake emails needed
+    // Use the first real contact from the list, no fake emails needed
     const contact = membersData.members[0];
     const subscriberHash: string = contact.id;
     console.info(`\n   ➡️  Using contact: ${contact.email_address} (hash: ${subscriberHash})\n`);
 
     // ── STEP 3: UPDATE THE SUBSCRIBER ──────────────────────────────────────────
     console.info('─'.repeat(60));
-    console.info('STEP 3 — Update Subscriber   [@tool: mailchimp-update-list-member]');
+    console.info('STEP 3, Update Subscriber   [@tool: mailchimp-update-list-member]');
     console.info('─'.repeat(60));
 
     try {
@@ -230,12 +230,12 @@ async function runMailchimpDecoratorFlow() {
 
     // ── STEP 4: CREATE A CAMPAIGN ─────────────────────────────────────────
     console.info('─'.repeat(60));
-    console.info('STEP 4 — Create Campaign   [@tool: mailchimp-create-campaign]');
+    console.info('STEP 4, Create Campaign   [@tool: mailchimp-create-campaign]');
     console.info('─'.repeat(60));
 
     const campaignResult = await agent.buildCampaign(
       listId,
-      'Welcome — created by Matimo Decorator',
+      'Welcome, created by Matimo Decorator',
       'Matimo Demo',
       contact.email_address
     );

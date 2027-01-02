@@ -1,11 +1,11 @@
 /**
  * ============================================================================
- * ARGUMENT VALIDATION — malformed calls never reach an approver or execution
+ * ARGUMENT VALIDATION, malformed calls never reach an approver or execution
  * ============================================================================
  *
  * Every execute() call is checked against the tool's declared `parameters`
  * before policy, human approval (including MCP elicitation) or execution:
- * required fields must be present, types must match exactly (no coercion —
+ * required fields must be present, types must match exactly (no coercion,
  * "lots" and even "42" are not numbers), enum and min/max are enforced, and
  * array items / nested object properties are validated recursively.
  *
@@ -86,7 +86,7 @@ async function main(): Promise<void> {
       }
     }
 
-    console.log(`\nApprover was asked ${approvalRequests} time(s) — only for the valid call.`);
+    console.log(`\nApprover was asked ${approvalRequests} time(s), only for the valid call.`);
   } finally {
     fs.rmSync(toolsDir, { recursive: true, force: true });
   }

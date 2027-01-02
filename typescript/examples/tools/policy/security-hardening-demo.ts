@@ -1,13 +1,13 @@
 /**
  * ============================================================================
- * SECURITY HARDENING — errors never carry credentials, secrets are checked
+ * SECURITY HARDENING, errors never carry credentials, secrets are checked
  * ============================================================================
  *
  * Three guarantees, demonstrated with no API keys and no network:
  *
  *   1. A failed HTTP call raises a MatimoError whose message, details and
  *      cause contain no Authorization header, API key, basic-auth or
- *      proxy credentials — the raw AxiosError (whose `config` carries
+ *      proxy credentials, the raw AxiosError (whose `config` carries
  *      them) is never retained.
  *   2. Approval-manifest HMAC signatures are compared in constant time,
  *      and a tampered signature is rejected.

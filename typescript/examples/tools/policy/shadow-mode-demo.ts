@@ -1,10 +1,10 @@
 /**
  * ============================================================================
- * SHADOW MODE — observe governance before you enforce it
+ * SHADOW MODE, observe governance before you enforce it
  * ============================================================================
  *
- * `enforcement: 'shadow'` evaluates every gate a call would face — policy,
- * HITL quarantine, per-call approval — but never asks a real approver:
+ * `enforcement: 'shadow'` evaluates every gate a call would face, policy,
+ * HITL quarantine, per-call approval, but never asks a real approver:
  *
  *   1. Allowed call            → executes for real (shadow is NOT a dry run)
  *   2. Approval-required call  → withheld, returns a shadow decision
@@ -15,7 +15,7 @@
  * record of what enforcement *would* have done. Run it against real traffic,
  * read the decisions, then flip to the default `enforcement: 'enforce'`.
  *
- * This is the open-source SDK behaviour only — not the hosted Matimo
+ * This is the open-source SDK behaviour only, not the hosted Matimo
  * platform's Shadow Mode.
  *
  * No API keys, no network. The approver below throws if it is ever called.

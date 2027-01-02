@@ -194,7 +194,7 @@ try {
 - `NETWORK_ERROR` - Connection-level failure with no HTTP response at all (DNS, connection refused)
 - `TOOL_NOT_FOUND` - Tool not found in registry
 
-HTTP-sourced errors also carry `details.retryable` (`true` for 429, 5xx, timeouts, and network failures) — see the [Error Codes Reference](https://github.com/tallclub/matimo/blob/main/docs/api-reference/ERRORS.md) for the complete list.
+HTTP-sourced errors also carry `details.retryable` (`true` for 429, 5xx, timeouts, and network failures), see the [Error Codes Reference](https://github.com/tallclub/matimo/blob/main/docs/api-reference/ERRORS.md) for the complete list.
 
 **Error chaining:**
 The optional `cause` field preserves the original error for debugging:
@@ -385,9 +385,9 @@ All tool execution includes automatic validation:
 - Zod provides detailed validation error messages
 
 **Response Size Guardrail:**
-- Every `execute()` call caps the result to an effective byte budget before returning it — this is the one choke point every execution path (direct SDK, LangChain, CrewAI, MCP) funnels through
+- Every `execute()` call caps the result to an effective byte budget before returning it, this is the one choke point every execution path (direct SDK, LangChain, CrewAI, MCP) funnels through
 - Precedence: this tool's `output_schema.max_response_size` > the instance's `defaultMaxResponseSize` (`MatimoInstance.init()` option) > a built-in 256 KB default
-- Oversized results are truncated, not rejected — arrays/strings/objects each get a size-aware truncation strategy with an explicit marker, never a silent drop
+- Oversized results are truncated, not rejected, arrays/strings/objects each get a size-aware truncation strategy with an explicit marker, never a silent drop
 
 **Example (core `execute` tool):**
 ```yaml

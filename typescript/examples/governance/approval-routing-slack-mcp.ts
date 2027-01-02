@@ -1,5 +1,5 @@
 /**
- * Features 8–10 demo — no keys, no network, no real Slack token.
+ * Features 8–10 demo, no keys, no network, no real Slack token.
  *
  *   cd typescript && pnpm install && pnpm build
  *   npx tsx examples/governance/approval-routing-slack-mcp.ts
@@ -8,7 +8,7 @@
  *    silent past the (demo-shortened) SLA, so it escalates to finance.
  * 9. Slack approval (mock): the Block Kit message is recorded in memory
  *    and a simulated button click decides. Live Slack needs a real
- *    SLACK_BOT_TOKEN + interactivity endpoint — see docs.
+ *    SLACK_BOT_TOKEN + interactivity endpoint, see docs.
  * 10. MCP client governance: a fake third-party MCP server's read tool
  *    runs unasked, its write tool needs approval, its delete tool is
  *    hidden from the agent entirely.

@@ -92,7 +92,7 @@ export default async function execute(params: Record<string, unknown>): Promise<
       const parsed = JSON.parse(raw) as { name?: string };
       if (parsed.name) collectionName = parsed.name;
     } catch {
-      // bruno.json missing — use dirname as name
+      // bruno.json missing, use dirname as name
     }
 
     const requests: RequestInfo[] = [];

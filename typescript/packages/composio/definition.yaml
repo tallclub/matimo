@@ -1,7 +1,7 @@
 # Composio Provider Definition
 #
 # This file documents the governance-wrapper model for @matimo/composio.
-# Unlike Slack/Notion/HubSpot, Composio is not a per-tenant OAuth2 provider —
+# Unlike Slack/Notion/HubSpot, Composio is not a per-tenant OAuth2 provider,
 # Composio brokers authentication to 250+ downstream toolkits itself (managed
 # or custom OAuth apps). Matimo does not perform an OAuth2 dance for Composio;
 # it only needs the three runtime values below, supplied by the embedding
@@ -25,7 +25,7 @@
 #
 # How obtaining/storing composio_user_id and composio_connected_account_id,
 # and the "Connect via Composio" OAuth UI flow, are integration-side concerns
-# for the application embedding Matimo (e.g. Nova) — out of scope here.
+# for the application embedding Matimo (e.g. Nova), out of scope here.
 
 name: composio-provider
 type: provider

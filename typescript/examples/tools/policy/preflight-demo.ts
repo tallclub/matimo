@@ -1,11 +1,11 @@
 /**
  * ============================================================================
- * AGENT PREFLIGHT — "can I do this?" without doing it
+ * AGENT PREFLIGHT, "can I do this?" without doing it
  * ============================================================================
  *
  * `matimo.preflight(tool, params)` (alias `canI`) evaluates every gate
- * execute() would apply — tool lookup, policy, parameter sanity, quarantine,
- * per-call approval, host limits — WITHOUT executing the tool and WITHOUT
+ * execute() would apply, tool lookup, policy, parameter sanity, quarantine,
+ * per-call approval, host limits, WITHOUT executing the tool and WITHOUT
  * asking an approver. It returns a machine-readable decision
  * (allow / require_approval / deny), a stable code, who would approve, a
  * redacted diff of the proposed change, and a safe alternative.

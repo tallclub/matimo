@@ -1,5 +1,5 @@
 /**
- * `matimo simulate` — replay recorded tool calls against a candidate policy.
+ * `matimo simulate`, replay recorded tool calls against a candidate policy.
  *
  *   matimo simulate --calls calls.jsonl [--policy policy.yaml]
  *                   [--tools tools.json] [--json] [--fail-on-change]

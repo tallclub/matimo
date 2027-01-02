@@ -1,12 +1,12 @@
 /**
  * ============================================================================
- * MCP HTTP HARDENING — Origin allowlist, body cap, HITL fail-loud (B6)
+ * MCP HTTP HARDENING, Origin allowlist, body cap, HITL fail-loud (B6)
  * ============================================================================
  *
  * Starts a real Matimo MCP server over HTTP on loopback and shows:
  *   1. enableHITL: true with no onHITL handler refuses to start (fail loud,
  *      instead of silently denying quarantined calls);
- *   2. a browser Origin that is not allowlisted gets 403 — even on /health —
+ *   2. a browser Origin that is not allowlisted gets 403, even on /health,
  *      so a malicious web page cannot drive this server (DNS rebinding);
  *   3. an allowlisted origin gets an exact CORS echo, never a wildcard;
  *   4. a POST body over maxBodyBytes gets 413;

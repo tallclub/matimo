@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 /**
- * doctor command — diagnose a Matimo project, not just the runtime.
+ * doctor command, diagnose a Matimo project, not just the runtime.
  *
  * `matimo doctor [--root <dir>] [--policy <path>] [--tools <dir>]...
  *                [--audit-log <path>] [--strict] [--json]`
@@ -54,7 +54,7 @@ export interface DoctorReport {
   checks: DoctorCheck[];
 }
 
-export const DOCTOR_HELP = `matimo doctor — diagnose your Matimo setup
+export const DOCTOR_HELP = `matimo doctor, diagnose your Matimo setup
 
 Usage: matimo doctor [options]
 
@@ -308,7 +308,7 @@ export async function runDoctor(options: DoctorOptions = {}): Promise<DoctorRepo
       'config',
       'config.policy-missing',
       'warn',
-      'No policy.yaml found — SDK defaults apply and are not pinned in version control',
+      'No policy.yaml found, SDK defaults apply and are not pinned in version control',
       'Add policy.yaml (allowedDomains, allowedCredentials, enableHITL, …) and pass policyFile/policy_file to init()'
     );
   } else if (!fs.existsSync(policyPath)) {
@@ -577,7 +577,7 @@ export async function runDoctor(options: DoctorOptions = {}): Promise<DoctorRepo
         'tools',
         'tools.invalid-yaml',
         'error',
-        `${rel}: invalid YAML — ${(err as Error).message.split('\n')[0]}`
+        `${rel}: invalid YAML, ${(err as Error).message.split('\n')[0]}`
       );
       continue;
     }
@@ -590,7 +590,7 @@ export async function runDoctor(options: DoctorOptions = {}): Promise<DoctorRepo
         'tools',
         'tools.invalid-definition',
         'error',
-        `${rel}: invalid tool definition — ${(err as Error).message.split('\n').slice(0, 3).join(' ')}`
+        `${rel}: invalid tool definition, ${(err as Error).message.split('\n').slice(0, 3).join(' ')}`
       );
       continue;
     }
@@ -635,7 +635,7 @@ export async function runDoctor(options: DoctorOptions = {}): Promise<DoctorRepo
         explicitOptOut ? 'tools.approval-opt-out' : 'tools.approval-gap',
         RISK_RANK[risk] >= RISK_RANK.high ? 'error' : 'warn',
         explicitOptOut
-          ? `${tool.name} is ${risk}-risk but sets requires_approval: false — it runs unasked`
+          ? `${tool.name} is ${risk}-risk but sets requires_approval: false, it runs unasked`
           : `${tool.name} is ${risk}-risk and would run unasked: no requires_approval and HITL quarantine does not cover it`,
         'Set requires_approval: true, or enable HITL quarantine at or below this risk level'
       );
@@ -669,7 +669,7 @@ export async function runDoctor(options: DoctorOptions = {}): Promise<DoctorRepo
           'tools',
           'tools.method-not-allowed',
           'warn',
-          `${tool.name} uses ${method}, which is not in allowedHttpMethods (${policy.allowedHttpMethods.join(', ')}) — agent-created tools like this would be blocked at creation`
+          `${tool.name} uses ${method}, which is not in allowedHttpMethods (${policy.allowedHttpMethods.join(', ')}), agent-created tools like this would be blocked at creation`
         );
       }
       if (policy.allowedDomains && tool.execution.url) {
@@ -797,7 +797,7 @@ export async function runDoctor(options: DoctorOptions = {}): Promise<DoctorRepo
         'reviewer',
         'reviewer.on-approval-missing',
         'error',
-        `${approvalTools.length} tool(s) require approval (${approvalTools.join(', ')}) but no onApproval/on_approval wiring was found in source — those calls will fail closed`,
+        `${approvalTools.length} tool(s) require approval (${approvalTools.join(', ')}) but no onApproval/on_approval wiring was found in source, those calls will fail closed`,
         'Pass onApproval to MatimoInstance.init() (on_approval in Python), wired to a human'
       );
     } else {
@@ -830,7 +830,7 @@ export async function runDoctor(options: DoctorOptions = {}): Promise<DoctorRepo
         'reviewer',
         'reviewer.on-hitl-missing',
         'error',
-        'enableHITL is on but no onHITL/on_hitl wiring was found in source — quarantined tools will be rejected by default',
+        'enableHITL is on but no onHITL/on_hitl wiring was found in source, quarantined tools will be rejected by default',
         'Pass onHITL to MatimoInstance.init() (on_hitl in Python), or turn enableHITL off'
       );
     } else {
@@ -962,7 +962,7 @@ export async function runDoctor(options: DoctorOptions = {}): Promise<DoctorRepo
               'audit',
               'audit.ahead-of-anchor',
               'warn',
-              `Audit log has ${result.entries - anchor.entries} entries beyond its anchor (${anchor.entries}) — crash during write, or unanchored appends`
+              `Audit log has ${result.entries - anchor.entries} entries beyond its anchor (${anchor.entries}), crash during write, or unanchored appends`
             );
           } else if (result.valid) {
             add(
@@ -1020,7 +1020,7 @@ const SEVERITY_ICONS: Record<DoctorSeverity, string> = {
 };
 
 export function formatDoctorReport(report: DoctorReport): string {
-  const lines: string[] = ['\n🩺 Matimo Doctor — Checking your setup...\n'];
+  const lines: string[] = ['\n🩺 Matimo Doctor, Checking your setup...\n'];
   for (const category of Object.keys(CATEGORY_TITLES) as DoctorCheck['category'][]) {
     const inCategory = report.checks.filter((c) => c.category === category);
     if (inCategory.length === 0) continue;
@@ -1036,7 +1036,7 @@ export function formatDoctorReport(report: DoctorReport): string {
     lines.push('\n✅ Matimo is ready! No issues found.\n');
   } else {
     if (report.errors > 0)
-      lines.push(`\n❌ ${report.errors} error(s) found — fix before using Matimo.`);
+      lines.push(`\n❌ ${report.errors} error(s) found, fix before using Matimo.`);
     if (report.warnings > 0) {
       lines.push(
         `⚠️  ${report.warnings} warning(s) found${report.strict ? ' (failing: --strict)' : ''}.`

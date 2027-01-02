@@ -1,6 +1,6 @@
 ---
 name: postgres-dba
-description: "Complete guide for DBA agents managing PostgreSQL databases — query execution, performance tuning, connection monitoring, index health, and VACUUM management. USE THIS SKILL whenever the user asks to inspect, diagnose, optimize, or manage a PostgreSQL database. Triggers include: 'show me slow queries', 'check table bloat', 'what connections are active', 'find unused indexes', 'why is my DB slow', 'run this SQL', or any Postgres health/diagnostic task."
+description: "Complete guide for DBA agents managing PostgreSQL databases, query execution, performance tuning, connection monitoring, index health, and VACUUM management. USE THIS SKILL whenever the user asks to inspect, diagnose, optimize, or manage a PostgreSQL database. Triggers include: 'show me slow queries', 'check table bloat', 'what connections are active', 'find unused indexes', 'why is my DB slow', 'run this SQL', or any Postgres health/diagnostic task."
 version: "1.0.0"
 license: "MIT"
 metadata:
@@ -18,8 +18,8 @@ A complete skill for DBA agents to monitor, diagnose, and manage PostgreSQL data
 All tools communicate with PostgreSQL via a REST API wrapper. Ensure:
 1. A REST API (PostgREST, custom Express/FastAPI, or Supabase) is running and accessible.
 2. Two environment variables are set:
-   - `PG_API_URL` — Base URL of the REST API (e.g., `http://localhost:3000`)
-   - `PG_API_KEY` — Bearer token for authenticating with the REST API
+   - `PG_API_URL`, Base URL of the REST API (e.g., `http://localhost:3000`)
+   - `PG_API_KEY`, Bearer token for authenticating with the REST API
 
 The API must expose a `POST /query` endpoint accepting `{ sql, database }` and returning `{ rows, rowCount, fields }`.
 
@@ -42,25 +42,25 @@ The API must expose a `POST /query` endpoint accepting `{ sql, database }` and r
 
 When a user asks "how is my database doing?", run this sequence:
 
-### Step 1 — Active Connections Snapshot
+### Step 1, Active Connections Snapshot
 ```
 pg_active_connections({ state: "all", minDurationSeconds: 0 })
 ```
 Look for: high connection count, `idle in transaction` states, long-running queries (duration > 30s).
 
-### Step 2 — Table Health Overview
+### Step 2, Table Health Overview
 ```
 pg_table_stats({ schema: "public" })
 ```
 Look for: high `dead_rows` relative to `live_rows`, missing recent `last_autovacuum` timestamps.
 
-### Step 3 — VACUUM Pressure Check
+### Step 3, VACUUM Pressure Check
 ```
 pg_vacuum_status({ schema: "public", deadTupleThreshold: 5000 })
 ```
 Look for: `dead_pct` above 10%, stale `last_autovacuum` on high-write tables.
 
-### Step 4 — Index Health
+### Step 4, Index Health
 ```
 pg_index_health({ schema: "public", showUnused: true })
 ```
@@ -72,28 +72,28 @@ Look for: large indexes with 0 scans (storage waste and write overhead).
 
 When a user says "the DB is slow":
 
-### Step 1 — Find Long-Running Queries
+### Step 1, Find Long-Running Queries
 ```
 pg_active_connections({ state: "active", minDurationSeconds: 10 })
 ```
 Any query over 10s is suspicious. If `wait_event` is `Lock`, there's contention.
 
-### Step 2 — Pull Slow Query Statistics
+### Step 2, Pull Slow Query Statistics
 ```
 pg_slow_queries({ limit: 20, minCalls: 5 })
 ```
 Key columns:
-- `avg_ms` — Above 100ms warrants investigation.
-- `cache_hit_pct` — Below 95% means disk I/O; consider indexes or increasing `shared_buffers`.
-- `stddev_ms` — High variance indicates lock waits or table bloat.
+- `avg_ms`, Above 100ms warrants investigation.
+- `cache_hit_pct`, Below 95% means disk I/O; consider indexes or increasing `shared_buffers`.
+- `stddev_ms`, High variance indicates lock waits or table bloat.
 
-### Step 3 — Check Index Coverage
+### Step 3, Check Index Coverage
 ```
 pg_index_health({ schema: "public", showUnused: false })
 ```
 Cross-reference slow queries with low-scan indexes.
 
-### Step 4 — Targeted Ad-Hoc Queries
+### Step 4, Targeted Ad-Hoc Queries
 ```
 pg_run_query({ sql: "SELECT * FROM pg_locks WHERE NOT granted" })
 ```
@@ -103,42 +103,42 @@ Use for any diagnostic SQL not covered by specialist tools. Read-only SELECTs on
 
 ## Workflow 3: Bloat and VACUUM Management
 
-### Step 1 — Find Bloated Tables
+### Step 1, Find Bloated Tables
 ```
 pg_vacuum_status({ schema: "public", deadTupleThreshold: 10000 })
 ```
 Tables with `dead_pct` above 20% and stale `last_autovacuum` need attention.
 
-### Step 2 — Confirm with Table Stats
+### Step 2, Confirm with Table Stats
 ```
 pg_table_stats({ schema: "public", table: "orders" })
 ```
 Large gap between `table_size` and `total_size` indicates index bloat.
 
-### Step 3 — Report to User
+### Step 3, Report to User
 Recommend the DBA run directly in psql:
 ```sql
 VACUUM ANALYZE tablename;
 -- For severe bloat (locks table, use off-hours):
 VACUUM FULL tablename;
 ```
-Do NOT execute these via `pg_run_query` — they are write operations.
+Do NOT execute these via `pg_run_query`, they are write operations.
 
 ---
 
 ## Workflow 4: Index Optimization
 
-### Step 1 — List Unused Indexes
+### Step 1, List Unused Indexes
 ```
 pg_index_health({ schema: "public", showUnused: true })
 ```
 An index with `scans: 0` has never been used since last `pg_stat_reset()`.
 
-### Step 2 — Confirm Before Recommending Drops
+### Step 2, Confirm Before Recommending Drops
 Before recommending `DROP INDEX`:
 1. Verify it's not used by a constraint (PRIMARY KEY, UNIQUE).
 2. Check if stats were recently reset: `SELECT stats_reset FROM pg_stat_bgwriter`.
-3. Always get human DBA confirmation — dropping is irreversible.
+3. Always get human DBA confirmation, dropping is irreversible.
 
 Safe drop command:
 ```sql
@@ -199,7 +199,7 @@ FROM pg_index GROUP BY indrelid, indkey HAVING COUNT(*) > 1;
 ## Best Practices
 
 1. All tools are read-only. Never use `pg_run_query` for INSERT, UPDATE, DELETE, or DDL.
-2. Do not drop indexes without DBA confirmation — always present findings first.
-3. Treat `idle in transaction` as urgent — it holds locks and blocks other queries.
-4. `VACUUM FULL` locks the table exclusively — prefer `VACUUM ANALYZE` unless bloat is extreme.
+2. Do not drop indexes without DBA confirmation, always present findings first.
+3. Treat `idle in transaction` as urgent, it holds locks and blocks other queries.
+4. `VACUUM FULL` locks the table exclusively, prefer `VACUUM ANALYZE` unless bloat is extreme.
 5. Run the health check workflow on a daily schedule to catch issues early.

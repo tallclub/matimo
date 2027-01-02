@@ -3,7 +3,7 @@
  *
  * Each Matimo tool is wrapped in an Agents SDK `tool()` that routes through
  * `matimo.execute`, so policy and approval apply to every call the agent
- * makes. There is no Matimo OpenAI integration package to install — the
+ * makes. There is no Matimo OpenAI integration package to install, the
  * wrapper below is the whole integration, and it works for any tool name.
  *
  * MOCK LLM (labelled): no model is invoked. The tool calls are scripted
@@ -30,7 +30,7 @@ const toolsDir = path.join(
 /**
  * Scripted approver (labelled): denies refunds over $100, approves the rest.
  * Replace with a real human channel (Slack, email, your review UI) in
- * production — see the Slack approval handler in the Matimo docs.
+ * production, see the Slack approval handler in the Matimo docs.
  */
 async function approve(request: ApprovalRequest): Promise<boolean> {
   const amount = Number(request.params.amount_usd ?? 0);

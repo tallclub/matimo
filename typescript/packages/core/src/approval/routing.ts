@@ -6,7 +6,7 @@
  * that tier's approvers are asked in parallel until `quorum` of them approve
  * (or enough deny that quorum is impossible), and if the tier does not decide
  * within `slaSeconds` the request escalates to the next tier. Exhausting
- * every tier denies — silence is never consent.
+ * every tier denies, silence is never consent.
  *
  * The requester can never approve their own request: an approver id equal to
  * `request.requesterId` is dropped from every tier (two-person rule).

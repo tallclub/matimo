@@ -34,7 +34,7 @@ Requirements: Node.js 22.19+, and the provider credentials for the examples you 
 
 ## The Three Patterns
 
-### Factory — call a tool by name
+### Factory, call a tool by name
 
 ```typescript
 import { MatimoInstance } from '@matimo/core';
@@ -46,7 +46,7 @@ const result = await matimo.execute('slack-send-message', {
 });
 ```
 
-### Decorator — `@tool` methods
+### Decorator, `@tool` methods
 
 ```typescript
 import { MatimoInstance, setGlobalMatimoInstance, tool } from '@matimo/core';
@@ -67,7 +67,7 @@ await new SlackBot().sendMessage('C0123456789', 'Hello!');
 
 The method body never runs; the call goes through `matimo.execute()` with the same policy and approval checks. See the [Decorator Guide](../../docs/tool-development/DECORATOR_GUIDE.md).
 
-### LangChain — let the model choose
+### LangChain, let the model choose
 
 ```typescript
 import { MatimoInstance, convertToolsToLangChain } from '@matimo/core';

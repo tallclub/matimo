@@ -1,19 +1,19 @@
 /**
  * ============================================================================
- * GOVERNED REFUND — a read flows, a risky write waits for a human
+ * GOVERNED REFUND, a read flows, a risky write waits for a human
  * ============================================================================
  *
  * The same scenario as `npx matimo demo`, written out as code you can
  * adapt: two local mock tools (no API keys, no network), a scripted
  * approver that approves refunds up to $500, and the real policy engine.
  *
- *   1. demo_get_order    (low risk)   — runs immediately, nobody asked.
- *   2. demo_issue_refund $1,850       — held for approval, DENIED, the
+ *   1. demo_get_order    (low risk): runs immediately, nobody asked.
+ *   2. demo_issue_refund $1,850: held for approval, DENIED, the
  *      mock billing handler never runs.
- *   3. demo_issue_refund $42          — held for approval, APPROVED, runs.
+ *   3. demo_issue_refund $42: held for approval, APPROVED, runs.
  *
  * In production, replace the scripted approver with a human (Slack,
- * email, admin UI) and the mock handlers with real API calls — or use a
+ * email, admin UI) and the mock handlers with real API calls, or use a
  * YAML HTTP tool for your billing provider.
  *
  * Run: pnpm policy:governed-refund
@@ -71,7 +71,7 @@ async function main(): Promise<void> {
     trustedPaths: [toolsDir],
     approvalDir: root,
     logLevel: 'silent',
-    // Scripted approver for the example — ask a human in real code.
+    // Scripted approver for the example, ask a human in real code.
     onApproval: async (request) => Number(request.params.amount_usd ?? 0) <= 500,
     onEvent: (event) => console.log('  audit:', event.type),
   });

@@ -41,7 +41,7 @@ import { MatimoInstance, setGlobalMatimoInstance, tool } from '@matimo/core';
  * (like { database_id: '123' }, [{ type: 'text', ... }]) directly to methods.
  *
  * The decorator converts these to matimo.execute() calls, and the HTTP executor
- * properly embeds them as JSON in request bodies—they are NOT stringified.
+ * properly embeds them as JSON in request bodies, they are NOT stringified.
  *
  * This works because:
  * 1. Each parameter is defined in YAML with its type (object, array, string, etc.)
@@ -205,7 +205,7 @@ async function demonstrateDecoratorPattern() {
         console.info(
           '    → Note: Structured params (objects/arrays) are properly embedded in HTTP body'
         );
-        console.info('           as JSON, not stringified—this is handled by HttpExecutor\n');
+        console.info('           as JSON, not stringified, this is handled by HttpExecutor\n');
 
         try {
           // A database page needs a value for the database's title property,
