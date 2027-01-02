@@ -3,7 +3,7 @@
 
 Run via demo_mcp.py, or point any MCP client (Claude Desktop, Cursor)
 at:  python mcp_server.py
-Requires: pip install 'matimo[mcp]==0.5.0'
+Requires: pip install 'matimo[mcp]==0.6.0'
 Approval for requires_approval tools is asked of the human behind the
 MCP client via MCP elicitation, the model cannot approve its own call.
 """
@@ -18,9 +18,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 async def main():
     matimo = await Matimo.init(
         tool_paths=[os.path.join(HERE, "tools")],
-        # NOTE: enable_hitl stays False here. With HITL quarantine on and
-        # no on_hitl callback, high-risk calls are denied before the MCP
-        # elicitation approval is ever asked (verified on 0.5.0).
+        # NOTE: enable_hitl stays False here: approval comes from MCP
+        # elicitation. With HITL quarantine on and no on_hitl handler,
+        # the server refuses to start.
         policy_config=PolicyConfig(enable_hitl=False,
                                    allow_function_tools=True),
         log_level="silent",

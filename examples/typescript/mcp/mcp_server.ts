@@ -16,9 +16,9 @@ const server = new MCPServer({
   transport: "stdio",
   toolPaths: [join(HERE, "tools")],
   autoDiscover: false,
-  // NOTE: enableHITL stays false here. With HITL quarantine on and no
-  // onHITL callback, high-risk calls are denied before the MCP
-  // elicitation approval is ever asked (verified on 0.5.0).
+  // NOTE: enableHITL stays false here: approval comes from MCP
+  // elicitation. With HITL quarantine on and no onHITL handler,
+  // the server refuses to start.
   policyConfig: { enableHITL: false, allowFunctionTools: true },
 });
 await server.start();

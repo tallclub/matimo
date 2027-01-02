@@ -6,7 +6,7 @@ Matimo ask the human behind the MCP client via elicitation, showing the
 exact arguments. Deny blocks it; approve executes it. Skills are also
 exposed as MCP resources (skills://...).
 
-Run:  pip install 'matimo[mcp]==0.5.0' && python demo_mcp.py
+Run:  pip install 'matimo[mcp]==0.6.0' && python demo_mcp.py
 Billing tools in ./tools are local mocks (no network, no credentials).
 The human's elicitation answers are scripted here (deny, then approve);
 in Claude Desktop / Cursor a person clicks.
