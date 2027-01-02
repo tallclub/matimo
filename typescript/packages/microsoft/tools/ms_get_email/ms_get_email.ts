@@ -1,5 +1,5 @@
 /**
- * ms_get_email — GET /me/messages
+ * ms_get_email, GET /me/messages
  * https://learn.microsoft.com/en-us/graph/api/user-list-messages
  */
 import { MatimoError, ErrorCode } from '@matimo/core/runtime';

@@ -1,6 +1,6 @@
 ---
 name: shopify
-description: "Governed Shopify write tools — every call is risk-classified and approval-gated before it runs."
+description: "Governed Shopify write tools, every call is risk-classified and approval-gated before it runs."
 version: "1.0.0"
 license: "MIT"
 metadata:
@@ -13,7 +13,7 @@ metadata:
 
 # Shopify
 
-Shopify governed write tools for Matimo — products, orders, inventory and discounts, each approval-gated.
+Shopify governed write tools for Matimo, products, orders, inventory and discounts, each approval-gated.
 
 ## Authentication
 

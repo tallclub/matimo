@@ -1,6 +1,6 @@
 ---
 name: salesforce
-description: "Governed Salesforce write tools — every call is risk-classified and approval-gated before it runs."
+description: "Governed Salesforce write tools, every call is risk-classified and approval-gated before it runs."
 version: "1.0.0"
 license: "MIT"
 metadata:
@@ -13,7 +13,7 @@ metadata:
 
 # Salesforce
 
-Salesforce governed write tools for Matimo — records, tasks and opportunities, each approval-gated.
+Salesforce governed write tools for Matimo, records, tasks and opportunities, each approval-gated.
 
 ## Authentication
 

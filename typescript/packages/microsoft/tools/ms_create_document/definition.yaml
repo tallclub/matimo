@@ -3,7 +3,7 @@ description: |
   Create (or overwrite) a small file in OneDrive or a SharePoint document library by
   uploading content directly
   (PUT /drives/{drive_id}/items/{parent_item_id}:/{filename}:/content). Intended for
-  small text-based documents — Microsoft Graph requires resumable upload sessions for
+  small text-based documents, Microsoft Graph requires resumable upload sessions for
   files larger than 4 MB, which this tool does not implement.
 version: '1.0.0'
 status: approved
@@ -42,7 +42,7 @@ parameters:
     type: string
     description: >-
       How to handle a name collision with an existing item. Passed as the
-      @microsoft.graph.conflictBehavior query hint on a best-effort basis — Graph's
+      @microsoft.graph.conflictBehavior query hint on a best-effort basis, Graph's
       simple-upload (PUT .../content) endpoint documents this parameter primarily for
       resumable upload sessions, so behaviour may vary by tenant/library configuration.
     required: false

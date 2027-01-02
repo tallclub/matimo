@@ -261,7 +261,7 @@ describe('Gmail Tools Integration', () => {
 
       // gmail-delete-message requires approval. Waiver strict mode (B4)
       // ignores a per-call `approved: true` in secure governance, so the
-      // host-configured approver decides — as a real host would wire it.
+      // host-configured approver decides, as a real host would wire it.
       const approver = jest.fn(async (request: { toolName: string; params: unknown }) => {
         expect(request.toolName).toBe('gmail-delete-message');
         expect(request.params).toEqual(params);

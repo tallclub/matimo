@@ -1,6 +1,6 @@
 ---
 name: zendesk
-description: "Governed Zendesk write tools — every call is risk-classified and approval-gated before it runs."
+description: "Governed Zendesk write tools, every call is risk-classified and approval-gated before it runs."
 version: "1.0.0"
 license: "MIT"
 metadata:
@@ -13,7 +13,7 @@ metadata:
 
 # Zendesk
 
-Zendesk governed write tools for Matimo — tickets and users, each approval-gated.
+Zendesk governed write tools for Matimo, tickets and users, each approval-gated.
 
 ## Authentication
 

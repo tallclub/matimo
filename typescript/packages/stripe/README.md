@@ -1,12 +1,12 @@
 # @matimo/stripe - Stripe Governed Write Tools for Matimo
 
-Stripe governed write tools for Matimo — refunds, invoices, subscriptions and customers, each approval-gated.
+Stripe governed write tools for Matimo, refunds, invoices, subscriptions and customers, each approval-gated.
 
 Every tool in this package is a **write** with an explicit `risk:` level
 and `requires_approval: true`: the policy engine holds each call for your
 `onApproval` callback before anything reaches Stripe. Hosts that want
 routine writes to flow can pre-approve trusted patterns
-(`MATIMO_APPROVED_PATTERNS`) — the default here is ask-first.
+(`MATIMO_APPROVED_PATTERNS`), the default here is ask-first.
 
 ## Installation
 

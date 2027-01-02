@@ -116,7 +116,7 @@ describe('DotenvSecretResolver', () => {
       expect(resolver.getAllEntries()).toEqual({});
     });
 
-    it('should return a copy — mutating the result does not affect internal cache', () => {
+    it('should return a copy, mutating the result does not affect internal cache', () => {
       const envFile = join(tempDir, '.env');
       writeFileSync(envFile, 'KEY=value\n');
 
@@ -145,7 +145,7 @@ describe('DotenvSecretResolver', () => {
       const resolver = new DotenvSecretResolver(envFile);
       const first = resolver.getAllEntries();
 
-      // Modify the file — cache should serve original content
+      // Modify the file, cache should serve original content
       writeFileSync(envFile, 'A=modified\n');
       const second = resolver.getAllEntries();
 

@@ -46,7 +46,7 @@ export default async function matimoSearchTools(params: SearchParams): Promise<S
       query,
     };
   } catch {
-    // Global instance not set — fall through to disk-based scan below
+    // Global instance not set, fall through to disk-based scan below
     logger.debug('matimo_search_tools: no global instance, falling back to disk scan');
   }
 

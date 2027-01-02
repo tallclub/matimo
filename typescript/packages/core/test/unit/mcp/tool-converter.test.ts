@@ -47,7 +47,7 @@ describe('parameterToZod', () => {
   it('should default untyped array items to string, not unknown', () => {
     // Regression: z.unknown() array items serialize to a JSON-schema `items`
     // entry with no 'type' key, which OpenAI's function-calling schema
-    // validator rejects — most visibly once an optional array field's schema
+    // validator rejects, most visibly once an optional array field's schema
     // is wrapped in `anyOf`. Declared-items arrays are unaffected.
     const param: Parameter = {
       type: 'array',
@@ -243,7 +243,7 @@ describe('toolToMcpRegistration', () => {
   });
 });
 
-describe('toolToMcpRegistration — _matimo_approved', () => {
+describe('toolToMcpRegistration, _matimo_approved', () => {
   const deleteTool = {
     name: 'wipe',
     description: 'Delete',
@@ -319,7 +319,7 @@ describe('extractAuthPlaceholders', () => {
 
     const placeholders = extractAuthPlaceholders(tool);
     expect(placeholders).toContain('SECRET_TOKEN');
-    // 'data' should not be included — it doesn't match auth patterns
+    // 'data' should not be included, it doesn't match auth patterns
     expect(placeholders).not.toContain('data');
   });
 

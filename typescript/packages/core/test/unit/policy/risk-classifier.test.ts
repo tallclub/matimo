@@ -14,7 +14,7 @@ function makeTool(
 
 describe('classifyRisk', () => {
   it('a declared risk cannot lower the automatically computed risk', () => {
-    // type: function is automatically 'critical' — declaring 'low' must not downgrade it.
+    // type: function is automatically 'critical', declaring 'low' must not downgrade it.
     const tool = makeTool({
       execution: { type: 'function', code: './fn.ts' },
       risk: 'low',
@@ -23,7 +23,7 @@ describe('classifyRisk', () => {
   });
 
   it('a declared risk can raise the automatically computed risk', () => {
-    // type: http GET is automatically 'low' — declaring 'high' should raise it.
+    // type: http GET is automatically 'low', declaring 'high' should raise it.
     const tool = makeTool({
       execution: { type: 'http', method: 'GET', url: 'https://api.example.com' },
       risk: 'high',

@@ -10,7 +10,7 @@ import {
 } from '../../src/policy/packs';
 
 /**
- * Policy packs — mirrors python/packages/core/tests/unit/test_policy_packs.py.
+ * Policy packs, mirrors python/packages/core/tests/unit/test_policy_packs.py.
  * The decision cases are the shared conformance fixture both suites assert.
  */
 

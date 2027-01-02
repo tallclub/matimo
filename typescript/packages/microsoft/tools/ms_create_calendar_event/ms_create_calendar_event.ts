@@ -1,5 +1,5 @@
 /**
- * ms_create_calendar_event — POST /me/events
+ * ms_create_calendar_event, POST /me/events
  * https://learn.microsoft.com/en-us/graph/api/user-post-events
  */
 import { MatimoError, ErrorCode } from '@matimo/core/runtime';

@@ -213,7 +213,7 @@ describe('MCPServer', () => {
   describe('constructor', () => {
     it('should use default options', () => {
       const server = new MCPServer();
-      // Verify no errors — defaults applied internally
+      // Verify no errors, defaults applied internally
       expect(server).toBeDefined();
     });
 
@@ -678,7 +678,7 @@ describe('MCPServer', () => {
       const server = new MCPServer({
         transport: 'stdio',
         autoDiscover: false,
-        // Use env resolver — it won't find SLACK_BOT_TOKEN since we deleted it,
+        // Use env resolver, it won't find SLACK_BOT_TOKEN since we deleted it,
         // so resolveAll returns empty. Use a custom mock resolver instead.
         secretResolver: { resolvers: [{ type: 'env' }] },
       });
@@ -734,7 +734,7 @@ describe('MCPServer', () => {
   describe('reloadTools', () => {
     it('should no-op when server has not been started', async () => {
       const server = new MCPServer({ transport: 'stdio', autoDiscover: false });
-      // reloadTools before start() — matimo is null → early return
+      // reloadTools before start(), matimo is null → early return
       await server.reloadTools();
       expect(mockReloadTools).not.toHaveBeenCalled();
     });
@@ -887,7 +887,7 @@ function getServerPort(server: MCPServer): number {
   throw new Error('Server not listening');
 }
 
-describe('MCPServer — HTTP transport', () => {
+describe('MCPServer, HTTP transport', () => {
   const TOKEN = 'test-bearer-token';
 
   beforeEach(() => {
@@ -978,7 +978,7 @@ describe('MCPServer — HTTP transport', () => {
   });
 
   describe('health endpoint', () => {
-    it('should return 200 with tool count — no auth required', async () => {
+    it('should return 200 with tool count, no auth required', async () => {
       const server = await startHttpServer();
       const port = getServerPort(server);
 
@@ -1149,7 +1149,7 @@ describe('MCPServer — HTTP transport', () => {
       const server = await startHttpServer(TOKEN);
       const port = getServerPort(server);
 
-      // GET /mcp with correct token — returns 400 (missing session), not 401
+      // GET /mcp with correct token, returns 400 (missing session), not 401
       const res = await httpRequest(port, 'GET', '/mcp', {
         headers: { Authorization: `Bearer ${TOKEN}` },
       });
@@ -1247,7 +1247,7 @@ describe('MCPServer — HTTP transport', () => {
         }),
       });
 
-      // Should attempt session creation — handler mock writes 200
+      // Should attempt session creation, handler mock writes 200
       expect(res.status).toBe(200);
       await server.stop();
     });
@@ -1257,7 +1257,7 @@ describe('MCPServer — HTTP transport', () => {
       const server = await startHttpServer();
       const port = getServerPort(server);
 
-      // First request — creates a session (mock fires onsessioninitialized via setTimeout)
+      // First request, creates a session (mock fires onsessioninitialized via setTimeout)
       await httpRequest(port, 'POST', '/mcp', {
         headers: { Authorization: `Bearer ${TOKEN}` },
         body: JSON.stringify({ jsonrpc: '2.0', method: 'initialize', id: 1 }),
@@ -1266,7 +1266,7 @@ describe('MCPServer — HTTP transport', () => {
       // Wait for the setTimeout(0) in the mock to fire so the session is registered
       await new Promise<void>((resolve) => setTimeout(resolve, 20));
 
-      // Second request — should be routed to the existing session (lines 461-463)
+      // Second request, should be routed to the existing session (lines 461-463)
       const res2 = await httpRequest(port, 'POST', '/mcp', {
         headers: {
           Authorization: `Bearer ${TOKEN}`,
@@ -1298,7 +1298,7 @@ describe('MCPServer — HTTP transport', () => {
         mockHttpTransport.onclose();
       }
 
-      // Session is now cleaned up — DELETE should return 404
+      // Session is now cleaned up, DELETE should return 404
       const res = await httpRequest(port, 'DELETE', '/mcp', {
         headers: {
           Authorization: `Bearer ${TOKEN}`,
@@ -1314,7 +1314,7 @@ describe('MCPServer — HTTP transport', () => {
       const server = await startHttpServer();
       const port = getServerPort(server);
 
-      // '/' is treated identically to '/mcp' — no session → non-init body → 400
+      // '/' is treated identically to '/mcp', no session → non-init body → 400
       const res = await httpRequest(port, 'POST', '/', {
         headers: { Authorization: `Bearer ${TOKEN}` },
         body: JSON.stringify({ jsonrpc: '2.0', method: 'tools/list', id: 1 }),
@@ -1332,7 +1332,7 @@ import { tmpdir } from 'os';
 import { mkdirSync, writeFileSync, rmSync } from 'fs';
 import { join as pathJoin } from 'path';
 
-describe('MCPServer — HTTPS / TLS error paths', () => {
+describe('MCPServer, HTTPS / TLS error paths', () => {
   let tempDir: string;
 
   beforeAll(() => {
@@ -1409,7 +1409,7 @@ describe('MCPServer — HTTPS / TLS error paths', () => {
       keyPath: fakeKey,
     });
 
-    // https is mocked — server starts successfully with fake cert/key content
+    // https is mocked, server starts successfully with fake cert/key content
     await server.start();
     expect(mockHttpsCreateServer).toHaveBeenCalledWith(
       expect.objectContaining({ cert: certContent, key: keyContent }),
@@ -1419,7 +1419,7 @@ describe('MCPServer — HTTPS / TLS error paths', () => {
   });
 
   it('should throw MatimoError with openssl failure reason when execFileSync throws', async () => {
-    // No cached certs — empty temp dir, so generateSelfSignedCert falls through to createSelfSignedCertViaCli
+    // No cached certs, empty temp dir, so generateSelfSignedCert falls through to createSelfSignedCertViaCli
     const emptyCertsRoot = pathJoin(tmpdir(), `matimo-no-cache-${Date.now()}`);
     mkdirSync(emptyCertsRoot, { recursive: true });
     const cwdSpy = jest.spyOn(process, 'cwd').mockReturnValue(emptyCertsRoot);

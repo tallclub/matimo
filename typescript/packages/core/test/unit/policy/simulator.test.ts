@@ -196,12 +196,12 @@ describe('simulatePolicy', () => {
     ]);
     expect(formatSimulationReport(report)).toBe(
       [
-        'Policy simulation: 2 call(s) — would_allow 1, would_require_approval 1, ' +
+        'Policy simulation: 2 call(s), would_allow 1, would_require_approval 1, ' +
           'would_block 0; changed 1, unchanged 0, no recorded decision 1',
         '#1 create_refund: would_require_approval (recorded would_allow, changed, ' +
-          'gate approval) — Tool definition requires approval (requires_approval ' +
+          'gate approval), Tool definition requires approval (requires_approval ' +
           'or secure-mode default)',
-        '#2 get_post: would_allow (no recorded decision, gate none) — Allowed by ' +
+        '#2 get_post: would_allow (no recorded decision, gate none), Allowed by ' +
           'the candidate policy; no approval required',
       ].join('\n')
     );

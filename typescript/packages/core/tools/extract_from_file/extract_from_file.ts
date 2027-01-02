@@ -123,7 +123,7 @@ function countWords(text: string): number {
 /**
  * Minimal RFC 4180-style CSV analyzer: counts data rows (excluding the header
  * row) and columns, handling quoted fields with embedded commas/newlines.
- * Intentionally lightweight — no external CSV dependency is required.
+ * Intentionally lightweight, no external CSV dependency is required.
  */
 function analyzeCsv(text: string): { row_count: number; column_count: number } {
   const rows: string[][] = [];

@@ -12,7 +12,7 @@ parameters:
   query:
     type: string
     required: true
-    description: Search keyword — matched against tool names, descriptions, and tags
+    description: Search keyword, matched against tool names, descriptions, and tags
   limit:
     type: number
     required: false

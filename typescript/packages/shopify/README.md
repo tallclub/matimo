@@ -1,12 +1,12 @@
 # @matimo/shopify - Shopify Governed Write Tools for Matimo
 
-Shopify governed write tools for Matimo — products, orders, inventory and discounts, each approval-gated.
+Shopify governed write tools for Matimo, products, orders, inventory and discounts, each approval-gated.
 
 Every tool in this package is a **write** with an explicit `risk:` level
 and `requires_approval: true`: the policy engine holds each call for your
 `onApproval` callback before anything reaches Shopify. Hosts that want
 routine writes to flow can pre-approve trusted patterns
-(`MATIMO_APPROVED_PATTERNS`) — the default here is ask-first.
+(`MATIMO_APPROVED_PATTERNS`), the default here is ask-first.
 
 ## Installation
 

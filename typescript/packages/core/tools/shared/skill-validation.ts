@@ -1,5 +1,5 @@
 /**
- * Shared validation utilities for Agent Skills — aligned with the official
+ * Shared validation utilities for Agent Skills, aligned with the official
  * Agent Skills specification (https://agentskills.io/specification).
  *
  * Covers: name rules, description rules, frontmatter parsing/validation,
@@ -25,7 +25,7 @@ const MAX_DESCRIPTION_LENGTH = 1024;
 /** Max length for compatibility field. */
 const MAX_COMPATIBILITY_LENGTH = 500;
 
-/** Path traversal detection — kept for defense-in-depth. */
+/** Path traversal detection, kept for defense-in-depth. */
 const UNSAFE_NAME_PATTERN = /[/\\]|\.\.|[\x00-\x1f]/;
 
 export interface NameValidationResult {
@@ -282,9 +282,9 @@ export interface BundledResources {
  * List bundled resources in a skill directory.
  *
  * The spec recognizes three standard subdirectories:
- * - scripts/   — executable code
- * - references/ — additional documentation
- * - assets/    — templates, resources
+ * - scripts/: executable code
+ * - references/, additional documentation
+ * - assets/: templates, resources
  *
  * Any other files (besides SKILL.md) are listed under "other".
  */
@@ -318,7 +318,7 @@ export function listBundledResources(skillDir: string): BundledResources {
           resources[category].push(`${entry.name}/${sub}`);
         }
       } else {
-        // Unknown directory — list contents under "other"
+        // Unknown directory, list contents under "other"
         const subDir = path.join(skillDir, entry.name);
         const subEntries = fs.readdirSync(subDir);
         for (const sub of subEntries) {

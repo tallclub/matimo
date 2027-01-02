@@ -9,7 +9,7 @@ import type { MatimoEvent } from '../../src/policy/events';
 import type { EnforcementMode, PolicyEngine } from '../../src/policy/types';
 
 /**
- * enforcement: 'shadow' — every gate is evaluated, no real approver is
+ * enforcement: 'shadow', every gate is evaluated, no real approver is
  * asked, allowed calls execute for real, and calls that would require
  * approval or would be blocked are withheld and returned as a structured
  * shadow decision. Mirrors python/packages/core/tests/unit/test_shadow_mode.py;
@@ -70,7 +70,7 @@ describe('shadow enforcement', () => {
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'matimo-shadow-'));
     toolDir = path.join(dir, 'tools');
-    // Explicit requires_approval: false — allowed even though command tools
+    // Explicit requires_approval: false, allowed even though command tools
     // ask by default in secure governance mode.
     writeTool('echo_allowed', 'requires_approval: false\n');
     writeTool('echo_guarded', 'requires_approval: true\n');
@@ -190,7 +190,7 @@ describe('shadow enforcement', () => {
   it('withholds an approval-required call despite a per-call approved waiver in secure mode', async () => {
     // Waiver strict mode (B4) composes with shadow: approved:true is
     // ignored in secure governance, so shadow must classify the call as
-    // would_require_approval and withhold it — never execute on a waiver
+    // would_require_approval and withhold it, never execute on a waiver
     // enforcement would have ignored.
     const onApproval = jest.fn(async () => true);
     const matimo = await init({ enforcement: 'shadow', onApproval });

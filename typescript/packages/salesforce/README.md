@@ -1,12 +1,12 @@
 # @matimo/salesforce - Salesforce Governed Write Tools for Matimo
 
-Salesforce governed write tools for Matimo — records, tasks and opportunities, each approval-gated.
+Salesforce governed write tools for Matimo, records, tasks and opportunities, each approval-gated.
 
 Every tool in this package is a **write** with an explicit `risk:` level
 and `requires_approval: true`: the policy engine holds each call for your
 `onApproval` callback before anything reaches Salesforce. Hosts that want
 routine writes to flow can pre-approve trusted patterns
-(`MATIMO_APPROVED_PATTERNS`) — the default here is ask-first.
+(`MATIMO_APPROVED_PATTERNS`), the default here is ask-first.
 
 ## Installation
 
