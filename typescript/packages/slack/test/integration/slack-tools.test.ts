@@ -9,6 +9,26 @@ import path from 'path';
 describe('Slack Tools Integration', () => {
   let matimo: MatimoInstance;
   const toolsPath = path.join(__dirname, '../../tools');
+  // The provider ships both legacy dash-separated and underscore-separated names.
+  // Keep this list independent of the loader so missing definitions cannot go unnoticed.
+  const expectedToolNames = [
+    'slack-get-user',
+    'slack-list-channels',
+    'slack-send-message',
+    'slack_add_reaction',
+    'slack_create_channel',
+    'slack_get_channel_history',
+    'slack_get_reactions',
+    'slack_get_thread_replies',
+    'slack_get_user_info',
+    'slack_join_channel',
+    'slack_reply_to_message',
+    'slack_search_messages',
+    'slack_send_channel_message',
+    'slack_send_dm',
+    'slack_set_channel_topic',
+    'slack_upload_file',
+  ];
 
   beforeEach(async () => {
     // Mock environment variable
@@ -23,41 +43,31 @@ describe('Slack Tools Integration', () => {
   });
 
   describe('Tool Loading & Availability', () => {
-    it('should load Slack tools via MatimoInstance', async () => {
-      const tools = matimo.listTools();
-      const slackTools = tools.filter((tool) => tool.name.startsWith('slack-'));
-
-      console.info(
-        'Loaded Slack tools:',
-        slackTools.map((t) => t.name)
-      );
-
-      expect(slackTools.length).toBeGreaterThan(0);
-      // Check for any slack tool, not specific names
-      expect(slackTools.some((t) => t.name.includes('slack'))).toBe(true);
+    it('should load every Slack tool via MatimoInstance', () => {
+      expect(
+        matimo
+          .listTools()
+          .map((tool) => tool.name)
+          .sort()
+      ).toEqual([...expectedToolNames].sort());
     });
 
-    it('should have correct tool metadata', () => {
-      const tools = matimo.listTools();
-      const slackTools = tools.filter((tool) => tool.name.startsWith('slack-'));
-
-      if (slackTools.length > 0) {
-        const firstTool = slackTools[0];
-        expect(firstTool).toBeDefined();
-        expect(firstTool.description).toBeDefined();
-      }
+    it.each(expectedToolNames)('should have correct metadata for %s', (name) => {
+      const tool = matimo.getTool(name);
+      expect(tool).toBeDefined();
+      expect(tool?.description).toEqual(expect.stringMatching(/\S/));
     });
   });
 
   describe('Authentication', () => {
-    it('should use api_key authentication for Slack tools', () => {
-      const tools = matimo.listTools();
-      const slackTools = tools.filter((tool) => tool.name.startsWith('slack-'));
-
-      // All Slack tools should use api_key auth
-      slackTools.forEach((tool) => {
-        expect(tool.authentication?.type).toBe('api_key');
-      });
+    it.each(expectedToolNames)('should use api_key authentication for %s', (name) => {
+      expect(matimo.getTool(name)?.authentication).toEqual(
+        expect.objectContaining({
+          type: 'api_key',
+          location: 'header',
+          name: 'Authorization',
+        })
+      );
     });
   });
 });
