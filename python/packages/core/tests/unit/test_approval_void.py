@@ -81,7 +81,13 @@ async def _create_and_approve(matimo: Matimo, user_tools: Path) -> Path:
     return user_tools / "github_user_lookup" / "definition.yaml"
 
 
-async def test_post_approval_edit_is_rejected_on_reload(tmp_path: Path) -> None:
+async def test_post_approval_edit_is_rejected_on_reload(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Network is mocked with respx below. Skip the SSRF DNS lookup so a
+    # runner whose resolver returns a non-global proxy address cannot
+    # fail this approval test. SSRF behaviour has its own tests.
+    monkeypatch.setenv("MATIMO_ALLOW_PRIVATE_DNS", "true")
     user_tools = tmp_path / "user-tools"
     user_tools.mkdir()
     calls: dict[str, list[str]] = {"approval": [], "hitl": []}
