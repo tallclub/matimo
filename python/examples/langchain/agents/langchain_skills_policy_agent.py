@@ -15,7 +15,7 @@ A complete LangChain ReAct agent that demonstrates:
 5. **Meta-Tools**: Uses matimo_* tools to manage tool lifecycle
 6. **Error Handling**: Gracefully handles policy violations and errors
 
-This is the most advanced pattern — combining all Matimo technologies
+This is the most advanced pattern, combining all Matimo technologies
 into a cohesive, production-ready agent architecture.
 
 SETUP:
@@ -47,7 +47,7 @@ load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 async def approve(request: ApprovalRequest) -> bool:
     """Ask in the terminal before any tool call that needs approval."""
-    print(f"\n🔒  Approval required — {request.tool_name}: {request.params}")
+    print(f"\n🔒  Approval required, {request.tool_name}: {request.params}")
     if not sys.stdin.isatty():
         print(
             "    ❌  Rejected: no terminal. Pre-approve with "

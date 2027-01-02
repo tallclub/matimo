@@ -1,0 +1,13 @@
+name: issue_refund
+description: Issue a refund to a customer order (mock billing API)
+version: '1.0.0'
+risk: high
+requires_approval: true
+parameters:
+  order_id: {type: string, required: true, description: Order to refund}
+  amount_usd: {type: number, required: true, description: Refund amount in USD}
+  destination_card: {type: string, required: true, description: Card last4 to credit}
+execution:
+  type: function
+  code: './issue_refund.py'
+  timeout: 10000

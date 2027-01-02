@@ -1,4 +1,4 @@
-# Matimo — Full-Repository Security & Safety Audit
+# Matimo, Full-Repository Security & Safety Audit
 
 Date: 2026-04-10
 
@@ -20,7 +20,7 @@ Note: this is a static review, not a formal programmatic SAST scan nor runtime f
 
 Answer: The scan was run repository-wide using broad regex heuristics against every file in the workspace and then focused manual inspections were performed on the most sensitive modules. That means:
 
-- Yes — I ran heuristics across the entire repo to identify candidate risky patterns. Many matches were found across docs, examples, tests, and source files.
+- Yes, I ran heuristics across the entire repo to identify candidate risky patterns. Many matches were found across docs, examples, tests, and source files.
 - Then I manually inspected and prioritized core runtime modules (`FunctionExecutor`, `CommandExecutor`, `HttpExecutor`, `MCPServer`, `MatimoInstance`, `ApprovalManifest`, `DefaultPolicyEngine`, `ContentValidator`) to generate actionable findings.
 
 Limitations: heuristic/static grep is not a proof of exploitability. Some threats require environment-specific runtime tests, dynamic analysis, or manual threat modeling of deployment scenarios.
@@ -29,47 +29,47 @@ Limitations: heuristic/static grep is not a proof of exploitability. Some threat
 
 ## Key Findings (summary)
 
-1. Embedded-code RCE risk (`FunctionExecutor`) — critical
+1. Embedded-code RCE risk (`FunctionExecutor`), critical
    - Location: [typescript/packages/core/src/executors/function-executor.ts](../../typescript/packages/core/src/executors/function-executor.ts)
    - Symptom: The executor supports executing embedded code via `new Function(...)` when `MATIMO_ALLOW_EMBEDDED_CODE=true`. Embedded code has access to `fs`, `path`, `axios`, and can run arbitrary JS.
    - Impact: Remote code execution and secrets exfiltration if untrusted YAML/tool definitions are accepted.
    - Likelihood: Medium (feature is opt-in by env, but docs and examples show how it can be enabled).
 
-2. Global environment seeding of resolved secrets (`MCPServer.seedEnvironmentSecrets`) — high
+2. Global environment seeding of resolved secrets (`MCPServer.seedEnvironmentSecrets`), high
    - Location: [typescript/packages/core/src/mcp/mcp-server.ts](../../typescript/packages/core/src/mcp/mcp-server.ts)
    - Symptom: Resolved auth placeholders are written into `process.env` (and `MATIMO_` prefixed vars), making secrets globally available to the running process and any child processes.
    - Impact: Secrets leakage across unrelated modules and child processes; harder to implement least-privilege and secret lifecycle management.
    - Likelihood: High (this runs during MCP server start).
 
-3. Approval manifest ephemeral secret fallback (`ApprovalManifest`) — medium
+3. Approval manifest ephemeral secret fallback (`ApprovalManifest`), medium
    - Location: [typescript/packages/core/src/policy/approval-manifest.ts](../../typescript/packages/core/src/policy/approval-manifest.ts)
    - Symptom: If `MATIMO_APPROVAL_SECRET` is not set, an ephemeral UUID is generated and used; approvals are HMAC-signed but ephemeral, and in some modes (stdio) logging is silent so users may not realize approvals are ephemeral.
    - Impact: Approvals may appear to succeed but will be invalid after restart; in stdio mode there's little visibility to warn operators.
    - Likelihood: High (common in local/dev without configured env).
 
-4. Templated command injection surface (`CommandExecutor.templateString`) — high
+4. Templated command injection surface (`CommandExecutor.templateString`), high
    - Location: [typescript/packages/core/src/executors/command-executor.ts](../../typescript/packages/core/src/executors/command-executor.ts)
    - Symptom: `execution.command` and `args` are string-templated with `{param}` placeholders. The `command` itself is templated and then passed directly to `spawn()`, enabling arbitrary executable injection or argument injection if untrusted values are placed into placeholders.
    - Impact: Arbitrary command execution on the host.
    - Likelihood: Low→Medium (depends on tool YAML, but non-negligible for agent-generated tools).
 
-5. Templating regex & replacement correctness (multiple executors) — medium
+5. Templating regex & replacement correctness (multiple executors), medium
    - Location: `templateString()` and related functions in `HttpExecutor` and `CommandExecutor`.
    - Symptom: Placeholder replacement uses `new RegExp(placeholder, 'g')` without escaping `placeholder` and uses `String(value)` replacement; unescaped placeholder characters can create incorrect regexes and replacement semantics (also `$` in replacement text has special meaning in `String.replace` with regex replacements). This can cause unexpected substitutions or runtime exceptions.
    - Impact: subtle template-bypass, errors, or malformed commands/requests.
    - Likelihood: Medium.
 
-6. Documentation contains dangerous examples — informational risk
+6. Documentation contains dangerous examples, informational risk
    - Location: `SECURITY.md` and various docs (examples that call `execSync` with user input, `eval`, `new Function`). See [SECURITY.md](../../SECURITY.md).
    - Symptom: Tutorials and examples include both unsafe and safe variants; unsafe examples may be copied by users.
    - Impact: Developer confusion; accidental unsafe deployments.
 
-7. Wide use of `process.env` for secrets and token lifecycle in multiple places — design risk
+7. Wide use of `process.env` for secrets and token lifecycle in multiple places, design risk
    - Locations: many docs and packages (OAuth docs, token injection, `MCP` docs). Examples: `docs/architecture/OAUTH.md`, various provider READMEs.
    - Symptom: Secrets are frequently read from / written to `process.env` (including some code paths that assign tokens back into `process.env`). This pattern increases coupling between secret resolution and global state.
    - Impact: Harder enforcement of least-privilege and secret scoping; risk of accidental leakage to child processes.
 
-8. Policy defences are conservative but rely on correct initialization and operator awareness — partial mitigation
+8. Policy defences are conservative but rely on correct initialization and operator awareness, partial mitigation
    - Locations: `DefaultPolicyEngine`, `content-validator` ([typescript/packages/core/src/policy/default-policy.ts](../../typescript/packages/core/src/policy/default-policy.ts), [typescript/packages/core/src/policy/content-validator.ts](../../typescript/packages/core/src/policy/content-validator.ts)).
    - Symptom: Untrusted function/command HTTP tools are blocked by default, and quarantine/HITL is available. However, certain runtime behaviors (seeding env, embedded code flag) can undermine guarantees if operators misconfigure or enable features in prod.
 
@@ -88,7 +88,7 @@ Note: many other hits were found across docs, tests, examples, and provider pack
 
 ---
 
-## Recommended Immediate (P0) Actions — apply within hours
+## Recommended Immediate (P0) Actions, apply within hours
 
 1. Disable or block embedded code execution unless the tool is trusted and pre-approved.
    - **Change**: In `FunctionExecutor`, refuse to execute embedded `code` unless the tool's definition is from a trusted path or has an explicit approval record in the approval manifest. (Remove or make `MATIMO_ALLOW_EMBEDDED_CODE` ineffective for untrusted tools.)
@@ -143,7 +143,7 @@ Pick one or more and I will implement and run tests locally:
 
 All four recommended patches (A, B, C, D) have been implemented and deployed across both TypeScript and Python SDKs. Tests pass (1884 TS + 649 Python), and CodeQL violations are resolved.
 
-### Patch A — Stop seeding secrets into `process.env` (TS only)
+### Patch A, Stop seeding secrets into `process.env` (TS only)
 
 **Status**: ✅ Applied
 
@@ -154,11 +154,11 @@ All four recommended patches (A, B, C, D) have been implemented and deployed acr
 - Added: Class field `private resolvedSecrets: Record<string, string> = {}` to store secrets in memory only
 - Updated: `createMcpServerWithTools()` now threads per-call `credentials: this.resolvedSecrets` to `matimo.execute()`
 
-**Why Python is unaffected**: Python's MCP server was designed correctly from the start — it resolves secrets on-demand per tool call and passes them directly as `credentials=`, never touching `os.environ`.
+**Why Python is unaffected**: Python's MCP server was designed correctly from the start, it resolves secrets on-demand per tool call and passes them directly as `credentials=`, never touching `os.environ`.
 
 **Impact**: Secrets no longer leak into other modules or child processes spawned by unrelated code in the same Node.js process.
 
-### Patch B — Block `{placeholders}` in command field (TS + Python)
+### Patch B, Block `{placeholders}` in command field (TS + Python)
 
 **Status**: ✅ Applied
 
@@ -168,7 +168,7 @@ All four recommended patches (A, B, C, D) have been implemented and deployed acr
 
 **Changes**:
 - Both executors now validate: if `execution.command` contains `{...}`, throw `EXECUTION_FAILED` with actionable message
-- `args` remain fully templated (safe — only data, not executable)
+- `args` remain fully templated (safe, only data, not executable)
 
 **Example**:
 ```yaml
@@ -183,7 +183,7 @@ args: ["--platform", "{platform}", "--data", "{data}"]
 
 **Impact**: Prevents command injection vector even if untrusted values are passed in params.
 
-### Patch C — Production fail-fast without `MATIMO_APPROVAL_SECRET` (TS + Python)
+### Patch C, Production fail-fast without `MATIMO_APPROVAL_SECRET` (TS + Python)
 
 **Status**: ✅ Applied
 
@@ -197,7 +197,7 @@ args: ["--platform", "{platform}", "--data", "{data}"]
 
 **Impact**: Prevents silent false security guarantees in production. Operators will discover missing secret at bootstrap time, not during a restart that invalidates all approvals.
 
-### Patch D — Hardened embedded code execution (TS) + path traversal protection (Python)
+### Patch D, Hardened embedded code execution (TS) + path traversal protection (Python)
 
 **Status**: ✅ Applied
 
@@ -235,7 +235,7 @@ args: ["--platform", "{platform}", "--data", "{data}"]
 
 ### Breaking Changes
 
-**Minimal — no shipped provider tools affected**:
+**Minimal, no shipped provider tools affected**:
 - Embedded functions that relied on `fs`, `path`, `axios` as arguments must refactor to:
   - File-based `.py`/`.ts` functions (full access, auditable via integrity tracking), or
   - Declare capabilities in YAML (`execution.type: http` for HTTP calls, etc.)

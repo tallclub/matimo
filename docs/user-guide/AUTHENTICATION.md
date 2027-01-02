@@ -37,7 +37,7 @@ await matimo.execute(
 
 For each credential placeholder, Matimo uses the first value it finds:
 
-1. The call's `credentials` — `NAME`, then `MATIMO_NAME`
+1. The call's `credentials`, `NAME`, then `MATIMO_NAME`
 2. `MATIMO_NAME` in the environment
 3. `NAME` in the environment
 
@@ -102,6 +102,6 @@ In Python the request is sent and the API's 401 becomes `AUTH_FAILED`.
 
 ## Next Steps
 
-- [OAuth2 and Credentials](../architecture/OAUTH.md) — the full lookup rules and the `OAuth2Handler` flow
+- [OAuth2 and Credentials](../architecture/OAUTH.md), the full lookup rules and the `OAuth2Handler` flow
 - [Tool Discovery](./TOOL_DISCOVERY.md)
 - [Error Codes](../api-reference/ERRORS.md)

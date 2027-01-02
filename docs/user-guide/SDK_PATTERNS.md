@@ -11,7 +11,7 @@ Learn the three main ways to use Matimo SDK, from simplest to most powerful. Bot
 
 ### Pattern 1: Factory Pattern
 
-The simplest way — initialise once, call `execute()` anywhere.
+The simplest way, initialise once, call `execute()` anywhere.
 
 #### Basic Setup
 
@@ -116,7 +116,7 @@ asyncio.run(main())
 
 ### Pattern 2: Decorator Pattern
 
-Ideal for class-based agents — bind tools directly to method signatures.
+Ideal for class-based agents, bind tools directly to method signatures.
 
 #### Basic Setup
 
@@ -137,7 +137,7 @@ async def setup():
 class EmailBot:
     @tool('slack_send_channel_message')
     async def send_message(self, channel: str, text: str):
-        ...  # Body is ignored — decorator executes the tool
+        ...  # Body is ignored, decorator executes the tool
 
     @tool('slack-list-channels')
     async def list_channels(self):
@@ -169,7 +169,7 @@ class SmartAssistant:
     async def notify_slack(self, channel: str, text: str):
         ...
 
-    # Orchestration method — not decorated
+    # Orchestration method, not decorated
     async def run_daily_report(self, channel: str):
         result = await self.calculate('add', 100, 50)
         await self.notify_slack(channel, f"Daily total: {result['result']}")
@@ -719,9 +719,9 @@ try {
 
 ## Next Steps
 
-- **[Framework Integrations](../framework-integrations/LANGCHAIN.md)** — LangChain details & examples
-- **[Tool Discovery Guide](./TOOL_DISCOVERY.md)** — Finding and managing tools
-- **[API Reference](../api-reference/SDK.md)** — Complete SDK documentation
-- **[Examples](../../typescript/examples/)** — Working code for all patterns
+- **[Framework Integrations](../framework-integrations/LANGCHAIN.md)**, LangChain details & examples
+- **[Tool Discovery Guide](./TOOL_DISCOVERY.md)**, Finding and managing tools
+- **[API Reference](../api-reference/SDK.md)**, Complete SDK documentation
+- **[Examples](../../typescript/examples/)**, Working code for all patterns
 
 See [examples/tools/](../../typescript/examples/tools/) for complete, runnable examples.

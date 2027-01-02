@@ -186,7 +186,7 @@ lc_tools = convert_tools_to_langchain(
 
 ### Approvals and Unset Parameters (Python)
 
-An agent's calls go through the same governance as `matimo.execute()`. Calls to tools that need approval — `requires_approval: true`, HTTP `DELETE` or command tools (secure by default in 0.2.0), or a destructive keyword in a `sql`/`command` argument — ask the instance's `on_approval` callback. Without one they raise `MatimoError` ("Destructive operation requires approval"), so give the instance a reviewer before handing the agent such tools:
+An agent's calls go through the same governance as `matimo.execute()`. Calls to tools that need approval, `requires_approval: true`, HTTP `DELETE` or command tools (secure by default in 0.2.0), or a destructive keyword in a `sql`/`command` argument, ask the instance's `on_approval` callback. Without one they raise `MatimoError` ("Destructive operation requires approval"), so give the instance a reviewer before handing the agent such tools:
 
 ```python
 async def ask_operator(request: ApprovalRequest) -> bool:
@@ -211,7 +211,7 @@ async def run_skills_agent():
     matimo = await Matimo.init(auto_discover=True)
     lc_tools = convert_tools_to_langchain(matimo.list_tools(), matimo)
 
-    # Level 1 — lightweight metadata for system prompt
+    # Level 1, lightweight metadata for system prompt
     skills_meta = [
         {'name': s.name, 'description': s.description}
         for s in matimo._registry.get_all()   # or use skill registry
@@ -327,11 +327,11 @@ pnpm add matimo langchain @langchain/core
 
 ### Key Benefits
 
-- **One function, any tool** — Works with all Matimo tools
-- **Automatic Zod schema generation** — Parameters validated against tool definition
-- **Simple secret injection** — Pass API keys explicitly
-- **LLM-friendly results** — Formatted for agent consumption
-- **code** — Lightweight & maintainable
+- **One function, any tool**, Works with all Matimo tools
+- **Automatic Zod schema generation**, Parameters validated against tool definition
+- **Simple secret injection**, Pass API keys explicitly
+- **LLM-friendly results**, Formatted for agent consumption
+- **code**, Lightweight & maintainable
 
 ### Basic Integration
 
@@ -433,9 +433,9 @@ export async function convertToolsToLangChain(
 
 ### Parameters
 
-- **`tools`** — Array of Matimo tool definitions to convert
-- **`matimo`** — MatimoInstance for tool execution
-- **`secrets`** _(optional)_ — Object with secret values to inject
+- **`tools`**, Array of Matimo tool definitions to convert
+- **`matimo`**, MatimoInstance for tool execution
+- **`secrets`** _(optional)_, Object with secret values to inject
   - Keys: parameter names (e.g., `SLACK_BOT_TOKEN`, `api_key`)
   - Values: secret values from environment or storage
   - Auto-detection: Parameters containing `TOKEN`, `KEY`, `SECRET`, or `PASSWORD` are automatically treated as secrets
@@ -582,7 +582,7 @@ To act on tool errors in your own code (metrics, alerts), use `onEvent`: every f
 
 ## Approvals
 
-Agent calls go through the same governance as `matimo.execute()`. Calls to tools that need approval — `requires_approval: true`, HTTP `DELETE` or command tools (secure by default in 0.2.0), or a destructive keyword in a `sql`/`command` argument — ask the instance's `onApproval` callback. If it declines, or there is none, the tool returns `Error: ...` to the model instead of running:
+Agent calls go through the same governance as `matimo.execute()`. Calls to tools that need approval, `requires_approval: true`, HTTP `DELETE` or command tools (secure by default in 0.2.0), or a destructive keyword in a `sql`/`command` argument, ask the instance's `onApproval` callback. If it declines, or there is none, the tool returns `Error: ...` to the model instead of running:
 
 ```typescript
 const matimo = await MatimoInstance.init({
@@ -600,8 +600,8 @@ When using Matimo with LangChain **without an MCP server**, skills are not surfa
 
 | Helper | Level | When to call |
 |--------|-------|--------------|
-| `getSkillsMetadata(matimo)` | 1 — Discovery | **Once at startup** — inject into system prompt so the agent knows which skills exist |
-| `buildRelevantSkillPrompt(matimo, query, options)` | 2 — Activation | **Per request** — semantic search (TF-IDF) loads full content only for top-K relevant skills |
+| `getSkillsMetadata(matimo)` | 1, Discovery | **Once at startup**, inject into system prompt so the agent knows which skills exist |
+| `buildRelevantSkillPrompt(matimo, query, options)` | 2, Activation | **Per request**, semantic search (TF-IDF) loads full content only for top-K relevant skills |
 
 ### Correct Pattern
 
@@ -615,7 +615,7 @@ import {
 import { ChatOpenAI } from '@langchain/openai';
 import { HumanMessage, SystemMessage } from '@langchain/core/messages';
 
-// 1. Startup — Level 1 metadata block (token-safe, ~50 tokens/skill)
+// 1. Startup, Level 1 metadata block (token-safe, ~50 tokens/skill)
 const matimo = await MatimoInstance.init({ autoDiscover: true });
 const meta = getSkillsMetadata(matimo);
 // meta → [{ name: 'slack', description: 'Complete guide to all Slack tools…' }, …]
@@ -626,7 +626,7 @@ const metaBlock = meta
 
 const systemPrompt = `You are a helpful agent.\n\nAvailable skills (use matimo_get_skill to load details):\n${metaBlock}`;
 
-// 2. Per-request — Level 2 semantic search, loads only relevant content
+// 2. Per-request, Level 2 semantic search, loads only relevant content
 const userMessage = 'How do I handle Slack rate limits?';
 
 const skillContext = await buildRelevantSkillPrompt(matimo, userMessage, {
@@ -647,9 +647,9 @@ const messages = [
 
 The [agentskills.io specification](https://agentskills.io) explicitly recommends **against** injecting all skill content into every system prompt:
 
-- Skills vary per session — most requests need 1–2 skills, not all 15
+- Skills vary per session, most requests need 1–2 skills, not all 15
 - Large skill files can easily exceed 10,000 tokens each
-- `buildRelevantSkillPrompt` uses TF-IDF cosine similarity to load only what's relevant to the current query — cost proportional to relevance
+- `buildRelevantSkillPrompt` uses TF-IDF cosine similarity to load only what's relevant to the current query, cost proportional to relevance
 
 For scenarios where a skill is always relevant (e.g. a Slack-only bot), load it directly with `matimo.getSkillContent('slack')` rather than using the semantic search helper.
 
@@ -661,7 +661,7 @@ export function getSkillsMetadata(
 ): Array<{ name: string; description: string }>;
 ```
 
-Returns Level 1 metadata (name + description) for every registered skill. Does not load file content — always token-safe.
+Returns Level 1 metadata (name + description) for every registered skill. Does not load file content, always token-safe.
 
 ### `buildRelevantSkillPrompt` reference
 

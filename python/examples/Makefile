@@ -16,7 +16,7 @@
   extract-from-file-factory extract-from-file-decorator extract-from-file-langchain extract-from-file-crewai \
   convert-to-file-factory convert-to-file-decorator convert-to-file-langchain convert-to-file-crewai \
   web-scraper-factory web-scraper-decorator web-scraper-langchain web-scraper-crewai \
-  credentials policy approval-modes audit-log response-size skills skills-registry skills-crewai meta-flow logger-example \
+  credentials policy approval-modes waiver-strict async-approval mcp-http-hardening audit-log response-size security-hardening argument-validation skills skills-registry skills-crewai meta-flow logger-example audit-anchor doctor policy-simulator shadow-mode diff-preview-undo preflight evidence-otel structured-denial idempotency \
   mcp-server-stdio mcp-server-http \
   mcp-agent-stdio mcp-agent-http mcp-agent mcp-agent-http-mode mcp-agent-multi mcp-diagnose mcp-test \
   agent-langchain agent-crewai multi-agent-crewai agent-langchain-skills-policy \
@@ -135,8 +135,15 @@ help:
 	@echo "  make credentials          Credential management demo"
 	@echo "  make policy               Policy engine demo"
 	@echo "  make approval-modes       Who approves, secure vs legacy, HITL, policy context"
+	@echo "  make waiver-strict        Per-call waivers ignored in secure mode/production"
 	@echo "  make audit-log            Hash-chained JSONL audit log + verify_audit_log"
+	@echo "  make audit-anchor         Chain-head anchoring: tail-truncation detection"
+	@echo "  make doctor               matimo doctor: config/reviewer/policy gaps"
+	@echo "  make evidence-otel        Evidence bundle export + OpenTelemetry spans"
 	@echo "  make response-size        Response-size guardrail (truncation)"
+	@echo "  make shadow-mode          enforcement=shadow: observe, withhold risky calls"
+	@echo "  make diff-preview-undo    Diff preview, approver diff, gated undo"
+	@echo "  make idempotency  Retry-safe writes with idempotency keys"
 	@echo "  make skills               Skills knowledge layer demo"
 	@echo "  make skills-registry      register_skill, add_skill_path, sections, prompt context"
 	@echo "  make skills-crewai        CrewAI agent using skill helpers + skill meta-tools"
@@ -369,10 +376,40 @@ policy:
 	$(PYTHON) native/policy/policy_demo.py
 approval-modes:
 	$(PYTHON) native/policy/approval_modes_demo.py
+
+waiver-strict:
+	$(PYTHON) native/policy/waiver_strict_mode_demo.py
+mcp-http-hardening:
+	$(PYTHON) native/policy/mcp_http_hardening_demo.py
 audit-log:
 	$(PYTHON) native/policy/audit_log_demo.py
+audit-anchor:
+	$(PYTHON) native/policy/audit_anchor_demo.py
+doctor:
+	$(PYTHON) native/policy/doctor_demo.py
+policy-simulator:
+	$(PYTHON) native/policy/policy_simulator_demo.py
+shadow-mode:
+	$(PYTHON) native/policy/shadow_mode_demo.py
+
+evidence-otel:
+	$(PYTHON) native/policy/evidence_otel_demo.py
 response-size:
 	$(PYTHON) native/policy/response_size_demo.py
+argument-validation:
+	$(PYTHON) native/policy/argument_validation_demo.py
+async-approval:
+	$(PYTHON) native/policy/async_approval_demo.py
+security-hardening:
+	$(PYTHON) native/policy/security_hardening_demo.py
+diff-preview-undo:
+	$(PYTHON) native/policy/diff_preview_undo_demo.py
+preflight:
+	$(PYTHON) native/policy/preflight_demo.py
+structured-denial:
+	$(PYTHON) native/policy/structured_denial_demo.py
+idempotency:
+	$(PYTHON) native/policy/idempotency_demo.py
 skills:
 	$(PYTHON) native/skills/skills_demo.py
 skills-registry:

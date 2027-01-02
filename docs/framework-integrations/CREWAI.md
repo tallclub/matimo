@@ -47,7 +47,7 @@ async def setup():
     # 1. Initialize Matimo
     matimo = await Matimo.init(auto_discover=True)
 
-    # 2. Filter tools (optional — use all or subset)
+    # 2. Filter tools (optional, use all or subset)
     slack_tools_def = [
         t for t in matimo.list_tools() 
         if t.name.startswith('slack_')
@@ -69,7 +69,7 @@ asyncio.run(setup())
 
 ## Approvals and Unset Parameters
 
-A crew's tool calls go through the same governance as `matimo.execute()`. Calls to tools that need approval — `requires_approval: true`, HTTP `DELETE` or command tools (secure by default in 0.2.0), or a destructive keyword in a `sql`/`command` argument — ask the instance's `on_approval` callback, and are refused without one:
+A crew's tool calls go through the same governance as `matimo.execute()`. Calls to tools that need approval, `requires_approval: true`, HTTP `DELETE` or command tools (secure by default in 0.2.0), or a destructive keyword in a `sql`/`command` argument, ask the instance's `on_approval` callback, and are refused without one:
 
 ```python
 async def ask_operator(request: ApprovalRequest) -> bool:
@@ -260,14 +260,14 @@ asyncio.run(hierarchical_crew())
 ```python
 from crewai import Crew, Process
 
-# Sequential (default) — one task at a time
+# Sequential (default), one task at a time
 crew_sequential = Crew(
     agents=[agent1, agent2],
     tasks=[task1, task2],  # task2 waits for task1
     process=Process.sequential,  # Default
 )
 
-# Hierarchical — manager coordinates workers
+# Hierarchical, manager coordinates workers
 crew_hierarchical = Crew(
     agents=[worker1, worker2, manager],
     tasks=[task1, task2, task3],
@@ -358,22 +358,22 @@ nest_asyncio.apply()  # Allow nested event loops
    slack_tools = [t for t in matimo.list_tools() if 'slack' in t.name]
    ```
 
-2. **Pass credentials at conversion** — Isolate credentials per agent
+2. **Pass credentials at conversion**, Isolate credentials per agent
    ```python
    tools = convert_tools_to_crewai(slack_tools, matimo, credentials={...})
    ```
 
-3. **Use descriptive agent roles** — Help LLM understand tool purpose
+3. **Use descriptive agent roles**, Help LLM understand tool purpose
    ```python
    Agent(role='Slack Message Sender', goal='Send messages to Slack', ...)
    ```
 
-4. **Set verbose=True for debugging** — See what the agent is doing
+4. **Set verbose=True for debugging**, See what the agent is doing
    ```python
    crew = Crew(..., verbose=True)
    ```
 
-5. **Monitor tool coverage** — Ensure agent has the tools it needs
+5. **Monitor tool coverage**, Ensure agent has the tools it needs
    ```python
    print(f"🔧 Agent has {len(agent.tools)} tools")
    ```
@@ -383,7 +383,7 @@ nest_asyncio.apply()  # Allow nested event loops
 ## See Also
 
 - [LangChain Integration](./LANGCHAIN.md)
-- [Agno Integration](./AGNO.md) — Use with LangChain agents
-- [Native Python Patterns](../user-guide/SDK_PATTERNS.md#python-sdk) — SDK without framework
-- [Tool Discovery](../user-guide/TOOL_DISCOVERY.md) — Provider packages and their tools
-- [API Reference](../api-reference/SDK.md#python-sdk--matimo-api) — Python SDK API
+- [Agno Integration](./AGNO.md), Use with LangChain agents
+- [Native Python Patterns](../user-guide/SDK_PATTERNS.md#python-sdk), SDK without framework
+- [Tool Discovery](../user-guide/TOOL_DISCOVERY.md), Provider packages and their tools
+- [API Reference](../api-reference/SDK.md#python-sdk--matimo-api), Python SDK API

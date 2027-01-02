@@ -1,4 +1,4 @@
-# Decorator Guide — Calling Tools with `@tool`
+# Decorator Guide, Calling Tools with `@tool`
 
 `@tool('<tool-name>')` turns a method into a call to an existing Matimo tool. The method body is ignored: calling the method runs `matimo.execute('<tool-name>', params)`, with the same policy, approval and audit checks as any other call.
 
@@ -120,6 +120,6 @@ it('maps arguments in YAML order', async () => {
 
 ## See Also
 
-- [TOOL_SPECIFICATION.md](TOOL_SPECIFICATION.md) — defining tools in YAML
-- [SDK Patterns](../user-guide/SDK_PATTERNS.md) — factory, decorator and framework patterns
+- [TOOL_SPECIFICATION.md](TOOL_SPECIFICATION.md), defining tools in YAML
+- [SDK Patterns](../user-guide/SDK_PATTERNS.md), factory, decorator and framework patterns
 - [Approval System](../api-reference/APPROVAL-SYSTEM.md)
