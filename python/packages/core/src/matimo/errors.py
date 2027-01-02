@@ -57,14 +57,33 @@ def _is_secret_error_key(key: str) -> bool:
     return any(segment in _SECRET_KEY_SEGMENTS for segment in normalised.split("_"))
 
 
+_PEM_BEGIN = re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----")
+_PEM_END = re.compile(r"-----END [A-Z0-9 ]*PRIVATE KEY-----")
+
+
+def _redact_pem_blocks(text: str) -> str:
+    """Replace each BEGIN...END private-key block, in one forward pass.
+
+    A single lazy regex rescans to the end of the text from every unmatched
+    header, which is quadratic.
+    """
+    parts: list[str] = []
+    copied = 0
+    while header := _PEM_BEGIN.search(text, copied):
+        end = _PEM_END.search(text, header.end())
+        # No END after this header means none after any later header either.
+        if end is None:
+            break
+        parts.append(text[copied : header.start()] + ERROR_REDACTED)
+        copied = end.end()
+    parts.append(text[copied:])
+    return "".join(parts)
+
+
 # Mirrors the pattern list in redactSensitiveText(), keep in sync
 # (conformance/security/error-redaction.json runs in both suites).
 _REDACT_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     # PEM private-key blocks (and a lone header line with no END marker)
-    (
-        re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----"),
-        ERROR_REDACTED,
-    ),
     (re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----"), ERROR_REDACTED),
     # scheme://user:password@host
     # Only the last scheme character is matched: a ``[a-z][a-z0-9+.-]*`` prefix
@@ -133,7 +152,7 @@ def redact_sensitive_text(text: str) -> str:
     PyPI, SendGrid, Hugging Face).
     Mirrors ``redactSensitiveText`` in matimo-error.ts.
     """
-    out = text
+    out = _redact_pem_blocks(text)
     for pattern, replacement in _REDACT_PATTERNS:
         out = pattern.sub(replacement, out)
     if len(out) > _MAX_STRING_LENGTH:

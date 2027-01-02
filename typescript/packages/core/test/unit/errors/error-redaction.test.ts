@@ -253,3 +253,22 @@ describe('redactSensitiveText on long input', () => {
     expect(redactSensitiveText(`${prefix}://alice:pw@host`)).toBe(`${prefix}://[REDACTED]@host`);
   });
 });
+
+describe('private key redaction', () => {
+  const begin = '-----BEGIN PRIVATE KEY-----';
+  const end = '-----END PRIVATE KEY-----';
+
+  it('stays linear on many unterminated headers', () => {
+    const started = Date.now();
+    redactSensitiveText(begin.repeat(40_000));
+    expect(Date.now() - started).toBeLessThan(5000);
+  });
+
+  it('redacts each block and everything between nested headers', () => {
+    expect(redactSensitiveText(`a ${begin}x${end} b ${begin}y${end} c`)).toBe(
+      'a [REDACTED] b [REDACTED] c'
+    );
+    expect(redactSensitiveText(`a ${begin}x${begin}y${end} c`)).toBe('a [REDACTED] c');
+    expect(redactSensitiveText(`a ${begin}x`)).toBe('a [REDACTED]x');
+  });
+});

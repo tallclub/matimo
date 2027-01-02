@@ -256,3 +256,20 @@ def test_redaction_stays_linear_on_long_scheme_run() -> None:
 def test_redacts_userinfo_after_very_long_scheme() -> None:
     prefix = "a" * 100
     assert redact_sensitive_text(f"{prefix}://alice:pw@host") == f"{prefix}://[REDACTED]@host"
+
+
+_BEGIN = "-----BEGIN PRIVATE KEY-----"
+_END = "-----END PRIVATE KEY-----"
+
+
+def test_redaction_stays_linear_on_unterminated_key_headers() -> None:
+    started = time.perf_counter()
+    redact_sensitive_text(_BEGIN * 40_000)
+    assert time.perf_counter() - started < 5
+
+
+def test_redacts_each_key_block_and_nested_headers() -> None:
+    two = f"a {_BEGIN}x{_END} b {_BEGIN}y{_END} c"
+    assert redact_sensitive_text(two) == "a [REDACTED] b [REDACTED] c"
+    assert redact_sensitive_text(f"a {_BEGIN}x{_BEGIN}y{_END} c") == "a [REDACTED] c"
+    assert redact_sensitive_text(f"a {_BEGIN}x") == "a [REDACTED]x"

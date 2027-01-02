@@ -86,6 +86,28 @@ function isSecretErrorKey(key: string): boolean {
 }
 
 /**
+ * Replace each BEGIN...END private-key block, in one forward pass. A single
+ * lazy regex rescans to the end of the text from every unmatched header,
+ * which is quadratic.
+ */
+function redactPemBlocks(text: string): string {
+  const begin = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/g;
+  const end = /-----END [A-Z0-9 ]*PRIVATE KEY-----/g;
+  let out = '';
+  let copied = 0;
+  let header: RegExpExecArray | null;
+  while ((header = begin.exec(text)) !== null) {
+    end.lastIndex = begin.lastIndex;
+    // No END after this header means none after any later header either.
+    if (end.exec(text) === null) break;
+    out += text.slice(copied, header.index) + ERROR_REDACTED;
+    copied = end.lastIndex;
+    begin.lastIndex = copied;
+  }
+  return out + text.slice(copied);
+}
+
+/**
  * Redact credential material embedded in free text: PEM private keys,
  * URL userinfo and sensitive query parameters, Bearer/Basic credentials,
  * `key=value`, `"key": "value"` and header-like (`X-Api-Key: …`) pairs,
@@ -98,10 +120,7 @@ function isSecretErrorKey(key: string): boolean {
 export function redactSensitiveText(text: string): string {
   let out = text;
   // PEM private-key blocks (and a lone header line with no END marker)
-  out = out.replace(
-    /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----/g,
-    ERROR_REDACTED
-  );
+  out = redactPemBlocks(out);
   out = out.replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/g, ERROR_REDACTED);
   // scheme://user:password@host → scheme://[REDACTED]@host
   // Only the last scheme character is matched: a `[a-z][a-z0-9+.-]*` prefix makes
