@@ -243,7 +243,7 @@ The two SDKs aim for parity; the Composio catalog and a few instance methods are
 
 <p align="center"><em>Real run of Matimo OSS 0.5.0: a new SKILL.md is created under approval, reloaded, and found by the next agent.</em></p>
 
-**0.5.0** (one version for both SDKs): six new file and code tools, `search` matches the same files in TypeScript and Python and works on Windows, and two security fixes. `search` and Python `execute` behave differently, so read the [CHANGELOG](./CHANGELOG.md) before upgrading.
+**0.6.0** (one version for both SDKs): medium-risk writes now ask for approval by default, plus shadow mode, a policy simulator, async approvals and governed Stripe, Shopify, Zendesk and Salesforce writes. This changes behaviour, so read the [CHANGELOG](./CHANGELOG.md) before upgrading.
 
 ## Contributing
 

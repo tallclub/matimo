@@ -6,9 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
-## [0.6.0] - Unreleased (draft)
-
-> Draft release notes for the `release/v0.6.0` branch. Nothing below is published yet, and the release is not cut until the dependency audit gate is green. The Python `pillow` audit finding (CVE-2026-137940) is being waited out for its fixed release rather than ignored; Matimo does not use the vulnerable `ImageMath` path. Contributor pull requests #243 and #244 are not part of this integration and remain open separately.
+## [0.6.0] - 2027-01-02
 
 TypeScript and Python move in lockstep from `0.5.0` to `0.6.0`; Python provider packages require `matimo-core>=0.6.0,<0.7.0`. There is no 0.5.1 release: the work queued for 0.5.1 ships as 0.6.0 because it includes behaviour changes.
 
@@ -63,7 +61,11 @@ TypeScript and Python move in lockstep from `0.5.0` to `0.6.0`; Python provider 
 - Real-run demo GIFs in the README (approval HITL, MCP, meta-tools, skills), labelled with what is mocked or scripted (#245)
 
 ### 🔧 Maintenance
-- Dependency audit gate cleared for the release branch (axios, pypdf, parse5, ws and other bumps/overrides, lockfiles regenerated), except the `pillow` finding above, which waits for its fixed release (#246)
+- Dependency audit gate cleared: axios, pypdf, pillow, parse5, ws and other bumps and overrides, lockfiles regenerated (#246, #274)
+- Slack provider definition tests (#244, thanks @sws168); E2E example and notebook repairs (#275)
+
+### 🐛 Fixed
+- The `web` tool reports the response size in bytes (#243, thanks @5hivanshu)
 
 ---
 ## [0.5.0] - 2026-12-07

@@ -60,7 +60,7 @@ matimo install slack
 matimo install github notion hubspot
 
 # Install specific version
-matimo install slack@0.5.0
+matimo install slack@0.6.0
 ```
 
 The CLI automatically resolves `{package}` to `@matimo/{package}` and installs from npm.
@@ -375,7 +375,7 @@ const matimo = await MatimoInstance.init({ autoDiscover: true });
 ### Need specific version?
 
 ```bash
-matimo install slack@0.5.0
+matimo install slack@0.6.0
 npm install @matimo/slack@1.2.0
 ```
 

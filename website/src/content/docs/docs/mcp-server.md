@@ -551,7 +551,11 @@ When you call `MatimoInstance.init(autoDiscover: true)` or `Matimo.init(auto_dis
 | `@matimo/mailchimp` (or `matimo-mailchimp`) | 7 | Requires `@matimo/mailchimp` package + `MAILCHIMP_API_KEY` |
 | `@matimo/microsoft` (or `matimo-microsoft`) | 9 | Requires `@matimo/microsoft` package + `MICROSOFT_GRAPH_ACCESS_TOKEN` |
 | `@matimo/bruno` (or `matimo-bruno`) | 7 | Requires `@matimo/bruno` package and the `bru` CLI on PATH |
-| **Total (all native providers installed)** | **159** | 129 provider tools + 30 core |
+| `@matimo/stripe` (or `matimo-stripe`) | 6 | Requires `@matimo/stripe` package + Stripe credentials |
+| `@matimo/shopify` (or `matimo-shopify`) | 6 | Requires `@matimo/shopify` package + Shopify credentials |
+| `@matimo/zendesk` (or `matimo-zendesk`) | 6 | Requires `@matimo/zendesk` package + Zendesk credentials |
+| `@matimo/salesforce` (or `matimo-salesforce`) | 6 | Requires `@matimo/salesforce` package + Salesforce credentials |
+| **Total (all native providers installed)** | **183** | 153 provider tools + 30 core |
 | **Total (default, core only)** | **30** | n/a |
 
 `@matimo/composio` adds another 449 tools when installed. That is too many to expose to most clients, so use `--tools` to pick a subset.
@@ -606,7 +610,7 @@ if __name__ == "__main__":
 
 #### Tools discovered per package
 
-Both SDKs discover the same tool definitions from each installed package (counted from the YAML definitions shipped in 0.5.0):
+Both SDKs discover the same tool definitions from each installed package (counted from the YAML definitions shipped in 0.6.0):
 
 | Package | TypeScript | Python |
 |---------|-----------:|-------:|
@@ -1095,7 +1099,7 @@ The Python MCP implementation follows the TypeScript one; both SDKs serve MCP (s
 | Filesystem traversal | `fs.readdirSync()` recursive scan | `os.walk()` recursive scan | Identical |
 | YAML loading | `js-yaml` + Zod validation | PyYAML + Pydantic validation | Identical |
 | Caching | In-memory Map | In-memory dict | Identical |
-| Tools loaded (core + all native providers) | 159 | 159 | Same set |
+| Tools loaded (core + all native providers) | 183 | 183 | Same set |
 | Discovery mechanism | Same | Same | Identical |
 
 **Key locations:**

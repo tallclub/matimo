@@ -12,7 +12,7 @@
 
 > Open-source tool governance for AI agents: every call risk-checked, every risky one approved by a human, every result on a log you can verify
 
-Give your agents **129 production-ready tools** to start (plus a governed 449-tool Composio catalog). Then activate **15 meta-tools** that let them create, validate, and approve new capabilities at runtime, governed by your **policy engine** with **human approval workflows** for critical actions.
+Give your agents **153 production-ready tools** to start (plus a governed 449-tool Composio catalog). Then activate **15 meta-tools** that let them create, validate, and approve new capabilities at runtime, governed by your **policy engine** with **human approval workflows** for critical actions.
 
 **Self-extending agents with enterprise-grade control:**
 - 🔧 **Meta-Tools**, Agents write new tool definitions in YAML, validate schemas, approve for production, and hot-reload, all mid-conversation
@@ -22,11 +22,11 @@ Give your agents **129 production-ready tools** to start (plus a governed 449-to
 
 New here? Read [Why Matimo OSS](why-matimo.md) and [what changed in 0.2.0](blog/2026-10-01-matimo-0-2-0-tool-governance.md).
 
-Complete documentation for Matimo **0.5.0** (TypeScript `@matimo/core` and Python `matimo`, both 0.5.0).
+Complete documentation for Matimo **0.6.0** (TypeScript `@matimo/core` and Python `matimo`, both 0.6.0).
 
-> **New in 0.5.0:** six new [file and code tools](api-reference/FILE_AND_CODE_TOOLS.md) (`write`, `find_files`, `notebook_edit`, `execute_start`, `execute_output`, `execute_stop`), `search` matches the same files in both SDKs and works on Windows, and two security fixes. `search` and Python `execute` behave differently, so read the [release notes](RELEASES.md) before upgrading.
+> **New in 0.6.0:** medium-risk writes ask for approval by default, with shadow mode, a policy simulator, async approvals and governed Stripe, Shopify, Zendesk and Salesforce writes. This changes behaviour, so read the [release notes](RELEASES.md) before upgrading.
 >
-> **Since 0.2.0, secure by default.** HTTP DELETE and command tools ask a human before every call, each instance has its own approval callback (`onApproval`), MCP servers ask the client's user through elicitation, every call emits events you can keep in a tamper-evident audit log, and both SDKs enforce the same rules. Upgrading? Read the [migration guide](./api-reference/POLICY_AND_LIFECYCLE.md#upgrading-to-020).
+> **Since 0.2.0, secure by default.** medium-risk and higher tools (writes, deletes, commands) ask a human before every call, each instance has its own approval callback (`onApproval`), MCP servers ask the client's user through elicitation, every call emits events you can keep in a tamper-evident audit log, and both SDKs enforce the same rules. Upgrading? Read the [migration guide](./api-reference/POLICY_AND_LIFECYCLE.md#upgrading-to-020).
 
 ---
 

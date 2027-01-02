@@ -2,6 +2,49 @@
 title: "Release Notes"
 description: "Release notes for Matimo OSS, TypeScript and Python: what changed, breaking changes, upgrade steps and known differences between the SDKs."
 ---
+## v0.6.0 (TypeScript and Python) - Governed Writes, Shadow Mode and Policy Simulation
+
+> **Release**: Writes that change data now ask a human by default, and you can try a policy in shadow mode or replay it against recorded calls before enforcing it. Read the table below before upgrading.
+
+**Released**: 2027-01-02
+**Scope**: `typescript/` - every package `0.5.0` → `0.6.0`. `python/` - every package `0.5.0` → `0.6.0`; provider packages require `matimo-core>=0.6.0,<0.7.0`. There is no 0.5.1: the work queued for it ships here because it changes behaviour.
+**Severity**: 🔴 **Minor bump with behaviour changes**.
+
+### ⚠️ Behaviour changes
+
+| Before | 0.6.0 |
+| --- | --- |
+| Medium-risk writes (`POST`, `PUT`, `PATCH`) ran without asking unless the tool set `requires_approval` | Secure mode asks the `onApproval` / `on_approval` reviewer, and refuses the call if there is none. Opt out per tool with `requires_approval: false`, or use `governanceMode: 'legacy'` outside production |
+| A caller could pass `approved: true` or its own `onApproval` to `execute` | Ignored in secure mode and in production. Set the reviewer in `init` |
+| `error.cause` was the original thrown object | A sanitised copy, and `error.details` is redacted, so credentials do not reach logs |
+| A weak or short `MATIMO_APPROVAL_SECRET` was accepted in production | Startup fails. Rotate the secret (32 characters or more) and re-approve tools |
+| The MCP HTTP server allowed any browser origin | Exact origin allowlist (`allowedOrigins` / `allowed_origins`); request bodies are capped at 1 MiB |
+| An MCP server with quarantine on and no HITL handler silently denied calls | It refuses to start and names the fix (`onHITL` / `on_hitl`) |
+| Editing an approved agent-created tool could keep it approved | The edit voids the approval |
+| Arguments were not checked before approval | Types and required fields are validated first |
+
+### ✨ New
+
+- **Shadow mode**: `enforcement: 'shadow'` records what would be asked or blocked and withholds those calls.
+- **Policy simulator**: `simulatePolicy` / `simulate_policy` and `matimo simulate` replay calls against a candidate policy without executing them.
+- **Approvals**: asynchronous approve-later-and-resume, approver routing with escalation, and Slack, email, Teams, Telegram and mobile-push channels.
+- **Agent tooling**: preflight (`canI` / `can_i`), diff preview and undo, idempotency keys, structured denials with a safe alternative.
+- **Audit**: truncation detection, evidence bundle export and an OpenTelemetry sink.
+- **Governed write tools** for Stripe, Shopify, Zendesk and Salesforce, plus policy packs for refunds, support, finance and exports.
+- `matimo demo` (no credentials needed), a much larger `matimo doctor`, and framework templates.
+
+### 🐛 Fixed
+
+- The `web` tool reports the response size in bytes.
+
+### Not yet live-tested
+
+The approval channels and the Stripe, Shopify, Zendesk and Salesforce tools are tested against mocks only, not against real accounts. Shadow mode here is SDK behaviour, not the hosted platform's Shadow Mode.
+
+The full list is in the [CHANGELOG](https://github.com/tallclub/matimo/blob/main/CHANGELOG.md).
+
+---
+
 ## v0.5.0 (TypeScript and Python) - File and Code Tools, Search Fixed on Windows
 
 > **Release**: Six new tools for files and commands, and a `search` tool that matches files by the same rules in both SDKs and works on Windows. Read the table below before upgrading.
