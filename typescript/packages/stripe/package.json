@@ -1,0 +1,19 @@
+{
+  "name": "@matimo/stripe",
+  "version": "0.6.0",
+  "description": "Stripe governed write tools for Matimo, refunds, invoices, subscriptions and customers, each approval-gated.",
+  "license": "MIT",
+  "type": "module",
+  "files": [
+    "tools",
+    "skills",
+    "README.md",
+    "definition.yaml"
+  ],
+  "peerDependencies": {
+    "matimo": "workspace:*"
+  },
+  "devDependencies": {
+    "@matimo/core": "workspace:*"
+  }
+}

@@ -1,7 +1,7 @@
 import { getGlobalMatimoLogger } from '@matimo/core';
 
 /**
- * matimo_reload_tools — Hot-reload all tools from configured toolPaths.
+ * matimo_reload_tools, Hot-reload all tools from configured toolPaths.
  *
  * NOTE: This function is a placeholder. The actual reload logic is intercepted
  * and handled directly by MatimoInstance.execute() because reloadTools() is a
@@ -18,7 +18,7 @@ export default async function matimoReloadTools(): Promise<{
 }> {
   const logger = getGlobalMatimoLogger();
   logger.warn(
-    'matimo_reload_tools: reached fallback implementation — this should be intercepted by MatimoInstance.execute()',
+    'matimo_reload_tools: reached fallback implementation, this should be intercepted by MatimoInstance.execute()',
   );
 
   return {

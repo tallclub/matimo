@@ -155,6 +155,7 @@ jest.mock('child_process', () => ({
 }));
 
 import { MCPServer, createMCPServer } from '../../../src/mcp/mcp-server';
+import { TRUSTED_APPROVAL_OPTION } from '../../../src/approval/approval-handler';
 import type { ToolDefinition } from '../../../src/core/schema';
 import { ErrorCode } from '../../../src/errors/matimo-error';
 
@@ -212,7 +213,7 @@ describe('MCPServer', () => {
   describe('constructor', () => {
     it('should use default options', () => {
       const server = new MCPServer();
-      // Verify no errors — defaults applied internally
+      // Verify no errors, defaults applied internally
       expect(server).toBeDefined();
     });
 
@@ -394,7 +395,10 @@ describe('MCPServer', () => {
       expect(mockExecute).toHaveBeenCalledWith(
         'test_tool',
         { message: 'hi' },
-        { approved: false, onApproval: expect.any(Function), credentials: {} }
+        {
+          [TRUSTED_APPROVAL_OPTION]: { approved: false, onApproval: expect.any(Function) },
+          credentials: {},
+        }
       );
 
       await server.stop();
@@ -516,7 +520,7 @@ describe('MCPServer', () => {
       await callback({ message: 'delete all' }, { requestId: 7 });
 
       // execute() calls onApproval when the call needs approval; do it here
-      const { onApproval } = mockExecute.mock.calls[0][2];
+      const { onApproval } = mockExecute.mock.calls[0][2][TRUSTED_APPROVAL_OPTION];
       await expect(
         onApproval({ toolName: 'dangerous_delete', params: { message: 'delete all' } })
       ).resolves.toBe(true);
@@ -555,7 +559,7 @@ describe('MCPServer', () => {
 
       const callback = mockRegisterTool.mock.calls[0][2];
       await callback({ message: 'delete all' });
-      const { onApproval } = mockExecute.mock.calls[0][2];
+      const { onApproval } = mockExecute.mock.calls[0][2][TRUSTED_APPROVAL_OPTION];
 
       const failure = onApproval({ toolName: 'dangerous_delete', params: {} });
       await expect(failure).rejects.toThrow(/does not support elicitation/);
@@ -587,7 +591,10 @@ describe('MCPServer', () => {
         {
           message: 'delete all',
         },
-        { approved: false, onApproval: expect.any(Function), credentials: {} }
+        {
+          [TRUSTED_APPROVAL_OPTION]: { approved: false, onApproval: expect.any(Function) },
+          credentials: {},
+        }
       );
 
       await server.stop();
@@ -619,7 +626,10 @@ describe('MCPServer', () => {
         {
           message: 'delete all',
         },
-        { approved: true, onApproval: expect.any(Function), credentials: {} }
+        {
+          [TRUSTED_APPROVAL_OPTION]: { approved: true, onApproval: expect.any(Function) },
+          credentials: {},
+        }
       );
 
       await server.stop();
@@ -668,7 +678,7 @@ describe('MCPServer', () => {
       const server = new MCPServer({
         transport: 'stdio',
         autoDiscover: false,
-        // Use env resolver — it won't find SLACK_BOT_TOKEN since we deleted it,
+        // Use env resolver, it won't find SLACK_BOT_TOKEN since we deleted it,
         // so resolveAll returns empty. Use a custom mock resolver instead.
         secretResolver: { resolvers: [{ type: 'env' }] },
       });
@@ -724,7 +734,7 @@ describe('MCPServer', () => {
   describe('reloadTools', () => {
     it('should no-op when server has not been started', async () => {
       const server = new MCPServer({ transport: 'stdio', autoDiscover: false });
-      // reloadTools before start() — matimo is null → early return
+      // reloadTools before start(), matimo is null → early return
       await server.reloadTools();
       expect(mockReloadTools).not.toHaveBeenCalled();
     });
@@ -877,7 +887,7 @@ function getServerPort(server: MCPServer): number {
   throw new Error('Server not listening');
 }
 
-describe('MCPServer — HTTP transport', () => {
+describe('MCPServer, HTTP transport', () => {
   const TOKEN = 'test-bearer-token';
 
   beforeEach(() => {
@@ -968,7 +978,7 @@ describe('MCPServer — HTTP transport', () => {
   });
 
   describe('health endpoint', () => {
-    it('should return 200 with tool count — no auth required', async () => {
+    it('should return 200 with tool count, no auth required', async () => {
       const server = await startHttpServer();
       const port = getServerPort(server);
 
@@ -995,13 +1005,118 @@ describe('MCPServer — HTTP transport', () => {
       await server.stop();
     });
 
-    it('should set CORS headers on all responses', async () => {
+    it('should not send a wildcard CORS grant by default', async () => {
       const server = await startHttpServer();
       const port = getServerPort(server);
 
       const res = await httpRequest(port, 'GET', '/health');
 
-      expect(res.headers['access-control-allow-origin']).toBe('*');
+      expect(res.headers['access-control-allow-origin']).toBeUndefined();
+      await server.stop();
+    });
+  });
+
+  describe('HTTP hardening (Origin, CORS, body cap)', () => {
+    it('refuses a browser Origin that is not allowlisted, before auth and health', async () => {
+      const server = await startHttpServer();
+      const port = getServerPort(server);
+
+      for (const [method, path] of [
+        ['GET', '/health'],
+        ['OPTIONS', '/mcp'],
+        ['POST', '/mcp'],
+      ] as const) {
+        const res = await httpRequest(port, method, path, {
+          headers: { Origin: 'https://evil.example.com', Authorization: `Bearer ${TOKEN}` },
+          body: method === 'POST' ? '{}' : undefined,
+        });
+        expect(res.status).toBe(403);
+        expect(res.headers['access-control-allow-origin']).toBeUndefined();
+      }
+      await server.stop();
+    });
+
+    it('echoes CORS only for an allowlisted origin', async () => {
+      const server = await startHttpServer(undefined, {
+        allowedOrigins: ['https://app.example.com'],
+      });
+      const port = getServerPort(server);
+
+      const preflight = await httpRequest(port, 'OPTIONS', '/mcp', {
+        headers: { Origin: 'https://app.example.com' },
+      });
+      expect(preflight.status).toBe(204);
+      expect(preflight.headers['access-control-allow-origin']).toBe('https://app.example.com');
+      expect(preflight.headers['vary']).toContain('Origin');
+
+      const health = await httpRequest(port, 'GET', '/health', {
+        headers: { Origin: 'https://app.example.com' },
+      });
+      expect(health.status).toBe(200);
+      expect(health.headers['access-control-allow-origin']).toBe('https://app.example.com');
+
+      // Suffix trick and wrong scheme stay refused.
+      for (const origin of ['https://app.example.com.evil.com', 'http://app.example.com']) {
+        const res = await httpRequest(port, 'GET', '/health', { headers: { Origin: origin } });
+        expect(res.status).toBe(403);
+      }
+      await server.stop();
+    });
+
+    it('refuses a POST body over maxBodyBytes with 413 (declared length)', async () => {
+      const server = await startHttpServer(undefined, { maxBodyBytes: 16 });
+      const port = getServerPort(server);
+
+      const res = await httpRequest(port, 'POST', '/mcp', {
+        headers: { Authorization: `Bearer ${TOKEN}` },
+        body: JSON.stringify({ jsonrpc: '2.0', method: 'tools/list', id: 1 }),
+      });
+      expect(res.status).toBe(413);
+      await server.stop();
+    });
+
+    it('refuses a chunked POST body over maxBodyBytes with 413 (no declared length)', async () => {
+      const server = await startHttpServer(undefined, { maxBodyBytes: 16 });
+      const port = getServerPort(server);
+
+      const status = await new Promise<number>((resolve, reject) => {
+        const req = http.request(
+          {
+            hostname: 'localhost',
+            port,
+            path: '/mcp',
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${TOKEN}`,
+              'Transfer-Encoding': 'chunked',
+            },
+          },
+          (res) => {
+            res.resume();
+            res.on('end', () => resolve(res.statusCode ?? 0));
+          }
+        );
+        req.on('error', reject);
+        req.write('{"jsonrpc":"2.0",');
+        req.write('"method":"tools/list","id":1}');
+        req.end();
+      });
+      expect(status).toBe(413);
+      await server.stop();
+    });
+
+    it('accepts a POST body exactly at maxBodyBytes', async () => {
+      const body = JSON.stringify({ jsonrpc: '2.0', id: 1 });
+      const server = await startHttpServer(undefined, { maxBodyBytes: Buffer.byteLength(body) });
+      const port = getServerPort(server);
+
+      const res = await httpRequest(port, 'POST', '/mcp', {
+        headers: { Authorization: `Bearer ${TOKEN}` },
+        body,
+      });
+      // Not 413: it reaches routing (400, no valid session / not initialize).
+      expect(res.status).toBe(400);
       await server.stop();
     });
   });
@@ -1034,7 +1149,7 @@ describe('MCPServer — HTTP transport', () => {
       const server = await startHttpServer(TOKEN);
       const port = getServerPort(server);
 
-      // GET /mcp with correct token — returns 400 (missing session), not 401
+      // GET /mcp with correct token, returns 400 (missing session), not 401
       const res = await httpRequest(port, 'GET', '/mcp', {
         headers: { Authorization: `Bearer ${TOKEN}` },
       });
@@ -1132,7 +1247,7 @@ describe('MCPServer — HTTP transport', () => {
         }),
       });
 
-      // Should attempt session creation — handler mock writes 200
+      // Should attempt session creation, handler mock writes 200
       expect(res.status).toBe(200);
       await server.stop();
     });
@@ -1142,7 +1257,7 @@ describe('MCPServer — HTTP transport', () => {
       const server = await startHttpServer();
       const port = getServerPort(server);
 
-      // First request — creates a session (mock fires onsessioninitialized via setTimeout)
+      // First request, creates a session (mock fires onsessioninitialized via setTimeout)
       await httpRequest(port, 'POST', '/mcp', {
         headers: { Authorization: `Bearer ${TOKEN}` },
         body: JSON.stringify({ jsonrpc: '2.0', method: 'initialize', id: 1 }),
@@ -1151,7 +1266,7 @@ describe('MCPServer — HTTP transport', () => {
       // Wait for the setTimeout(0) in the mock to fire so the session is registered
       await new Promise<void>((resolve) => setTimeout(resolve, 20));
 
-      // Second request — should be routed to the existing session (lines 461-463)
+      // Second request, should be routed to the existing session (lines 461-463)
       const res2 = await httpRequest(port, 'POST', '/mcp', {
         headers: {
           Authorization: `Bearer ${TOKEN}`,
@@ -1183,7 +1298,7 @@ describe('MCPServer — HTTP transport', () => {
         mockHttpTransport.onclose();
       }
 
-      // Session is now cleaned up — DELETE should return 404
+      // Session is now cleaned up, DELETE should return 404
       const res = await httpRequest(port, 'DELETE', '/mcp', {
         headers: {
           Authorization: `Bearer ${TOKEN}`,
@@ -1199,7 +1314,7 @@ describe('MCPServer — HTTP transport', () => {
       const server = await startHttpServer();
       const port = getServerPort(server);
 
-      // '/' is treated identically to '/mcp' — no session → non-init body → 400
+      // '/' is treated identically to '/mcp', no session → non-init body → 400
       const res = await httpRequest(port, 'POST', '/', {
         headers: { Authorization: `Bearer ${TOKEN}` },
         body: JSON.stringify({ jsonrpc: '2.0', method: 'tools/list', id: 1 }),
@@ -1217,7 +1332,7 @@ import { tmpdir } from 'os';
 import { mkdirSync, writeFileSync, rmSync } from 'fs';
 import { join as pathJoin } from 'path';
 
-describe('MCPServer — HTTPS / TLS error paths', () => {
+describe('MCPServer, HTTPS / TLS error paths', () => {
   let tempDir: string;
 
   beforeAll(() => {
@@ -1294,7 +1409,7 @@ describe('MCPServer — HTTPS / TLS error paths', () => {
       keyPath: fakeKey,
     });
 
-    // https is mocked — server starts successfully with fake cert/key content
+    // https is mocked, server starts successfully with fake cert/key content
     await server.start();
     expect(mockHttpsCreateServer).toHaveBeenCalledWith(
       expect.objectContaining({ cert: certContent, key: keyContent }),
@@ -1304,7 +1419,7 @@ describe('MCPServer — HTTPS / TLS error paths', () => {
   });
 
   it('should throw MatimoError with openssl failure reason when execFileSync throws', async () => {
-    // No cached certs — empty temp dir, so generateSelfSignedCert falls through to createSelfSignedCertViaCli
+    // No cached certs, empty temp dir, so generateSelfSignedCert falls through to createSelfSignedCertViaCli
     const emptyCertsRoot = pathJoin(tmpdir(), `matimo-no-cache-${Date.now()}`);
     mkdirSync(emptyCertsRoot, { recursive: true });
     const cwdSpy = jest.spyOn(process, 'cwd').mockReturnValue(emptyCertsRoot);

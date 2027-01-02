@@ -1,0 +1,19 @@
+{
+  "name": "@matimo/shopify",
+  "version": "0.6.0",
+  "description": "Shopify governed write tools for Matimo, products, orders, inventory and discounts, each approval-gated.",
+  "license": "MIT",
+  "type": "module",
+  "files": [
+    "tools",
+    "skills",
+    "README.md",
+    "definition.yaml"
+  ],
+  "peerDependencies": {
+    "matimo": "workspace:*"
+  },
+  "devDependencies": {
+    "@matimo/core": "workspace:*"
+  }
+}

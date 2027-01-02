@@ -19,7 +19,7 @@ interface GetSkillSectionsResult {
 }
 
 /**
- * List a skill's sections and their token costs — thin wrapper around
+ * List a skill's sections and their token costs, thin wrapper around
  * `MatimoInstance.getSkillSections()`, exposed as an agent-callable
  * meta-tool for progressive-disclosure Level 2.5.
  *

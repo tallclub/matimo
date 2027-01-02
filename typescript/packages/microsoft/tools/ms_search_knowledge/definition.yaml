@@ -1,7 +1,7 @@
 name: ms_search_knowledge
 description: |
-  Search across Microsoft 365 content — SharePoint sites, OneDrive/SharePoint document
-  libraries, and list items — using the Microsoft Search API (POST /search/query).
+  Search across Microsoft 365 content, SharePoint sites, OneDrive/SharePoint document
+  libraries, and list items, using the Microsoft Search API (POST /search/query).
   Returns ranked hits with summaries and links, useful for grounding agent answers in
   organizational knowledge.
 version: '1.0.0'
@@ -32,7 +32,7 @@ parameters:
     type: string
     description: >-
       Optional OneDrive/SharePoint drive ID used to scope the search. Same best-effort
-      caveat as site_id — there is no dedicated drive filter in the Search API for these
+      caveat as site_id, there is no dedicated drive filter in the Search API for these
       entity types.
     required: false
 

@@ -213,7 +213,7 @@ export default async function createPage(params: Params) {
       }
     }
 
-    // All candidates failed — return last error in a structured form
+    // All candidates failed, return last error in a structured form
     if (axios.isAxiosError(lastError)) {
       type NotionError = { message?: string; code?: string; request_id?: string };
       const errData = lastError.response?.data as NotionError | undefined;
@@ -232,7 +232,7 @@ export default async function createPage(params: Params) {
     };
   }
 
-  // No candidate loop — send single request using baseBody (which may include provided properties)
+  // No candidate loop, send single request using baseBody (which may include provided properties)
   try {
     const resp = await sendRequest(baseBody);
     return {
@@ -253,7 +253,7 @@ export default async function createPage(params: Params) {
       throw new MatimoError(errData?.message || 'Notion API error', ErrorCode.EXECUTION_FAILED, details);
     }
 
-    // Non-HTTP error (network, unexpected) — wrap and throw
+    // Non-HTTP error (network, unexpected), wrap and throw
     throw new MatimoError(String(err), ErrorCode.UNKNOWN_ERROR);
   }
 }

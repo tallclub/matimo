@@ -1,7 +1,7 @@
 {
   "name": "@matimo/mailchimp",
-  "version": "0.5.0",
-  "description": "Mailchimp email marketing tools for Matimo — manage audiences, subscribers, and campaigns",
+  "version": "0.6.0",
+  "description": "Mailchimp email marketing tools for Matimo, manage audiences, subscribers, and campaigns",
   "license": "MIT",
   "type": "module",
   "files": [

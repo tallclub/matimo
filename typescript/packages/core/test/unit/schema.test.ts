@@ -79,7 +79,7 @@ describe('Schema Validation', () => {
     // e.g. `sections: { type: array, items: { type: string } }` lost its
     // items sub-schema before it ever reached the LangChain/MCP converters.
     // Those converters then fell back to an untyped array, which serializes
-    // to a JSON-schema `items` entry with no 'type' key — rejected by
+    // to a JSON-schema `items` entry with no 'type' key, rejected by
     // OpenAI's function-calling schema validator.
     it('should preserve items on an array parameter', () => {
       const param = {

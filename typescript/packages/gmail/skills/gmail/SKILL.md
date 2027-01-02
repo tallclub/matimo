@@ -1,6 +1,6 @@
 ---
 name: gmail
-description: "Complete guide to all Gmail tools — inbox management, search, sending, drafts, and attachments."
+description: "Complete guide to all Gmail tools, inbox management, search, sending, drafts, and attachments."
 version: "1.1.0"
 license: "MIT"
 metadata:
@@ -29,10 +29,10 @@ Complete guide to using Matimo's Gmail tools for sending emails, inbox managemen
 ## Authentication
 
 Gmail tools use OAuth2. Required scopes:
-- `https://www.googleapis.com/auth/gmail.readonly` — for listing/reading messages and attachments
-- `https://www.googleapis.com/auth/gmail.send` — for sending
-- `https://www.googleapis.com/auth/gmail.compose` — for drafts
-- `https://www.googleapis.com/auth/gmail.modify` — for deleting messages
+- `https://www.googleapis.com/auth/gmail.readonly`, for listing/reading messages and attachments
+- `https://www.googleapis.com/auth/gmail.send`, for sending
+- `https://www.googleapis.com/auth/gmail.compose`, for drafts
+- `https://www.googleapis.com/auth/gmail.modify`, for deleting messages
 
 Environment variable: `GMAIL_ACCESS_TOKEN` (or `GMAIL_CLIENT_ID` / `GMAIL_CLIENT_SECRET` / `GMAIL_REFRESH_TOKEN` when using the OAuth2 provider flow).
 
@@ -41,15 +41,15 @@ Environment variable: `GMAIL_ACCESS_TOKEN` (or `GMAIL_CLIENT_ID` / `GMAIL_CLIENT
 ## Sending Emails
 
 Use `gmail-send-email` with:
-- `to` (required) — recipient email or comma-separated list
-- `subject` (required) — email subject
-- `body` (required) — email body (supports HTML via `isHtml`)
-- `cc`, `bcc` — optional recipients
+- `to` (required), recipient email or comma-separated list
+- `subject` (required), email subject
+- `body` (required), email body (supports HTML via `isHtml`)
+- `cc`, `bcc`, optional recipients
 
 **Best practices:**
 - Always include a meaningful subject
 - Keep body concise; use HTML for formatting
-- Handle bounces — validate addresses before sending
+- Handle bounces, validate addresses before sending
 
 ---
 
@@ -63,7 +63,7 @@ Use `gmail-create-draft` with the same parameters as `gmail-send-email` (`to`, `
 
 ### Listing and Searching Messages
 
-`gmail-list-messages` handles both listing and search — pass Gmail's advanced query syntax via `query`, plus `labelIds`, `maxResults`, `pageToken`, and `includeSpamTrash`.
+`gmail-list-messages` handles both listing and search, pass Gmail's advanced query syntax via `query`, plus `labelIds`, `maxResults`, `pageToken`, and `includeSpamTrash`.
 
 | Operator | Example | Purpose |
 |----------|---------|---------|

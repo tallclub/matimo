@@ -29,7 +29,7 @@ interface GetSkillResult {
   resources?: BundledResources;
 }
 
-/** Path traversal detection — defense-in-depth. */
+/** Path traversal detection, defense-in-depth. */
 const UNSAFE_NAME_PATTERN = /[/\\]|\.\.|[\x00-\x1f]/;
 
 /**
@@ -80,7 +80,7 @@ function findSkillDir(skillName: string, explicitSkillsDir?: string): string | n
 }
 
 /**
- * Read a skill's content by name — Level 2 activation (SKILL.md) or
+ * Read a skill's content by name, Level 2 activation (SKILL.md) or
  * Level 3 resource access (bundled file).
  *
  * When called without `file`, returns SKILL.md content + metadata + resource listing.

@@ -107,7 +107,7 @@ export default async function matimoValidateSkill(
   if (!body || body.trim().length === 0) {
     allIssues.push({
       field: 'body',
-      message: 'SKILL.md has no instructions body — add content after the frontmatter',
+      message: 'SKILL.md has no instructions body, add content after the frontmatter',
       severity: 'warning',
     });
   }
@@ -117,7 +117,7 @@ export default async function matimoValidateSkill(
   if (lineCount > 500) {
     allIssues.push({
       field: 'body',
-      message: `SKILL.md body has ${lineCount} lines — spec recommends < 500 lines. Consider splitting into referenced files.`,
+      message: `SKILL.md body has ${lineCount} lines, spec recommends < 500 lines. Consider splitting into referenced files.`,
       severity: 'warning',
     });
   }

@@ -356,7 +356,7 @@ postgresql://user@localhost                      # Without port
 | Variable | Values | Description |
 |----------|--------|-------------|
 | `MATIMO_APPROVED_PATTERNS` | Comma-separated patterns | Pre-approved tool name patterns |
-| `MATIMO_AUTO_APPROVE` | `true` / `false` | Approves every call unseen, with a warning — throwaway environments only |
+| `MATIMO_AUTO_APPROVE` | `true` / `false` | Approves every call unseen, with a warning, throwaway environments only |
 
 ---
 

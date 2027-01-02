@@ -1,6 +1,6 @@
 ---
 name: hubspot
-description: "Complete guide to all HubSpot CRM tools — contacts, companies, deals, tickets, products, line items, pipelines, and entity management."
+description: "Complete guide to all HubSpot CRM tools, contacts, companies, deals, tickets, products, line items, pipelines, and entity management."
 version: "1.0.0"
 license: "MIT"
 metadata:
@@ -155,5 +155,5 @@ List tools take optional `limit` (max 100) and `after` (the cursor from the prev
 | 401 `Unauthorized` | Invalid token | Check `MATIMO_HUBSPOT_API_KEY` |
 | 404 `Not Found` | Invalid object ID | Verify ID exists |
 | 409 `Conflict` | Duplicate (e.g., email exists) | Search first, then create |
-| 429 `Rate limit` | Too many requests | 100 req/10 sec — implement backoff |
+| 429 `Rate limit` | Too many requests | 100 req/10 sec, implement backoff |
 | 400 `Property doesn't exist` | Wrong property name | Check HubSpot property definitions |

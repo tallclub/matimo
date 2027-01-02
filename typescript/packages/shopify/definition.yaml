@@ -1,0 +1,29 @@
+# Shopify Provider Definition
+#
+# Governed write tools only: every tool declares an explicit risk level
+# and requires_approval: true, so a human (your onApproval callback)
+# decides before any write reaches Shopify.
+#
+# Setup: Set `MATIMO_SHOPIFY_ACCESS_TOKEN` to a custom-app Admin API access token with write scopes for products, orders, inventory and price rules. Pass `shop_domain` (e.g. `my-store.myshopify.com`) on every call.
+
+name: shopify-provider
+type: provider
+version: '1.0.0'
+tags:
+  - Shopify
+  - GovernedWrites
+
+description: |
+  Shopify governed write tools for Matimo.
+
+  Setup: Set `MATIMO_SHOPIFY_ACCESS_TOKEN` to a custom-app Admin API access token with write scopes for products, orders, inventory and price rules. Pass `shop_domain` (e.g. `my-store.myshopify.com`) on every call.
+
+provider:
+  name: shopify
+  displayName: Shopify
+  # OAuth2 endpoints for hosts that run an OAuth flow; the tools
+  # themselves read a token from the environment (see setup above).
+  endpoints:
+    authorizationUrl: https://{shop}.myshopify.com/admin/oauth/authorize
+    tokenUrl: https://{shop}.myshopify.com/admin/oauth/access_token
+  documentation: https://shopify.dev/docs/api/admin-rest
