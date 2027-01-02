@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-RESPONSE SIZE GUARDRAIL — keep huge tool results out of the model's context
+RESPONSE SIZE GUARDRAIL, keep huge tool results out of the model's context
 ============================================================================
 
 Every result is measured as serialized UTF-8 JSON. Over the limit, lists and

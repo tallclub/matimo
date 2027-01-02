@@ -3,7 +3,7 @@ Response Size Guardrail
 Mirrors: packages/core/src/core/response-size-guardrail.ts
 
 Caps the size of a tool's serialized result before it reaches the caller
-(direct SDK, LangChain, CrewAI, or MCP) — a tool result with a generous
+(direct SDK, LangChain, CrewAI, or MCP), a tool result with a generous
 page size (e.g. a Slack channel history or a HubSpot contact list) would
 otherwise be returned unbounded, silently consuming the calling agent's
 entire context budget.
@@ -26,13 +26,13 @@ DEFAULT_MAX_RESPONSE_SIZE_BYTES = 262_144  # 256 KB
 
 def apply_response_size_guardrail(
     tool: ToolDefinition,
-    result: Any,  # noqa: ANN401 — a tool result is arbitrary JSON (dict/list/str/number)
+    result: Any,  # noqa: ANN401, a tool result is arbitrary JSON (dict/list/str/number)
     instance_default: int | None = None,
-) -> Any:  # noqa: ANN401 — same as `result`, above
+) -> Any:  # noqa: ANN401, same as `result`, above
     """Apply the response-size guardrail to a tool's raw execution result.
 
     Returns the result unchanged when it already fits within the effective
-    limit (the common case — this is a cheap size check, not a deep clone).
+    limit (the common case, this is a cheap size check, not a deep clone).
     """
     output_schema = getattr(tool, "output_schema", None)
     per_tool_limit = getattr(output_schema, "max_response_size", None) if output_schema else None
@@ -44,14 +44,14 @@ def apply_response_size_guardrail(
     value, truncated = _truncate_value(result, limit)
 
     # Decorate only the outermost object, exactly once, regardless of how
-    # deep the actual truncation happened — list/string fields already
+    # deep the actual truncation happened, list/string fields already
     # carry their own inline "...truncated, N of M ..." marker.
     if truncated and isinstance(value, dict):
         return {**value, "_truncated": True}
     return value
 
 
-def _byte_size_of(value: Any) -> int:  # noqa: ANN401 — arbitrary JSON value
+def _byte_size_of(value: Any) -> int:  # noqa: ANN401, arbitrary JSON value
     """Best-effort UTF-8 byte size of a value's JSON serialization.
 
     Non-serializable values (e.g. circular refs) are treated as free rather
@@ -63,7 +63,7 @@ def _byte_size_of(value: Any) -> int:  # noqa: ANN401 — arbitrary JSON value
         return 0
 
 
-def _truncate_value(value: Any, budget_bytes: int) -> tuple[Any, bool]:  # noqa: ANN401 — arbitrary JSON value
+def _truncate_value(value: Any, budget_bytes: int) -> tuple[Any, bool]:  # noqa: ANN401, arbitrary JSON value
     if _byte_size_of(value) <= budget_bytes:
         return value, False
     if isinstance(value, list):
@@ -73,7 +73,7 @@ def _truncate_value(value: Any, budget_bytes: int) -> tuple[Any, bool]:  # noqa:
     if isinstance(value, dict):
         return _truncate_object(value, budget_bytes)
     # A scalar (number/bool/None) exceeding the budget can't happen in
-    # practice — leave it untouched rather than fabricating a truncated scalar.
+    # practice, leave it untouched rather than fabricating a truncated scalar.
     return value, False
 
 
@@ -82,7 +82,7 @@ def _truncate_array(arr: list[Any], budget_bytes: int) -> tuple[list[Any], bool]
         return arr, False
 
     # Estimate average item size from a sample rather than serializing the
-    # whole array — keeps this O(sample) instead of O(items) on huge arrays.
+    # whole array, keeps this O(sample) instead of O(items) on huge arrays.
     sample_size = min(len(arr), 20)
     sample_bytes = sum(_byte_size_of(arr[i]) for i in range(sample_size))
     avg_item_bytes = max(1, sample_bytes / sample_size)
@@ -91,7 +91,7 @@ def _truncate_array(arr: list[Any], budget_bytes: int) -> tuple[list[Any], bool]
     n = min(len(arr), max(0, int((budget_bytes - marker_reserve) / avg_item_bytes)))
     sliced = arr[:n]
 
-    # Re-measure once and shrink proportionally if the estimate overshot —
+    # Re-measure once and shrink proportionally if the estimate overshot,
     # bounded to a single extra pass rather than iterating item-by-item.
     actual_bytes = _byte_size_of(sliced)
     if actual_bytes > budget_bytes and n > 0:

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-EXECUTE TOOL — DECORATOR PATTERN
+EXECUTE TOOL, DECORATOR PATTERN
 ============================================================================
 
 PATTERN: @tool Decorator
 ────────────────────────────────────────────────────────────────────────────
 Wraps Matimo tool calls in a class using the @tool("tool-name") decorator.
 The decorator intercepts method calls and routes them through Matimo
-automatically — the method body is never executed.
+automatically, the method body is never executed.
 
 Use this pattern when:
   ✅ Building class-based applications or services
@@ -18,16 +18,16 @@ Use this pattern when:
 
 SETUP:
 ────────────────────────────────────────────────────────────────────────────
-  No API key required — execute is a built-in core tool.
+  No API key required, execute is a built-in core tool.
 
 NOTE ON CROSS-PLATFORM COMMANDS:
 ────────────────────────────────────────────────────────────────────────────
   Python's `execute` tool spawns commands directly (asyncio.create_subprocess_exec,
-  no shell) — shell built-ins (`ls`, `pwd`, `echo`) aren't available, so this
+  no shell), shell built-ins (`ls`, `pwd`, `echo`) aren't available, so this
   example uses `git`, a real installed executable on every platform. Also note
   that @tool maps positional call-site arguments to a method's OWN declared
   parameter names (see _build_params() in matimo/decorators), not to any
-  default value on the method signature — a method called with no arguments
+  default value on the method signature, a method called with no arguments
   sends no params at all, regardless of a declared Python default.
 
 USAGE:
@@ -54,7 +54,7 @@ async def approve(request: ApprovalRequest) -> bool:
     execute declares requires_approval: true, so every call is shown to a human
     first. Pre-approve it for scripts and CI with MATIMO_APPROVED_PATTERNS="execute".
     """
-    print(f"\n🔒 Approval required — {request.tool_name}: {request.params.get('command')} {' '.join(request.params.get('args') or [])}")
+    print(f"\n🔒 Approval required, {request.tool_name}: {request.params.get('command')} {' '.join(request.params.get('args') or [])}")
     if not sys.stdin.isatty():
         print('   ❌ Rejected: no terminal. Pre-approve with MATIMO_APPROVED_PATTERNS="execute"')
         return False
@@ -62,7 +62,7 @@ async def approve(request: ApprovalRequest) -> bool:
 
 
 # ───────────────────────────────────────────────────────────────────────────
-# Service class — each method is auto-routed to the matching Matimo tool
+# Service class, each method is auto-routed to the matching Matimo tool
 # ───────────────────────────────────────────────────────────────────────────
 
 class CommandExecutor:
@@ -74,7 +74,7 @@ class CommandExecutor:
         Decorator auto-calls matimo.execute('execute', {...}).
 
         Args:
-            command: Command to execute (a real executable — no shell)
+            command: Command to execute (a real executable, no shell)
             timeout: Timeout in milliseconds
 
         Returns:
@@ -84,7 +84,7 @@ class CommandExecutor:
 
     @tool("execute")
     async def list_directory(self, command: str) -> dict:
-        """Run a directory-listing-equivalent command (caller supplies it —
+        """Run a directory-listing-equivalent command (caller supplies it,
         see the NOTE above: a Python default value here is never applied,
         since @tool only forwards arguments actually passed at the call site)."""
         ...
@@ -106,7 +106,7 @@ class CommandExecutor:
 
 async def main() -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Execute Tool — Decorator Pattern                  ║")
+    print("║     Execute Tool, Decorator Pattern                  ║")
     print("║     (@tool decorators for automatic execution)        ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 

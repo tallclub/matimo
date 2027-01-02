@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-CONVERT_TO_FILE TOOL — DECORATOR PATTERN
+CONVERT_TO_FILE TOOL, DECORATOR PATTERN
 ============================================================================
 
 PATTERN: @tool Decorator
 ────────────────────────────────────────────────────────────────────────────
 Wraps Matimo tool calls in a class using the @tool("tool-name") decorator.
 The decorator intercepts method calls and routes them through Matimo
-automatically — the method body is never executed.
+automatically, the method body is never executed.
 
 Use this pattern when:
   ✅ Building class-based applications or services
@@ -18,7 +18,7 @@ Use this pattern when:
 
 SETUP:
 ────────────────────────────────────────────────────────────────────────────
-  No API key required — convert_to_file is a built-in core tool.
+  No API key required, convert_to_file is a built-in core tool.
 
 USAGE:
 ────────────────────────────────────────────────────────────────────────────
@@ -46,7 +46,7 @@ async def approve(request: ApprovalRequest) -> bool:
     convert_to_file declares requires_approval: true, so every call is shown to a human
     first. Pre-approve it for scripts and CI with MATIMO_APPROVED_PATTERNS="convert_to_file".
     """
-    print(f"\n🔒 Approval required — {request.tool_name}: {request.params.get('source_format')} -> {request.params.get('target_format')}")
+    print(f"\n🔒 Approval required, {request.tool_name}: {request.params.get('source_format')} -> {request.params.get('target_format')}")
     if not sys.stdin.isatty():
         print('   ❌ Rejected: no terminal. Pre-approve with MATIMO_APPROVED_PATTERNS="convert_to_file"')
         return False
@@ -54,7 +54,7 @@ async def approve(request: ApprovalRequest) -> bool:
 
 
 # ───────────────────────────────────────────────────────────────────────────
-# Service class — each method is auto-routed to the matching Matimo tool
+# Service class, each method is auto-routed to the matching Matimo tool
 # ───────────────────────────────────────────────────────────────────────────
 
 class FileConverter:
@@ -82,7 +82,7 @@ class FileConverter:
 
 async def main() -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Convert To File Tool — Decorator Pattern            ║")
+    print("║     Convert To File Tool, Decorator Pattern            ║")
     print("║     (@tool decorators for automatic execution)          ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 

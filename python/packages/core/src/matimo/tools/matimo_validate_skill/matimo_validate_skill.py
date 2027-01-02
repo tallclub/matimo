@@ -1,4 +1,4 @@
-"""matimo_validate_skill — validate an existing skill against the Agent Skills spec."""
+"""matimo_validate_skill, validate an existing skill against the Agent Skills spec."""
 from __future__ import annotations
 
 import logging
@@ -98,13 +98,13 @@ async def run(params: dict) -> dict:  # type: ignore[type-arg]
     # Body checks (only when frontmatter was parseable)
     if not issues or not any(i["field"] == "frontmatter" for i in issues):
         if not body or not body.strip():
-            warning("body", "SKILL.md has no instructions body — add content after the frontmatter")
+            warning("body", "SKILL.md has no instructions body, add content after the frontmatter")
         else:
             line_count = len(body.split("\n"))
             if line_count > 500:
                 warning(
                     "body",
-                    f"SKILL.md body has {line_count} lines — spec recommends < 500 lines. "
+                    f"SKILL.md body has {line_count} lines, spec recommends < 500 lines. "
                     "Consider splitting into referenced files.",
                 )
 

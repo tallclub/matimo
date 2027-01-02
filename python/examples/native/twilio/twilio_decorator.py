@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-TWILIO TOOLS — DECORATOR PATTERN
+TWILIO TOOLS, DECORATOR PATTERN
 ============================================================================
-@tool decorator pattern — each method auto-routes through Matimo.
+@tool decorator pattern, each method auto-routes through Matimo.
 
 SETUP:  Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN in .env
 USAGE:  make twilio-decorator
@@ -42,7 +42,7 @@ class TwilioService:
 
 async def run() -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Twilio Tools — Decorator Pattern                   ║")
+    print("║     Twilio Tools, Decorator Pattern                   ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     for key in ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN"]:
@@ -71,7 +71,7 @@ async def run() -> None:
         data = (result or {}).get("data", result) or {}
         print(f"   Result: {str(data)[:100]}")
     else:
-        print("\n⚠️   SMS skipped — set TWILIO_TO_NUMBER in .env")
+        print("\n⚠️   SMS skipped, set TWILIO_TO_NUMBER in .env")
 
     print("\n" + "═" * 60)
     print("✨  Decorator Pattern example complete!\n")

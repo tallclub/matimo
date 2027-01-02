@@ -32,7 +32,7 @@ FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
 
 # ---------------------------------------------------------------------------
-# Fixture tool definitions (inline — fast, no I/O)
+# Fixture tool definitions (inline, fast, no I/O)
 # ---------------------------------------------------------------------------
 
 
@@ -201,3 +201,37 @@ def _reset_global_matimo_instance() -> Iterator[None]:
     set_global_matimo_instance(None)
     yield
     set_global_matimo_instance(None)
+
+
+# ---------------------------------------------------------------------------
+# CI failure visibility
+# ---------------------------------------------------------------------------
+
+_CI_FAILURES: list[tuple[str, str]] = []
+
+
+def pytest_runtest_logreport(report: pytest.TestReport) -> None:
+    if report.failed:
+        _CI_FAILURES.append((report.nodeid, report.longreprtext))
+
+
+def pytest_collectreport(report: pytest.CollectReport) -> None:
+    if report.failed:
+        _CI_FAILURES.append((report.nodeid, report.longreprtext))
+
+
+def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter) -> None:
+    # terminalreporter writes to real stdout, bypassing per-test capture,
+    # so GitHub Actions parses these as check-run annotations.
+    for nodeid, longrepr in _CI_FAILURES:
+        import os
+
+        if os.environ.get("GITHUB_ACTIONS") != "true":
+            return
+        esc = (
+            f"{nodeid}\n{longrepr}"
+            .replace("%", "%25")
+            .replace("\r", "%0D")
+            .replace("\n", "%0A")
+        )[:4000]
+        terminalreporter.write_line(f"::error title=FAILED {nodeid}::{esc}")

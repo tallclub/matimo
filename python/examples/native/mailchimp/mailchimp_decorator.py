@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-MAILCHIMP TOOLS — DECORATOR PATTERN
+MAILCHIMP TOOLS, DECORATOR PATTERN
 ============================================================================
-@tool decorator pattern — each method auto-routes through Matimo.
+@tool decorator pattern, each method auto-routes through Matimo.
 
 SETUP:  Set MAILCHIMP_API_KEY in .env (format: "abc123def456-us6")
 USAGE:  make mailchimp-decorator
@@ -48,7 +48,7 @@ class MailchimpService:
 
 async def run() -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Mailchimp Tools — Decorator Pattern                ║")
+    print("║     Mailchimp Tools, Decorator Pattern                ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     api_key = os.environ.get("MAILCHIMP_API_KEY")

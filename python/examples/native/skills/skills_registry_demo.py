@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-SKILLS FROM ANYWHERE — register, mount, select and observe skills
+SKILLS FROM ANYWHERE, register, mount, select and observe skills
 ============================================================================
 
 Skills don't have to live next to your code:
-  1. register_skill()          — push a skill fetched from a database or API
-  2. add_skill_path() + reload_skills() — mount another directory at runtime
-  3. get_skill_sections() / get_skill_content(SkillContentOptions(sections=...))
-                               — load only the part of a skill a task needs
-  4. build_skill_prompt_context() — pick the skills relevant to a request and
+  1. register_skill(): push a skill fetched from a database or API
+  2. add_skill_path() + reload_skills(), mount another directory at runtime
+  3. get_skill_sections() / get_skill_content(SkillContentOptions(sections=...)),
+                               load only the part of a skill a task needs
+  4. build_skill_prompt_context(), pick the skills relevant to a request and
                                format them for a system prompt
-  5. default_skill_write_dir + the `skill:created` event — decide where an
+  5. default_skill_write_dir + the `skill:created` event, decide where an
      agent's new skills are written, and hear about each one
 
 No API keys needed. Mirrors skills-registry-demo.ts.

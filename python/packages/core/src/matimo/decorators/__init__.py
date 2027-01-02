@@ -1,5 +1,5 @@
 """
-@tool decorator — auto-executes a method via Matimo.
+@tool decorator, auto-executes a method via Matimo.
 Mirrors: packages/core/src/decorators/tool-decorator.ts
 
 Usage:
@@ -8,7 +8,7 @@ Usage:
     class MyAgent:
         @tool('calculator')
         async def calculate(self, operation: str, a: float, b: float):
-            pass  # body is ignored — Matimo executes the named tool instead
+            pass  # body is ignored, Matimo executes the named tool instead
 """
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ def tool(tool_name: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     Method decorator that intercepts calls and executes the named Matimo tool.
 
     The decorated method's signature is used to extract parameter names.
-    The method body is ignored — Matimo dispatches the call instead.
+    The method body is ignored, Matimo dispatches the call instead.
 
     Example:
         @tool('slack_send_channel_message')

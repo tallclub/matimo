@@ -9,6 +9,7 @@ from collections.abc import Iterator
 
 from matimo.core.models import ToolDefinition
 from matimo.errors import ErrorCode, MatimoError
+from matimo.policy.denial import DenialInput, denial_details
 
 logger = logging.getLogger("matimo")
 
@@ -79,7 +80,18 @@ class ToolRegistry:
             raise MatimoError(
                 f"Tool '{name}' not found",
                 ErrorCode.TOOL_NOT_FOUND,
-                {"tool_name": name, "available": list(self._tools.keys())},
+                {
+                    "tool_name": name,
+                    "available": list(self._tools.keys()),
+                    **denial_details(
+                        DenialInput(
+                            code="tool_not_found",
+                            tool=name,
+                            reason=f"Tool '{name}' not found in registry",
+                            available_tools=list(self._tools.keys()),
+                        )
+                    ),
+                },
             )
         return tool
 

@@ -1,4 +1,4 @@
-"""Web scraper tool — crawl a website and extract the main readable content of every
+"""Web scraper tool, crawl a website and extract the main readable content of every
 same-domain page reachable from a starting URL.
 
 No headless browser: performs static HTTP GETs only, then runs a readability-style
@@ -7,7 +7,7 @@ clean plain text and/or Markdown (via markdownify). Pages that render their cont
 with client-side JavaScript will yield little or no text.
 
 The crawl is bounded by maxPages/maxDepth/maxDurationMs, restricted to the starting
-URL's hostname, paced by requestDelayMs, and honors robots.txt by default — this is a
+URL's hostname, paced by requestDelayMs, and honors robots.txt by default, this is a
 same-domain crawler, not a general-purpose scraper.
 """
 from __future__ import annotations

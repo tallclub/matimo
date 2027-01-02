@@ -49,12 +49,12 @@ def _supports_elicitation(session: Any) -> bool:  # noqa: ANN401
                 mcp_types.ClientCapabilities(elicitation=mcp_types.ElicitationCapability())
             )
         )
-    except Exception:  # noqa: BLE001 — no session / older SDK: treat as unsupported
+    except Exception:  # noqa: BLE001, no session / older SDK: treat as unsupported
         return False
 
 
 def create_elicitation_approval_callback(
-    session: Any | None,  # noqa: ANN401 — mcp ServerSession
+    session: Any | None,  # noqa: ANN401, mcp ServerSession
     related_request_id: str | int | None = None,
 ) -> ApprovalCallback:
     """

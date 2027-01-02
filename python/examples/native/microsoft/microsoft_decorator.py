@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-MICROSOFT GRAPH TOOLS — DECORATOR PATTERN
+MICROSOFT GRAPH TOOLS, DECORATOR PATTERN
 ============================================================================
-@tool decorator pattern — each method auto-routes through Matimo.
+@tool decorator pattern, each method auto-routes through Matimo.
 
 SETUP:  Set MICROSOFT_GRAPH_ACCESS_TOKEN in .env
 USAGE:  make microsoft-decorator
@@ -42,7 +42,7 @@ class MicrosoftGraphService:
 
 async def run() -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Microsoft Graph Tools — Decorator Pattern         ║")
+    print("║     Microsoft Graph Tools, Decorator Pattern         ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     if not os.environ.get("MICROSOFT_GRAPH_ACCESS_TOKEN"):
@@ -60,7 +60,7 @@ async def run() -> None:
     try:
         result = await svc.search_knowledge(query="quarterly report", top=3)
         for hit in (result.get("results") or [])[:3]:
-            print(f"   • {hit.get('name')} — {hit.get('web_url')}")
+            print(f"   • {hit.get('name')}, {hit.get('web_url')}")
     except Exception as e:  # noqa: BLE001
         print(f"   ❌ {e}")
 
@@ -68,7 +68,7 @@ async def run() -> None:
     try:
         result = await svc.get_email(top=3, filter="isRead eq false")
         for msg in (result.get("messages") or [])[:3]:
-            print(f"   • \"{msg.get('subject')}\" — from {msg.get('from')}")
+            print(f"   • \"{msg.get('subject')}\", from {msg.get('from')}")
     except Exception as e:  # noqa: BLE001
         print(f"   ❌ {e}")
 

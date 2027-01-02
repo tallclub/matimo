@@ -11,6 +11,7 @@ Uses the mcp 2.x constructor-callback Server API (see _build_server() below).
 from __future__ import annotations
 
 import fnmatch
+import hashlib
 import hmac
 import json as _json
 import logging
@@ -20,8 +21,16 @@ import sys
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from matimo.approval.handler import TrustedApproval
 from matimo.errors import ErrorCode, MatimoError
 from matimo.mcp.approval_elicitation import create_elicitation_approval_callback
+from matimo.mcp.http_hardening import (
+    assert_hitl_handler,
+    cors_origin,
+    origin_allowed,
+    validate_allowed_origins,
+    validate_max_body_bytes,
+)
 
 if TYPE_CHECKING:
     from matimo.instance import Matimo
@@ -33,9 +42,15 @@ def bearer_token_matches(auth_header: str, token: str) -> bool:
     """
     Check an Authorization header against the server's bearer token in
     constant time, so response timing reveals nothing about how much of a
-    guessed token was right. Mirrors bearerTokenMatches() in mcp-server.ts.
+    guessed token was right. Both sides are hashed first because
+    compare_digest timing can reveal length for unequal-length inputs.
+    Mirrors bearerTokenMatches() in mcp-server.ts.
     """
-    return hmac.compare_digest(auth_header.encode("utf-8"), f"Bearer {token}".encode())
+    if not auth_header:
+        return False
+    digest_header = hashlib.sha256(auth_header.encode("utf-8")).digest()
+    digest_expected = hashlib.sha256(f"Bearer {token}".encode()).digest()
+    return hmac.compare_digest(digest_header, digest_expected)
 
 
 @dataclass
@@ -79,11 +94,25 @@ class MCPServerOptions:
     # argument is supplied by the client/model, so by default (False) approval
     # is asked of the user via MCP elicitation instead.
     trust_client_approval: bool = False
-    # Policy context applied to every tool call from MCP clients — the identity
+    # Policy context applied to every tool call from MCP clients, the identity
     # and roles the operator grants this server's callers, e.g.
     # PolicyContext(agent_id="claude-desktop", roles=["admin"]) for a single-user
     # local server so matimo_approve_tool can be used. Default: none (no roles).
     context: Any | None = None
+    # HITL quarantine handler. Required when the policy enables HITL
+    # (policy_config.enable_hitl, or the wrapped instance's policy): without
+    # it the server refuses to start instead of silently denying quarantined
+    # calls. MCP elicitation decides per-call approval, not HITL quarantine.
+    # Sets the handler on the wrapped Matimo instance.
+    on_hitl: Any | None = None
+    # Exact browser origins allowed to call the HTTP transport, e.g.
+    # ["https://app.example.com"]. Default empty: any request carrying an
+    # Origin header is refused 403 (DNS-rebinding defence; no wildcard CORS).
+    # Non-browser clients send no Origin and need no entry.
+    allowed_origins: list[str] | None = None
+    # Maximum HTTP request body size in bytes. Default 1 MiB; larger POSTs
+    # are refused 413 before reaching the MCP session manager.
+    max_body_bytes: int | None = None
 
 
 class MCPServer:
@@ -105,8 +134,21 @@ class MCPServer:
     ) -> None:
         self._matimo = matimo
         self._options = options or MCPServerOptions()
+        # Fail loud on misconfiguration before serving anything (B6 + HTTP
+        # hardening): wildcard/malformed origins, a nonsensical body cap, and
+        # HITL quarantine with nobody to ask are startup errors.
+        self._allowed_origins = validate_allowed_origins(self._options.allowed_origins)
+        self._max_body_bytes = validate_max_body_bytes(self._options.max_body_bytes)
+        if self._options.on_hitl is not None:
+            set_hitl = getattr(matimo, "set_hitl_callback", None)
+            if callable(set_hitl):
+                set_hitl(self._options.on_hitl)
+        assert_hitl_handler(
+            self._hitl_enabled(),
+            self._options.on_hitl is not None or getattr(matimo, "_on_hitl", None) is not None,
+        )
         self._server: Any = None
-        # Resolved auth secrets held in memory — never written to process.env.
+        # Resolved auth secrets held in memory, never written to process.env.
         # Populated by _seed_environment_secrets() during start().
         self._resolved_secrets: dict[str, str] = {}
         self._active_token: str | None = None
@@ -115,9 +157,16 @@ class MCPServer:
         """The bearer token in force in HTTP mode (available once serving starts)."""
         return self._active_token
 
+    def _hitl_enabled(self) -> bool:
+        """True when HITL quarantine is on via the options or the wrapped instance."""
+        if getattr(self._options.policy_config, "enable_hitl", False) is True:
+            return True
+        policy = getattr(self._matimo, "_policy", None)
+        return getattr(getattr(policy, "config", None), "enable_hitl", False) is True
+
     async def start(self) -> None:
         """Start the MCP server on the configured transport."""
-        # Suppress logging in stdio mode — JSON-RPC protocol requires clean stdout/stderr.
+        # Suppress logging in stdio mode, JSON-RPC protocol requires clean stdout/stderr.
         # Mirrors the TypeScript behaviour: setGlobalMatimoLogger(createLogger({ logLevel: 'silent' }))
         if self._options.transport == "stdio":
             logging.getLogger("matimo").setLevel(logging.CRITICAL + 1)
@@ -153,7 +202,7 @@ class MCPServer:
         """Build a Server using the mcp 2.x constructor-callback registration API.
 
         The Server constructor takes on_list_tools/on_call_tool/on_list_resources/
-        on_read_resource callables directly — there is no post-construction
+        on_read_resource callables directly, there is no post-construction
         decorator to register them with, and the callbacks' wrapped return types
         (ListToolsResult, CallToolResult, ListResourcesResult, ReadResourceResult)
         are the wrapped result types mcp 2.x requires.
@@ -262,61 +311,72 @@ class MCPServer:
 
             path: str = scope.get("path", "")
             method: str = scope.get("method", "").upper()
+            headers = {
+                k.decode("latin-1").lower(): v.decode("latin-1")
+                for k, v in scope.get("headers", [])
+            }
+            origin = headers.get("origin")
 
-            # CORS preflight — respond without auth check
-            if method == "OPTIONS":
+            async def respond(
+                status: int, body: bytes, extra: list[tuple[bytes, bytes]] | None = None
+            ) -> None:
+                # CORS grant is echoed only for an allowlisted origin, never
+                # a wildcard. Vary: Origin keeps caches from replaying a grant
+                # (or a refusal) to a different origin.
+                cors = cors_origin(origin, self._allowed_origins)
+                response_headers: list[tuple[bytes, bytes]] = [
+                    (b"content-type", b"application/json"),
+                    (b"content-length", str(len(body)).encode()),
+                    (b"vary", b"Origin"),
+                ]
+                if cors is not None:
+                    response_headers.append(
+                        (b"access-control-allow-origin", cors.encode("latin-1"))
+                    )
+                response_headers.extend(extra or [])
                 await send({
                     "type": "http.response.start",
-                    "status": 204,
-                    "headers": [
-                        (b"access-control-allow-origin", b"*"),
-                        (b"access-control-allow-methods", b"GET, POST, DELETE, OPTIONS"),
-                        (b"access-control-allow-headers",
-                         b"Content-Type, Authorization, Mcp-Session-Id"),
-                        (b"access-control-max-age", b"86400"),
-                    ],
+                    "status": status,
+                    "headers": response_headers,
                 })
-                await send({"type": "http.response.body", "body": b"", "more_body": False})
+                await send({"type": "http.response.body", "body": body, "more_body": False})
+
+            # Origin check first (MCP spec DNS-rebinding defence): a browser
+            # request from a non-allowlisted origin is refused before auth,
+            # preflight and health, so a malicious page cannot drive this
+            # server or even probe it. No Origin = non-browser client.
+            if not origin_allowed(origin, self._allowed_origins):
+                await respond(403, _json.dumps({"error": "Origin not allowed"}).encode())
+                return
+
+            # CORS preflight, respond without auth check, but only grant
+            # CORS to an allowlisted origin (handled inside respond()).
+            if method == "OPTIONS":
+                await respond(204, b"", [
+                    (b"access-control-allow-methods", b"GET, POST, DELETE, OPTIONS"),
+                    (b"access-control-allow-headers",
+                     b"Content-Type, Authorization, Mcp-Session-Id"),
+                    (b"access-control-max-age", b"86400"),
+                ])
                 return
 
             # Bearer token auth (health endpoint is exempt)
             if path != "/health":
-                headers = {
-                    k.decode("latin-1").lower(): v.decode("latin-1")
-                    for k, v in scope.get("headers", [])
-                }
                 auth = headers.get("authorization", "")
                 if not bearer_token_matches(auth, mcp_token):
-                    body = _json.dumps({"error": "Unauthorized"}).encode()
-                    await send({
-                        "type": "http.response.start",
-                        "status": 401,
-                        "headers": [
-                            (b"content-type", b"application/json"),
-                            (b"content-length", str(len(body)).encode()),
-                            (b"access-control-allow-origin", b"*"),
-                        ],
-                    })
-                    await send({"type": "http.response.body", "body": body, "more_body": False})
+                    await respond(401, _json.dumps({"error": "Unauthorized"}).encode())
                     return
 
             # Health check endpoint
             if path == "/health":
                 tool_count = len(self._get_mcp_tools())
-                body = _json.dumps({"status": "ok", "tools": tool_count, "transport": "http"}).encode()
-                await send({
-                    "type": "http.response.start",
-                    "status": 200,
-                    "headers": [
-                        (b"content-type", b"application/json"),
-                        (b"content-length", str(len(body)).encode()),
-                        (b"access-control-allow-origin", b"*"),
-                    ],
-                })
-                await send({"type": "http.response.body", "body": body, "more_body": False})
+                body = _json.dumps(
+                    {"status": "ok", "tools": tool_count, "transport": "http"}
+                ).encode()
+                await respond(200, body)
                 return
 
-            # MCP protocol endpoint — only /mcp and / are valid MCP paths.
+            # MCP protocol endpoint, only /mcp and / are valid MCP paths.
             # All other paths get a 404 with a helpful message so that
             # misconfigured clients fail fast rather than silently timing out.
             if path not in ("/mcp", "/"):
@@ -324,16 +384,43 @@ class MCPServer:
                     "error": "Not found",
                     "hint": "MCP protocol endpoint is at /mcp",
                 }).encode()
-                await send({
-                    "type": "http.response.start",
-                    "status": 404,
-                    "headers": [
-                        (b"content-type", b"application/json"),
-                        (b"content-length", str(len(body)).encode()),
-                        (b"access-control-allow-origin", b"*"),
-                    ],
-                })
-                await send({"type": "http.response.body", "body": body, "more_body": False})
+                await respond(404, body)
+                return
+
+            # Body size cap: buffer the POST body (bounded by the cap) and
+            # replay it to the session manager, so a lying or absent
+            # Content-Length cannot smuggle an unbounded body past the check.
+            if method == "POST":
+                declared = headers.get("content-length", "")
+                if declared.isdigit() and int(declared) > self._max_body_bytes:
+                    await respond(413, _json.dumps({
+                        "error": "Request body too large",
+                        "max_body_bytes": self._max_body_bytes,
+                    }).encode())
+                    return
+                buffered: list[Any] = []
+                total = 0
+                while True:
+                    message = await receive()
+                    buffered.append(message)
+                    if message.get("type") != "http.request":
+                        break
+                    total += len(message.get("body", b""))
+                    if total > self._max_body_bytes:
+                        await respond(413, _json.dumps({
+                            "error": "Request body too large",
+                            "max_body_bytes": self._max_body_bytes,
+                        }).encode())
+                        return
+                    if not message.get("more_body", False):
+                        break
+
+                async def replay_receive() -> Any:  # noqa: ANN401
+                    if buffered:
+                        return buffered.pop(0)
+                    return await receive()
+
+                await session_manager.handle_request(scope, replay_receive, send)
                 return
 
             # Forward to MCP Streamable HTTP session manager
@@ -384,9 +471,9 @@ class MCPServer:
         name: str,
         arguments: dict[str, Any],
         *,
-        session: Any | None = None,  # noqa: ANN401 — mcp ServerSession
+        session: Any | None = None,  # noqa: ANN401, mcp ServerSession
         request_id: str | int | None = None,
-    ) -> list[Any] | Any:  # noqa: ANN401 — success path returns list[TextContent], error path a CallToolResult
+    ) -> list[Any] | Any:  # noqa: ANN401, success path returns list[TextContent], error path a CallToolResult
         """Execute a Matimo tool and return MCP TextContent, or a CallToolResult on error.
 
         A call that needs approval is put to the human behind ``session`` via
@@ -406,7 +493,7 @@ class MCPServer:
         matimo_approved: bool = arguments.get("_matimo_approved") is True
         clean_args = {k: v for k, v in arguments.items() if k != "_matimo_approved"}
 
-        # Get tool definition once — used for fallback secrets.
+        # Get tool definition once, used for fallback secrets.
         tool_def = self._matimo.get_tool(name)
 
         # Credentials: prefer pre-resolved secrets from startup (_seed_environment_secrets).
@@ -425,24 +512,29 @@ class MCPServer:
                 name,
                 clean_args,
                 credentials=credentials or None,
-                approved=self._options.trust_client_approval and matimo_approved,
-                on_approval=create_elicitation_approval_callback(session, request_id),
+                # Internal trusted channel: elicitation asks the human
+                # behind this MCP session, and `_matimo_approved` counts
+                # only under the operator's trust_client_approval opt-in.
+                _trusted_approval=TrustedApproval(
+                    approved=self._options.trust_client_approval and matimo_approved,
+                    on_approval=create_elicitation_approval_callback(session, request_id),
+                ),
                 context=self._options.context,
             )
             output = _json.dumps(result, indent=2, default=str)
             return [mcp_types.TextContent(type="text", text=output)]
         except MatimoError as exc:
             return self._build_error_result(mcp_types, exc.code.value, exc.details, str(exc))
-        except Exception as exc:  # noqa: BLE001 — mirrors TS: any non-MatimoError becomes UNKNOWN_ERROR
+        except Exception as exc:  # noqa: BLE001, mirrors TS: any non-MatimoError becomes UNKNOWN_ERROR
             return self._build_error_result(mcp_types, ErrorCode.UNKNOWN_ERROR.value, {}, str(exc))
 
     @staticmethod
     def _build_error_result(
-        mcp_types: Any,  # noqa: ANN401 — the MCP Server type is from an optional dependency (mcp)
+        mcp_types: Any,  # noqa: ANN401, the MCP Server type is from an optional dependency (mcp)
         code: str,
         details: dict[str, Any],
         message: str,
-    ) -> Any:  # noqa: ANN401 — return type mirrors mcp_types.CallToolResult, an optional dependency
+    ) -> Any:  # noqa: ANN401, return type mirrors mcp_types.CallToolResult, an optional dependency
         """Build an MCP CallToolResult carrying structured error data.
 
         Mirrors the catch block in mcp-server.ts's registerTool() handler:
@@ -588,5 +680,6 @@ async def create_mcp_server(
         paths,
         auto_discover=opts.auto_discover,
         policy_config=opts.policy_config,
+        on_hitl=opts.on_hitl,
     )
     return MCPServer(matimo, opts)

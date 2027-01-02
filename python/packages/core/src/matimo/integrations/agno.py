@@ -15,8 +15,8 @@ Every call still routes through ``Matimo.execute()``, so the policy engine, HITL
 quarantine and audit events apply exactly as they do everywhere else. On top of
 that, Matimo's per-call approval is mapped onto Agno's own human-in-the-loop
 flag: a tool arrives with ``requires_confirmation=True`` when its definition
-needs approval on every call (``requires_approval``, or an HTTP DELETE or
-command tool in secure mode) or its execution risk is ``high`` or ``critical``.
+needs approval on every call (``requires_approval``, or a medium-risk-or-above
+tool in secure mode) or its execution risk is ``high`` or ``critical``.
 The Agno run pauses for the human, and a call they confirm reaches Matimo as
 already approved, so they are not asked twice. A call Agno does not confirm
 (for example one whose SQL contains a destructive keyword) is still decided by
@@ -30,7 +30,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from matimo.approval.handler import definition_requires_approval
+from matimo.approval.handler import TrustedApproval, definition_requires_approval
 from matimo.integrations._async_bridge import run_coroutine_sync
 from matimo.integrations._pydantic_utils import is_secret_parameter
 from matimo.policy.risk_classifier import classify_execution_risk
@@ -42,9 +42,9 @@ if TYPE_CHECKING:
     from matimo.core.models import Parameter, PolicyContext, ToolDefinition
     from matimo.instance import Matimo
 
-# Risk levels that get Agno's `requires_confirmation=True` by default. Mirrors the
-# policy engine's own stance: `low` runs freely, `medium` is a write that most
-# callers accept, `high`/`critical` are destructive or arbitrary-execution tools.
+# Risk levels that get Agno's `requires_confirmation=True` by default, on top of
+# every tool whose definition needs approval on each call (in secure mode that
+# already covers medium-risk writes).
 DEFAULT_CONFIRM_RISK_LEVELS: tuple[RiskLevel, ...] = (RiskLevel.HIGH, RiskLevel.CRITICAL)
 
 # Parameters Agno injects itself, based on the entrypoint signature. Our entrypoints
@@ -95,6 +95,8 @@ def _parameter_to_json_schema(param: Parameter) -> dict[str, Any]:
         schema["description"] = param.description
     if param.enum:
         schema["enum"] = list(param.enum)
+    if param.pattern:
+        schema["pattern"] = param.pattern
     if param.default is not None:
         schema["default"] = param.default
 
@@ -178,7 +180,10 @@ def _make_sync_entrypoint(
                 _strip_reserved(kwargs),
                 credentials=credentials,
                 context=context,
-                approved=approved,
+                # Agno paused for a human before calling this entrypoint;
+                # that host-configured confirmation travels the internal
+                # trusted channel, not the per-call waiver.
+                _trusted_approval=TrustedApproval(approved=approved),
             )
         )
 
@@ -207,7 +212,7 @@ def _make_async_entrypoint(
             _strip_reserved(kwargs),
             credentials=credentials,
             context=context,
-            approved=approved,
+            _trusted_approval=TrustedApproval(approved=approved),
         )
 
     acall.__name__ = f"a{tool_name}"

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-MATIMO MCP — LANGCHAIN AI AGENT (UNIFIED - STDIO / HTTP / MULTI)
+MATIMO MCP, LANGCHAIN AI AGENT (UNIFIED - STDIO / HTTP / MULTI)
 ============================================================================
 
 PATTERN: True AI Agent with OpenAI + LangChain via MCP
@@ -32,15 +32,15 @@ SETUP:
 
 USAGE:
 ─────────────────────────────────────────────────────────────────────────
-  # Stdio — no server to start
+  # Stdio, no server to start
   make mcp-agent -- --stdio
   uv run python mcp/agent.py -- --stdio
 
-  # HTTP — connect to running server
+  # HTTP, connect to running server
   uv run python mcp/server_http.py &        # start server
   uv run python mcp/agent.py -- --http --token <token>
 
-  # Multi-server — merge stdio + HTTP tools
+  # Multi-server, merge stdio + HTTP tools
   uv run python mcp/agent.py -- --multi --token <token>
 
 WHAT IT DOES:
@@ -73,7 +73,7 @@ except ImportError:
 # MCP auto-discovers every installed matimo-* provider package (159 tools
 # across the example workspace), but LangChain/OpenAI rejects requests with
 # more than 128 bound tools. This demo's task only touches Slack, Gmail,
-# GitHub, and database tools — keep those first, then fill any remaining
+# GitHub, and database tools, keep those first, then fill any remaining
 # budget with whatever else MCP exposed, capped at the API limit.
 _OPENAI_TOOL_LIMIT = 128
 _PRIORITY_PREFIXES = ("slack", "gmail", "github", "postgres")

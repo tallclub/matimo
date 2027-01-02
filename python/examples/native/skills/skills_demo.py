@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-SKILLS SYSTEM DEMONSTRATION — LangChain Agent
+SKILLS SYSTEM DEMONSTRATION, LangChain Agent
 ============================================================================
 
 A REAL LangChain ReAct agent (gpt-4o-mini) that autonomously discovers and
@@ -10,17 +10,17 @@ uses Matimo's skills system, aligned with the Agent Skills specification
 
 Skills are instructional documents (SKILL.md) with YAML frontmatter that
 agents load on demand via progressive disclosure:
-  Level 1 — Metadata (name + description) loaded at startup via list
-  Level 2 — Full instructions loaded when skill is activated
-  Level 3 — Bundled resources (scripts/, references/, assets/) as needed
+  Level 1, Metadata (name + description) loaded at startup via list
+  Level 2, Full instructions loaded when skill is activated
+  Level 3, Bundled resources (scripts/, references/, assets/) as needed
 
-Missions (goal-driven — agent is NOT told which tools to call):
-  1. "Create a code review skill" — agent discovers matimo_create_skill
-  2. "What skills are available?" — agent discovers matimo_list_skills
-  3. "Read the code review skill and apply it" — agent discovers matimo_get_skill
-  4. "Create a security checklist skill" — agent creates another skill
-  5. "Validate both skills" — agent discovers matimo_validate_skill
-  6. "Apply ALL skills to review this code" — agent reads & applies multiple skills
+Missions (goal-driven, agent is NOT told which tools to call):
+  1. "Create a code review skill", agent discovers matimo_create_skill
+  2. "What skills are available?", agent discovers matimo_list_skills
+  3. "Read the code review skill and apply it", agent discovers matimo_get_skill
+  4. "Create a security checklist skill", agent creates another skill
+  5. "Validate both skills", agent discovers matimo_validate_skill
+  6. "Apply ALL skills to review this code", agent reads & applies multiple skills
 
 Followed by Phase 4: non-MCP progressive disclosure using
   get_skills_metadata() and build_relevant_skill_prompt()

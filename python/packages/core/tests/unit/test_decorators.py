@@ -114,7 +114,7 @@ class TestBuildParams:
 
 
 # ---------------------------------------------------------------------------
-# @tool decorator — async
+# @tool decorator, async
 # ---------------------------------------------------------------------------
 
 
@@ -171,7 +171,7 @@ class TestToolDecoratorAsync:
 
 
 # ---------------------------------------------------------------------------
-# @tool decorator — sync
+# @tool decorator, sync
 # ---------------------------------------------------------------------------
 
 
@@ -235,7 +235,7 @@ class TestToolDecoratorSync:
 
 
 # ---------------------------------------------------------------------------
-# @tool decorator — sync edge cases (exception and running-loop branches)
+# @tool decorator, sync edge cases (exception and running-loop branches)
 # ---------------------------------------------------------------------------
 
 
@@ -244,7 +244,7 @@ class TestToolDecoratorSyncEdgeCases:
         set_global_matimo_instance(None)  # type: ignore[arg-type]
 
     def test_sync_wrapper_no_event_loop_creates_new(self) -> None:
-        """Cover lines 72-74: except RuntimeError branch — no event loop exists."""
+        """Cover lines 72-74: except RuntimeError branch, no event loop exists."""
         from unittest.mock import patch
 
         mock_matimo = _make_matimo_mock({"result": "ok"})

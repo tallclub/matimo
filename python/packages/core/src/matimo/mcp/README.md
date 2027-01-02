@@ -159,7 +159,7 @@ result = await self._matimo.execute(
 ```
 
 If the client doesn't support elicitation, the call fails with an error that
-says so and how to configure the server — it never tells the model to re-invoke
+says so and how to configure the server, it never tells the model to re-invoke
 with `_matimo_approved`. That parameter is advertised (and honoured) only when
 the server runs with `trust_client_approval=True`, for clients that confirm
 every call with their user themselves.

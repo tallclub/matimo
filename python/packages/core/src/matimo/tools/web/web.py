@@ -1,4 +1,4 @@
-"""Web tool — fetch web content from URLs."""
+"""Web tool, fetch web content from URLs."""
 from __future__ import annotations
 
 import time

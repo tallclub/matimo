@@ -1,4 +1,4 @@
-"""matimo_search_skills — semantic search across all loaded skills."""
+"""matimo_search_skills, semantic search across all loaded skills."""
 from __future__ import annotations
 
 import logging

@@ -1,5 +1,5 @@
 """
-Matimo Factory Pattern — AI Agent with Tool Decision Making.
+Matimo Factory Pattern, AI Agent with Tool Decision Making.
 Mirrors: typescript/examples/tools/agents/factory-pattern-agent.ts
 
 The agent receives a prompt, uses OpenAI to decide which tool to use,
@@ -34,7 +34,7 @@ AGENT_TOOLS = ("calculator", "web", "matimo_search_tools")
 
 class FactoryPatternAgent:
     """
-    Factory Pattern Agent — uses OpenAI to decide which tool to call,
+    Factory Pattern Agent, uses OpenAI to decide which tool to call,
     then executes it via matimo.execute().
     """
 

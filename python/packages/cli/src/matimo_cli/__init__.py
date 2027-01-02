@@ -1,1 +1,1 @@
-"""Matimo CLI — Tool package manager & MCP server launcher."""
+"""Matimo CLI, Tool package manager & MCP server launcher."""

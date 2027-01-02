@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-CREDENTIALS EXAMPLE — MULTI-TENANT PATTERN
+CREDENTIALS EXAMPLE, MULTI-TENANT PATTERN
 ============================================================================
 
 PATTERN: Per-Execution Credential Override
@@ -22,7 +22,7 @@ Contrast with single-tenant pattern (env vars):
 
 SETUP:
 ────────────────────────────────────────────────────────────────────────────
-No .env token needed — this example uses placeholder tokens.
+No .env token needed, this example uses placeholder tokens.
 Real requests will fail (expected). To see real calls succeed, replace
 placeholder tokens with real API tokens from your service provider.
 
@@ -32,10 +32,10 @@ USAGE:
 
 KEY CONCEPTS:
 ────────────────────────────────────────────────────────────────────────────
-1. get_required_credentials(toolName) — Discover what keys a tool needs
-2. execute(name, params, credentials={...}) — Per-call credential injection
-3. Tenant isolation — Multiple tenants, same process, different tokens
-4. Credential fallback — Env vars + per-call overrides
+1. get_required_credentials(toolName), Discover what keys a tool needs
+2. execute(name, params, credentials={...}), Per-call credential injection
+3. Tenant isolation, Multiple tenants, same process, different tokens
+4. Credential fallback, Env vars + per-call overrides
 
 ============================================================================
 """
@@ -55,7 +55,7 @@ TENANTS = {
     "tenant-acme": {
         "name": "Acme Corp",
         "secrets": {
-            # These are placeholders — replace with real tokens to test
+            # These are placeholders, replace with real tokens to test
             "SLACK_BOT_TOKEN": os.environ.get("ACME_SLACK_BOT_TOKEN", "xoxb-acme-placeholder"),
         }
     },
@@ -78,10 +78,10 @@ def get_tenant_credentials(tenant_id: str) -> dict:
 
 async def main() -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║   Per-Execution Credential Override — Multi-Tenant    ║")
+    print("║   Per-Execution Credential Override, Multi-Tenant    ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
-    # ── 1. Initialize Matimo once — shared for all tenants ────────────────────
+    # ── 1. Initialize Matimo once, shared for all tenants ────────────────────
     print("🚀  Initializing Matimo (once for all tenants)…")
     matimo = await Matimo.init(auto_discover=True)
     print(f"✅  Loaded {len(matimo.list_tools())} tools\n")
@@ -90,7 +90,7 @@ async def main() -> None:
     print("🔑  Building credential manifest for all tools…")
     credential_manifest = {}
     for tool in matimo.list_tools():
-        # Note: This is pseudo-code — your SDK should have get_required_credentials()
+        # Note: This is pseudo-code, your SDK should have get_required_credentials()
         # For now, we assume tools that have "slack" in the name need SLACK_BOT_TOKEN
         if "slack" in tool.name.lower():
             credential_manifest[tool.name] = ["SLACK_BOT_TOKEN"]
@@ -124,7 +124,7 @@ async def main() -> None:
             # )
             
             # For this demo, we just show the pattern
-            print("  [Demonstration mode — real tokens would make this API call]")
+            print("  [Demonstration mode, real tokens would make this API call]")
             print("  Would execute: matimo.execute(")
             print("    'slack-list-channels',")
             print("    {'limit': 5},")

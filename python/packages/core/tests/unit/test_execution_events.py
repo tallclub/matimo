@@ -1,6 +1,6 @@
 """
 tool:executed / tool:execution_failed carry exactly the fields in
-conformance/events/execution-events.json — the same spec the TS SDK's
+conformance/events/execution-events.json, the same spec the TS SDK's
 execution-events.test.ts asserts (camelCase there, snake_case here).
 """
 from __future__ import annotations
@@ -55,6 +55,12 @@ async def _matimo(tmp_path: Path, events: list[dict[str, Any]], **kwargs: Any) -
         _write_function_tool(
             tmp_path, "boom", "high", "async def run(params):\n    raise RuntimeError('kaboom')\n"
         )
+    # soft_fail/boom are medium/high risk, so secure mode asks a reviewer;
+    # approve so these tests exercise the run events, not the gate.
+    async def approve(_request: Any) -> bool:  # noqa: ANN401
+        return True
+
+    kwargs.setdefault("on_approval", approve)
     return await Matimo.init(str(tmp_path), on_event=events.append, log_level="silent", **kwargs)
 
 

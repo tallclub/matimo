@@ -16,7 +16,7 @@ def check_bru_version() -> None:
         RuntimeError: If ``bru`` is not installed or below :data:`BRU_MIN_VERSION`.
 
     Silently skips the version comparison when the version output cannot be
-    parsed (graceful degradation — the tool is installed, which is sufficient).
+    parsed (graceful degradation, the tool is installed, which is sufficient).
     """
     if shutil.which("bru") is None:
         raise RuntimeError(
@@ -48,4 +48,4 @@ def check_bru_version() -> None:
     except RuntimeError:
         raise  # Re-raise version-too-low errors
     except Exception:  # noqa: BLE001
-        pass  # Best-effort check — if version cannot be determined, proceed
+        pass  # Best-effort check, if version cannot be determined, proceed

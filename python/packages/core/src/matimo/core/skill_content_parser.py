@@ -1,5 +1,5 @@
 """
-Skill Content Parser — Markdown heading-based section chunking.
+Skill Content Parser, Markdown heading-based section chunking.
 
 Mirrors: packages/core/src/core/skill-content-parser.ts
 
@@ -156,7 +156,7 @@ def extract_skill_content(
     """
     Selectively extract content from a parsed skill body.
 
-    Key function for context management — agents call this to get only the
+    Key function for context management, agents call this to get only the
     sections they need instead of the entire SKILL.md.
     """
     if options is None:
@@ -207,7 +207,7 @@ def extract_skill_content(
         # Include all sections in document order (pre-order tree walk),
         # respecting max_depth and max_tokens per individual section rather
         # than per top-level subtree. render_section() always renders a
-        # section's full nested subtree as one blob — budgeting at that
+        # section's full nested subtree as one blob, budgeting at that
         # granularity means a skill with a single top-level heading wrapping
         # everything is all-or-nothing: any max_tokens below the total
         # silently returns no content at all instead of a truncated prefix.
@@ -217,7 +217,7 @@ def extract_skill_content(
             rendered = f"{hashes} {section.heading}\n\n{section.content}"
             tokens = _estimate_tokens(rendered)
             if not within_budget(tokens):
-                return False  # budget exhausted — stop the whole walk
+                return False  # budget exhausted, stop the whole walk
 
             parts.append(rendered)
             current_tokens += tokens

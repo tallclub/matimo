@@ -1,5 +1,5 @@
 """
-Skill Loader — loads and validates skills from the filesystem.
+Skill Loader, loads and validates skills from the filesystem.
 
 Mirrors: packages/core/src/core/skill-loader.ts
 
@@ -145,7 +145,7 @@ def extract_skill_metadata(
     """
     Extract ONLY metadata from SKILL.md without parsing body/sections.
 
-    Optimised for listing skills — reads YAML frontmatter only.
+    Optimised for listing skills, reads YAML frontmatter only.
     Returns ``(success, summary, error)``.
     """
     frontmatter, _, error = _extract_frontmatter(content)

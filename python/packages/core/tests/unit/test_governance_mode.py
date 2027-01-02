@@ -1,7 +1,8 @@
 """
-governance_mode: "secure" (default) asks before every call to a DELETE or
-command tool that doesn't declare requires_approval; "legacy" restores the
-pre-0.2.0 default of not asking. Mirrors governance-mode.test.ts.
+governance_mode: "secure" (default) asks before every call to a
+medium-risk-or-above tool (writes, command tools) that doesn't declare
+requires_approval; "legacy" restores the earlier default of not asking.
+Mirrors governance-mode.test.ts.
 """
 from __future__ import annotations
 

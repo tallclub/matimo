@@ -1,4 +1,4 @@
-"""Read tool — read file contents with optional line ranges."""
+"""Read tool, read file contents with optional line ranges."""
 from __future__ import annotations
 
 import time

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ============================================================================
-MAILCHIMP TOOLS — LANGCHAIN REACT AGENT
+MAILCHIMP TOOLS, LANGCHAIN REACT AGENT
 ============================================================================
 Converts Mailchimp tools to LangChain StructuredTools and runs a ReAct loop.
 
@@ -30,7 +30,7 @@ load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
 async def approve(request: ApprovalRequest) -> bool:
     """Ask in the terminal before any tool call that needs approval."""
-    print(f"\n🔒  Approval required — {request.tool_name}: {request.params}")
+    print(f"\n🔒  Approval required, {request.tool_name}: {request.params}")
     if not sys.stdin.isatty():
         print(
             "    ❌  Rejected: no terminal. Pre-approve with "
@@ -45,7 +45,7 @@ DEFAULT_TASK = "Show me my Mailchimp audiences and the last 3 campaigns sent."
 
 async def run(task: str) -> None:
     print("\n╔════════════════════════════════════════════════════════╗")
-    print("║     Mailchimp Tools — LangChain ReAct Agent            ║")
+    print("║     Mailchimp Tools, LangChain ReAct Agent            ║")
     print("╚════════════════════════════════════════════════════════╝\n")
 
     for key, label in [("OPENAI_API_KEY", "OpenAI"), ("MAILCHIMP_API_KEY", "Mailchimp key")]:

@@ -1,5 +1,5 @@
 """
-TF-IDF Embedding Provider — zero-dependency semantic search.
+TF-IDF Embedding Provider, zero-dependency semantic search.
 
 Mirrors: packages/core/src/core/tfidf-embedding.ts
 
@@ -100,7 +100,7 @@ class TfIdfEmbeddingProvider:
         return [self.embed_sync(t) for t in texts]
 
     def embed_sync(self, text: str) -> list[float]:
-        """Synchronous embed — no async overhead."""
+        """Synchronous embed, no async overhead."""
         if self._dimensions == 0:
             return []
 

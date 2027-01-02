@@ -1,4 +1,4 @@
-"""matimo_get_tool_status — get the approval state and risk level of a tool."""
+"""matimo_get_tool_status, get the approval state and risk level of a tool."""
 from __future__ import annotations
 
 import hashlib
