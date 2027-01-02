@@ -6,7 +6,7 @@ search over them. Creating a new skill is approval-gated like any
 consequential write; after reload the next agent finds it by search
 and loads its content into context.
 
-Run:  pip install matimo==0.5.0 && python demo_skills.py
+Run:  pip install matimo==0.6.0 && python demo_skills.py
 Human approval answer is scripted; in production the callback is
 your Slack / dashboard / CLI prompt.
 """

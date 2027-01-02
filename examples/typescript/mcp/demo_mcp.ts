@@ -6,7 +6,7 @@
  * exact arguments. Deny blocks it; approve executes it. Skills are also
  * exposed as MCP resources (skills://...).
  *
- * Run:  npm install && npm run mcp   (matimo@0.5.0)
+ * Run:  npm install && npm run mcp   (matimo@0.6.0)
  * Billing tools in ./tools are local mocks (no network, no credentials).
  * The human's elicitation answers are scripted here (deny, then approve);
  * in Claude Desktop / Cursor a person clicks.

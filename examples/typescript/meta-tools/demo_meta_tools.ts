@@ -6,7 +6,7 @@
  * different human admin approves (HMAC-signed manifest), and only then
  * does the tool execute, still approval-gated on every call.
  *
- * Run:  npm install && npm run meta-tools   (matimo@0.5.0)
+ * Run:  npm install && npm run meta-tools   (matimo@0.6.0)
  * The created tool calls the public JSONPlaceholder API (read-only
  * GET, no credentials; unauthenticated GitHub API calls are rate
  * limited per IP and made this example flaky), so this example needs

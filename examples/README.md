@@ -12,12 +12,12 @@ Each pair shows the same governed-write story in both languages:
 
 ## Run them
 
-### Python (3.10+)
+### Python (3.11+)
 
 ```bash
 cd examples/python
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt   # matimo[mcp]==0.5.0
+pip install -r requirements.txt   # matimo[mcp]==0.6.0
 
 python approval/demo.py
 python mcp/demo_mcp.py
@@ -29,7 +29,7 @@ python skills/demo_skills.py
 
 ```bash
 cd examples/typescript
-npm install                       # matimo@0.5.0, tsx, typescript
+npm install                       # matimo@0.6.0, tsx, typescript
 
 npm run approval
 npm run mcp
@@ -45,9 +45,7 @@ non-zero if reality disagrees.
 ## Honesty notes, what is real, what is mocked
 
 - **Matimo itself is real.** These scripts run the published
-  `matimo==0.5.0` (PyPI) / `matimo@0.5.0` (npm) packages. They were
-  verified against 0.5.0; when 0.5.1 is published, bump the pins in
-  `python/requirements.txt` and `typescript/package.json`.
+  `matimo==0.6.0` (PyPI) / `matimo@0.6.0` (npm) packages.
 - **Billing tools are local mocks.** `get_order_status` and
   `issue_refund` are function tools in each example's `tools/`
   directory. No network, no credentials, no real refund. The mock
@@ -59,26 +57,17 @@ non-zero if reality disagrees.
   person clicks in their MCP client (Claude Desktop, Cursor, ...).
   The callback/elicitation receives the exact call arguments either
   way.
-- **The meta-tools example calls the real public GitHub API**
-  (read-only `GET https://api.github.com/users/octocat`), so it
-  needs network access and is subject to unauthenticated rate
-  limits. It writes the created tool, approval manifest, and (in
+- **The meta-tools example calls a real public API** (read-only GET),
+  so it needs network access: the Python script calls GitHub
+  (`api.github.com`, subject to unauthenticated rate limits) and the
+  TypeScript script calls `jsonplaceholder.typicode.com`. It writes the created tool, approval manifest, and (in
   `skills/`) a real `SKILL.md` to disk next to the script; those
   generated files are git-ignored and recreated on each run.
-- **No platform-only features are shown.** Shadow Mode /
-  observe-only, the Slack approval channel, and the dashboard are
-  Matimo.ai platform features, not OSS, and do not appear here.
-  There is also no OSS MCP *client* for governing third-party MCP
-  servers: in `mcp/`, Matimo is the server and your agent/client
-  connects to it.
+- **Not everything in 0.6.0 is shown here.** Shadow mode, the Slack
+  approval handler and governance of third-party MCP servers are in
+  the SDK but have no example in this folder. In `mcp/`, Matimo is
+  the server and your agent/client connects to it.
 - **MCP approval uses elicitation, with HITL quarantine off.** The
   MCP servers are configured with `enable_hitl=False` /
   `enableHITL: false`: with HITL quarantine on and no `on_hitl` /
-  `onHITL` callback, high-risk MCP calls are denied before the
-  elicitation approval is ever asked (verified on 0.5.0).
-- **Known 0.5.0 caveat (meta-tools):** editing an approved
-  agent-created tool's YAML on disk is not rejected on reload in
-  0.5.0; it executes toward the new URL after a generic per-call
-  approval that does not show the change. Treat approval as
-  governing creation, not as tamper-proofing the file afterwards,
-  until that is fixed.
+  `onHITL` handler, the server refuses to start.

@@ -6,7 +6,7 @@
  * consequential write; after reload the next agent finds it by search
  * and loads its content into context.
  *
- * Run:  npm install && npm run skills   (matimo@0.5.0)
+ * Run:  npm install && npm run skills   (matimo@0.6.0)
  * Human approval answer is scripted; in production the callback is
  * your Slack / dashboard / CLI prompt.
  */

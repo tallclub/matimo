@@ -7,7 +7,7 @@ corrected $42 refund is approved and executes. A routine read passes
 with no approval. Every step lands in a hash-chained audit log,
 verified at the end.
 
-Run:  pip install matimo==0.5.0 && python demo.py
+Run:  pip install matimo==0.6.0 && python demo.py
 The billing tools in ./tools are local mocks (no network, no
 credentials). Approver decisions are scripted (deny, then approve) for
 repeatability; in production this callback is your Slack / dashboard /
