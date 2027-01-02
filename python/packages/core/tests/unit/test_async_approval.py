@@ -152,6 +152,21 @@ execution:
   command: echo
   args: ['mandatory-ran']
 """,
+    "refund_q/definition.yaml": """name: refund_q
+version: '1.0.0'
+risk: medium
+requires_approval: true
+description: Quarantined refund
+parameters:
+  amount:
+    type: number
+    description: Amount
+    required: true
+execution:
+  type: function
+  code: './refund_q.py'
+""",
+    "refund_q/refund_q.py": "def run(params):\n    return {'success': True, 'amount': params['amount']}\n",
     "old_tool/definition.yaml": """name: old_tool
 version: '1.0.0'
 description: Deprecated tool
@@ -460,6 +475,46 @@ async def test_mandatory_human_resume_asks_host_and_refusal_keeps_approval(
     assert len(calls) == 1
     view = matimo.get_async_approval_status(ticket.approval_id)
     assert view is not None and view.status == "consumed"
+
+
+async def test_param_bound_resume_does_not_unquarantine_other_params(
+    tmp_path: Path,
+) -> None:
+    from matimo.policy.types import PolicyConfig, RiskLevel
+
+    async def approve(request: Any) -> bool:  # noqa: ANN401
+        return True
+
+    matimo = await _init(
+        tmp_path,
+        policy_config=PolicyConfig(enable_hitl=True, hitl_min_risk_level=RiskLevel.MEDIUM),
+        # Per-call approver always approves, so quarantine is the only
+        # gate that can refuse the direct executions below.
+        on_approval=approve,
+    )
+    # Quarantined: direct execution is refused (no HITL callback).
+    with pytest.raises(MatimoError, match="quarantine|Human approval denied"):
+        await matimo.execute("refund_q", {"amount": 42})
+    assert matimo.preflight("refund_q", {"amount": 42}).code == "quarantine_approval_required"
+
+    ticket = matimo.request_async_approval(
+        "refund_q",
+        {"amount": 42},
+        context=PolicyContext(agent_id="agent-7"),
+        approver="ops-lead",
+    )
+    matimo.approve_async_approval(ticket.approval_id, ticket.token, approver="ops-lead")
+    result = await matimo.resume_async_approval(ticket.approval_id, ticket.token)
+    assert result["amount"] == 42
+
+    # The approval was bound to amount=42. It must not have written a
+    # permanent manifest approval: other params (and the same params
+    # without a fresh approval) stay quarantined, and preflight agrees.
+    with pytest.raises(MatimoError, match="quarantine|Human approval denied"):
+        await matimo.execute("refund_q", {"amount": 9999})
+    with pytest.raises(MatimoError, match="quarantine|Human approval denied"):
+        await matimo.execute("refund_q", {"amount": 42})
+    assert matimo.preflight("refund_q", {"amount": 9999}).code == "quarantine_approval_required"
 
 
 def test_limit_approver_identity_is_caller_supplied_name() -> None:

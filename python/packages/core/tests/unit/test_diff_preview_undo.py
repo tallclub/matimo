@@ -208,6 +208,36 @@ async def matimo(tmp_path: Path) -> Any:  # noqa: ANN401
         },
     )
 
+    _write_tool(
+        tmp_path,
+        "guarded_undo",
+        "\n".join(
+            [
+                "name: guarded_undo",
+                "version: '1.0.0'",
+                "risk: medium",
+                "requires_approval: true",
+                "description: Write with a code undo hook",
+                "execution:",
+                "  type: function",
+                "  code: './guarded_undo.py'",
+                "undo:",
+                "  code: './guarded_undo_hook.py'",
+                "  description: Reverse the write",
+                "",
+            ]
+        ),
+        {
+            "guarded_undo.py": "def run(params):\n    return {'success': True, **params}\n",
+            "guarded_undo_hook.py": (
+                f"MARKER = {str(tmp_path / 'guarded-undo-ran.txt')!r}\n"
+                "def run(payload):\n"
+                "    open(MARKER, 'w').write('ran')\n"
+                "    return {'success': True, 'undone': True}\n"
+            ),
+        },
+    )
+
     events: list[dict[str, Any]] = []
     approvals: list[Any] = []
 
@@ -225,6 +255,7 @@ async def matimo(tmp_path: Path) -> Any:  # noqa: ANN401
     instance.approvals = approvals  # type: ignore[attr-defined]
     instance.store = store  # type: ignore[attr-defined]
     instance.marker = tmp_path / "preview-hook-ran.txt"  # type: ignore[attr-defined]
+    instance.guarded_marker = tmp_path / "guarded-undo-ran.txt"  # type: ignore[attr-defined]
     instance.tools_dir = tmp_path  # type: ignore[attr-defined]
     return instance
 
@@ -295,6 +326,36 @@ async def test_undo_runs_compensating_tool_through_gates_once(matimo: Any) -> No
     with pytest.raises(MatimoError) as excinfo:
         await matimo.undo(receipt.execution_id)
     assert excinfo.value.code == ErrorCode.UNDO_NOT_AVAILABLE
+
+
+async def test_undo_code_goes_through_approval_gate(matimo: Any) -> None:  # noqa: ANN401
+    receipt = await matimo.execute_tracked("guarded_undo", {"id": "r9"})
+    assert receipt.undoable is True
+
+    async def deny(request: Any) -> bool:  # noqa: ANN401
+        return False
+
+    # Host approver now denies. A caller-supplied approved=True waiver
+    # must not resurrect the undo in secure mode either.
+    matimo.set_approval_callback(deny)
+    try:
+        with pytest.raises(MatimoError, match="rejected|denied"):
+            await matimo.undo(receipt.execution_id)
+        with pytest.raises(MatimoError, match="rejected|denied"):
+            await matimo.undo(receipt.execution_id, approved=True)
+    finally:
+
+        async def approve(request: Any) -> bool:  # noqa: ANN401
+            matimo.approvals.append(request)
+            return True
+
+        matimo.set_approval_callback(approve)
+    assert not matimo.guarded_marker.exists()
+    assert receipt.execution_id in [r.execution_id for r in matimo.list_undoable()]
+
+    result = await matimo.undo(receipt.execution_id)
+    assert result["undone"] is True
+    assert matimo.guarded_marker.exists()
 
 
 async def test_undo_unknown_execution(matimo: Any) -> None:  # noqa: ANN401

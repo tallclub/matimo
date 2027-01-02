@@ -16,7 +16,7 @@ A **real LangChain ReAct agent** (gpt-4o-mini) that **autonomously discovers** t
 | `pnpm policy:response-size` | `response-size-demo.ts` | The response-size guardrail: `output_schema.max_response_size`, `defaultMaxResponseSize`, and the `_truncated` marker |
 | `pnpm policy:shadow` | `shadow-mode-demo.ts` | `enforcement: 'shadow'`: allowed calls execute for real, approval-required and policy-denied calls are withheld and returned as shadow decisions, no approver is asked, every decision lands in the audit log with redacted params |
 | `pnpm policy:diff-preview-undo` | `diff-preview-undo-demo.ts` | `preview:`/`undo:` declarations, the diff in the approval request, `preview()`, `executeTracked()`, gated once-only `undo()` |
-| `pnpm policy:delegation-idempotency` | `delegation-idempotency-demo.ts` | Attenuated `delegate()` grants, widening refusal, idempotency-key replay and conflict |
+| `pnpm policy:idempotency` | `idempotency-demo.ts` | Idempotency-key replay, conflict, and per-caller scoping |
 
 ## What It Proves
 

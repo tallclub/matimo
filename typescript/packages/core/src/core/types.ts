@@ -300,12 +300,6 @@ export interface ExecuteOptions {
   /** Internal: host-integration approval channel. Not public API. */
   [TRUSTED_APPROVAL_OPTION]?: TrustedApprovalOptions;
   /**
-   * Amount charged against the instance's `budgetGuard` spend caps for
-   * this call. Defaults to a numeric `params.amount` when present, else 0.
-   * A non-finite, negative or non-numeric amount fails the call closed.
-   */
-  budgetAmount?: number;
-  /**
    * Idempotency key for this call. A retry with the same key and params
    * replays the first result instead of executing again (and skips
    * approval, the first call already asked); a concurrent duplicate

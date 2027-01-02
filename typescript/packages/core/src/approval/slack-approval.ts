@@ -11,14 +11,90 @@
  * button payload to `handleAction`. `requiresRealSlackToken` on each client
  * says which mode you are in, the mock never pretends to be live.
  *
+ * WARNING, signature verification is the host's job: `handleAction` trusts
+ * the payload object it is given and does NOT verify that it came from
+ * Slack. Before calling it in live mode, the host endpoint MUST verify the
+ * `x-slack-signature` header against the raw request body and the Slack
+ * app signing secret (not the bot token), for example with
+ * `verifySlackSignature(...)` below, and reject the request when
+ * verification fails. Without that check, anyone who can reach the
+ * endpoint and learn or guess a request id can forge an approval. Request
+ * ids are random UUIDs, not sequential, but that is defence in depth, not
+ * a substitute for signature verification.
+ *
  * Mirrors python/packages/core/src/matimo/approval/slack_approval.py.
  */
 
+import { createHmac, randomUUID, timingSafeEqual } from 'crypto';
+
 import type { ApprovalCallback, ApprovalRequest } from './approval-handler.js';
 import { redactSecrets } from '../policy/audit-sink.js';
+import { normalizeApprovalPreview, previewSummaryLines } from './channels.js';
 
 export const SLACK_APPROVE_ACTION = 'matimo_approve';
 export const SLACK_DENY_ACTION = 'matimo_deny';
+
+/** Default replay window for Slack signatures, in seconds (Slack guidance). */
+export const SLACK_SIGNATURE_TOLERANCE_SECONDS = 300;
+
+export interface VerifySlackSignatureOptions {
+  /** Slack app signing secret. This is not the bot token. */
+  signingSecret: string;
+  /** Value of the `x-slack-signature` header, for example `v0=...`. */
+  signature: string | undefined | null;
+  /** Value of the `x-slack-request-timestamp` header (Unix seconds). */
+  timestamp: string | number | undefined | null;
+  /**
+   * Exact raw request body bytes as received. Do not parse and
+   * re-serialise the JSON or form payload first: the signature covers the
+   * raw bytes, and re-serialisation changes them.
+   */
+  rawBody: string | Buffer | Uint8Array;
+  /** Replay window in seconds. Default 300. Must be finite and >= 0. */
+  toleranceSeconds?: number;
+  /** Current Unix time in seconds. Injectable for tests. */
+  nowSeconds?: number;
+}
+
+/**
+ * Verify a Slack interactivity request signature (`x-slack-signature`).
+ *
+ * The host endpoint MUST call this (or an equivalent check) on the raw
+ * request body before forwarding any payload to
+ * `SlackApprovalHandler.handleAction`, and MUST reject the request when
+ * this returns false. `handleAction` itself performs no signature
+ * verification. Returns false, never throws, for a missing or empty
+ * signing secret, a missing or malformed signature or timestamp, a stale
+ * or future timestamp outside the tolerance window, or a signature that
+ * does not match. The comparison is constant time.
+ *
+ * Mirrors verify_slack_signature in slack_approval.py.
+ */
+export function verifySlackSignature(options: VerifySlackSignatureOptions): boolean {
+  const tolerance = options.toleranceSeconds ?? SLACK_SIGNATURE_TOLERANCE_SECONDS;
+  if (!options.signingSecret || !Number.isFinite(tolerance) || tolerance < 0) return false;
+  if (typeof options.signature !== 'string') return false;
+  const match = /^v0=([0-9a-fA-F]{64})$/.exec(options.signature.trim());
+  if (!match) return false;
+  const timestampText =
+    typeof options.timestamp === 'number'
+      ? String(options.timestamp)
+      : typeof options.timestamp === 'string'
+        ? options.timestamp.trim()
+        : '';
+  if (!/^\d+$/.test(timestampText)) return false;
+  const timestamp = Number(timestampText);
+  const now = options.nowSeconds ?? Math.floor(Date.now() / 1000);
+  if (!Number.isFinite(now) || Math.abs(now - timestamp) > tolerance) return false;
+  const body =
+    typeof options.rawBody === 'string' ? Buffer.from(options.rawBody, 'utf8') : options.rawBody;
+  const expected = createHmac('sha256', options.signingSecret)
+    .update(`v0:${timestampText}:`, 'utf8')
+    .update(body)
+    .digest();
+  const provided = Buffer.from(match[1], 'hex');
+  return provided.length === expected.length && timingSafeEqual(provided, expected);
+}
 
 export interface SlackPostMessage {
   channel: string;
@@ -108,6 +184,11 @@ export function buildSlackApprovalBlocks(
   const lines = [header];
   if (request.description) lines.push(request.description);
   if (request.riskLevel) lines.push(`Risk: *${request.riskLevel}*`);
+  if (request.requesterId) lines.push(`Requester: ${request.requesterId}`);
+  const preview = normalizeApprovalPreview(request.preview);
+  if (preview) {
+    lines.push(...previewSummaryLines(preview).slice(0, 12));
+  }
   lines.push('```' + params + '```');
   return [
     { type: 'section', text: { type: 'mrkdwn', text: lines.join('\n') } },
@@ -147,6 +228,11 @@ export interface SlackApprovalOptions {
   approverIds?: string[];
   /** Seconds to wait for a click before denying (default 3600). */
   timeoutSeconds?: number;
+  /**
+   * Custom request id generator. Default is a random UUID. A custom
+   * generator must also return unguessable ids: sequential ids let an
+   * attacker who reaches an unverified endpoint guess pending requests.
+   */
   idGen?: () => string;
   onDecision?: (info: { requestId: string; userId: string; approved: boolean }) => void;
 }
@@ -162,10 +248,12 @@ interface Pending {
  * Posts approval requests to Slack and resolves them from button clicks.
  * `callback` plugs into Matimo as `onApproval`; your Slack interactivity
  * endpoint (live mode) or your test (mock mode) calls `handleAction`.
+ * In live mode the endpoint MUST verify `x-slack-signature` on the raw
+ * request body first (see `verifySlackSignature`): `handleAction` does
+ * not verify signatures and trusts the payload it is handed.
  */
 export class SlackApprovalHandler {
   private readonly pending = new Map<string, Pending>();
-  private counter = 0;
 
   constructor(private readonly options: SlackApprovalOptions) {
     const timeout = options.timeoutSeconds ?? 3600;
@@ -184,7 +272,7 @@ export class SlackApprovalHandler {
   }
 
   readonly callback: ApprovalCallback = async (request) => {
-    const requestId = this.options.idGen?.() ?? `req-${++this.counter}`;
+    const requestId = this.options.idGen?.() ?? `req-${randomUUID()}`;
     const timeoutMs = (this.options.timeoutSeconds ?? 3600) * 1000;
     const decision = new Promise<boolean>((resolve) => {
       const timer = setTimeout(() => {
@@ -215,6 +303,11 @@ export class SlackApprovalHandler {
    * Resolve a pending request from a Slack button payload.
    * Returns false (and changes nothing) for unknown requests, unknown
    * actions, or users outside `approverIds`, a stray click never approves.
+   *
+   * WARNING: this does not verify the Slack signature. In live mode the
+   * host MUST verify `x-slack-signature` against the raw request body
+   * (see `verifySlackSignature`) before calling this, or anyone who can
+   * reach the endpoint can forge an approval payload.
    */
   handleAction(payload: SlackActionPayload): boolean {
     const action = payload.actions?.[0];

@@ -117,5 +117,5 @@ Matimo ships a first-party MCP server (stdio and Streamable HTTP transports) exp
 - Don't bypass the policy engine when generating code that calls Matimo, route through `matimo.execute(...)`, not raw provider SDKs, when Matimo is already a dependency.
 - Shadow mode (`enforcement: 'shadow'` / `enforcement="shadow"`) observes gate decisions without asking an approver, but allowed calls still execute for real, never describe it as a dry run, and never confuse the OSS behaviour with the hosted platform's Shadow Mode.
 - Diff preview + undo (`preview:`/`undo:` in tool YAML): preview is pure/declarative, `preview.code` is never executed, so no user code runs before the approve/deny decision; approvers see the declarative diff, and `undo()` runs the compensating action through the same gates, never describe undo as bypassing approval, and never claim it survives a restart (records are in-memory).
-- Attenuated delegation (`matimo.delegate(...)`) only narrows: never widen a child grant, and never let caller-supplied context override the delegated identity. Idempotency-key replays skip approval because the first call already asked, say so when describing them.
+- Idempotency-key replays skip approval because the first call already asked, say so when describing them. Keys are scoped to the calling principal.
 - Don't invent CLI subcommands that aren't listed above.

@@ -184,6 +184,32 @@ describe('diff preview + undo instance behaviour', () => {
       }
     );
 
+    writeTool(
+      'guarded_undo',
+      [
+        'name: guarded_undo',
+        "version: '1.0.0'",
+        'risk: medium',
+        'requires_approval: true',
+        'description: Write with a code undo hook',
+        'execution:',
+        '  type: function',
+        "  code: './guarded_undo.js'",
+        'undo:',
+        "  code: './guarded_undo_hook.js'",
+        '  description: Reverse the write',
+        '',
+      ].join('\n'),
+      {
+        'guarded_undo.js': 'module.exports = async (params) => ({ success: true, ...params });\n',
+        'guarded_undo_hook.js':
+          `const fs = require('fs'); const path = require('path');\n` +
+          `module.exports = async () => { fs.writeFileSync(` +
+          `path.join(${JSON.stringify(toolDir)}, 'guarded-undo-ran.txt'), 'ran'); ` +
+          `return { success: true, undone: true }; };\n`,
+      }
+    );
+
     approvals = [];
     matimo = await MatimoInstance.init({
       toolPaths: [toolDir],
@@ -290,6 +316,35 @@ describe('diff preview + undo instance behaviour', () => {
     await expect(matimo.undo(receipt.executionId)).rejects.toMatchObject({
       code: 'UNDO_NOT_AVAILABLE',
     });
+  });
+
+  it('undo.code goes through the approval gate: refused without approval, hook never runs', async () => {
+    const marker = path.join(toolDir, 'guarded-undo-ran.txt');
+    fs.rmSync(marker, { force: true });
+    const receipt = await matimo.executeTracked('guarded_undo', { id: 'r9' });
+    expect(receipt.undoable).toBe(true);
+
+    // Host approver now denies. A caller-supplied approved:true waiver
+    // must not resurrect the undo in secure mode either.
+    matimo.setApprovalCallback(async () => false);
+    try {
+      await expect(matimo.undo(receipt.executionId)).rejects.toThrow(/rejected|denied/i);
+      await expect(matimo.undo(receipt.executionId, { approved: true })).rejects.toThrow(
+        /rejected|denied/i
+      );
+    } finally {
+      matimo.setApprovalCallback(async (request) => {
+        approvals.push(request);
+        return true;
+      });
+    }
+    expect(fs.existsSync(marker)).toBe(false);
+    // Refused undo leaves the execution undoable.
+    expect(matimo.listUndoable().map((r) => r.executionId)).toContain(receipt.executionId);
+
+    const result = (await matimo.undo(receipt.executionId)) as { undone: boolean };
+    expect(result.undone).toBe(true);
+    expect(fs.existsSync(marker)).toBe(true);
   });
 
   it('undo() of an unknown execution throws UNDO_NOT_AVAILABLE', async () => {

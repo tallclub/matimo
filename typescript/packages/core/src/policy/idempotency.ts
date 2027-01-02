@@ -25,7 +25,7 @@
  * key + different params is a conflict, not a second execution.
  *
  * Mirrors policy/idempotency.py; both assert
- * conformance/policy/delegation-idempotency.json.
+ * conformance/policy/idempotency.json.
  */
 
 import { createHash } from 'crypto';
@@ -40,8 +40,6 @@ export function paramsFingerprint(params: Record<string, unknown>): string {
 
 /** Metadata keys that identify a principal (stable across retries). */
 const PRINCIPAL_METADATA_KEYS = [
-  'delegationId',
-  'delegation_id',
   'userId',
   'user_id',
   'tenantId',
@@ -57,7 +55,7 @@ const PRINCIPAL_METADATA_KEYS = [
 /**
  * Opaque scope for an idempotency key: SHA-256 over the caller's
  * identity (agent, roles, environment, identity metadata such as the
- * delegation id) and a hash of any per-call credentials. Two callers
+ * tenant id) and a hash of any per-call credentials. Two callers
  * that differ in any of these never share a record; credential values
  * themselves are never stored, only their hash inside this scope.
  * A context-less host call scopes to a fixed anonymous principal,

@@ -192,6 +192,61 @@ async def test_deep_redaction_nested_secrets_never_reach_payload() -> None:
     assert "Ada" in body
 
 
+async def test_callback_forwards_preview_risk_requester_to_every_channel() -> None:
+    from matimo.policy.preview import DiffPreview, PreviewChange
+    from matimo.policy.types import RiskLevel
+
+    approval_request = ApprovalRequest(
+        tool_name="delete_user",
+        description="Delete a user",
+        params={"id": 1},
+        risk_level=RiskLevel.HIGH,
+        requester_id="agent-7",
+        preview=DiffPreview(
+            tool_name="delete_user",
+            summary="Delete user 1 (ada@example.com)",
+            changes=[
+                PreviewChange(
+                    path="user.status", kind="update", before="active", after="deleted",
+                    has_before=True, has_after=True,
+                ),
+                PreviewChange(path="user.password", kind="set", after="hunter2", has_after=True),
+            ],
+            reversible=False,
+            declared=True,
+        ),
+    )
+    senders = [FakeSender(True) for _ in range(4)]
+    channels = [
+        EmailApprovalChannel(to="ops@example.com", sender=senders[0]),
+        TeamsApprovalChannel(webhook_url="https://example.com/hook", sender=senders[1]),
+        TelegramApprovalChannel(chat_id="1", sender=senders[2]),
+        MobilePushApprovalChannel(device_tokens=["t"], sender=senders[3]),
+    ]
+    for sender, channel in zip(senders, channels, strict=True):
+        assert await create_approval_callback(channel)(approval_request) is True
+        payload = sender.payloads[0]
+        text = json.dumps(payload)
+        assert "Delete user 1 (ada@example.com)" in text
+        assert "user.status" in text and "active" in text and "deleted" in text
+        assert "high" in text and "agent-7" in text
+        assert "hunter2" not in text
+        assert payload["risk_level"] == "high"
+        assert payload["requester_id"] == "agent-7"
+        assert payload["preview"]["summary"] == "Delete user 1 (ada@example.com)"
+        assert len(payload["preview"]["changes"]) == 2
+    # Human-readable lines, not only structured fields.
+    assert "Risk: high" in senders[0].payloads[0]["body"]
+    assert "Requester: agent-7" in senders[0].payloads[0]["body"]
+    assert "Preview: Delete user 1" in senders[0].payloads[0]["body"]
+    assert "Preview: Delete user 1" in senders[2].payloads[0]["text"]
+    assert "Preview: Delete user 1" in senders[3].payloads[0]["body"]
+    push_data = senders[3].payloads[0]["data"]
+    assert push_data["risk_level"] == "high"
+    assert push_data["requester_id"] == "agent-7"
+    assert push_data["preview"]
+
+
 def test_deep_redaction_circular_and_over_deep_bounded() -> None:
     circular: dict = {"name": "x"}
     circular["self"] = circular

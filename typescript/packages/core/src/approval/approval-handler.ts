@@ -228,6 +228,15 @@ export const TRUSTED_APPROVAL_OPTION: unique symbol = Symbol('matimo.trustedAppr
 export interface TrustedApprovalOptions {
   approved?: boolean;
   onApproval?: ApprovalCallback;
+  /**
+   * One-call quarantine waiver: this exact call may pass a
+   * `pending_approval` policy decision without a HITL prompt and
+   * without writing a permanent approval-manifest record. Set only by
+   * `resumeAsyncApproval`, where a human approved these exact params;
+   * it must never unquarantine the tool for other calls. Policy
+   * denials and voided tool approvals still block the call.
+   */
+  quarantineApproved?: boolean;
 }
 
 /**

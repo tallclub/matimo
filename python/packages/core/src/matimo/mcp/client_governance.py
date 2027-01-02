@@ -94,11 +94,52 @@ _WRITE_TOKENS = frozenset(
         "invoke",
     }
 )
+# State-changing verbs that are not plain writes. These win over a read
+# word anywhere else in the name: ``disable_user_lookup``,
+# ``reset_password_check`` and ``reboot_server_query`` change state even
+# though they end in lookup/check/query, so they must never rate low
+# just because a read token is present.
+_STATE_CHANGING_TOKENS = frozenset(
+    {
+        "disable", "enable", "activate", "deactivate", "suspend", "unsuspend",
+        "resume", "pause", "lock", "unlock", "block", "unblock",
+        "ban", "unban", "reset", "reboot", "shutdown", "kill",
+        "rotate", "expire", "invalidate", "refresh", "renew", "extend",
+        "assign", "unassign", "attach", "detach", "connect", "disconnect",
+        "link", "unlink", "sync", "import", "restore", "backup",
+        "migrate", "upgrade", "downgrade", "install", "uninstall", "configure",
+        "provision", "deprovision", "onboard", "offboard", "enroll", "unenroll",
+        "register", "deregister", "verify", "confirm", "reject", "deny",
+        "accept", "decline", "sign", "authorize", "authenticate", "login",
+        "logout", "impersonate", "escalate", "promote", "demote", "change",
+        "modify", "alter", "replace", "swap", "toggle", "switch",
+        "mark", "flag", "unflag", "pin", "unpin", "mute",
+        "unmute", "follow", "unfollow", "subscribe", "unsubscribe", "join",
+        "leave", "claim", "release", "reserve", "process", "fulfill",
+        "ship", "generate", "force",
+    }
+)
 _READ_TOKENS = frozenset(
     {"get", "list", "search", "read", "fetch", "find", "describe", "show", "view", "check", "lookup", "query", "count"}
 )
 # Concatenated names (``sendpayment``) hide tokens; check the squashed name too.
 _SQUASHED_HIGH = ("payment", "refund", "payout", "chargeback", "wiretransfer")
+# Squashed state-changing verbs. Long, distinctive verbs match anywhere
+# in a concatenated name (``userdisablelookup``); short verbs only match
+# as a prefix, so ``blockchain_lookup``, ``bank_account_lookup``,
+# ``skill_search`` and ``preset_lookup`` are not misread as lock/ban/
+# kill/reset.
+_SQUASHED_STATE_ANYWHERE = (
+    "disable", "deactivate", "suspend", "reboot", "shutdown", "invalidate",
+    "impersonate", "deprovision", "offboard", "unenroll", "disconnect",
+    "unsubscribe", "deregister", "authenticate",
+)
+_SQUASHED_STATE_PREFIX_EXCEPTIONS = ("blockchain", "bank", "locksmith", "skill", "preset")
+_SQUASHED_STATE_PREFIX = (
+    "enable", "activate", "lock", "unlock", "block", "unblock", "ban",
+    "unban", "reset", "kill", "rotate", "expire", "refresh", "provision",
+    "onboard", "enroll", "verify", "authorize", "escalate", "toggle", "force",
+)
 
 
 def _name_tokens(name: str) -> list[str]:
@@ -108,6 +149,27 @@ def _name_tokens(name: str) -> list[str]:
     return [t for t in re.split(r"[^a-z]+", spaced.lower()) if t]
 
 
+def _token_matches_verb(token: str, verbs: frozenset[str]) -> bool:
+    """True when a token is a verb in ``verbs``, allowing common
+    inflections: ``disabling``, ``resets``, ``resetting``, ``rebooted``,
+    ``creating``, ``deleting``. A read suffix must not hide an inflected
+    state verb. Mirrors tokenMatchesVerb in client-governance.ts.
+    """
+    if token in verbs:
+        return True
+    candidates: set[str] = set()
+    # Only -ing/-ed inflections: stripping -s would turn noun plurals
+    # like ``issues`` in ``search_issues`` into the write verb ``issue``.
+    for suffix in ("ing", "ed"):
+        if len(token) > len(suffix) + 2 and token.endswith(suffix):
+            stem = token[: -len(suffix)]
+            candidates.add(stem)
+            candidates.add(stem + "e")
+            if len(stem) > 2 and stem[-1] == stem[-2]:
+                candidates.add(stem[:-1])
+    return bool(candidates.intersection(verbs))
+
+
 def classify_mcp_tool_risk(tool: McpToolInfo) -> RiskLevel:
     """
     Classify a third-party MCP tool. Name heuristics first, server annotations
@@ -115,29 +177,47 @@ def classify_mcp_tool_risk(tool: McpToolInfo) -> RiskLevel:
     ``readOnlyHint`` can never lower the risk a payment/write/destructive name
     implies, and it cannot make an unrecognised tool low either, unknown
     tools are medium (approval-gated by default), never assumed read-only.
-    ``destructiveHint`` only ever raises risk. The one way to low is a
-    read-shaped name with no write/payment/destructive token anywhere in it
-    (``list_payments`` reads; ``send_payment`` and ``get_and_update_user`` ask).
-    Operator ``risk_overrides`` remain the explicit, trusted way to reclassify.
+    ``destructiveHint`` only ever raises risk. A state-changing verb anywhere
+    in the name wins over a read word anywhere else in it:
+    ``disable_user_lookup``, ``reset_password_check`` and
+    ``reboot_server_query`` ask, even though they end in lookup/check/query.
+    The one way to low is a read-shaped name with no state-changing, write,
+    payment or destructive token anywhere in it (``list_payments`` and
+    ``user_lookup`` read; ``send_payment`` and ``get_and_update_user`` ask).
+    Operator ``risk_overrides`` remain the explicit, trusted way to
+    reclassify a name the heuristics misread.
     Mirrors classifyMcpToolRisk in client-governance.ts.
     """
     annotations = tool.annotations or {}
     tokens = _name_tokens(tool.name)
     squashed = "".join(tokens)
     read_shaped = bool(tokens) and tokens[0] in _READ_TOKENS
-    if annotations.get("destructiveHint") or _DESTRUCTIVE_TOKENS.intersection(tokens):
+
+    def has(verbs: frozenset[str]) -> bool:
+        return any(_token_matches_verb(t, verbs) for t in tokens)
+
+    if annotations.get("destructiveHint") or has(_DESTRUCTIVE_TOKENS):
         return RiskLevel.HIGH
-    payment_named = bool(_PAYMENT_TOKENS.intersection(tokens)) or any(
-        k in squashed for k in _SQUASHED_HIGH
+    squashed_prefix_exception = squashed.startswith(_SQUASHED_STATE_PREFIX_EXCEPTIONS)
+    state_changing = (
+        has(_STATE_CHANGING_TOKENS)
+        or any(k in squashed for k in _SQUASHED_STATE_ANYWHERE)
+        or (
+            not squashed_prefix_exception
+            and any(
+                squashed.startswith(k) and len(squashed) > len(k) for k in _SQUASHED_STATE_PREFIX
+            )
+        )
     )
-    if payment_named and not (read_shaped and not _WRITE_TOKENS.intersection(tokens)):
+    write_named = has(_WRITE_TOKENS)
+    payment_named = has(_PAYMENT_TOKENS) or any(k in squashed for k in _SQUASHED_HIGH)
+    if payment_named and not (read_shaped and not write_named and not state_changing):
         return RiskLevel.HIGH
-    if _WRITE_TOKENS.intersection(tokens):
+    if state_changing or write_named:
         return RiskLevel.MEDIUM
-    if read_shaped or _READ_TOKENS.intersection(tokens):
+    if read_shaped or has(_READ_TOKENS):
         return RiskLevel.LOW
     return RiskLevel.MEDIUM
-
 
 def _glob(pattern: str, value: str) -> bool:
     return fnmatch.fnmatchcase(value.lower(), pattern.lower())

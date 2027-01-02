@@ -10,6 +10,7 @@ import logging
 import re
 import time
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 
@@ -77,8 +78,12 @@ class HttpExecutor:
         # 2. Build credential lookup: per-call overrides take priority
         creds = dict(credentials or {})
 
-        # 3. Template URL + validate all placeholders are present
-        url = self._template(exec_cfg.url, working_params, creds)
+        # 3. Template URL + validate all placeholders are present.
+        # Path/query/fragment placeholder values are percent-encoded so a
+        # param cannot inject extra segments, a query string or a
+        # fragment; authority placeholders stay raw (host/base-URL
+        # params) and are checked by the allowlist + SSRF guards below.
+        url = self._template_url(exec_cfg.url, working_params)
 
         # 3b. Host allowlist on the fully-resolved URL, before headers /
         # credentials are templated: a credential must never be dispatched
@@ -128,7 +133,14 @@ class HttpExecutor:
         request_json: Any = None
 
         if body is not None:
-            if "application/x-www-form-urlencoded" in content_type:
+            if isinstance(body, str):
+                # A string body is already serialised (e.g. a Salesforce
+                # fields_json object string via body: '{fields_json}').
+                # Send it raw, mirroring the TypeScript executor's axios
+                # string data; httpx json= would re-encode it as a quoted
+                # JSON string, which APIs reject.
+                request_content = body
+            elif "application/x-www-form-urlencoded" in content_type:
                 request_data = body
             else:
                 request_json = body
@@ -227,24 +239,24 @@ class HttpExecutor:
         self,
         value: str,
         params: dict[str, Any],
-        creds: dict[str, str],
+        _creds: dict[str, str] | None = None,
     ) -> str:
         """
-        Replace {placeholder} tokens in a string with parameter or credential values.
-        Raises MatimoError(INVALID_PARAMETER) if a placeholder has no value.
+        Replace {placeholder} tokens in a string with parameter values
+        only. There is deliberately no environment or credentials-dict
+        fallback: an omitted tool param must never be filled from the
+        process environment (that leaks env values to the API), and a
+        credential reaches a placeholder only through the designed
+        auth-injection path upstream (inject_auth_parameters resolves
+        auth-looking placeholders from credentials/env into params
+        before execution), mirroring templateString() in TypeScript.
+        Raises MatimoError(INVALID_PARAMETER) if a placeholder has no
+        value.
         """
         def replacer(m: re.Match[str]) -> str:
             name = m.group(1)
-            # Params take priority, then env-level credentials
             if name in params:
                 return str(params[name])
-            if name in creds:
-                return creds[name]
-            # Fall back to env var of the same name (single-tenant mode)
-            import os
-            env_val = os.environ.get(name)
-            if env_val is not None:
-                return env_val
             raise MatimoError(
                 f"Missing value for placeholder '{{{name}}}'",
                 ErrorCode.INVALID_PARAMETER,
@@ -252,6 +264,51 @@ class HttpExecutor:
             )
 
         return _PLACEHOLDER_RE.sub(replacer, value)
+
+    @staticmethod
+    def _encode_url_component(value: str) -> str:
+        """
+        Percent-encode one URL path/query component value. Only RFC 3986
+        unreserved characters stay raw, so '/', '?', '#', '&', '=', '@',
+        '%', whitespace and control characters can never change the URL
+        structure. A value that is exactly '.' or '..' has its dots
+        encoded too, so it cannot act as a dot segment. Mirrors
+        encodeUrlComponent() in http-executor.ts.
+        """
+        if value in (".", ".."):
+            return "%2E" * len(value)
+        return quote(value, safe="-_.~")
+
+    def _template_url(self, url: str, params: dict[str, Any]) -> str:
+        """
+        Template a URL: placeholders in the path, query and fragment are
+        percent-encoded per component; placeholders in the authority
+        (scheme/host/port, e.g. {instance}.salesforce.com or a base-URL
+        param) are substituted raw and remain subject to the host
+        allowlist and SSRF checks on the resolved URL. Mirrors
+        templateUrl() in http-executor.ts.
+        """
+        scheme_end = url.find("://")
+        authority_start = scheme_end + 3 if scheme_end >= 0 else 0
+        path_start = len(url)
+        for delimiter in ("/", "?", "#"):
+            index = url.find(delimiter, authority_start)
+            if index >= 0:
+                path_start = min(path_start, index)
+        head = self._template(url[:path_start], params)
+        tail = url[path_start:]
+
+        def replacer(m: re.Match[str]) -> str:
+            name = m.group(1)
+            if name in params:
+                return self._encode_url_component(str(params[name]))
+            raise MatimoError(
+                f"Missing value for placeholder '{{{name}}}'",
+                ErrorCode.INVALID_PARAMETER,
+                {"placeholder": name},
+            )
+
+        return head + _PLACEHOLDER_RE.sub(replacer, tail)
 
     def _template_object(
         self,

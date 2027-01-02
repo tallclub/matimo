@@ -36,6 +36,7 @@ import {
   isWaiverStrictMode,
   requiresMandatoryHumanApproval,
   type ApprovalCallback,
+  type TrustedApprovalOptions,
 } from './approval/approval-handler.js';
 import type { ExecuteOptions } from './core/types.js';
 import type {
@@ -45,6 +46,8 @@ import type {
   HITLCallback,
   GovernanceMode,
   EnforcementMode,
+  PolicyDecision,
+  RiskLevel,
 } from './policy/types.js';
 import {
   assertEnforcementMode,
@@ -56,7 +59,6 @@ import { classifyExecutionRisk, maxRisk } from './policy/risk-classifier.js';
 import { loadPolicyFromFile } from './policy/policy-loader.js';
 import { ToolIntegrityTracker } from './policy/integrity-tracker.js';
 import { ApprovalManifest } from './policy/approval-manifest.js';
-import { BudgetGuard } from './policy/budgets.js';
 import type { MatimoEvent, MatimoEventHandler } from './policy/events.js';
 import type { AuditSink } from './policy/audit-sink.js';
 import { applyResponseSizeGuardrail } from './core/response-size-guardrail.js';
@@ -82,7 +84,6 @@ import {
   type DiffPreview,
   type ExecutionReceipt,
 } from './policy/preview.js';
-import { DelegatedAgent, resolveDelegation, type DelegationRequest } from './policy/delegation.js';
 import { IdempotencyStore, idempotencyPrincipal } from './policy/idempotency.js';
 
 /**
@@ -116,13 +117,22 @@ export interface ReloadResult {
   rolledBack?: boolean;
 }
 
-/**
- * Options for MatimoInstance initialization
- */
+/** Evaluated per-call approval gate, before acting on it. */
+interface ApprovalGateState {
+  mandatoryHuman: boolean;
+  requiresApproval: boolean;
+  approvalBypassed: boolean;
+  waiverStrict: boolean;
+  trustedApproval: TrustedApprovalOptions | undefined;
+}
+
 const AUTO_APPROVE_WARNING =
   'MATIMO_AUTO_APPROVE=true: every tool call that needs approval (requires_approval, ' +
   'destructive SQL/commands) is approved without a human seeing it. Use only in CI or tests.';
 
+/**
+ * Options for MatimoInstance initialization
+ */
 export interface InitOptions extends LoggerConfig {
   toolPaths?: string[];
   /** Skill paths for discovering SKILL.md files (Level 1 discovery) */
@@ -198,18 +208,6 @@ export interface InitOptions extends LoggerConfig {
    * different tenants never share a reviewer.
    */
   onApproval?: ApprovalCallback;
-  /**
-   * Budget guard (spend caps, rate limits, kill switch) enforced inside
-   * `execute()` before approval and execution: a denied call never runs
-   * and is never counted; an allowed call is counted at the gate (so
-   * concurrent calls cannot jointly overshoot a cap, and a call that
-   * later fails still counts, conservative for money movement). The
-   * amount charged is `options.budgetAmount`, else a numeric
-   * `params.amount`, else 0. Without a guard, `MATIMO_KILL_SWITCH=1` at
-   * init still installs a kill-only guard so the env var is a real
-   * emergency stop for `execute()`.
-   */
-  budgetGuard?: BudgetGuard;
   /**
    * Timeout in milliseconds for the HITL callback.
    * If the callback does not resolve within this time, the tool is auto-rejected.
@@ -295,7 +293,6 @@ export class MatimoInstance {
   #untrustedPaths: string[];
   #policyFile: string | null;
   #asyncApprovals: AsyncApprovalStore;
-  #budgetGuard: BudgetGuard | null;
 
   private constructor(
     toolPaths: string[],
@@ -321,7 +318,6 @@ export class MatimoInstance {
       policyFile?: string;
       defaultMaxResponseSize?: number;
       defaultSkillWriteDir?: string;
-      budgetGuard?: BudgetGuard;
     }
   ) {
     this.toolPaths = toolPaths;
@@ -365,14 +361,6 @@ export class MatimoInstance {
       policyOptions.idempotencyMaxEntries
     );
     this.#policyFile = policyOptions.policyFile ?? null;
-    // A supplied guard already honours MATIMO_KILL_SWITCH in its own
-    // constructor; without one, the env var alone installs a kill-only
-    // guard so execute() is actually stopped.
-    const envKill = (process.env.MATIMO_KILL_SWITCH ?? '').toLowerCase();
-    this.#budgetGuard =
-      policyOptions.budgetGuard ??
-      (envKill === '1' || envKill === 'true' ? new BudgetGuard() : null);
-
     // Async approvals: snapshots are HMAC-signed with the approval
     // secret (stable across restarts when configured); without one the
     // store generates an ephemeral secret and snapshots verify only
@@ -540,7 +528,6 @@ export class MatimoInstance {
       defaultMaxResponseSize: finalOptions.defaultMaxResponseSize,
       defaultSkillWriteDir: finalOptions.defaultSkillWriteDir,
       maxExecutionRecords: finalOptions.maxExecutionRecords,
-      budgetGuard: finalOptions.budgetGuard,
       idempotencyTtlSeconds: finalOptions.idempotencyTtlSeconds,
       idempotencyMaxEntries: finalOptions.idempotencyMaxEntries,
     });
@@ -691,8 +678,10 @@ export class MatimoInstance {
    * Execute an approved async approval exactly once, with the exact
    * params that were approved. Consumes the token before executing, so
    * a failed execution cannot be replayed. Policy is re-checked by
-   * `execute()`; a quarantined tool's async approval is recorded in the
-   * approval manifest, like a HITL approval.
+   * `execute()`. The approval is bound to these params, so it waives
+   * quarantine for this one call only (over the internal trusted
+   * channel): it writes no approval-manifest record and does not
+   * unquarantine the tool for other params or later calls.
    *
    * The recorded decision is presented to `execute()` over the internal
    * trusted channel (waiver strict mode, B4), never as the public
@@ -740,22 +729,15 @@ export class MatimoInstance {
       );
     }
     const record = this.#asyncApprovals.consume(approvalId, token, options?.params);
-    const tool = this.registry.get(record.tool);
-    if (tool && this.#approvalManifest) {
-      const decision = this.#policy.canExecute(record.context, tool);
-      if (decision.allowed === 'pending_approval') {
-        const yamlHash =
-          this.#integrityTracker.getHash(tool.name) ??
-          this.#approvalManifest.computeHash(JSON.stringify(tool));
-        this.#approvalManifest.approve(tool.name, yamlHash);
-      }
-    }
     return this.execute(record.tool, record.params, {
       // Internal trusted channel (B4): the human decision was recorded
       // by approveAsyncApproval for these exact params. The public
       // `approved: true` waiver is ignored in waiver strict mode and
       // must never be how an async resume presents its decision.
-      [TRUSTED_APPROVAL_OPTION]: { approved: true },
+      // quarantineApproved waives quarantine for this call only; no
+      // manifest record is written, so the tool stays quarantined
+      // for every other call.
+      [TRUSTED_APPROVAL_OPTION]: { approved: true, quarantineApproved: true },
       context: record.context,
       credentials: options?.credentials,
       timeout: options?.timeout,
@@ -882,29 +864,67 @@ export class MatimoInstance {
     params: Record<string, unknown>,
     options?: ExecuteOptions
   ): Promise<unknown> {
-    if (options?.idempotencyKey !== undefined) {
-      const { result, replayed } = await this.#idempotency.run(
-        toolName,
-        options.idempotencyKey,
-        params,
-        () => this.#executeInternal(toolName, params, options),
-        // Scope the key to the caller: another principal reusing the
-        // same key must execute (and be approved) on its own, never
-        // replay this caller's result.
-        idempotencyPrincipal(options.context, options.credentials)
-      );
-      if (replayed) {
-        this.#emitEvent({
-          type: 'tool:idempotent_replay',
-          toolName,
-          ...(options.context?.agentId !== undefined ? { agentId: options.context.agentId } : {}),
-          idempotencyKey: options.idempotencyKey,
-          timestamp: new Date().toISOString(),
-        });
-      }
-      return result;
+    const { result } = await this.#runIdempotent(toolName, params, options);
+    return result;
+  }
+
+  /**
+   * Single entry point for execute() and executeTracked() so an
+   * idempotency key is honoured identically by both, including across
+   * entry points: a key first used via execute() replays (with the
+   * original traceId) via executeTracked(), and vice versa, instead of
+   * executing a second time. The stored record wraps the result with
+   * its traceId; the wrapper never escapes this class. A result
+   * reporting `success: false` marks the wrapper the same way, so the
+   * store still frees the key for a genuine retry.
+   */
+  async #runIdempotent(
+    toolName: string,
+    params: Record<string, unknown>,
+    options?: ExecuteOptions
+  ): Promise<{ result: unknown; traceId?: string; replayed: boolean }> {
+    if (options?.idempotencyKey === undefined) {
+      let traceId: string | undefined;
+      const result = await this.#executeInternal(toolName, params, options, (id) => {
+        traceId = id;
+      });
+      return { result, traceId, replayed: false };
     }
-    return this.#executeInternal(toolName, params, options);
+    const { result: stored, replayed } = await this.#idempotency.run(
+      toolName,
+      options.idempotencyKey,
+      params,
+      async () => {
+        let traceId: string | undefined;
+        const result = await this.#executeInternal(toolName, params, options, (id) => {
+          traceId = id;
+        });
+        const failed =
+          typeof result === 'object' &&
+          result !== null &&
+          (result as { success?: unknown }).success === false;
+        return {
+          __matimoResult: result,
+          __matimoTraceId: traceId,
+          ...(failed ? { success: false as const } : {}),
+        };
+      },
+      // Scope the key to the caller: another principal reusing the
+      // same key must execute (and be approved) on its own, never
+      // replay this caller's result.
+      idempotencyPrincipal(options.context, options.credentials)
+    );
+    if (replayed) {
+      this.#emitEvent({
+        type: 'tool:idempotent_replay',
+        toolName,
+        ...(options.context?.agentId !== undefined ? { agentId: options.context.agentId } : {}),
+        idempotencyKey: options.idempotencyKey,
+        timestamp: new Date().toISOString(),
+      });
+    }
+    const wrapper = stored as { __matimoResult: unknown; __matimoTraceId?: string };
+    return { result: wrapper.__matimoResult, traceId: wrapper.__matimoTraceId, replayed };
   }
 
   async #executeInternal(
@@ -961,272 +981,36 @@ export class MatimoInstance {
       // effects; acting on it (below) is what enforcement means.
       const policyContext: PolicyContext = options?.context ?? {};
 
-      // Approval-integrity check, an untrusted (agent-created) tool claiming
-      // `status: approved` may only run while its current on-disk YAML matches
-      // a signed approval record. Editing the definition after approval voids
-      // that approval, and neither HITL quarantine nor the per-call prompt may
-      // resurrect it: it must go through matimo_approve_tool again (admin,
-      // not the creator). This also covers a tool loaded at init() from an
-      // already-edited file, which never passes through reloadTools()
-      // validation. Mirrors the check in Matimo.execute() (Python).
-      const voided = this.#voidedApprovalReason(tool);
-      if (voided !== null) {
-        this.#emitEvent({
-          type: 'tool:execution_denied',
-          toolName,
-          reason: voided,
-          agentId: policyContext.agentId,
-          timestamp: new Date().toISOString(),
-        });
-        throw new MatimoError(
-          `Policy denied execution of '${toolName}': ${voided}`,
-          ErrorCode.POLICY_DENIED,
-          {
-            toolName,
-            reason: voided,
-            ...denialDetails({
-              code: denialCodeForPolicyReason(voided),
-              tool: toolName,
-              reason: voided,
-            }),
-          }
-        );
-      }
+      this.#assertApprovalNotVoided(tool, policyContext);
 
       // Policy check: enforce RBAC and tool status before any execution
       const decision = this.#policy.canExecute(policyContext, tool);
 
-      // Budget guard + kill switch, phase 1 (check only): enforced inside
-      // execute() so every entry point (SDK, LangChain, MCP) is covered,
-      // and checked before approval so a human is never asked to approve
-      // a call the budget would deny. Phase 2 records after approval.
-      this.#enforceBudget(toolName, params, options, policyContext, false);
 
-      // Simple approval flow:
-      // 1. Check if tool requires approval (from YAML or keyword detection)
-      // 2. Check if pre-approved via env vars
-      // 3. Call approval callback if not pre-approved
+      const gate = this.#approvalGate(tool, params, options, policyContext);
 
-      // Prefer execution-type-specific checks to reduce false positives.
-      // - `command` tools: scan `params.command`
-      // - SQL tools (convention): scan `params.sql`
-      // If configured via `MATIMO_APPROVAL_SCAN_ALL_PARAMS=true`, fall back
-      // to scanning all string-valued params.
-      const executionType = (tool.execution.type || '') as string;
-      let scanContent: string | undefined;
-
-      if (executionType === 'command' && typeof params.command === 'string') {
-        scanContent = params.command;
-      } else if (typeof params.sql === 'string') {
-        scanContent = params.sql;
-      } else if (process.env.MATIMO_APPROVAL_SCAN_ALL_PARAMS === 'true') {
-        const parts: string[] = [];
-        for (const val of Object.values(params)) {
-          if (typeof val === 'string') parts.push(val);
-        }
-        if (parts.length > 0) scanContent = parts.join(' ');
+      const shadowWithheld = await this.#policyGate(
+        tool,
+        decision,
+        params,
+        policyContext,
+        gate
+      );
+      if (shadowWithheld) {
+        // Withheld: not executed, no approver asked. `success: false` so
+        // generic result handling never mistakes this for a completed call.
+        return { ...shadowWithheld, success: false };
       }
 
-      // Some calls (execute with a shell) always need a human, whatever the YAML
-      // or the pre-approval settings say.
-      const mandatoryHuman =
-        NEVER_PRE_APPROVED_TOOLS.has(toolName) ||
-        requiresMandatoryHumanApproval(toolName, params);
+      await this.#requireCallApproval(
+        tool,
+        params,
+        options,
+        policyContext,
+        gate,
+        'riskLevel' in decision ? decision.riskLevel : undefined
+      );
 
-      const requiresApproval =
-        mandatoryHuman ||
-        this.approvalHandler.requiresApproval(
-          definitionRequiresApproval(tool, this.getGovernanceMode()),
-          scanContent
-        );
-
-      // Waiver strict mode (B4): in `secure` governance (the default) or
-      // production, per-call waivers cannot bypass the gate, neither
-      // `approved: true` nor a caller-supplied `onApproval` that could
-      // simply approve itself. Only the host-configured path decides:
-      // instance `onApproval`, the global handler, operator pre-approval,
-      // or a host integration's internal trusted channel (MCP elicitation
-      // / trustClientApproval, framework confirmation). The explicit
-      // escape is `legacy` governance outside production. Waivers are
-      // never honoured for mandatory-human calls either way.
-      const waiverStrict = isWaiverStrictMode(this.getGovernanceMode(), policyContext.environment);
-      // Only a well-formed trusted value counts; anything else under the
-      // symbol (forged shapes, truthy stand-ins) is ignored, fail-closed.
-      const rawTrusted = options?.[TRUSTED_APPROVAL_OPTION];
-      const trustedApproval =
-        rawTrusted !== null && typeof rawTrusted === 'object'
-          ? {
-              approved: rawTrusted.approved === true,
-              onApproval:
-                typeof rawTrusted.onApproval === 'function' ? rawTrusted.onApproval : undefined,
-            }
-          : undefined;
-      if (waiverStrict && (options?.approved === true || options?.onApproval)) {
-        this.logger.warn(
-          `Ignoring per-call approval waiver for '${toolName}': waiver strict mode ` +
-            `(${this.getGovernanceMode()} governance` +
-            `${policyContext.environment ? `, environment '${policyContext.environment}'` : ''}) ` +
-            'requires the host-configured approver',
-          { toolName }
-        );
-      }
-      const skipApprovalPrompt =
-        (trustedApproval?.approved === true || (!waiverStrict && options?.approved === true)) &&
-        !mandatoryHuman;
-
-      // Approval would be bypassed without asking anyone. False for a
-      // mandatory-human call: isPreApproved() refuses those and
-      // skipApprovalPrompt is already false for them.
-      const approvalBypassed =
-        this.approvalHandler.isPreApproved(toolName, params) || skipApprovalPrompt;
-
-      if (this.getEnforcement() === 'shadow') {
-        const shadowDecision = classifyShadowDecision({
-          toolName,
-          riskLevel:
-            decision.allowed === true
-              ? classifyExecutionRisk(tool)
-              : (decision.riskLevel ?? classifyExecutionRisk(tool)),
-          params,
-          policyDecision:
-            decision.allowed === true
-              ? 'allowed'
-              : decision.allowed === false
-                ? 'denied'
-                : 'pending_approval',
-          policyReason: decision.allowed === true ? undefined : decision.reason,
-          quarantinePreApproved:
-            decision.allowed === 'pending_approval' && this.#isQuarantinePreApproved(tool),
-          requiresApproval,
-          approvalBypassed,
-        });
-        this.#emitShadowDecision(shadowDecision, policyContext);
-        if (!shadowDecision.executed) {
-          // Withheld: not executed, no approver asked. `success: false` so
-          // generic result handling never mistakes this for a completed call.
-          return { ...shadowDecision, success: false };
-        }
-        // Allowed: fall through and execute for real. The gates below are
-        // already known to pass without asking anyone, policy allowed (or
-        // quarantine was manifest-approved) and approval is not required or
-        // would be bypassed, so enforcement would not prompt either.
-      } else {
-        if (decision.allowed === false) {
-          this.#emitEvent({
-            type: 'tool:execution_denied',
-            toolName,
-            reason: decision.reason,
-            agentId: policyContext.agentId,
-            timestamp: new Date().toISOString(),
-          });
-          throw new MatimoError(
-            `Policy denied execution of '${toolName}': ${decision.reason}`,
-            ErrorCode.POLICY_DENIED,
-            {
-              toolName,
-              reason: decision.reason,
-              riskLevel: decision.riskLevel,
-              ...denialDetails({
-                code: denialCodeForPolicyReason(decision.reason),
-                tool: toolName,
-                reason: decision.reason,
-              }),
-            }
-          );
-        }
-
-        // Handle quarantined tools, check approval manifest or invoke HITL callback
-        if (decision.allowed === 'pending_approval') {
-          const approved = await this.#resolveHITL(tool, decision, policyContext);
-          if (!approved) {
-            this.#emitEvent({
-              type: 'tool:quarantine_rejected',
-              toolName,
-              timestamp: new Date().toISOString(),
-            });
-            throw new MatimoError(
-              `Tool '${toolName}' is quarantined and was not approved: ${decision.reason}`,
-              ErrorCode.POLICY_DENIED,
-              {
-                toolName,
-                reason: decision.reason,
-                riskLevel: decision.riskLevel,
-                ...denialDetails({
-                  code: 'quarantine_denied',
-                  tool: toolName,
-                  reason: decision.reason,
-                }),
-              }
-            );
-          }
-          this.#emitEvent({
-            type: 'tool:quarantine_approved',
-            toolName,
-            timestamp: new Date().toISOString(),
-          });
-        }
-      }
-
-      if (requiresApproval && !approvalBypassed) {
-        this.logger.debug(`Approval required for: ${toolName}`, { toolName });
-        // Approver routing matches on risk and drops the requester from
-        // every tier, so both must travel with the request: risk from the
-        // tool definition, raised (never lowered) by any policy-decision
-        // risk; requester from the call's policy context. Approvers also
-        // decide on the diff, not raw params: a declared preview that
-        // fails to compute blocks the call (approving blind is worse).
-        const decisionRisk = 'riskLevel' in decision ? decision.riskLevel : undefined;
-        const metadataRequester =
-          policyContext.metadata?.requesterId ?? policyContext.metadata?.requester_id;
-        const preview = tool.preview ? await this.preview(toolName, params, options) : undefined;
-        let approverId: string | undefined;
-        try {
-          const decision = await this.approvalHandler.requestApproval(
-            {
-              toolName,
-              description: tool.description,
-              params,
-              preview,
-              riskLevel: decisionRisk
-                ? maxRisk(classifyExecutionRisk(tool), decisionRisk)
-                : classifyExecutionRisk(tool),
-              requesterId:
-                policyContext.agentId ??
-                (typeof metadataRequester === 'string' ? metadataRequester : undefined),
-              environment: policyContext.environment,
-            },
-            trustedApproval?.onApproval ??
-              (waiverStrict ? undefined : options?.onApproval) ??
-              this.#approvalCallback ??
-              this.approvalHandler.getApprovalCallback()
-          );
-          approverId = decision.approverId;
-        } catch (approvalError) {
-          this.#emitEvent({
-            type: 'tool:approval_denied',
-            toolName,
-            reason: approvalError instanceof Error ? approvalError.message : String(approvalError),
-            agentId: options?.context?.agentId,
-            timestamp: new Date().toISOString(),
-          });
-          throw approvalError;
-        }
-        this.#emitEvent({
-          type: 'tool:approval_granted',
-          toolName,
-          agentId: options?.context?.agentId,
-          ...(approverId ? { approverId } : {}),
-          timestamp: new Date().toISOString(),
-        });
-        this.logger.info(`Destructive operation approved: ${toolName}`, { toolName });
-      }
-
-      // Budget guard, phase 2 (check + record atomically): approval may
-      // have taken time and other calls may have filled the cap meanwhile,
-      // so re-check here. Denied calls are not counted; allowed calls are
-      // counted at this gate even if execution later fails (conservative
-      // for money movement, the tool may have charged before erroring).
-      this.#enforceBudget(toolName, params, options, policyContext, true);
 
       run = { traceId: randomUUID(), startedAt: Date.now() };
       onTraceId?.(run.traceId);
@@ -1362,17 +1146,17 @@ export class MatimoInstance {
   /**
    * execute() plus a receipt: the executionId (the audit traceId) a caller
    * later passes to undo(). Plain execute() records undoable calls too;
-   * this just surfaces the id without subscribing to events.
+   * this just surfaces the id without subscribing to events. An
+   * `options.idempotencyKey` is honoured exactly as in execute(): a
+   * replay returns the first call's result and executionId without
+   * executing again.
    */
   async executeTracked(
     toolName: string,
     params: Record<string, unknown>,
     options?: ExecuteOptions
   ): Promise<ExecutionReceipt> {
-    let traceId: string | undefined;
-    const result = await this.#executeInternal(toolName, params, options, (id) => {
-      traceId = id;
-    });
+    const { result, traceId } = await this.#runIdempotent(toolName, params, options);
     const tool = this.registry.get(toolName);
     const recorded = traceId !== undefined && this.#executionRecords.has(traceId);
     return {
@@ -1399,10 +1183,13 @@ export class MatimoInstance {
 
   /**
    * Undo an earlier execution by running its declared compensating action.
-   * A compensating tool goes through execute(), so policy, quarantine and
-   * approval gates all apply to the undo itself, undo is not a bypass.
-   * Each execution can be undone once; a failed undo leaves it undoable.
-   * Records are in-memory only: undo does not survive a restart.
+   * A compensating tool goes through execute(), and an `undo.code` hook
+   * goes through the same policy, quarantine and approval gates (against
+   * the tool that declared it), so undo is not a bypass either way. In
+   * shadow enforcement a withheld undo returns the shadow decision and
+   * leaves the execution undoable. Each execution can be undone once; a
+   * failed undo leaves it undoable. Records are in-memory only: undo
+   * does not survive a restart.
    */
   async undo(executionId: string, options?: ExecuteOptions): Promise<unknown> {
     const record = this.#executionRecords.get(executionId);
@@ -1436,6 +1223,10 @@ export class MatimoInstance {
         const undoParams = resolveUndoParams(undo.params, record.params, record.result);
         result = await this.execute(undo.tool, undoParams, options);
       } else {
+        const shadowWithheld = await this.#gateUndoCode(tool, record, options);
+        if (shadowWithheld) {
+          return { ...shadowWithheld, success: false };
+        }
         result = await this.#runHook(
           tool,
           undo.code as string,
@@ -1524,65 +1315,6 @@ export class MatimoInstance {
       const oldest = this.#executionRecords.keys().next().value as string;
       this.#executionRecords.delete(oldest);
     }
-  }
-
-  /**
-   * Create a sub-agent with attenuated permissions: fewer tools, a risk
-   * ceiling, subset roles, expiry and a call budget. The host is the
-   * authority for root grants; `child.delegate(...)` can only narrow
-   * further. Delegated calls still pass policy, quarantine and approval
-   * gates, under the delegated identity (caller-supplied context cannot
-   * escalate it). See policy/delegation.ts.
-   */
-  delegate(request: DelegationRequest): DelegatedAgent {
-    const grant = resolveDelegation(undefined, request, undefined);
-    const agent = new DelegatedAgent(
-      grant,
-      {
-        execute: (toolName, params, options) => this.execute(toolName, params, options),
-        toolRisk: (toolName) => {
-          const tool = this.registry.get(toolName);
-          return tool ? classifyExecutionRisk(tool) : undefined;
-        },
-        listToolNames: () => this.registry.getAll().map((t) => t.name),
-        onCreated: (created) =>
-          this.#emitEvent({
-            type: 'delegation:created',
-            agentId: created.agentId,
-            ...(created.parentAgentId !== undefined
-              ? { parentAgentId: created.parentAgentId }
-              : {}),
-            tools: created.tools,
-            maxRisk: created.maxRisk,
-            timestamp: new Date().toISOString(),
-          }),
-        onRevoked: (revoked) =>
-          this.#emitEvent({
-            type: 'delegation:revoked',
-            agentId: revoked.agentId,
-            timestamp: new Date().toISOString(),
-          }),
-        onDenied: (denied, toolName, reason) =>
-          this.#emitEvent({
-            type: 'tool:delegation_denied',
-            toolName,
-            agentId: denied.agentId,
-            reason,
-            timestamp: new Date().toISOString(),
-          }),
-      },
-      // Budgets live on each agent node and cap its whole subtree;
-      // no separate chain budget is needed.
-      {}
-    );
-    this.#emitEvent({
-      type: 'delegation:created',
-      agentId: grant.agentId,
-      tools: grant.tools,
-      maxRisk: grant.maxRisk,
-      timestamp: new Date().toISOString(),
-    });
-    return agent;
   }
 
   /**
@@ -2563,100 +2295,11 @@ export class MatimoInstance {
   }
 
   /**
-   * Enforce the budget guard/kill switch for one call. `record=false` is
-   * the pre-approval check; `record=true` is the atomic check-and-record
-   * gate right before execution. Throws POLICY_DENIED when denied or when
-   * the amount is non-finite/negative/non-numeric (fail closed). The
-   * amount is `options.budgetAmount`, else `params.amount`, else 0, but
-   * only consulted when a spend cap applies to this tool or the host
-   * supplied it explicitly, so rate-limit/kill-only guards never reject a
-   * call over an unrelated `amount` param.
-   */
-  #enforceBudget(
-    toolName: string,
-    params: Record<string, unknown>,
-    options: ExecuteOptions | undefined,
-    policyContext: PolicyContext,
-    record: boolean
-  ): void {
-    const guard = this.#budgetGuard;
-    if (!guard) return;
-    const capApplies =
-      guard.spendCap !== undefined || guard.perToolSpendCaps[toolName] !== undefined;
-    const amount =
-      options?.budgetAmount ?? (capApplies && params.amount !== undefined ? params.amount : 0);
-    let decision;
-    try {
-      decision = record
-        ? guard.checkAndRecord(toolName, amount as number)
-        : guard.check(toolName, amount as number);
-    } catch (budgetError) {
-      const reason = budgetError instanceof Error ? budgetError.message : String(budgetError);
-      this.#emitEvent({
-        type: 'tool:execution_denied',
-        toolName,
-        reason,
-        agentId: policyContext.agentId,
-        timestamp: new Date().toISOString(),
-      });
-      throw new MatimoError(
-        `Budget guard rejected execution of '${toolName}': ${reason}`,
-        ErrorCode.POLICY_DENIED,
-        { toolName, reason: 'invalid_budget_amount' }
-      );
-    }
-    if (!decision.allowed) {
-      this.#emitEvent({
-        type: 'tool:execution_denied',
-        toolName,
-        reason: decision.reason,
-        agentId: policyContext.agentId,
-        timestamp: new Date().toISOString(),
-      });
-      throw new MatimoError(
-        `Budget guard denied execution of '${toolName}': ${decision.reason}`,
-        ErrorCode.POLICY_DENIED,
-        {
-          toolName,
-          reason: decision.reason,
-          budgetCode: decision.code,
-          spent: decision.spent,
-          remaining: decision.remaining,
-        }
-      );
-    }
-  }
-
-  /**
    * Set this instance's per-call approval callback (see `InitOptions.onApproval`).
    * Pass `null` to fall back to the global approval handler's callback.
    */
   setApprovalCallback(callback: ApprovalCallback | null): void {
     this.#approvalCallback = callback;
-  }
-
-  /** The budget guard enforced by `execute()`, if any. */
-  getBudgetGuard(): BudgetGuard | null {
-    return this.#budgetGuard;
-  }
-
-  /** Install/replace the budget guard enforced by `execute()` (null removes it). */
-  setBudgetGuard(guard: BudgetGuard | null): void {
-    this.#budgetGuard = guard;
-  }
-
-  /**
-   * Engage the kill switch: every subsequent `execute()` is denied until
-   * `releaseKillSwitch()`. Creates a kill-only guard if none is installed.
-   */
-  engageKillSwitch(reason = 'Kill switch engaged'): void {
-    if (!this.#budgetGuard) this.#budgetGuard = new BudgetGuard();
-    this.#budgetGuard.engageKillSwitch(reason);
-  }
-
-  /** Release the kill switch engaged via `engageKillSwitch()`/env/guard. */
-  releaseKillSwitch(): void {
-    this.#budgetGuard?.releaseKillSwitch();
   }
 
   /**
@@ -2716,6 +2359,344 @@ export class MatimoInstance {
 
     // Re-validate all tools against the new policy
     return this.reloadTools();
+  }
+
+  /**
+   * Approval-integrity check: an untrusted (agent-created) tool claiming
+   * `status: approved` may only run while its current on-disk YAML
+   * matches a signed approval record. Editing the definition after
+   * approval voids that approval, and neither HITL quarantine nor the
+   * per-call prompt may resurrect it: it must go through
+   * matimo_approve_tool again (admin, not the creator). This also
+   * covers a tool loaded at init() from an already-edited file, which
+   * never passes through reloadTools() validation. Mirrors
+   * _assert_approval_not_voided() in the Python SDK.
+   */
+  #assertApprovalNotVoided(tool: ToolDefinition, policyContext: PolicyContext): void {
+    const voided = this.#voidedApprovalReason(tool);
+    if (voided === null) return;
+    this.#emitEvent({
+      type: 'tool:execution_denied',
+      toolName: tool.name,
+      reason: voided,
+      agentId: policyContext.agentId,
+      timestamp: new Date().toISOString(),
+    });
+    throw new MatimoError(
+      `Policy denied execution of '${tool.name}': ${voided}`,
+      ErrorCode.POLICY_DENIED,
+      {
+        toolName: tool.name,
+        reason: voided,
+        ...denialDetails({
+          code: denialCodeForPolicyReason(voided),
+          tool: tool.name,
+          reason: voided,
+        }),
+      }
+    );
+  }
+
+  /**
+   * Evaluate the per-call approval gate without acting on it. Mirrors
+   * _approval_gate() in the Python SDK.
+   *
+   * Waiver strict mode (B4): in `secure` governance (the default) or
+   * production, per-call waivers cannot bypass the gate, neither
+   * `approved: true` nor a caller-supplied `onApproval` that could
+   * simply approve itself. Only the host-configured path decides:
+   * instance `onApproval`, the global handler, operator pre-approval,
+   * or a host integration's internal trusted channel (MCP elicitation
+   * / trustClientApproval, framework confirmation, async approval
+   * resume). The explicit escape is `legacy` governance outside
+   * production. Waivers are never honoured for mandatory-human calls.
+   */
+  #approvalGate(
+    tool: ToolDefinition,
+    params: Record<string, unknown>,
+    options: ExecuteOptions | undefined,
+    policyContext: PolicyContext
+  ): ApprovalGateState {
+    // Prefer execution-type-specific checks to reduce false positives.
+    // - `command` tools: scan `params.command`
+    // - SQL tools (convention): scan `params.sql`
+    // If configured via `MATIMO_APPROVAL_SCAN_ALL_PARAMS=true`, fall back
+    // to scanning all string-valued params.
+    const executionType = (tool.execution.type || '') as string;
+    let scanContent: string | undefined;
+    if (executionType === 'command' && typeof params.command === 'string') {
+      scanContent = params.command;
+    } else if (typeof params.sql === 'string') {
+      scanContent = params.sql;
+    } else if (process.env.MATIMO_APPROVAL_SCAN_ALL_PARAMS === 'true') {
+      const parts: string[] = [];
+      for (const val of Object.values(params)) {
+        if (typeof val === 'string') parts.push(val);
+      }
+      if (parts.length > 0) scanContent = parts.join(' ');
+    }
+
+    // Some calls (execute with a shell) always need a human, whatever
+    // the YAML or the pre-approval settings say.
+    const mandatoryHuman =
+      NEVER_PRE_APPROVED_TOOLS.has(tool.name) ||
+      requiresMandatoryHumanApproval(tool.name, params);
+    const requiresApproval =
+      mandatoryHuman ||
+      this.approvalHandler.requiresApproval(
+        definitionRequiresApproval(tool, this.getGovernanceMode()),
+        scanContent
+      );
+    const waiverStrict = isWaiverStrictMode(this.getGovernanceMode(), policyContext.environment);
+    // Only a well-formed trusted value counts; anything else under the
+    // symbol (forged shapes, truthy stand-ins) is ignored, fail-closed.
+    const rawTrusted = options?.[TRUSTED_APPROVAL_OPTION];
+    const trustedApproval: TrustedApprovalOptions | undefined =
+      rawTrusted !== null && typeof rawTrusted === 'object'
+        ? {
+            approved: rawTrusted.approved === true,
+            onApproval:
+              typeof rawTrusted.onApproval === 'function' ? rawTrusted.onApproval : undefined,
+            quarantineApproved: rawTrusted.quarantineApproved === true,
+          }
+        : undefined;
+    if (waiverStrict && (options?.approved === true || options?.onApproval)) {
+      this.logger.warn(
+        `Ignoring per-call approval waiver for '${tool.name}': waiver strict mode ` +
+          `(${this.getGovernanceMode()} governance` +
+          `${policyContext.environment ? `, environment '${policyContext.environment}'` : ''}) ` +
+          'requires the host-configured approver',
+        { toolName: tool.name }
+      );
+    }
+    const skipApprovalPrompt =
+      (trustedApproval?.approved === true || (!waiverStrict && options?.approved === true)) &&
+      !mandatoryHuman;
+    // Approval would be bypassed without asking anyone. False for a
+    // mandatory-human call: isPreApproved() refuses those and
+    // skipApprovalPrompt is already false for them.
+    const approvalBypassed =
+      this.approvalHandler.isPreApproved(tool.name, params) || skipApprovalPrompt;
+    return { mandatoryHuman, requiresApproval, approvalBypassed, waiverStrict, trustedApproval };
+  }
+
+  /**
+   * Act on a policy decision: shadow classification, policy denial, and
+   * HITL quarantine. Returns the shadow decision when shadow
+   * enforcement withholds the call, otherwise null (the call may
+   * proceed to the per-call approval gate). A trusted one-call
+   * quarantine waiver (async approval resume, exact params already
+   * approved by a human) passes quarantine for this call only and
+   * writes no manifest record.
+   */
+  async #policyGate(
+    tool: ToolDefinition,
+    decision: PolicyDecision,
+    params: Record<string, unknown>,
+    policyContext: PolicyContext,
+    gate: ApprovalGateState
+  ): Promise<ShadowDecision | null> {
+    if (this.getEnforcement() === 'shadow') {
+      const shadowDecision = classifyShadowDecision({
+        toolName: tool.name,
+        riskLevel:
+          decision.allowed === true
+            ? classifyExecutionRisk(tool)
+            : (decision.riskLevel ?? classifyExecutionRisk(tool)),
+        params,
+        policyDecision:
+          decision.allowed === true
+            ? 'allowed'
+            : decision.allowed === false
+              ? 'denied'
+              : 'pending_approval',
+        policyReason: decision.allowed === true ? undefined : decision.reason,
+        quarantinePreApproved:
+          decision.allowed === 'pending_approval' &&
+          (this.#isQuarantinePreApproved(tool) || gate.trustedApproval?.quarantineApproved === true),
+        requiresApproval: gate.requiresApproval,
+        approvalBypassed: gate.approvalBypassed,
+      });
+      this.#emitShadowDecision(shadowDecision, policyContext);
+      // Allowed shadow calls fall through and execute for real. The
+      // gates are already known to pass without asking anyone, policy
+      // allowed (or quarantine was approved) and approval is not
+      // required or would be bypassed, so enforcement would not
+      // prompt either.
+      return shadowDecision.executed ? null : shadowDecision;
+    }
+    if (decision.allowed === false) {
+      this.#emitEvent({
+        type: 'tool:execution_denied',
+        toolName: tool.name,
+        reason: decision.reason,
+        agentId: policyContext.agentId,
+        timestamp: new Date().toISOString(),
+      });
+      throw new MatimoError(
+        `Policy denied execution of '${tool.name}': ${decision.reason}`,
+        ErrorCode.POLICY_DENIED,
+        {
+          toolName: tool.name,
+          reason: decision.reason,
+          riskLevel: decision.riskLevel,
+          ...denialDetails({
+            code: denialCodeForPolicyReason(decision.reason),
+            tool: tool.name,
+            reason: decision.reason,
+          }),
+        }
+      );
+    }
+    if (decision.allowed === 'pending_approval') {
+      const approved =
+        gate.trustedApproval?.quarantineApproved === true
+          ? true
+          : await this.#resolveHITL(tool, decision, policyContext);
+      if (!approved) {
+        this.#emitEvent({
+          type: 'tool:quarantine_rejected',
+          toolName: tool.name,
+          timestamp: new Date().toISOString(),
+        });
+        throw new MatimoError(
+          `Tool '${tool.name}' is quarantined and was not approved: ${decision.reason}`,
+          ErrorCode.POLICY_DENIED,
+          {
+            toolName: tool.name,
+            reason: decision.reason,
+            riskLevel: decision.riskLevel,
+            ...denialDetails({
+              code: 'quarantine_denied',
+              tool: tool.name,
+              reason: decision.reason,
+            }),
+          }
+        );
+      }
+      this.#emitEvent({
+        type: 'tool:quarantine_approved',
+        toolName: tool.name,
+        timestamp: new Date().toISOString(),
+      });
+    }
+    return null;
+  }
+
+  /**
+   * Per-call approval: ask the host-configured approver when the gate
+   * requires it and nothing bypasses it. Mirrors
+   * _require_call_approval() in the Python SDK. `requestOverride`
+   * changes what the approver sees (undo.code shows the original
+   * params and result, and no preview of the original call).
+   */
+  async #requireCallApproval(
+    tool: ToolDefinition,
+    params: Record<string, unknown>,
+    options: ExecuteOptions | undefined,
+    policyContext: PolicyContext,
+    gate: ApprovalGateState,
+    decisionRisk: RiskLevel | undefined,
+    requestOverride?: {
+      description?: string;
+      params?: Record<string, unknown>;
+      includePreview?: boolean;
+    }
+  ): Promise<void> {
+    if (!gate.requiresApproval || gate.approvalBypassed) return;
+    this.logger.debug(`Approval required for: ${tool.name}`, { toolName: tool.name });
+    // Approver routing matches on risk and drops the requester from
+    // every tier, so both must travel with the request: risk from the
+    // tool definition, raised (never lowered) by any policy-decision
+    // risk; requester from the call's policy context. Approvers also
+    // decide on the diff, not raw params: a declared preview that
+    // fails to compute blocks the call (approving blind is worse).
+    const metadataRequester =
+      policyContext.metadata?.requesterId ?? policyContext.metadata?.requester_id;
+    const preview =
+      tool.preview && requestOverride?.includePreview !== false
+        ? await this.preview(tool.name, params, options)
+        : undefined;
+    let approverId: string | undefined;
+    try {
+      const decision = await this.approvalHandler.requestApproval(
+        {
+          toolName: tool.name,
+          description: requestOverride?.description ?? tool.description,
+          params: requestOverride?.params ?? params,
+          preview,
+          riskLevel: decisionRisk
+            ? maxRisk(classifyExecutionRisk(tool), decisionRisk)
+            : classifyExecutionRisk(tool),
+          requesterId:
+            policyContext.agentId ??
+            (typeof metadataRequester === 'string' ? metadataRequester : undefined),
+          environment: policyContext.environment,
+        },
+        gate.trustedApproval?.onApproval ??
+          (gate.waiverStrict ? undefined : options?.onApproval) ??
+          this.#approvalCallback ??
+          this.approvalHandler.getApprovalCallback()
+      );
+      approverId = decision.approverId;
+    } catch (approvalError) {
+      this.#emitEvent({
+        type: 'tool:approval_denied',
+        toolName: tool.name,
+        reason: approvalError instanceof Error ? approvalError.message : String(approvalError),
+        agentId: policyContext.agentId,
+        timestamp: new Date().toISOString(),
+      });
+      throw approvalError;
+    }
+    this.#emitEvent({
+      type: 'tool:approval_granted',
+      toolName: tool.name,
+      agentId: policyContext.agentId,
+      ...(approverId ? { approverId } : {}),
+      timestamp: new Date().toISOString(),
+    });
+    this.logger.info(`Destructive operation approved: ${tool.name}`, { toolName: tool.name });
+  }
+
+  /**
+   * Gate an `undo.code` hook exactly as execute() gates the tool that
+   * declared it: voided-approval integrity, policy, HITL quarantine,
+   * and per-call approval. Returns the shadow decision when shadow
+   * enforcement withholds the undo, otherwise null. Mirrors
+   * _gate_undo_code() in the Python SDK.
+   */
+  async #gateUndoCode(
+    tool: ToolDefinition,
+    record: { params: Record<string, unknown>; result: unknown },
+    options?: ExecuteOptions
+  ): Promise<ShadowDecision | null> {
+    const policyContext: PolicyContext = options?.context ?? {};
+    this.#assertApprovalNotVoided(tool, policyContext);
+    const decision = this.#policy.canExecute(policyContext, tool);
+    const gate = this.#approvalGate(tool, record.params, options, policyContext);
+    const shadowWithheld = await this.#policyGate(
+      tool,
+      decision,
+      record.params,
+      policyContext,
+      gate
+    );
+    if (shadowWithheld) return shadowWithheld;
+    await this.#requireCallApproval(
+      tool,
+      record.params,
+      options,
+      policyContext,
+      gate,
+      'riskLevel' in decision ? decision.riskLevel : undefined,
+      {
+        description: `Undo ${tool.name}${tool.undo?.description ? `: ${tool.undo.description}` : ''}`,
+        params: { params: record.params, result: record.result },
+        includePreview: false,
+      }
+    );
+    return null;
   }
 
   /**

@@ -137,14 +137,18 @@ class CommandExecutor:
     # ------------------------------------------------------------------
 
     def _template(self, value: str, params: dict[str, Any]) -> str:
-        """Replace {placeholder} tokens with param values."""
+        """
+        Replace {placeholder} tokens with param values only. No
+        environment fallback: an omitted tool param must never be
+        filled from the process environment (that leaks env values
+        into the spawned command's args). Credentials reach a command
+        through the child environment, as designed, mirroring
+        templateString() in command-executor.ts.
+        """
         def replacer(m: re.Match[str]) -> str:
             name = m.group(1)
             if name in params:
                 return str(params[name])
-            env_val = os.environ.get(name)
-            if env_val is not None:
-                return env_val
             raise MatimoError(
                 f"Missing value for placeholder '{{{name}}}'",
                 ErrorCode.INVALID_PARAMETER,

@@ -145,6 +145,108 @@ const WRITE_TOKENS = new Set([
   'trigger',
   'invoke',
 ]);
+/**
+ * State-changing verbs that are not plain writes. These win over a read
+ * word anywhere else in the name: `disable_user_lookup`,
+ * `reset_password_check` and `reboot_server_query` change state even
+ * though they end in lookup/check/query, so they must never rate `low`
+ * just because a read token is present.
+ */
+const STATE_CHANGING_TOKENS = new Set([
+  'disable',
+  'enable',
+  'activate',
+  'deactivate',
+  'suspend',
+  'unsuspend',
+  'resume',
+  'pause',
+  'lock',
+  'unlock',
+  'block',
+  'unblock',
+  'ban',
+  'unban',
+  'reset',
+  'reboot',
+  'shutdown',
+  'kill',
+  'rotate',
+  'expire',
+  'invalidate',
+  'refresh',
+  'renew',
+  'extend',
+  'assign',
+  'unassign',
+  'attach',
+  'detach',
+  'connect',
+  'disconnect',
+  'link',
+  'unlink',
+  'sync',
+  'import',
+  'restore',
+  'backup',
+  'migrate',
+  'upgrade',
+  'downgrade',
+  'install',
+  'uninstall',
+  'configure',
+  'provision',
+  'deprovision',
+  'onboard',
+  'offboard',
+  'enroll',
+  'unenroll',
+  'register',
+  'deregister',
+  'verify',
+  'confirm',
+  'reject',
+  'deny',
+  'accept',
+  'decline',
+  'sign',
+  'authorize',
+  'authenticate',
+  'login',
+  'logout',
+  'impersonate',
+  'escalate',
+  'promote',
+  'demote',
+  'change',
+  'modify',
+  'alter',
+  'replace',
+  'swap',
+  'toggle',
+  'switch',
+  'mark',
+  'flag',
+  'unflag',
+  'pin',
+  'unpin',
+  'mute',
+  'unmute',
+  'follow',
+  'unfollow',
+  'subscribe',
+  'unsubscribe',
+  'join',
+  'leave',
+  'claim',
+  'release',
+  'reserve',
+  'process',
+  'fulfill',
+  'ship',
+  'generate',
+  'force',
+]);
 const READ_TOKENS = new Set([
   'get',
   'list',
@@ -162,6 +264,59 @@ const READ_TOKENS = new Set([
 ]);
 /** Concatenated names (`sendpayment`) hide tokens; check the squashed name too. */
 const SQUASHED_HIGH = ['payment', 'refund', 'payout', 'chargeback', 'wiretransfer'];
+/**
+ * Squashed state-changing verbs. Long, distinctive verbs match anywhere
+ * in a concatenated name (`userdisablelookup`); short verbs only match
+ * as a prefix, so `blockchain_lookup`, `bank_account_lookup`,
+ * `skill_search` and `preset_lookup` are not misread as lock/ban/kill/
+ * reset.
+ */
+const SQUASHED_STATE_ANYWHERE = [
+  'disable',
+  'deactivate',
+  'suspend',
+  'reboot',
+  'shutdown',
+  'invalidate',
+  'impersonate',
+  'deprovision',
+  'offboard',
+  'unenroll',
+  'disconnect',
+  'unsubscribe',
+  'deregister',
+  'authenticate',
+];
+const SQUASHED_STATE_PREFIX_EXCEPTIONS = [
+  'blockchain',
+  'bank',
+  'locksmith',
+  'skill',
+  'preset',
+];
+const SQUASHED_STATE_PREFIX = [
+  'enable',
+  'activate',
+  'lock',
+  'unlock',
+  'block',
+  'unblock',
+  'ban',
+  'unban',
+  'reset',
+  'kill',
+  'rotate',
+  'expire',
+  'refresh',
+  'provision',
+  'onboard',
+  'enroll',
+  'verify',
+  'authorize',
+  'escalate',
+  'toggle',
+  'force',
+];
 
 /** Split `sendPayment`, `send-payment`, `send_payment2` into lowercase tokens. */
 function nameTokens(name: string): string[] {
@@ -174,26 +329,66 @@ function nameTokens(name: string): string[] {
 }
 
 /**
+ * True when a token is a verb in `set`, allowing common inflections:
+ * `disabling`, `resets`, `resetting`, `rebooted`, `creating`,
+ * `deleting`. A read suffix must not hide an inflected state verb.
+ */
+function tokenMatchesVerb(token: string, set: Set<string>): boolean {
+  if (set.has(token)) return true;
+  const candidates = new Set<string>();
+  // Only -ing/-ed inflections: stripping -s would turn noun plurals
+  // like `issues` in `search_issues` into the write verb `issue`.
+  for (const suffix of ['ing', 'ed']) {
+    if (token.length > suffix.length + 2 && token.endsWith(suffix)) {
+      const stem = token.slice(0, -suffix.length);
+      candidates.add(stem);
+      candidates.add(stem + 'e');
+      if (stem.length > 2 && stem[stem.length - 1] === stem[stem.length - 2]) {
+        candidates.add(stem.slice(0, -1));
+      }
+    }
+  }
+  for (const candidate of candidates) {
+    if (set.has(candidate)) return true;
+  }
+  return false;
+}
+
+/**
  * Classify a third-party MCP tool. Name heuristics first, server annotations
  * last: annotations are the (untrusted) server's own claim, so a
  * `readOnlyHint` can never lower the risk a payment/write/destructive name
  * implies, and it cannot make an unrecognised tool `low` either, unknown
  * tools are `medium` (approval-gated by default), never assumed read-only.
- * `destructiveHint` only ever raises risk. The one way to `low` is a
- * read-shaped name with no write/payment/destructive token anywhere in it
- * (`list_payments` reads; `send_payment` and `get_and_update_user` ask).
- * Operator `riskOverrides` remain the explicit, trusted way to reclassify.
+ * `destructiveHint` only ever raises risk. A state-changing verb anywhere
+ * in the name wins over a read word anywhere else in it:
+ * `disable_user_lookup`, `reset_password_check` and `reboot_server_query`
+ * ask, even though they end in lookup/check/query. The one way to `low`
+ * is a read-shaped name with no state-changing, write, payment or
+ * destructive token anywhere in it (`list_payments` and `user_lookup`
+ * read; `send_payment` and `get_and_update_user` ask). Operator
+ * `riskOverrides` remain the explicit, trusted way to reclassify a name
+ * the heuristics misread.
  */
 export function classifyMcpToolRisk(tool: McpToolInfo): RiskLevel {
   const a = tool.annotations ?? {};
   const tokens = nameTokens(tool.name);
   const squashed = tokens.join('');
-  const has = (set: Set<string>) => tokens.some((t) => set.has(t));
+  const has = (set: Set<string>) => tokens.some((t) => tokenMatchesVerb(t, set));
   const readShaped = tokens.length > 0 && READ_TOKENS.has(tokens[0]);
   if (a.destructiveHint || has(DESTRUCTIVE_TOKENS)) return 'high';
+  const squashedPrefixException = SQUASHED_STATE_PREFIX_EXCEPTIONS.some((k) =>
+    squashed.startsWith(k)
+  );
+  const stateChanging =
+    has(STATE_CHANGING_TOKENS) ||
+    SQUASHED_STATE_ANYWHERE.some((k) => squashed.includes(k)) ||
+    (!squashedPrefixException &&
+      SQUASHED_STATE_PREFIX.some((k) => squashed.startsWith(k) && squashed.length > k.length));
+  const writeNamed = has(WRITE_TOKENS);
   const paymentNamed = has(PAYMENT_TOKENS) || SQUASHED_HIGH.some((k) => squashed.includes(k));
-  if (paymentNamed && !(readShaped && !has(WRITE_TOKENS))) return 'high';
-  if (has(WRITE_TOKENS)) return 'medium';
+  if (paymentNamed && !(readShaped && !writeNamed && !stateChanging)) return 'high';
+  if (stateChanging || writeNamed) return 'medium';
   if (readShaped || has(READ_TOKENS)) return 'low';
   return 'medium';
 }

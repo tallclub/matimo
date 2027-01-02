@@ -58,7 +58,6 @@ def _matimo(
     policy: PolicyConfig | None = None,
     on_approval: Any = None,  # noqa: ANN401
     governance_mode: Any = None,  # noqa: ANN401
-    budget_guard: Any = None,  # noqa: ANN401
 ) -> Matimo:
     reg = ToolRegistry()
     for tool in tools:
@@ -74,7 +73,6 @@ def _matimo(
         approval_handler=handler,
         on_approval=on_approval,
         governance_mode=governance_mode,
-        budget_guard=budget_guard,
     )
     matimo._dispatch = AsyncMock(return_value={"ok": True})  # type: ignore[method-assign]
     return matimo
@@ -510,64 +508,3 @@ class TestApprovalRequestCarriesRiskAndRequester:
         assert await matimo.execute(
             "run_shell", {"command": "echo hi"}, context=PolicyContext(agent_id="agent-8")
         ) == {"ok": True}
-class TestBudgetGuardWiredIntoExecute:
-    """Spend caps / kill switch enforced inside execute(), not just standalone."""
-
-    async def test_spend_cap_blocks_execution_and_counts_allowed(self) -> None:
-        from matimo.policy.budgets import BudgetGuard
-
-        guard = BudgetGuard(spend_cap=100)
-        matimo = _matimo(_http_tool("pay", "POST"), handler=_handler(True), budget_guard=guard)
-        assert await matimo.execute("pay", {"amount": 60}) == {"ok": True}
-        with pytest.raises(MatimoError, match="Budget guard denied") as exc:
-            await matimo.execute("pay", {"amount": 60})
-        assert exc.value.code == ErrorCode.POLICY_DENIED
-        assert (exc.value.details or {}).get("budget_code") == "spend_cap"
-        # Denied call neither ran nor counted.
-        assert matimo._dispatch.await_count == 1  # type: ignore[attr-defined]
-        assert guard.snapshot()["spent"] == 60
-        assert guard.snapshot()["calls"] == 1
-
-    async def test_nan_amount_fails_closed_and_cap_survives(self) -> None:
-        import math
-
-        from matimo.policy.budgets import BudgetGuard
-
-        guard = BudgetGuard(spend_cap=100)
-        matimo = _matimo(_http_tool("pay", "POST"), handler=_handler(), budget_guard=guard)
-        for bad in (math.nan, math.inf, -5, "60"):
-            with pytest.raises(MatimoError, match="Budget guard rejected"):
-                await matimo.execute("pay", {"amount": bad})
-        matimo._dispatch.assert_not_awaited()  # type: ignore[attr-defined]
-        assert guard.snapshot()["spent"] == 0
-        with pytest.raises(MatimoError, match="Budget guard denied"):
-            await matimo.execute("pay", {"amount": 1_000_000})
-
-    async def test_kill_switch_blocks_and_release_restores(self) -> None:
-        matimo = _matimo(_http_tool("pay", "POST"), handler=_handler(True))
-        matimo.engage_kill_switch("incident")
-        with pytest.raises(MatimoError, match="Budget guard denied.*incident"):
-            await matimo.execute("pay", {"amount": 1})
-        matimo._dispatch.assert_not_awaited()  # type: ignore[attr-defined]
-        matimo.release_kill_switch()
-        assert await matimo.execute("pay", {"amount": 1}) == {"ok": True}
-
-    async def test_env_kill_switch_installs_guard(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setenv("MATIMO_KILL_SWITCH", "1")
-        matimo = _matimo(_http_tool("pay", "POST"), handler=_handler())
-        assert matimo.get_budget_guard() is not None
-        with pytest.raises(MatimoError, match="Budget guard denied"):
-            await matimo.execute("pay", {})
-        matimo._dispatch.assert_not_awaited()  # type: ignore[attr-defined]
-
-    async def test_budget_amount_override_and_rate_limit(self) -> None:
-        from matimo.policy.budgets import BudgetGuard
-
-        guard = BudgetGuard(spend_cap=10, rate_limit_calls=2, rate_limit_window_seconds=3600)
-        matimo = _matimo(_http_tool("pay", "POST"), handler=_handler(True), budget_guard=guard)
-        # Explicit budget_amount wins over params.amount.
-        assert await matimo.execute("pay", {"amount": 999}, budget_amount=5) == {"ok": True}
-        assert await matimo.execute("pay", {}, budget_amount=5) == {"ok": True}
-        with pytest.raises(MatimoError, match="Budget guard denied"):
-            await matimo.execute("pay", {}, budget_amount=0)  # rate limit hit
-        assert guard.snapshot()["calls"] == 2

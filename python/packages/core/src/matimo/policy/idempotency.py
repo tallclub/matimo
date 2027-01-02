@@ -15,7 +15,7 @@ already asked. Records are in-memory with a TTL; idempotency does not
 survive a restart.
 
 Mirrors policy/idempotency.ts; both assert
-conformance/policy/delegation-idempotency.json.
+conformance/policy/idempotency.json.
 """
 
 from __future__ import annotations
@@ -39,8 +39,6 @@ def params_fingerprint(params: dict[str, Any]) -> str:
 
 # Metadata keys that identify a principal (stable across retries).
 _PRINCIPAL_METADATA_KEYS = (
-    "delegationId",
-    "delegation_id",
     "userId",
     "user_id",
     "tenantId",
@@ -61,7 +59,7 @@ def idempotency_principal(
     """
     Opaque scope for an idempotency key: SHA-256 over the caller's
     identity (agent, roles, environment, identity metadata such as the
-    delegation id) and a hash of any per-call credentials. Two callers
+    tenant id) and a hash of any per-call credentials. Two callers
     that differ in any of these never share a record; credential values
     themselves are never stored, only their hash inside this scope.
     A context-less host call scopes to a fixed anonymous principal,

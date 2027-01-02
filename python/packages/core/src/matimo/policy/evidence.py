@@ -11,7 +11,10 @@ the bundle hash, so an edit that does not recompute the hashes is detected.
 A log whose chain is already broken still exports, the bundle records
 ``verification.valid: false`` with the first bad line, because evidence of
 tampering is still evidence. A line that is not JSON at all cannot be
-bundled and raises.
+bundled and raises. Verification of such a bundle fails: recomputing
+the chain never upgrades a recorded invalid result (for example an
+anchor mismatch or tail truncation, where the bundled entries chain
+cleanly) to valid.
 
 Not tamper-proof: the chain and ``bundleHash`` are unkeyed SHA-256, so
 anyone who can edit the bundle can also recompute the entry hashes, the
@@ -193,6 +196,16 @@ def verify_evidence_bundle(
     unsigned = {k: v for k, v in bundle.items() if k != "bundleHash"}
     if _bundle_hash(unsigned) != bundle.get("bundleHash"):
         return fail("bundleHash does not match the bundle")
+    # A recorded invalid verification stays invalid, even when the
+    # bundled entries recompute cleanly (anchor mismatch, tail
+    # truncation) and bundleHash was recomputed over the whole document.
+    recorded = bundle.get("verification")
+    if not isinstance(recorded, dict) or recorded.get("valid") is not True:
+        reason = recorded.get("reason") if isinstance(recorded, dict) else None
+        line = recorded.get("line") if isinstance(recorded, dict) else None
+        detail = f": {reason}" if reason else ""
+        line_detail = f" (line {line})" if line is not None else ""
+        return fail(f"recorded verification is invalid{detail}{line_detail}")
     return EvidenceBundleVerification(True, len(entries))
 
 

@@ -125,6 +125,36 @@ describe('evidence bundle', () => {
     const exported = exportEvidenceBundle(log, path.join(dir, 'evidence.json'));
     expect(exported.verification.valid).toBe(false);
     expect(exported.verification.line).toBe(1);
+    expect(verifyEvidenceBundle(exported).valid).toBe(false);
+  });
+
+  it('fails verification when the recorded verification is invalid, even with a valid chain', () => {
+    // Anchor mismatch / truncation case: the bundled entries chain
+    // cleanly and bundleHash is recomputed over the whole document,
+    // but the exporter recorded that the log did not verify. That
+    // recorded result must not be upgraded to valid by recomputation.
+    const recordedInvalid = buildEvidenceBundle(structuredClone(spec.entries), {
+      valid: false,
+      entries: 2,
+      headHash: '0'.repeat(64),
+      anchored: false,
+      anchorEntries: 3,
+      reason: 'audit log is shorter than its anchor (tail truncated)',
+    });
+    const result = verifyEvidenceBundle(recordedInvalid);
+    expect(result.valid).toBe(false);
+    expect(result.reason).toContain('recorded verification is invalid');
+    expect(result.reason).toContain('tail truncated');
+
+    // Tamper variant: flip a valid bundle to invalid and recompute the
+    // bundle hash (buildEvidenceBundle does), still must fail.
+    const flipped = buildEvidenceBundle(structuredClone(spec.entries), {
+      valid: false,
+      entries: 3,
+      headHash: '0'.repeat(64),
+      anchored: false,
+    });
+    expect(verifyEvidenceBundle(flipped).valid).toBe(false);
   });
 
   it('handles empty and malformed logs', () => {

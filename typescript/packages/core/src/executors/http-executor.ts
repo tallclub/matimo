@@ -63,8 +63,12 @@ export class HttpExecutor {
     // Validate URL parameters are provided
     this.validateUrlParameters(url, finalParams);
 
-    // Implement parameter templating
-    let finalUrl = this.templateString(url, finalParams);
+    // Implement parameter templating. Path/query/fragment placeholder
+    // values are percent-encoded so a param cannot inject extra
+    // segments, a query string or a fragment; authority placeholders
+    // stay raw (host/base-URL params) and are checked by the host
+    // allowlist + SSRF guards below.
+    let finalUrl = this.templateUrl(url, finalParams);
 
     // Handle query parameters - only include non-empty ones
     if (queryParams) {
@@ -229,7 +233,56 @@ export class HttpExecutor {
   }
 
   /**
-   * Replace parameter placeholders in a string
+   * Percent-encode one URL path/query component value. Only RFC 3986
+   * unreserved characters stay raw, so '/', '?', '#', '&', '=', '@',
+   * '%', whitespace and control characters can never change the URL
+   * structure. A value that is exactly '.' or '..' has its dots
+   * encoded too, so it cannot act as a dot segment. Mirrors
+   * _encode_url_component() in http_executor.py.
+   */
+  private encodeUrlComponent(value: string): string {
+    if (value === '.' || value === '..') {
+      return '%2E'.repeat(value.length);
+    }
+    return encodeURIComponent(value).replace(
+      /[!'()*]/g,
+      (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase()
+    );
+  }
+
+  /**
+   * Template a URL: placeholders in the path, query and fragment are
+   * percent-encoded per component; placeholders in the authority
+   * (scheme/host/port, e.g. {instance}.salesforce.com or a base-URL
+   * param) are substituted raw and remain subject to the host
+   * allowlist and SSRF checks on the resolved URL. Missing/null values
+   * keep the existing templateString behaviour (validateUrlParameters
+   * already refused undefined URL params). Mirrors _template_url() in
+   * http_executor.py.
+   */
+  private templateUrl(url: string, params: Record<string, unknown>): string {
+    const schemeEnd = url.indexOf('://');
+    const authorityStart = schemeEnd >= 0 ? schemeEnd + 3 : 0;
+    let pathStart = url.length;
+    for (const delimiter of ['/', '?', '#']) {
+      const index = url.indexOf(delimiter, authorityStart);
+      if (index >= 0) pathStart = Math.min(pathStart, index);
+    }
+    const head = this.templateString(url.slice(0, pathStart), params);
+    const tail = url.slice(pathStart).replace(/\{([^{}]+)\}/g, (match, name: string) => {
+      const value = params[name];
+      if (value === undefined || value === null) return match;
+      return this.encodeUrlComponent(String(value));
+    });
+    return head + tail;
+  }
+
+  /**
+   * Replace parameter placeholders in a string. Parameter values only:
+   * no environment fallback, so an omitted tool param is never filled
+   * from process.env. Credentials reach a placeholder only through
+   * auth injection upstream (injectAuthParameters resolves auth-looking
+   * placeholders from credentials/env into params before execution).
    */
   private templateString(str: string, params: Record<string, unknown>): string {
     let result = str;

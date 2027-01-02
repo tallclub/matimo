@@ -323,7 +323,7 @@ Plain SDK scripts that write throwaway tools to a temp directory, so they run an
 | `native/policy/response_size_demo.py` | `default_max_response_size` vs `output_schema.max_response_size`; how a list result is cut down with a truncation marker |
 | `native/policy/shadow_mode_demo.py` | `enforcement="shadow"`: allowed calls execute for real, approval-required and policy-denied calls are withheld and returned as shadow decisions, no approver is asked, every decision lands in the audit log with redacted params |
 | `native/policy/diff_preview_undo_demo.py` | `preview:`/`undo:` declarations, the diff in the approval request, `preview()`, `execute_tracked()`, gated once-only `undo()` |
-| `native/policy/delegation_idempotency_demo.py` | Attenuated `delegate()` grants, widening refusal, idempotency-key replay and conflict |
+| `native/policy/idempotency_demo.py` | Idempotency-key replay, conflict, and per-caller scoping |
 | `native/skills/skills_registry_demo.py` | `register_skill()`, `add_skill_path()` + `reload_skills()`, `get_skill_sections()`, `get_skill_content(SkillContentOptions(sections=...))`, `build_skill_prompt_context()`, `default_skill_write_dir` and the `skill:created` event |
 
 The policy demos call the public JSONPlaceholder test API, which only pretends to delete.

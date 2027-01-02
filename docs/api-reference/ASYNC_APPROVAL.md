@@ -97,9 +97,12 @@ bounds both the decision and the resume.
   production) that waiver is ignored, and an approved async request
   still executes. Public options cannot mint the trusted channel.
 - **Policy still applies.** A policy-denied call gets no token at
-  request time, and `execute()` re-checks policy at resume. A
-  quarantined tool's async approval is recorded in the approval
-  manifest, exactly like a HITL approval.
+  request time, and `execute()` re-checks policy at resume. The
+  approval is bound to the exact params, so resuming a quarantined
+  tool waives quarantine for that one call only: no approval-manifest
+  record is written, and the tool stays quarantined for other params
+  and later calls (unlike a HITL approval, which approves the tool
+  definition).
 - **Status views redact secrets** in params.
 
 Errors are `MatimoError`s with a machine-readable

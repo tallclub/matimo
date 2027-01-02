@@ -138,20 +138,4 @@ export {
   DENIAL_CODES,
 } from './denial.js';
 export type { DenialCode, SafeAlternative, StructuredDenial, DenialInput } from './denial.js';
-export { BudgetGuard, KillSwitch } from './budgets.js';
-export type { BudgetCode, BudgetDecision, BudgetGuardOptions } from './budgets.js';
-export {
-  DelegatedAgent,
-  resolveDelegation,
-  attenuationProblems,
-  toolPatternMatches,
-  toolPatternIsSubset,
-  riskRank,
-} from './delegation.js';
-export type {
-  DelegationRequest,
-  DelegationGrant,
-  DelegationChainState,
-  DelegatedExecutor,
-} from './delegation.js';
 export { IdempotencyStore, paramsFingerprint, idempotencyPrincipal } from './idempotency.js';

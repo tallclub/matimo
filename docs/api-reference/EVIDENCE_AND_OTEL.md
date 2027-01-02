@@ -42,7 +42,10 @@ verifies in the other.
 A log whose chain is already broken still exports, with
 `verification.valid: false` and the first bad line recorded, evidence of
 tampering is still evidence. A line that is not JSON cannot be bundled and
-throws/raises.
+throws/raises. Verifying such a bundle fails with
+`recorded verification is invalid`: recomputing the chain never upgrades a
+recorded invalid result (for example an anchor mismatch or tail
+truncation, where the bundled entries chain cleanly) to valid.
 
 **Not tamper-proof.** The chain and `bundleHash` are unkeyed SHA-256:
 anyone who can edit the bundle can recompute the entry hashes, the summary

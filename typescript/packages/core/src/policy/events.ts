@@ -161,28 +161,6 @@ export type MatimoEvent =
       timestamp: string;
     }
   | {
-      /** A sub-agent grant was created (see policy/delegation.ts). */
-      type: 'delegation:created';
-      agentId: string;
-      parentAgentId?: string;
-      tools: string[];
-      maxRisk: RiskLevel;
-      timestamp: string;
-    }
-  | {
-      type: 'delegation:revoked';
-      agentId: string;
-      timestamp: string;
-    }
-  | {
-      /** A delegated call was refused by the grant itself, before policy. */
-      type: 'tool:delegation_denied';
-      toolName: string;
-      agentId: string;
-      reason: string;
-      timestamp: string;
-    }
-  | {
       /** An idempotency-key retry replayed the first call's result. */
       type: 'tool:idempotent_replay';
       toolName: string;

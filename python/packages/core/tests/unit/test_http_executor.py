@@ -328,9 +328,11 @@ class TestHttpExecutorEdgeCases:
         assert exc.value.code == ErrorCode.TIMEOUT
 
     @respx.mock
-    async def test_env_var_template_fallback(self, executor: HttpExecutor) -> None:
-        """Template placeholders without explicit values fall back to env vars."""
-        respx.get("https://api.example.com/test").mock(
+    async def test_env_var_never_fills_template_placeholder(self, executor: HttpExecutor) -> None:
+        """No env fallback: an omitted placeholder is missing, even when
+        an env var of the same name exists. Credentials reach auth
+        placeholders only via upstream auth injection into params."""
+        route = respx.get("https://api.example.com/test").mock(
             return_value=httpx.Response(200, json={"ok": True})
         )
         tool = _make_http_tool(
@@ -338,8 +340,39 @@ class TestHttpExecutorEdgeCases:
         )
         import unittest.mock
         with unittest.mock.patch.dict(os.environ, {"MY_API_TOKEN": "env_token"}):
-            result = await executor.execute(tool, {})
+            with pytest.raises(MatimoError) as exc_info:
+                await executor.execute(tool, {})
+        assert exc_info.value.code == ErrorCode.INVALID_PARAMETER
+        assert not route.called
+
+    @respx.mock
+    async def test_env_var_never_fills_omitted_optional_param(self, executor: HttpExecutor) -> None:
+        """An omitted optional param stays omitted; an env var sharing
+        its name must not leak into the query string or body."""
+        route = respx.post("https://api.example.com/test").mock(
+            return_value=httpx.Response(200, json={"ok": True})
+        )
+        tool = _make_http_tool(
+            method="POST",
+            headers={"Content-Type": "application/json"},
+            body={"Subject": "{subject}", "Name": "{name}"},
+            query_params={"cursor": "{cursor}"},
+            params={
+                "subject": Parameter(type=ParameterType.STRING, required=False),
+                "cursor": Parameter(type=ParameterType.STRING, required=False),
+                "name": Parameter(type=ParameterType.STRING, required=True),
+            },
+        )
+        import unittest.mock
+        env = {"subject": "env_subject", "cursor": "env_cursor"}
+        with unittest.mock.patch.dict(os.environ, env):
+            result = await executor.execute(tool, {"name": "Acme"})
         assert result["ok"] is True
+        request = route.calls[0].request
+        assert b"env_subject" not in request.content
+        assert b"Subject" not in request.content
+        assert "env_cursor" not in str(request.url)
+        assert "cursor" not in str(request.url)
 
     def test_apply_basic_auth_with_credentials(self, executor: HttpExecutor) -> None:
         """_apply_basic_auth reads from creds dict when env var not set."""
@@ -387,20 +420,23 @@ class TestHttpExecutorEdgeCases:
         assert result == {"X-Foo": "bar"}
 
     @respx.mock
-    async def test_creds_used_for_template_placeholder(
+    async def test_credentials_never_fill_tool_param_placeholder(
         self, executor: HttpExecutor
     ) -> None:
-        """Cover line 178: _template uses creds[name] when name not in params."""
-        respx.get("https://api.example.com/items").mock(
+        """The credentials dict does not fill tool-param placeholders.
+        Credentials reach auth-looking placeholders only through
+        upstream auth injection into params, as designed."""
+        route = respx.get(url__startswith="https://api.example.com").mock(
             return_value=httpx.Response(200, json={"items": []})
         )
         tool = _make_http_tool(
             url="https://api.example.com/{path}",
             params={"path": Parameter(type=ParameterType.STRING, required=True)},
         )
-        # Pass path via credentials (not params) → covers line 178
-        result = await executor.execute(tool, {}, credentials={"path": "items"})
-        assert result == {"items": []}
+        with pytest.raises(MatimoError) as exc_info:
+            await executor.execute(tool, {}, credentials={"path": "items"})
+        assert exc_info.value.code == ErrorCode.INVALID_PARAMETER
+        assert not route.called
 
     @respx.mock
     async def test_missing_placeholder_raises_invalid_parameter(
@@ -682,3 +718,151 @@ class TestHttpExecutorExecutionTimeSSRF:
         result = await executor.execute(self._templated_tool(), {"host": "api.example.com"})
         assert result["ok"] is True
         assert route.called
+
+
+class TestUrlPathEncodingAndStringBody:
+    """Path/query placeholder values are percent-encoded per component
+    (mirrors the TypeScript executor tests); string bodies are sent raw."""
+
+    @respx.mock
+    async def test_path_param_cannot_inject_segments_query_or_fragment(
+        self, executor: HttpExecutor
+    ) -> None:
+        route = respx.get(
+            "https://api.example.com/users/..%2F..%2Fadmin%3Fx%3D1%23frag/posts/a%2Fb%20c%40d"
+        ).mock(return_value=httpx.Response(200, json={"ok": True}))
+        tool = _make_http_tool(
+            url="https://api.example.com/users/{user_id}/posts/{post_id}",
+            params={
+                "user_id": Parameter(type=ParameterType.STRING, required=True),
+                "post_id": Parameter(type=ParameterType.STRING, required=True),
+            },
+        )
+        result = await executor.execute(
+            tool, {"user_id": "../../admin?x=1#frag", "post_id": "a/b c@d"}
+        )
+        assert result["ok"] is True
+        request = route.calls[0].request
+        assert request.url.host == "api.example.com"
+        assert request.url.raw_path == (
+            b"/users/..%2F..%2Fadmin%3Fx%3D1%23frag/posts/a%2Fb%20c%40d"
+        )
+        assert request.url.query == b""
+
+    @respx.mock
+    @pytest.mark.parametrize(
+        ("value", "encoded"),
+        [
+            ("..", "%2E%2E"),
+            (".", "%2E"),
+            ("%2F", "%252F"),
+            ("a%2fb", "a%252fb"),
+            ("café !*'()", "caf%C3%A9%20%21%2A%27%28%29"),
+            ("a+b;c=d&e", "a%2Bb%3Bc%3Dd%26e"),
+            ("report.pdf", "report.pdf"),
+            ("~user-1_2", "~user-1_2"),
+        ],
+    )
+    async def test_path_param_encoding_table(
+        self, executor: HttpExecutor, value: str, encoded: str
+    ) -> None:
+        route = respx.get(f"https://api.example.com/items/{encoded}").mock(
+            return_value=httpx.Response(200, json={"ok": True})
+        )
+        tool = _make_http_tool(
+            url="https://api.example.com/items/{item_id}",
+            params={"item_id": Parameter(type=ParameterType.STRING, required=True)},
+        )
+        await executor.execute(tool, {"item_id": value})
+        assert route.called
+
+    @respx.mock
+    async def test_query_placeholder_in_url_is_encoded(self, executor: HttpExecutor) -> None:
+        route = respx.get("https://api.example.com/search?q=a%26b%3Dc%23d").mock(
+            return_value=httpx.Response(200, json={"ok": True})
+        )
+        tool = _make_http_tool(
+            url="https://api.example.com/search?q={q}",
+            params={"q": Parameter(type=ParameterType.STRING, required=True)},
+        )
+        await executor.execute(tool, {"q": "a&b=c#d"})
+        request = route.calls[0].request
+        assert list(request.url.params.items()) == [("q", "a&b=c#d")]
+
+    @respx.mock
+    async def test_host_placeholder_stays_raw_and_path_is_encoded(
+        self, executor: HttpExecutor
+    ) -> None:
+        route = respx.get("https://my-store.myshopify.com/admin/1%2F2.json").mock(
+            return_value=httpx.Response(200, json={"ok": True})
+        )
+        tool = _make_http_tool(
+            url="https://{shop_domain}/admin/{order_id}.json",
+            params={
+                "shop_domain": Parameter(type=ParameterType.STRING, required=True),
+                "order_id": Parameter(type=ParameterType.STRING, required=True),
+            },
+        )
+        await executor.execute(
+            tool, {"shop_domain": "my-store.myshopify.com", "order_id": "1/2"}
+        )
+        assert route.calls[0].request.url.host == "my-store.myshopify.com"
+
+    @respx.mock
+    async def test_encoded_path_param_cannot_escape_allowed_host(
+        self, executor: HttpExecutor
+    ) -> None:
+        route = respx.get("https://api.example.com/users/%40evil.example").mock(
+            return_value=httpx.Response(200, json={"ok": True})
+        )
+        tool = ToolDefinition(
+            name="guarded",
+            description="test",
+            parameters={"user_id": Parameter(type=ParameterType.STRING, required=True)},
+            execution=HttpExecution(
+                type="http",
+                method="GET",
+                url="https://api.example.com/users/{user_id}",
+                allowed_hosts=["api.example.com"],
+            ),
+        )
+        await executor.execute(tool, {"user_id": "@evil.example"})
+        assert route.calls[0].request.url.host == "api.example.com"
+
+    @respx.mock
+    async def test_string_body_sent_raw_not_quoted_json(
+        self, executor: HttpExecutor
+    ) -> None:
+        """body: '{fields_json}' sends the JSON object itself, never a
+        quoted JSON string (the Salesforce provider shape)."""
+        route = respx.post("https://api.example.com/records").mock(
+            return_value=httpx.Response(200, json={"ok": True})
+        )
+        tool = _make_http_tool(
+            method="POST",
+            url="https://api.example.com/records",
+            headers={"Content-Type": "application/json"},
+            body="{fields_json}",  # type: ignore[arg-type]
+            params={"fields_json": Parameter(type=ParameterType.STRING, required=True)},
+        )
+        await executor.execute(tool, {"fields_json": '{"Name": "Acme Corp"}'})
+        request = route.calls[0].request
+        assert request.content == b'{"Name": "Acme Corp"}'
+        import json
+
+        assert json.loads(request.content) == {"Name": "Acme Corp"}
+
+    @respx.mock
+    async def test_plain_text_string_body_sent_raw(self, executor: HttpExecutor) -> None:
+        route = respx.post("https://api.example.com/notes").mock(
+            return_value=httpx.Response(200, json={"ok": True})
+        )
+        tool = _make_http_tool(
+            method="POST",
+            url="https://api.example.com/notes",
+            headers={"Content-Type": "text/plain"},
+            body="{note}",  # type: ignore[arg-type]
+            params={"note": Parameter(type=ParameterType.STRING, required=True)},
+        )
+        await executor.execute(tool, {"note": "hello world"})
+        assert route.calls[0].request.content == b"hello world"

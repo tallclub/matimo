@@ -16,7 +16,7 @@
   extract-from-file-factory extract-from-file-decorator extract-from-file-langchain extract-from-file-crewai \
   convert-to-file-factory convert-to-file-decorator convert-to-file-langchain convert-to-file-crewai \
   web-scraper-factory web-scraper-decorator web-scraper-langchain web-scraper-crewai \
-  credentials policy approval-modes waiver-strict async-approval mcp-http-hardening audit-log response-size security-hardening argument-validation skills skills-registry skills-crewai meta-flow logger-example audit-anchor doctor policy-simulator shadow-mode diff-preview-undo preflight evidence-otel structured-denial delegation-idempotency \
+  credentials policy approval-modes waiver-strict async-approval mcp-http-hardening audit-log response-size security-hardening argument-validation skills skills-registry skills-crewai meta-flow logger-example audit-anchor doctor policy-simulator shadow-mode diff-preview-undo preflight evidence-otel structured-denial idempotency \
   mcp-server-stdio mcp-server-http \
   mcp-agent-stdio mcp-agent-http mcp-agent mcp-agent-http-mode mcp-agent-multi mcp-diagnose mcp-test \
   agent-langchain agent-crewai multi-agent-crewai agent-langchain-skills-policy \
@@ -143,7 +143,7 @@ help:
 	@echo "  make response-size        Response-size guardrail (truncation)"
 	@echo "  make shadow-mode          enforcement=shadow: observe, withhold risky calls"
 	@echo "  make diff-preview-undo    Diff preview, approver diff, gated undo"
-	@echo "  make delegation-idempotency  Narrower sub-agents, retry-safe writes"
+	@echo "  make idempotency  Retry-safe writes with idempotency keys"
 	@echo "  make skills               Skills knowledge layer demo"
 	@echo "  make skills-registry      register_skill, add_skill_path, sections, prompt context"
 	@echo "  make skills-crewai        CrewAI agent using skill helpers + skill meta-tools"
@@ -408,8 +408,8 @@ preflight:
 	$(PYTHON) native/policy/preflight_demo.py
 structured-denial:
 	$(PYTHON) native/policy/structured_denial_demo.py
-delegation-idempotency:
-	$(PYTHON) native/policy/delegation_idempotency_demo.py
+idempotency:
+	$(PYTHON) native/policy/idempotency_demo.py
 skills:
 	$(PYTHON) native/skills/skills_demo.py
 skills-registry:

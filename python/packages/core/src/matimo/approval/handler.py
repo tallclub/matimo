@@ -211,6 +211,13 @@ class TrustedApproval:
 
     approved: bool = False
     on_approval: ApprovalCallback | None = None
+    quarantine_approved: bool = False
+    """One-call quarantine waiver: this exact call may pass a
+    pending-approval policy decision without a HITL prompt and without
+    writing a permanent approval-manifest record. Set only by
+    resume_async_approval, where a human approved these exact params;
+    it must never unquarantine the tool for other calls. Policy
+    denials and voided tool approvals still block the call."""
 
 
 class ApprovalHandler:

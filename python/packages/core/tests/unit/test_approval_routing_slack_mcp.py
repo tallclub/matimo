@@ -4,8 +4,11 @@ MCP client governance. Mirrors approval-routing-slack-mcp.test.ts."""
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import hmac
 import json
 import math
+import re
 from typing import Any
 
 import httpx
@@ -27,6 +30,7 @@ from matimo.approval.slack_approval import (
     SlackApprovalOptions,
     build_slack_approval_blocks,
     create_slack_web_client,
+    verify_slack_signature,
 )
 from matimo.errors import MatimoError
 from matimo.mcp.client_governance import (
@@ -257,22 +261,36 @@ async def test_slack_mock_click_approves_and_redacts() -> None:
     blocks = json.dumps(client.messages[0].blocks)
     assert SLACK_APPROVE_ACTION in blocks and "<@U1>" in blocks
     assert "sekrit" not in blocks and "[REDACTED]" in blocks
+    # Request ids are random UUIDs, never sequential guesses like req-1.
+    request_id = client.messages[0].blocks[1]["elements"][0]["value"]
+    assert re.fullmatch(
+        r"req-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", request_id
+    )
+    assert request_id != "req-1"
     assert (
         handler.handle_action(
-            {"user": {"id": "U2"}, "actions": [{"action_id": SLACK_APPROVE_ACTION, "value": "req-1"}]}
+            {"user": {"id": "U1"}, "actions": [{"action_id": SLACK_APPROVE_ACTION, "value": "req-1"}]}
         )
         is False
     )
     assert (
         handler.handle_action(
-            {"user": {"id": "U1"}, "actions": [{"action_id": SLACK_APPROVE_ACTION, "value": "req-1"}]}
+            {"user": {"id": "U2"}, "actions": [{"action_id": SLACK_APPROVE_ACTION, "value": request_id}]}
+        )
+        is False
+    )
+    assert (
+        handler.handle_action(
+            {"user": {"id": "U1"}, "actions": [{"action_id": SLACK_APPROVE_ACTION, "value": request_id}]}
         )
         is True
     )
     assert await pending is True
-    assert decisions == [{"request_id": "req-1", "user_id": "U1", "approved": True}]
+    assert decisions == [{"request_id": request_id, "user_id": "U1", "approved": True}]
     assert (
-        handler.handle_action({"user": {"id": "U1"}, "actions": [{"action_id": SLACK_DENY_ACTION, "value": "req-1"}]})
+        handler.handle_action(
+            {"user": {"id": "U1"}, "actions": [{"action_id": SLACK_DENY_ACTION, "value": request_id}]}
+        )
         is False
     )
 
@@ -375,6 +393,96 @@ def test_slack_blocks_description_risk_truncation() -> None:
     assert len(text) < 2500
 
 
+def test_slack_blocks_include_preview_risk_requester() -> None:
+    from matimo.policy.preview import DiffPreview, PreviewChange
+
+    blocks = build_slack_approval_blocks(
+        req(
+            requester_id="agent-7",
+            preview=DiffPreview(
+                tool_name="issue_refund",
+                summary="Refund 1850 to card ending 4242",
+                changes=[
+                    PreviewChange(path="refund.amount", kind="set", after=1850, has_after=True),
+                    PreviewChange(path="card.password", kind="set", after="hunter2", has_after=True),
+                ],
+                reversible=False,
+                declared=True,
+            ),
+        ),
+        "r2",
+    )
+    text = json.dumps(blocks)
+    assert "Risk: *high*" in text
+    assert "Requester: agent-7" in text
+    assert "Preview: Refund 1850 to card ending 4242" in text
+    assert "refund.amount" in text
+    assert "hunter2" not in text
+
+
+async def test_verify_slack_signature_rejects_forged_payloads() -> None:
+    signing_secret = "test-signing-secret"
+    now_seconds = 1_700_000_000
+    timestamp = str(now_seconds)
+    raw_body = b"payload=%7B%22type%22%3A%22block_actions%22%7D"
+
+    def sign(body: bytes, ts: str, secret: str = signing_secret) -> str:
+        digest = hmac.new(secret.encode(), f"v0:{ts}:".encode() + body, hashlib.sha256).hexdigest()
+        return f"v0={digest}"
+
+    good = sign(raw_body, timestamp)
+    assert verify_slack_signature(signing_secret, good, timestamp, raw_body, now_seconds=now_seconds)
+    # Forged: attacker does not know the signing secret.
+    assert not verify_slack_signature(
+        signing_secret, sign(raw_body, timestamp, "attacker-guess"), timestamp, raw_body,
+        now_seconds=now_seconds,
+    )
+    # Tampered body under a genuine signature.
+    assert not verify_slack_signature(
+        signing_secret, good, timestamp, raw_body + b"&admin=true", now_seconds=now_seconds
+    )
+    # Replay: genuine signature, stale or future timestamp.
+    for ts in (str(now_seconds - 301), str(now_seconds + 301)):
+        assert not verify_slack_signature(
+            signing_secret, sign(raw_body, ts), ts, raw_body, now_seconds=now_seconds
+        )
+    # Missing or malformed inputs fail closed, never raise.
+    assert not verify_slack_signature("", good, timestamp, raw_body, now_seconds=now_seconds)
+    assert not verify_slack_signature(signing_secret, None, timestamp, raw_body, now_seconds=now_seconds)
+    assert not verify_slack_signature(
+        signing_secret, "v0=not-hex", timestamp, raw_body, now_seconds=now_seconds
+    )
+    assert not verify_slack_signature(signing_secret, good, "soon", raw_body, now_seconds=now_seconds)
+    assert not verify_slack_signature(signing_secret, good, None, raw_body, now_seconds=now_seconds)
+    # End to end gate: a forged payload never reaches handle_action.
+    handler = SlackApprovalHandler(
+        SlackApprovalOptions(
+            client=MockSlackClient(), channel="#a", approver_ids=["U1"],
+            id_gen=lambda: "req-fixed-for-test",
+        )
+    )
+    pending = asyncio.ensure_future(handler.callback(req()))
+    await asyncio.sleep(0)
+    payload = {
+        "user": {"id": "U1"},
+        "actions": [{"action_id": SLACK_APPROVE_ACTION, "value": "req-fixed-for-test"}],
+    }
+    forged_ok = verify_slack_signature(
+        signing_secret, sign(raw_body, timestamp, "attacker-guess"), timestamp, raw_body,
+        now_seconds=now_seconds,
+    )
+    if forged_ok:
+        handler.handle_action(payload)
+    assert handler.pending_count == 1
+    genuine_ok = verify_slack_signature(
+        signing_secret, good, timestamp, raw_body, now_seconds=now_seconds
+    )
+    assert genuine_ok
+    if genuine_ok:
+        assert handler.handle_action(payload) is True
+    assert await pending is True
+
+
 # -------------------------------------------------------------- feature 10
 class FakeClient:
     def __init__(self) -> None:
@@ -416,6 +524,42 @@ def test_classify_mcp_tool_risk() -> None:
     assert classify_mcp_tool_risk(McpToolInfo("list_payments")) == RiskLevel.LOW
     assert classify_mcp_tool_risk(McpToolInfo("get_payment_status")) == RiskLevel.LOW
     assert classify_mcp_tool_risk(McpToolInfo("frobnicate")) == RiskLevel.MEDIUM
+
+
+def test_state_changing_verb_wins_over_read_suffix() -> None:
+    # The reported bypasses, plus spelling and composition variants. A
+    # read word at the end must not make a state change rate low, even
+    # when the server also claims readOnlyHint.
+    for name in (
+        "disable_user_lookup", "reset_password_check", "reboot_server_query",
+        "disableUserLookup", "disableuserlookup", "userdisablelookup",
+        "disabling_user_lookup", "resetting_password_check",
+        "rebooting_server_query", "user_disable_lookup", "check_password_reset",
+        "get_and_disable_user", "lookup_and_reset_password",
+        "suspend_account_lookup", "lock_user_check", "rotate_api_key_query",
+        "expire_token_lookup", "invalidate_session_check",
+        "impersonate_user_lookup", "escalate_privilege_check",
+        "kill_session_query", "shutdown_server_check", "ban_user_query",
+        "activate_license_lookup", "deprovision_user_check",
+        "offboard_employee_query", "creating_user_lookup",
+        "force_password_reset_check",
+    ):
+        risk = classify_mcp_tool_risk(McpToolInfo(name, annotations={"readOnlyHint": True}))
+        assert risk == RiskLevel.MEDIUM, name
+    assert (
+        classify_mcp_tool_risk(
+            McpToolInfo("deleting_user_lookup", annotations={"readOnlyHint": True})
+        )
+        == RiskLevel.HIGH
+    )
+    # Genuine reads stay low, including names that merely contain a
+    # short verb as a substring of another word.
+    for name in (
+        "user_lookup", "account_balance_check", "server_health_query",
+        "blockchain_lookup", "bank_account_lookup", "skill_search",
+        "preset_lookup",
+    ):
+        assert classify_mcp_tool_risk(McpToolInfo(name)) == RiskLevel.LOW, name
 
 
 async def test_mcp_lying_readonly_hint_on_send_payment_still_requires_approval() -> None:

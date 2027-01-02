@@ -125,6 +125,34 @@ def test_broken_log_still_exports_with_verification_recorded(tmp_path: Path) -> 
     bundle = export_evidence_bundle(log, tmp_path / "evidence.json")
     assert bundle["verification"]["valid"] is False
     assert bundle["verification"]["line"] == 1
+    assert not verify_evidence_bundle(bundle).valid
+
+
+def test_recorded_invalid_verification_fails_even_with_valid_chain() -> None:
+    # Anchor mismatch / truncation case: entries chain cleanly and
+    # bundleHash is recomputed, but the exporter recorded that the log
+    # did not verify. Recomputation must not upgrade that to valid.
+    bundle = build_evidence_bundle(
+        copy.deepcopy(_SPEC["entries"]),
+        AuditLogVerification(
+            False,
+            2,
+            anchored=False,
+            anchor_entries=3,
+            reason="audit log is shorter than its anchor (tail truncated)",
+        ),
+    )
+    result = verify_evidence_bundle(bundle)
+    assert not result.valid
+    assert result.reason is not None
+    assert "recorded verification is invalid" in result.reason
+    assert "tail truncated" in result.reason
+
+    flipped = build_evidence_bundle(
+        copy.deepcopy(_SPEC["entries"]),
+        AuditLogVerification(False, 3),
+    )
+    assert not verify_evidence_bundle(flipped).valid
 
 
 def test_empty_log_and_malformed_log(tmp_path: Path) -> None:

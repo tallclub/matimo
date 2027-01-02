@@ -544,6 +544,74 @@ execution:
     expect(matimo.getAsyncApprovalStatus(ticket.approvalId)?.status).toBe('consumed');
   });
 
+  it('param-bound resume does not unquarantine the tool for other params', async () => {
+    const qDir = fs.mkdtempSync(path.join(os.tmpdir(), 'matimo-async-quarantine-'));
+    try {
+      const qTools = path.join(qDir, 'tools');
+      fs.mkdirSync(path.join(qTools, 'refund_q'), { recursive: true });
+      fs.writeFileSync(
+        path.join(qTools, 'refund_q', 'definition.yaml'),
+        [
+          'name: refund_q',
+          "version: '1.0.0'",
+          'risk: medium',
+          'requires_approval: true',
+          'description: Quarantined refund',
+          'parameters:',
+          '  amount:',
+          '    type: number',
+          '    description: Amount',
+          '    required: true',
+          'execution:',
+          '  type: function',
+          "  code: './refund_q.js'",
+          '',
+        ].join('\n')
+      );
+      fs.writeFileSync(
+        path.join(qTools, 'refund_q', 'refund_q.js'),
+        'module.exports = async (params) => ({ success: true, amount: params.amount });\n'
+      );
+      const matimo = await MatimoInstance.init({
+        toolPaths: [qTools],
+        logLevel: 'silent',
+        approvalDir: qDir,
+        approvalSecret: 'quarantine-secret',
+        policyConfig: { enableHITL: true, hitlMinRiskLevel: 'medium' },
+        // Per-call approver always approves, so quarantine is the only
+        // gate that can refuse the direct executions below.
+        onApproval: async () => true,
+      });
+      // Quarantined: direct execution is refused (no HITL callback).
+      await expect(matimo.execute('refund_q', { amount: 42 })).rejects.toThrow(/quarantined/);
+      expect(matimo.preflight('refund_q', { amount: 42 }).code).toBe(
+        'quarantine_approval_required'
+      );
+
+      const ticket = matimo.requestAsyncApproval(
+        'refund_q',
+        { amount: 42 },
+        { context: { agentId: 'agent-7' }, approver: 'ops-lead' }
+      );
+      matimo.approveAsyncApproval(ticket.approvalId, ticket.token, { approver: 'ops-lead' });
+      const result = (await matimo.resumeAsyncApproval(ticket.approvalId, ticket.token)) as {
+        amount: number;
+      };
+      expect(result.amount).toBe(42);
+
+      // The approval was bound to amount=42. It must not have written a
+      // permanent manifest approval: other params (and the same params
+      // without a fresh approval) stay quarantined, and preflight agrees.
+      await expect(matimo.execute('refund_q', { amount: 9999 })).rejects.toThrow(/quarantined/);
+      await expect(matimo.execute('refund_q', { amount: 42 })).rejects.toThrow(/quarantined/);
+      expect(matimo.preflight('refund_q', { amount: 9999 }).code).toBe(
+        'quarantine_approval_required'
+      );
+    } finally {
+      fs.rmSync(qDir, { recursive: true, force: true });
+    }
+  });
+
   it('LIMIT: approver identity is a caller-supplied name, not authenticated', () => {
     // Anyone holding approvalId+token who supplies the named approver
     // string can decide. The host must authenticate the approver and

@@ -262,7 +262,37 @@ it records messages in memory and tests/examples simulate the click via
 > (Python: `requires_real_slack_token`) to see which mode you are in.
 > Restrict who can decide with `approverIds` / `approver_ids`; params shown
 > in Slack have secrets redacted, and no click within `timeoutSeconds`
-> denies.
+> denies. The Slack message also shows the risk level, the requester,
+> and the diff preview (summary and changes) when the request carries
+> them.
+>
+> **The host must verify the Slack signature.** `handleAction` /
+> `handle_action` trusts the payload it is handed and does **not** verify
+> that it came from Slack. Before forwarding a live interactivity
+> request, your endpoint must verify the `x-slack-signature` header
+> against the **raw request body** (do not parse and re-serialise it
+> first) and your Slack app **signing secret** (not the bot token), and
+> reject the request when verification fails. Use the built-in helper,
+> which also rejects timestamps outside a 5 minute replay window:
+>
+> ```typescript
+> import { verifySlackSignature } from '@matimo/core';
+>
+> const ok = verifySlackSignature({
+>   signingSecret: process.env.SLACK_SIGNING_SECRET,
+>   signature: req.headers['x-slack-signature'],
+>   timestamp: req.headers['x-slack-request-timestamp'],
+>   rawBody, // exact bytes as received
+> });
+> if (!ok) return res.status(401).end();
+> handler.handleAction(payload);
+> ```
+>
+> Python mirrors it with `verify_slack_signature(signing_secret,
+> signature, timestamp, raw_body)`. Request ids are random UUIDs, not
+> sequential, but unguessable ids are defence in depth only: without
+> signature verification, anyone who can reach the endpoint and learn a
+> request id can forge an approval.
 
 ## Governing a third-party MCP server (client side)
 
@@ -274,7 +304,10 @@ annotations last, annotations are the server's own claim, so a
 `readOnlyHint` can never downgrade a payment/write/destructive name
 (`send_payment` claiming read-only is still `high` and still asks) and
 cannot make an unknown tool `low` (unknown tools are `medium`, never
-assumed read-only); `destructiveHint` only raises risk. Calls at/above
+assumed read-only); `destructiveHint` only raises risk. A state-changing
+verb anywhere in the name wins over a read word anywhere else in it, so
+`disable_user_lookup`, `reset_password_check` and `reboot_server_query`
+are `medium` and ask, even though they end in lookup/check/query. Calls at/above
 `approvalMinRisk`
 (default `medium`, so reads run unasked and writes ask) go through your
 `onApproval`, with secrets redacted in the request and audit events.
@@ -308,7 +341,12 @@ plus credential-looking string fragments (Bearer tokens, `password=…`), and ev
 error or an unrecognisable response means not approved.
 `MultiChannelApprovalChannel` asks several channels (`any` / `all`), and
 `createApprovalCallback` / `create_approval_callback` adapts a channel to
-the approval handler.
+the approval handler. Every channel payload carries the request's diff
+preview, risk level and requester (structured `preview` / `risk_level` /
+`requester_id` fields, plus human-readable lines in the message body),
+and the callback adapter forwards all three instead of dropping them, so
+the approver decides on what will change, how risky it is, and who is
+asking. Preview values on secret-named paths are redacted.
 
 Examples (mock senders, executed): `typescript/examples/tools/policy/approval-channels-demo.ts`,
 `python/examples/native/policy/approval_channels_demo.py`, notebook

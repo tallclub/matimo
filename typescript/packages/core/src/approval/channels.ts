@@ -26,6 +26,10 @@
 
 import { randomUUID } from 'crypto';
 
+import type { ApprovalRequest } from './approval-handler.js';
+import type { DiffPreview } from '../policy/preview.js';
+import type { RiskLevel } from '../policy/types.js';
+
 /**
  * A sender delivers one payload and returns the provider/approver response
  * (boolean, or an object carrying a decision). Throwing means delivery failed.
@@ -72,6 +76,16 @@ export interface ApprovalChannelRequest {
   requestId?: string;
   approveUrl?: string;
   denyUrl?: string;
+  /** Risk of this call, shown to the approver when known. */
+  riskLevel?: RiskLevel;
+  /** Who/what is asking, shown to the approver when known. */
+  requesterId?: string;
+  /**
+   * Diff preview of what this call will change, when the tool declares
+   * one. Included in every channel payload so the approver decides on
+   * the change, not on raw params alone.
+   */
+  preview?: DiffPreview;
 }
 
 /** True when a key names a credential, in any casing or separator style. */
@@ -138,6 +152,74 @@ export function redactParams(params: Record<string, unknown>): Record<string, un
   return redactValue(params, 0, new WeakSet()) as Record<string, unknown>;
 }
 
+const SECRET_PREVIEW_PATH =
+  /(secret|password|passwd|token|api[-_]?key|authorization|credential|cookie|session)/i;
+
+/**
+ * Normalise a diff preview for an approver payload: deep-redacted copy, or
+ * null when there is no preview. A change whose path names a secret has
+ * its before/after values replaced, because the path, not a key name,
+ * is what marks those values as secret. Mirrors
+ * normalize_approval_preview in channels.py.
+ */
+export function normalizeApprovalPreview(
+  preview: DiffPreview | string | null | undefined
+): Record<string, unknown> | null {
+  if (preview === null || preview === undefined) return null;
+  if (typeof preview === 'string') {
+    return preview ? { summary: scrubString(preview) } : null;
+  }
+  const redacted = redactValue(preview, 0, new WeakSet()) as Record<string, unknown>;
+  if (Array.isArray(redacted.changes)) {
+    redacted.changes = redacted.changes.map((change) => {
+      if (change === null || typeof change !== 'object' || Array.isArray(change)) return change;
+      const entry = { ...(change as Record<string, unknown>) };
+      if (typeof entry.path === 'string' && SECRET_PREVIEW_PATH.test(entry.path)) {
+        if ('before' in entry) entry.before = '[REDACTED]';
+        if ('after' in entry) entry.after = '[REDACTED]';
+      }
+      return entry;
+    });
+  }
+  return redacted;
+}
+
+function previewValueText(value: unknown): string {
+  if (typeof value === 'string') return value;
+  const json = JSON.stringify(value);
+  return json === undefined ? String(value) : json;
+}
+
+/**
+ * Human-readable preview lines for approver messages: the summary, then
+ * one line per change. Mirrors preview_summary_lines in channels.py.
+ */
+export function previewSummaryLines(preview: Record<string, unknown>): string[] {
+  const lines: string[] = [];
+  if (typeof preview.summary === 'string' && preview.summary) {
+    lines.push(`Preview: ${preview.summary}`);
+  }
+  if (Array.isArray(preview.changes)) {
+    for (const change of preview.changes) {
+      if (change === null || typeof change !== 'object' || Array.isArray(change)) continue;
+      const entry = change as Record<string, unknown>;
+      if (typeof entry.path !== 'string' || !entry.path) continue;
+      const kind = typeof entry.kind === 'string' && entry.kind ? entry.kind : 'set';
+      let line = `- ${entry.path} (${kind})`;
+      if ('before' in entry || 'after' in entry) {
+        const before = 'before' in entry ? previewValueText(entry.before) : '(none)';
+        const after = 'after' in entry ? previewValueText(entry.after) : '(none)';
+        line += `: ${before} -> ${after}`;
+      }
+      lines.push(line.slice(0, 300));
+    }
+  }
+  if (!lines.length) {
+    lines.push(`Preview: ${JSON.stringify(preview).slice(0, 500)}`);
+  }
+  return lines;
+}
+
 /** Extract an approve/deny decision from a sender response, else null. */
 export function parseApprovalDecision(response: unknown): boolean | null {
   if (typeof response === 'boolean') {
@@ -173,6 +255,16 @@ function summaryLines(request: ApprovalChannelRequest, requestId: string): strin
   if (request.description) {
     lines.push(request.description);
   }
+  if (request.riskLevel) {
+    lines.push(`Risk: ${request.riskLevel}`);
+  }
+  if (request.requesterId) {
+    lines.push(`Requester: ${request.requesterId}`);
+  }
+  const preview = normalizeApprovalPreview(request.preview);
+  if (preview) {
+    lines.push(...previewSummaryLines(preview));
+  }
   lines.push(`Request: ${requestId}`);
   lines.push(`Params: ${stableStringify(redactParams(request.params ?? {}))}`);
   if (request.approveUrl) {
@@ -182,6 +274,15 @@ function summaryLines(request: ApprovalChannelRequest, requestId: string): strin
     lines.push(`Deny: ${request.denyUrl}`);
   }
   return lines;
+}
+
+/** Structured risk/requester/preview fields carried by every payload. */
+function approvalContextFields(request: ApprovalChannelRequest): Record<string, unknown> {
+  return {
+    risk_level: request.riskLevel ?? null,
+    requester_id: request.requesterId ?? null,
+    preview: normalizeApprovalPreview(request.preview),
+  };
 }
 
 /** Shared send/parse/fail-closed behaviour. Mirrors channels.py. */
@@ -250,6 +351,7 @@ export class EmailApprovalChannel extends BaseApprovalChannel {
       body: summaryLines(request, requestId).join('\n'),
       request_id: requestId,
       tool_name: request.toolName,
+      ...approvalContextFields(request),
     };
   }
 }
@@ -287,6 +389,7 @@ export class TeamsApprovalChannel extends BaseApprovalChannel {
       webhook_url: this.webhookUrl,
       request_id: requestId,
       tool_name: request.toolName,
+      ...approvalContextFields(request),
       card: {
         $schema: 'http://adaptivecards.io/schemas/adaptive-card.json',
         type: 'AdaptiveCard',
@@ -344,6 +447,7 @@ export class TelegramApprovalChannel extends BaseApprovalChannel {
       reply_markup: { inline_keyboard: buttons.length ? [buttons] : [] },
       request_id: requestId,
       tool_name: request.toolName,
+      ...approvalContextFields(request),
     };
   }
 }
@@ -369,20 +473,28 @@ export class MobilePushApprovalChannel extends BaseApprovalChannel {
   }
 
   buildPayload(request: ApprovalChannelRequest, requestId: string): Record<string, unknown> {
+    const context = approvalContextFields(request);
+    const bodyLines = [`${request.toolName} needs your approval`];
+    if (request.riskLevel) bodyLines.push(`Risk: ${request.riskLevel}`);
+    if (request.requesterId) bodyLines.push(`Requester: ${request.requesterId}`);
+    const preview = context.preview as Record<string, unknown> | null;
+    if (preview) bodyLines.push(...previewSummaryLines(preview));
     return {
       channel: 'mobile_push',
       device_tokens: [...this.deviceTokens],
       title: this.title,
-      body: `${request.toolName} needs your approval`,
+      body: bodyLines.join('\n'),
       data: {
         request_id: requestId,
         tool_name: request.toolName,
         approve_url: request.approveUrl ?? null,
         deny_url: request.denyUrl ?? null,
         params: redactParams(request.params ?? {}),
+        ...context,
       },
       request_id: requestId,
       tool_name: request.toolName,
+      ...context,
     };
   }
 }
@@ -423,18 +535,21 @@ export class MultiChannelApprovalChannel {
   }
 }
 
-/** Adapt a channel to ApprovalHandler's approval callback shape. */
+/**
+ * Adapt a channel to ApprovalHandler's approval callback shape. The diff
+ * preview, risk level and requester are forwarded, not dropped, so the
+ * approver sees what will change, how risky it is, and who is asking.
+ */
 export function createApprovalCallback(
   channel: BaseApprovalChannel | MultiChannelApprovalChannel
-): (approvalRequest: {
-  toolName: string;
-  description?: string;
-  params: Record<string, unknown>;
-}) => Promise<boolean> {
+): (approvalRequest: ApprovalRequest) => Promise<boolean> {
   return async (approvalRequest) =>
     channel.requestApproval({
       toolName: approvalRequest.toolName,
       description: approvalRequest.description,
       params: { ...(approvalRequest.params ?? {}) },
+      riskLevel: approvalRequest.riskLevel,
+      requesterId: approvalRequest.requesterId,
+      preview: approvalRequest.preview,
     });
 }

@@ -1641,10 +1641,13 @@ undo:
 - `executeTracked()` / `execute_tracked()` returns a receipt whose `executionId` /
   `execution_id` is the audit trace id. Plain `execute()` records undoable calls too.
 - `matimo.undo(executionId)` runs the compensating action. A compensating tool goes
-  through `execute()`, so policy, quarantine and approval gates all apply to the undo
-  itself, undo is not a bypass. Each execution can be undone once
-  (`UNDO_NOT_AVAILABLE` afterwards); a failed undo leaves it undoable.
-  `listUndoable()` / `list_undoable()` lists what can still be undone.
+  through `execute()`, and an `undo.code` hook goes through the same policy,
+  quarantine and approval gates against the tool that declared it, so undo is not a
+  bypass either way: without approval the hook never runs. In shadow enforcement a
+  withheld undo returns the shadow decision and leaves the execution undoable. Each
+  execution can be undone once (`UNDO_NOT_AVAILABLE` afterwards); a failed undo
+  leaves it undoable. `listUndoable()` / `list_undoable()` lists what can still be
+  undone.
 - Execution records are in-memory only (bounded FIFO, `maxExecutionRecords` /
   `max_execution_records`, default 1000; only tools declaring `undo:` are recorded,
   with their params and result). Undo does not survive a restart.
@@ -1657,50 +1660,7 @@ undo:
 Examples: `typescript/examples/tools/policy/diff-preview-undo-demo.ts`,
 `python/examples/native/policy/diff_preview_undo_demo.py`, notebook
 `docs/notebooks/13_diff_preview_undo.ipynb`.
-## Attenuated Delegation & Idempotency Keys
-
-### Delegation
-
-`matimo.delegate(...)` hands a sub-agent strictly narrower permissions; `child.delegate(...)`
-can only narrow further. Widening throws `DELEGATION_DENIED` naming every problem.
-
-```typescript
-const researcher = matimo.delegate({
-  agentId: 'researcher-1',
-  tools: ['search_*'],        // exact names, prefix*, or *
-  maxRisk: 'low',             // execution-risk ceiling
-  roles: ['reader'],          // must be a subset of the parent's
-  expiresInSeconds: 600,      // a child cannot outlive its parent
-  maxCalls: 50,               // shared budget across the chain
-});
-await researcher.execute('search_web', { query: 'matimo' });
-const helper = researcher.delegate({ agentId: 'researcher-1a', maxCalls: 5 });
-researcher.revoke();          // revokes descendants too
-```
-
-```python
-researcher = matimo.delegate(
-    agent_id="researcher-1", tools=["search_*"], max_risk="low",
-    roles=["reader"], max_calls=50)
-await researcher.execute("search_web", {"query": "matimo"})
-```
-
-- The host is the authority for root grants; only child delegations are
-  attenuation-checked. Tool patterns are exact names, `prefix*`, or `*`, the shapes
-  whose subset relation is decidable without enumerating tools.
-- Delegated calls still pass policy, quarantine and approval gates, under the
-  delegated identity: caller-supplied context cannot escalate agentId/roles/environment,
-  and caller-supplied `approved` / `onApproval` (`approved` / `on_approval`) are
-  stripped, a sub-agent cannot approve its own call.
-- Every delegated call is re-checked (revoked, expiry, budget, pattern, risk ceiling)
-  before the instance gates. An admitted call reserves budget from every capped grant
-  in its chain before executing, whether it then succeeds or fails. A `maxCalls`
-  budget caps the **whole subtree** under that grant, wherever in the chain it was
-  set: a 2-call grant makes at most 2 calls in total across all its descendants and
-  concurrent calls, never 2 per child.
-- `listTools()` / `list_tools()` shows what the grant allows. Events:
-  `delegation:created`, `delegation:revoked`, `tool:delegation_denied`.
-- Grants are in-memory; delegation does not survive a restart.
+## Idempotency Keys
 
 ### Idempotency keys
 
@@ -1721,16 +1681,16 @@ await matimo.execute("charge_card", {"amount": 42}, idempotency_key="order-7")
 - Only successful results are cached: a call that throws or reports
   `{ success: false }` frees its key for a genuine retry.
 - Keys are scoped to the calling principal (agent, roles, environment, identity
-  metadata such as the delegation id, and a hash of per-call credentials): the same
+  metadata such as the tenant id, and a hash of per-call credentials): the same
   key from a different caller is a different record that executes and is approved on
   its own, one caller can never replay or learn another caller's result.
 - Records are in-memory with a TTL (`idempotencyTtlSeconds` /
   `idempotency_ttl_seconds`, default 3600) and a size cap; idempotency does not
   survive a restart. Event: `tool:idempotent_replay`.
 
-Examples: `typescript/examples/tools/policy/delegation-idempotency-demo.ts`,
-`python/examples/native/policy/delegation_idempotency_demo.py`, notebook
-`docs/notebooks/14_delegation_idempotency.ipynb`.
+Examples: `typescript/examples/tools/policy/idempotency-demo.ts`,
+`python/examples/native/policy/idempotency_demo.py`, notebook
+`docs/notebooks/14_idempotency.ipynb`.
 
 ## Audit Events
 
@@ -2311,43 +2271,6 @@ d = evaluate_policy_packs(["refunds", "exports"], "stripe_create_refund", {"amou
 Examples: `typescript/examples/tools/policy/policy-packs-demo.ts`,
 `python/examples/native/policy/policy_packs_demo.py`, notebook
 `docs/notebooks/21_policy_packs.ipynb`.
-## Budgets, Spend Caps, Rate Limits, Kill Switch
-
-`BudgetGuard` is an in-memory, single-process guard: global and per-tool
-spend caps, global and per-tool rate limits (calls per window), an
-optional fixed reset window for caps, and a shareable `KillSwitch`.
-
-**Wired into `execute()`:** pass `budgetGuard` (TypeScript) /
-`budget_guard` (Python) to `init()` and every `execute()` call is checked
-after policy/HITL and before approval (a human is never asked to approve
-a call the budget would deny), then atomically checked-and-recorded
-right before the tool runs. A denied call never runs and is not counted;
-an allowed call is counted at that gate even if execution later fails
-(conservative for money movement, the tool may have charged before
-erroring). Denials throw `POLICY_DENIED` with `budgetCode`/`budget_code`
-in the error details and emit `tool:execution_denied`. The amount
-charged is the per-call `budgetAmount` / `budget_amount`, else
-`params.amount`, else 0, consulted only when a spend cap applies to the
-tool or the host supplied it explicitly. `matimo.engageKillSwitch()` /
-`engage_kill_switch()` stops all subsequent `execute()` calls until
-released, and `MATIMO_KILL_SWITCH=1` at init installs a kill-only guard
-even when no guard was supplied, so the env var is a real emergency
-stop. Without a guard (and without the env var), `execute()` is
-unguarded, as before.
-
-Amounts and caps must be finite, non-negative numbers: NaN, Infinity,
-negative or non-numeric values throw instead of silently disabling a
-cap. Standalone use still works: `check` never counts a call;
-`checkAndRecord` / `check_and_record` counts only allowed calls and
-returns a decision (`ok`, `kill_switch`, `spend_cap`, `tool_spend_cap`,
-`rate_limit`, `tool_rate_limit`) with spent/remaining/calls. It is not a
-distributed limiter, multi-process deployments need a shared store in
-front of the same decision shape.
-
-Examples: `typescript/examples/tools/policy/budgets-demo.ts`,
-`python/examples/native/policy/budgets_demo.py`, notebook
-`docs/notebooks/15_budgets_kill_switch.ipynb`.
-
 ---
 
 ## See Also

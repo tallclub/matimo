@@ -237,15 +237,6 @@ from matimo.policy.denial import (  # noqa: E402
     get_denial,
     is_denial,
 )
-from matimo.policy.delegation import (  # noqa: E402
-    DelegatedAgent,
-    DelegationGrant,
-    attenuation_problems,
-    resolve_delegation,
-    risk_rank,
-    tool_pattern_is_subset,
-    tool_pattern_matches,
-)
 from matimo.policy.idempotency import IdempotencyStore, idempotency_principal, params_fingerprint  # noqa: E402
 from matimo.policy.integrity_tracker import IntegrityAction, ToolIntegrityTracker  # noqa: E402
 from matimo.policy.packs import (  # noqa: E402
@@ -260,7 +251,6 @@ from matimo.policy.packs import (  # noqa: E402
     list_policy_packs,
 )
 from matimo.policy.otel import OtelAuditSink, OtelSpanData, event_to_span  # noqa: E402
-from matimo.policy.budgets import BudgetDecision, BudgetGuard, KillSwitch  # noqa: E402
 from matimo.policy.policy_loader import load_policy_from_file  # noqa: E402
 from matimo.policy.preview import (  # noqa: E402
     ChangeKind,
@@ -445,6 +435,7 @@ from matimo.approval.routing import (  # noqa: E402
 )
 from matimo.approval.slack_approval import (  # noqa: E402
     SLACK_APPROVE_ACTION,
+    SLACK_SIGNATURE_TOLERANCE_SECONDS,
     SLACK_DENY_ACTION,
     MockSlackClient,
     RecordedSlackMessage,
@@ -455,6 +446,7 @@ from matimo.approval.slack_approval import (  # noqa: E402
     SlackPostMessage,
     SlackWebClientOptions,
     build_slack_approval_blocks,
+    verify_slack_signature,
     create_slack_web_client,
 )
 from matimo.mcp.client_governance import (  # noqa: E402
@@ -534,7 +526,6 @@ __all__ = [
     "build_denial", "denial_details", "denial_code_for_policy_reason",
     "default_safe_alternative", "get_denial", "is_denial", "DENIAL_CODES",
     "DenialCode", "DenialInput", "SafeAlternative", "StructuredDenial",
-    "BudgetGuard", "BudgetDecision", "KillSwitch",
     "AuditSink", "JsonlFileSink", "AuditLogVerification", "verify_audit_log",
     "AuditAnchor", "AuditAnchorStore", "FileAuditAnchorStore",
     "create_audit_anchor", "default_audit_anchor_path",
@@ -543,9 +534,7 @@ __all__ = [
     "PreviewDeclaration", "UndoDeclaration", "DiffPreview", "PreviewChange",
     "ChangeKind", "ExecutionReceipt", "build_preview", "normalize_change",
     "render_template", "resolve_undo_params", "validate_preview_undo",
-    "DelegatedAgent", "DelegationGrant", "resolve_delegation",
-    "attenuation_problems", "tool_pattern_matches", "tool_pattern_is_subset",
-    "risk_rank", "IdempotencyStore", "params_fingerprint", "idempotency_principal",
+    "IdempotencyStore", "params_fingerprint", "idempotency_principal",
     # MCP
     "MCPServer", "MCPServerOptions", "create_mcp_server",
     "convert_parameters_to_mcp_schema",
@@ -571,5 +560,5 @@ __all__ = [
     # Core tools path
     "get_core_tools_path",
     # Re-exported (meta-package parity)
-    "ApprovalRoute", "ApproverFn", "ApproverTier", "RoutedApprovalOptions", "RoutingEvent", "RoutingEventType", "create_routed_approval_callback", "resolve_route", "SlackApprovalHandler", "SlackApprovalOptions", "MockSlackClient", "SlackClient", "SlackPostMessage", "RecordedSlackMessage", "SlackActionPayload", "SlackWebClientOptions", "create_slack_web_client", "build_slack_approval_blocks", "SLACK_APPROVE_ACTION", "SLACK_DENY_ACTION", "GovernedMcpClient", "GovernedMcpClientOptions", "McpToolInfo", "McpClientLike", "McpGovernanceEvent", "McpGovernanceEventType", "classify_mcp_tool_risk", "govern_mcp_client",
+    "ApprovalRoute", "ApproverFn", "ApproverTier", "RoutedApprovalOptions", "RoutingEvent", "RoutingEventType", "create_routed_approval_callback", "resolve_route", "SlackApprovalHandler", "SlackApprovalOptions", "MockSlackClient", "SlackClient", "SlackPostMessage", "RecordedSlackMessage", "SlackActionPayload", "SlackWebClientOptions", "create_slack_web_client", "build_slack_approval_blocks", "verify_slack_signature", "SLACK_SIGNATURE_TOLERANCE_SECONDS", "SLACK_APPROVE_ACTION", "SLACK_DENY_ACTION", "GovernedMcpClient", "GovernedMcpClientOptions", "McpToolInfo", "McpClientLike", "McpGovernanceEvent", "McpGovernanceEventType", "classify_mcp_tool_risk", "govern_mcp_client",
 ]

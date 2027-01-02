@@ -280,6 +280,68 @@ describe('approval channels', () => {
     expect(body).toContain('Ada');
   });
 
+  it('callback forwards preview, risk and requester to every channel', async () => {
+    const approvalRequest = {
+      toolName: 'delete_user',
+      description: 'Delete a user',
+      params: { id: 1 },
+      riskLevel: 'high' as const,
+      requesterId: 'agent-7',
+      preview: {
+        toolName: 'delete_user',
+        summary: 'Delete user 1 (ada@example.com)',
+        changes: [
+          { path: 'user.status', kind: 'update' as const, before: 'active', after: 'deleted' },
+          { path: 'user.password', kind: 'set' as const, after: 'hunter2' },
+        ],
+        reversible: false,
+        declared: true,
+      },
+    };
+    const senders = [
+      new FakeSender(true),
+      new FakeSender(true),
+      new FakeSender(true),
+      new FakeSender(true),
+    ];
+    const channels = [
+      new EmailApprovalChannel({ to: 'ops@example.com', sender: senders[0].send }),
+      new TeamsApprovalChannel({
+        webhookUrl: 'https://example.com/hook',
+        sender: senders[1].send,
+      }),
+      new TelegramApprovalChannel({ chatId: '1', sender: senders[2].send }),
+      new MobilePushApprovalChannel({ deviceTokens: ['t'], sender: senders[3].send }),
+    ];
+    for (const [index, channel] of channels.entries()) {
+      await expect(createApprovalCallback(channel)(approvalRequest)).resolves.toBe(true);
+      const payload = senders[index].payloads[0];
+      const text = JSON.stringify(payload);
+      expect(text).toContain('Delete user 1 (ada@example.com)');
+      expect(text).toContain('user.status');
+      expect(text).toContain('active');
+      expect(text).toContain('deleted');
+      expect(text).toContain('high');
+      expect(text).toContain('agent-7');
+      expect(text).not.toContain('hunter2');
+      expect(payload.risk_level).toBe('high');
+      expect(payload.requester_id).toBe('agent-7');
+      const preview = payload.preview as { summary: string; changes: unknown[] };
+      expect(preview.summary).toBe('Delete user 1 (ada@example.com)');
+      expect(preview.changes).toHaveLength(2);
+    }
+    // Human-readable lines, not only structured fields.
+    expect(senders[0].payloads[0].body).toContain('Risk: high');
+    expect(senders[0].payloads[0].body).toContain('Requester: agent-7');
+    expect(senders[0].payloads[0].body).toContain('Preview: Delete user 1');
+    expect(senders[2].payloads[0].text).toContain('Preview: Delete user 1');
+    expect(senders[3].payloads[0].body).toContain('Preview: Delete user 1');
+    const pushData = senders[3].payloads[0].data as Record<string, unknown>;
+    expect(pushData.risk_level).toBe('high');
+    expect(pushData.requester_id).toBe('agent-7');
+    expect(pushData.preview).toBeTruthy();
+  });
+
   it('deep redaction: circular and over-deep params are bounded', () => {
     const circular: Record<string, unknown> = { name: 'x' };
     circular.self = circular;

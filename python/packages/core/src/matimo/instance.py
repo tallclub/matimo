@@ -70,15 +70,7 @@ from matimo.integrations.langchain import build_relevant_skill_prompt
 from matimo.logging import MatimoLogger, setup_logger
 from matimo.policy.approval_manifest import ApprovalManifest
 from matimo.policy.audit_sink import AuditSink
-from matimo.policy.budgets import BudgetGuard
 from matimo.policy.default_policy import DefaultPolicyEngine, PolicyEngine
-from matimo.policy.delegation import (
-    DelegatedAgent,
-    DelegatedExecutor,
-    DelegationChainState,
-    DelegationGrant,
-    resolve_delegation,
-)
 from matimo.policy.denial import (
     DenialInput,
     denial_code_for_policy_reason,
@@ -157,9 +149,6 @@ class InitOptions:
     governance_mode: GovernanceMode | None = None
     enforcement: EnforcementMode | None = None
     hitl_timeout_ms: int | None = None
-    # Budget guard (spend caps, rate limits, kill switch) enforced inside
-    # execute(); see Matimo.init(budget_guard=...).
-    budget_guard: BudgetGuard | None = None
 
     # Logging
     log_level: str | None = None
@@ -221,7 +210,6 @@ class Matimo:
         approval_secret: str | None = None,
         enforcement: EnforcementMode | None = None,
         max_execution_records: int = 1000,
-        budget_guard: BudgetGuard | None = None,
         idempotency_ttl_seconds: float = 3600,
         idempotency_max_entries: int = 10000,
     ) -> None:
@@ -269,13 +257,6 @@ class Matimo:
             )
         self._max_execution_records = max_execution_records
         self._execution_records: dict[str, dict[str, Any]] = {}
-        # A supplied guard already honours MATIMO_KILL_SWITCH in its own
-        # constructor; without one, the env var alone installs a kill-only
-        # guard so execute() is actually stopped.
-        env_kill = os.environ.get("MATIMO_KILL_SWITCH", "").lower()
-        self._budget_guard: BudgetGuard | None = budget_guard or (
-            BudgetGuard() if env_kill in ("1", "true") else None
-        )
         self._idempotency = IdempotencyStore(idempotency_ttl_seconds, idempotency_max_entries)
         if self._approval_handler.auto_approve:
             self._logger.warn(_AUTO_APPROVE_WARNING)
@@ -306,7 +287,6 @@ class Matimo:
         governance_mode: GovernanceMode | None = None,
         enforcement: EnforcementMode | None = None,
         hitl_timeout_ms: int | None = None,
-        budget_guard: BudgetGuard | None = None,
         log_level: str | None = None,
         log_format: str | None = None,
         default_max_response_size: int | None = None,
@@ -462,7 +442,6 @@ class Matimo:
             default_skill_write_dir=default_skill_write_dir,
             approval_secret=approval_secret,
             max_execution_records=max_execution_records,
-            budget_guard=budget_guard,
             idempotency_ttl_seconds=idempotency_ttl_seconds,
             idempotency_max_entries=idempotency_max_entries,
         )
@@ -587,8 +566,10 @@ class Matimo:
         Execute an approved async approval exactly once, with the exact
         params that were approved. Consumes the token before executing,
         so a failed execution cannot be replayed. Policy is re-checked
-        by ``execute()``; a quarantined tool's async approval is recorded
-        in the approval manifest, like a HITL approval.
+        by ``execute()``. The approval is bound to these params, so it
+        waives quarantine for this one call only (over the internal
+        trusted channel): it writes no approval-manifest record and
+        does not unquarantine the tool for other params or later calls.
 
         The recorded decision is presented to ``execute()`` over the
         internal trusted channel (waiver strict mode, B4), never as
@@ -629,13 +610,6 @@ class Matimo:
                 },
             )
         record = self._async_approvals.consume(approval_id, token, params)
-        tool = self._registry.get(record.tool)
-        if tool is not None and self._approval_manifest is not None:
-            decision = self._policy.can_execute(record.context, tool)
-            if isinstance(decision, PolicyPendingApproval):
-                self._approval_manifest.approve(
-                    tool.name, self._definition_hash(tool)
-                )
         return await self.execute(
             record.tool,
             record.params,
@@ -645,7 +619,10 @@ class Matimo:
             # recorded by approve_async_approval for these exact params.
             # The public approved=True waiver is ignored in waiver
             # strict mode and must never present an async decision.
-            _trusted_approval=TrustedApproval(approved=True),
+            # quarantine_approved waives quarantine for this call only;
+            # no manifest record is written, so the tool stays
+            # quarantined for every other call.
+            _trusted_approval=TrustedApproval(approved=True, quarantine_approved=True),
         )
 
     def export_async_approvals(self) -> dict[str, Any]:
@@ -734,7 +711,6 @@ class Matimo:
         approved: bool = False,
         on_approval: ApprovalCallback | None = None,
         _trusted_approval: TrustedApproval | None = None,
-        budget_amount: float | None = None,
         idempotency_key: str | None = None,
     ) -> Any:  # noqa: ANN401
         """
@@ -774,51 +750,100 @@ class Matimo:
             MatimoError(POLICY_DENIED)     if the policy engine blocks execution.
             MatimoError(EXECUTION_FAILED)  on runtime errors.
         """
-        if idempotency_key is not None:
-            result, replayed = await self._idempotency.run(
-                tool_name,
-                idempotency_key,
-                params,
-                lambda: self._execute_impl(
-                    tool_name,
-                    params,
-                    credentials=credentials,
-                    context=context,
-                    approved=approved,
-                    on_approval=on_approval,
-                    budget_amount=budget_amount,
-                    _trusted_approval=_trusted_approval,
-                ),
-                # Scope the key to the caller: another principal reusing
-                # the same key must execute (and be approved) on its
-                # own, never replay this caller's result.
-                principal=idempotency_principal(context, credentials),
-            )
-            if replayed:
-                event: dict[str, Any] = {
-                    "type": "tool:idempotent_replay",
-                    "tool_name": tool_name,
-                }
-                if context is not None and context.agent_id is not None:
-                    event["agent_id"] = context.agent_id
-                event.update(
-                    {
-                        "idempotency_key": idempotency_key,
-                        "timestamp": _now(),
-                    }
-                )
-                self._emit_event(event)
-            return result
-        return await self._execute_impl(
+        result, _trace_id, _replayed = await self._run_idempotent(
             tool_name,
             params,
             credentials=credentials,
             context=context,
             approved=approved,
             on_approval=on_approval,
-            budget_amount=budget_amount,
+            idempotency_key=idempotency_key,
             _trusted_approval=_trusted_approval,
         )
+        return result
+
+    async def _run_idempotent(
+        self,
+        tool_name: str,
+        params: dict[str, Any],
+        *,
+        credentials: dict[str, str] | None = None,
+        context: PolicyContext | None = None,
+        approved: bool = False,
+        on_approval: ApprovalCallback | None = None,
+        idempotency_key: str | None = None,
+        _trusted_approval: TrustedApproval | None = None,
+    ) -> tuple[Any, str, bool]:
+        """
+        Single entry point for execute() and execute_tracked() so an
+        idempotency key is honoured identically by both, including
+        across entry points: a key first used via execute() replays
+        (with the original trace_id) via execute_tracked(), and vice
+        versa, instead of executing a second time. The stored record
+        wraps the result with its trace_id; the wrapper never escapes
+        this class. A result reporting success=False marks the wrapper
+        the same way, so the store still frees the key for a genuine
+        retry. Mirrors _runIdempotent() in TypeScript.
+        """
+        if idempotency_key is None:
+            trace_ids: list[str] = []
+            result = await self._execute_impl(
+                tool_name,
+                params,
+                credentials=credentials,
+                context=context,
+                approved=approved,
+                on_approval=on_approval,
+                    trace_sink=trace_ids,
+                _trusted_approval=_trusted_approval,
+            )
+            return result, trace_ids[-1] if trace_ids else "", False
+
+        async def run_once() -> dict[str, Any]:
+            trace_ids: list[str] = []
+            result = await self._execute_impl(
+                tool_name,
+                params,
+                credentials=credentials,
+                context=context,
+                approved=approved,
+                on_approval=on_approval,
+                    trace_sink=trace_ids,
+                _trusted_approval=_trusted_approval,
+            )
+            wrapper: dict[str, Any] = {
+                "__matimo_result__": result,
+                "__matimo_trace_id__": trace_ids[-1] if trace_ids else "",
+            }
+            if isinstance(result, dict) and result.get("success") is False:
+                wrapper["success"] = False
+            return wrapper
+
+        stored, replayed = await self._idempotency.run(
+            tool_name,
+            idempotency_key,
+            params,
+            run_once,
+            # Scope the key to the caller: another principal reusing the
+            # same key must execute (and be approved) on its own, never
+            # replay this caller's result.
+            principal=idempotency_principal(context, credentials),
+        )
+        if replayed:
+            event: dict[str, Any] = {
+                "type": "tool:idempotent_replay",
+                "tool_name": tool_name,
+            }
+            if context is not None and context.agent_id is not None:
+                event["agent_id"] = context.agent_id
+            event.update(
+                {
+                    "idempotency_key": idempotency_key,
+                    "timestamp": _now(),
+                }
+            )
+            self._emit_event(event)
+        return stored["__matimo_result__"], stored["__matimo_trace_id__"], replayed
 
     async def _execute_impl(
         self,
@@ -830,7 +855,6 @@ class Matimo:
         approved: bool = False,
         on_approval: ApprovalCallback | None = None,
         trace_sink: list[str] | None = None,
-        budget_amount: float | None = None,
         _trusted_approval: TrustedApproval | None = None,
     ) -> Any:  # noqa: ANN401
         trace_id = str(uuid.uuid4())
@@ -840,38 +864,7 @@ class Matimo:
         tool = self._registry.get_or_raise(tool_name)
         ctx = context or PolicyContext()
 
-        # Approval-integrity check, an untrusted (agent-created) tool claiming
-        # `status: approved` may only run while its current on-disk YAML matches
-        # a signed approval record. Editing the definition after approval voids
-        # that approval, and neither HITL quarantine nor the per-call prompt may
-        # resurrect it: it must go through matimo_approve_tool again (admin,
-        # not the creator). This also covers a tool loaded at init() from an
-        # already-edited file, which never passes through reload() validation.
-        # Mirrors the check in MatimoInstance.execute().
-        voided = self._voided_approval_reason(tool)
-        if voided is not None:
-            self._emit_event({
-                "type": "tool:execution_denied",
-                "tool_name": tool_name,
-                "reason": voided,
-                "agent_id": ctx.agent_id,
-                "timestamp": _now(),
-            })
-            raise MatimoError(
-                f"Policy denied execution of '{tool_name}': {voided}",
-                ErrorCode.POLICY_DENIED,
-                {
-                    "tool_name": tool_name,
-                    "reason": voided,
-                    **denial_details(
-                        DenialInput(
-                            code=denial_code_for_policy_reason(voided),
-                            tool=tool_name,
-                            reason=voided,
-                        )
-                    ),
-                },
-            )
+        self._assert_approval_not_voided(tool, ctx)
 
         # Argument validation first, before policy, human approval (incl.
         # MCP elicitation) or execution, so a malformed call is rejected
@@ -920,7 +913,10 @@ class Matimo:
                 policy_reason=policy_reason,
                 quarantine_pre_approved=(
                     isinstance(decision, PolicyPendingApproval)
-                    and self._is_quarantine_pre_approved(tool)
+                    and (
+                        self._is_quarantine_pre_approved(tool)
+                        or self._trusted_quarantine_approved(_trusted_approval)
+                    )
                 ),
                 requires_approval=requires_approval,
                 approval_bypassed=approval_bypassed,
@@ -961,7 +957,14 @@ class Matimo:
                 )
 
             if isinstance(decision, PolicyPendingApproval):
-                hitl_approved = await self._resolve_hitl(decision, tool, ctx)
+                # A trusted one-call quarantine waiver (async approval
+                # resume, exact params already approved by a human)
+                # passes this call only, no manifest record is written.
+                if self._trusted_quarantine_approved(_trusted_approval):
+                    self._emit_quarantine_outcome(tool_name, approved=True)
+                    hitl_approved = True
+                else:
+                    hitl_approved = await self._resolve_hitl(decision, tool, ctx)
                 if not hitl_approved:
                     raise MatimoError(
                         f"Human approval denied for tool '{tool_name}'",
@@ -979,13 +982,6 @@ class Matimo:
                         },
                     )
 
-            # Budget guard + kill switch, phase 1 (check only): before
-            # approval so a human is never asked to approve a call the
-            # budget would deny. Phase 2 (check + record) runs after
-            # approval, and also on the shadow-allowed fall-through, so
-            # allowed shadow calls count and withheld ones never reach it.
-            self._enforce_budget(tool_name, params, budget_amount, ctx, record=False)
-
             await self._require_call_approval(
                 tool,
                 params,
@@ -999,12 +995,6 @@ class Matimo:
                 else None,
             )
 
-
-        # Budget guard, phase 2 (check + record): approval may have taken
-        # time and other calls may have filled the cap meanwhile. Denied
-        # calls are not counted; allowed calls are counted at this gate
-        # even if execution later fails (conservative for money movement).
-        self._enforce_budget(tool_name, params, budget_amount, ctx, record=True)
 
         # Every gate (policy, quarantine, approval) has passed: from here on
         # this is the tool's own run, ending in tool:executed or
@@ -1079,26 +1069,26 @@ class Matimo:
         context: PolicyContext | None = None,
         approved: bool = False,
         on_approval: ApprovalCallback | None = None,
-        budget_amount: float | None = None,
+        idempotency_key: str | None = None,
     ) -> ExecutionReceipt:
         """
         execute() plus a receipt: the execution_id (the audit trace_id) a
         caller later passes to undo(). Plain execute() records undoable
         calls too; this surfaces the id without subscribing to events.
+        An idempotency_key is honoured exactly as in execute(): a replay
+        returns the first call's result and execution_id without
+        executing again.
         Mirrors MatimoInstance.executeTracked() in TypeScript.
         """
-        trace_ids: list[str] = []
-        result = await self._execute_impl(
+        result, execution_id, _replayed = await self._run_idempotent(
             tool_name,
             params,
             credentials=credentials,
             context=context,
             approved=approved,
             on_approval=on_approval,
-            budget_amount=budget_amount,
-            trace_sink=trace_ids,
+            idempotency_key=idempotency_key,
         )
-        execution_id = trace_ids[-1] if trace_ids else ""
         tool = self._registry.get(tool_name)
         return ExecutionReceipt(
             execution_id=execution_id,
@@ -1133,11 +1123,14 @@ class Matimo:
     ) -> Any:  # noqa: ANN401
         """
         Undo an earlier execution by running its declared compensating
-        action. A compensating tool goes through execute(), so policy,
-        quarantine and approval gates all apply to the undo itself, undo
-        is not a bypass. Each execution can be undone once; a failed undo
-        leaves it undoable. Records are in-memory only: undo does not
-        survive a restart. Mirrors MatimoInstance.undo() in TypeScript.
+        action. A compensating tool goes through execute(), and an
+        ``undo.code`` hook goes through the same policy, quarantine and
+        approval gates (against the tool that declared it), so undo is
+        not a bypass either way. In shadow enforcement a withheld undo
+        returns the shadow decision and leaves the execution undoable.
+        Each execution can be undone once; a failed undo leaves it
+        undoable. Records are in-memory only: undo does not survive a
+        restart. Mirrors MatimoInstance.undo() in TypeScript.
         """
         record = self._execution_records.get(execution_id)
         if record is None:
@@ -1173,6 +1166,16 @@ class Matimo:
                     on_approval=on_approval,
                 )
             else:
+                shadow_withheld = await self._gate_undo_code(
+                    tool,
+                    record,
+                    context=context,
+                    approved=approved,
+                    on_approval=on_approval,
+                    credentials=credentials,
+                )
+                if shadow_withheld is not None:
+                    return {**shadow_withheld, "success": False}
                 result = await self._run_hook(
                     tool,
                     str(undo.code),
@@ -1208,67 +1211,6 @@ class Matimo:
             raise
         finally:
             record["undoing"] = False
-
-    def delegate(self, **request: Any) -> DelegatedAgent:  # noqa: ANN401
-        """
-        Create a sub-agent with attenuated permissions: fewer tools, a risk
-        ceiling, subset roles, expiry and a call budget. The host is the
-        authority for root grants; ``child.delegate(...)`` can only narrow
-        further. Delegated calls still pass policy, quarantine and approval
-        gates, under the delegated identity. See policy/delegation.py.
-        Mirrors MatimoInstance.delegate() in TypeScript.
-        """
-        grant = resolve_delegation(None, **request)
-
-        def emit_created(created: DelegationGrant) -> None:
-            event: dict[str, Any] = {
-                "type": "delegation:created",
-                "agent_id": created.agent_id,
-            }
-            if created.parent_agent_id is not None:
-                event["parent_agent_id"] = created.parent_agent_id
-            event.update(
-                {
-                    "tools": created.tools,
-                    "max_risk": created.max_risk.value,
-                    "timestamp": _now(),
-                }
-            )
-            self._emit_event(event)
-
-        def tool_risk(tool_name: str) -> Any:  # noqa: ANN401
-            tool = self._registry.get(tool_name)
-            return classify_execution_risk(tool) if tool is not None else None
-
-        agent = DelegatedAgent(
-            grant=grant,
-            _executor=DelegatedExecutor(
-                execute=lambda tool_name, params, **kw: self.execute(tool_name, params, **kw),
-                tool_risk=tool_risk,
-                list_tool_names=lambda: [t.name for t in self._registry.get_all()],
-                on_created=emit_created,
-                on_revoked=lambda revoked: self._emit_event(
-                    {
-                        "type": "delegation:revoked",
-                        "agent_id": revoked.agent_id,
-                        "timestamp": _now(),
-                    }
-                ),
-                on_denied=lambda denied, tool_name, reason: self._emit_event(
-                    {
-                        "type": "tool:delegation_denied",
-                        "tool_name": tool_name,
-                        "agent_id": denied.agent_id,
-                        "reason": reason,
-                        "timestamp": _now(),
-                    }
-                ),
-            ),
-            # Budgets live on each agent node and cap its whole subtree.
-            _chain=DelegationChainState(),
-        )
-        emit_created(grant)
-        return agent
 
     async def _run_hook(
         self,
@@ -1508,6 +1450,17 @@ class Matimo:
             tool.name, self._definition_hash(tool)
         )
 
+    @staticmethod
+    def _trusted_quarantine_approved(
+        trusted_approval: TrustedApproval | None,
+    ) -> bool:
+        """True only for a genuine TrustedApproval carrying the one-call
+        quarantine waiver. Duck-typed lookalikes never count."""
+        return (
+            isinstance(trusted_approval, TrustedApproval)
+            and trusted_approval.quarantine_approved is True
+        )
+
     def _approval_gate(
         self,
         tool: ToolDefinition,
@@ -1543,96 +1496,6 @@ class Matimo:
             and not mandatory_human
         )
         return requires_approval, approval_bypassed
-    def _enforce_budget(
-        self,
-        tool_name: str,
-        params: dict[str, Any],
-        budget_amount: float | None,
-        ctx: PolicyContext,
-        *,
-        record: bool,
-    ) -> None:
-        """
-        Enforce the budget guard/kill switch for one call, raising
-        POLICY_DENIED when denied or when the amount is
-        non-finite/negative/non-numeric (fail closed). The amount is
-        ``budget_amount``, else ``params["amount"]``, else 0, but only
-        consulted when a spend cap applies to this tool or the host
-        supplied it explicitly, so rate-limit/kill-only guards never
-        reject a call over an unrelated ``amount`` param.
-        Mirrors MatimoInstance.#enforceBudget().
-        """
-        guard = self._budget_guard
-        if guard is None:
-            return
-        cap_applies = guard.spend_cap is not None or tool_name in guard.per_tool_spend_caps
-        if budget_amount is not None:
-            amount: Any = budget_amount
-        elif cap_applies and "amount" in params:
-            amount = params["amount"]
-        else:
-            amount = 0.0
-        try:
-            decision = (
-                guard.check_and_record(tool_name, amount)
-                if record
-                else guard.check(tool_name, amount)
-            )
-        except ValueError as error:
-            self._emit_event({
-                "type": "tool:execution_denied",
-                "tool_name": tool_name,
-                "reason": str(error),
-                "agent_id": ctx.agent_id,
-                "timestamp": _now(),
-            })
-            raise MatimoError(
-                f"Budget guard rejected execution of '{tool_name}': {error}",
-                ErrorCode.POLICY_DENIED,
-                {"tool_name": tool_name, "reason": "invalid_budget_amount"},
-            ) from error
-        if not decision.allowed:
-            self._emit_event({
-                "type": "tool:execution_denied",
-                "tool_name": tool_name,
-                "reason": decision.reason,
-                "agent_id": ctx.agent_id,
-                "timestamp": _now(),
-            })
-            raise MatimoError(
-                f"Budget guard denied execution of '{tool_name}': {decision.reason}",
-                ErrorCode.POLICY_DENIED,
-                {
-                    "tool_name": tool_name,
-                    "reason": decision.reason,
-                    "budget_code": decision.code,
-                    "spent": decision.spent,
-                    "remaining": decision.remaining,
-                },
-            )
-
-    def get_budget_guard(self) -> BudgetGuard | None:
-        """The budget guard enforced by execute(), if any."""
-        return self._budget_guard
-
-    def set_budget_guard(self, guard: BudgetGuard | None) -> None:
-        """Install/replace the budget guard enforced by execute() (None removes it)."""
-        self._budget_guard = guard
-
-    def engage_kill_switch(self, reason: str = "Kill switch engaged") -> None:
-        """
-        Engage the kill switch: every subsequent execute() is denied until
-        release_kill_switch(). Creates a kill-only guard if none installed.
-        """
-        if self._budget_guard is None:
-            self._budget_guard = BudgetGuard()
-        self._budget_guard.engage_kill_switch(reason)
-
-    def release_kill_switch(self) -> None:
-        """Release the kill switch engaged via engage_kill_switch()/env/guard."""
-        if self._budget_guard is not None:
-            self._budget_guard.release_kill_switch()
-
     def set_approval_callback(self, callback: ApprovalCallback | None) -> None:
         """
         Set this instance's per-call approval callback (see `on_approval`).
@@ -1752,7 +1615,6 @@ class Matimo:
         approved: bool = False,
         on_approval: ApprovalCallback | None = None,
         _trusted_approval: TrustedApproval | None = None,
-        budget_amount: float | None = None,
     ) -> Any:  # noqa: ANN401
         """
         Execute a tool (alias for execute() with simpler params).
@@ -1775,7 +1637,6 @@ class Matimo:
             approved=approved,
             on_approval=on_approval,
             _trusted_approval=_trusted_approval,
-            budget_amount=budget_amount,
         )
 
     async def semantic_search_skills(
@@ -2112,6 +1973,162 @@ class Matimo:
             }
         )
 
+    def _assert_approval_not_voided(
+        self, tool: ToolDefinition, ctx: PolicyContext
+    ) -> None:
+        """
+        Approval-integrity check: an untrusted (agent-created) tool
+        claiming ``status: approved`` may only run while its current
+        on-disk YAML matches a signed approval record. Editing the
+        definition after approval voids that approval, and neither HITL
+        quarantine nor the per-call prompt may resurrect it: it must go
+        through matimo_approve_tool again (admin, not the creator).
+        This also covers a tool loaded at init() from an already-edited
+        file, which never passes through reload() validation. Mirrors
+        #assertApprovalNotVoided() in the TypeScript SDK.
+        """
+        voided = self._voided_approval_reason(tool)
+        if voided is None:
+            return
+        self._emit_event({
+            "type": "tool:execution_denied",
+            "tool_name": tool.name,
+            "reason": voided,
+            "agent_id": ctx.agent_id,
+            "timestamp": _now(),
+        })
+        raise MatimoError(
+            f"Policy denied execution of '{tool.name}': {voided}",
+            ErrorCode.POLICY_DENIED,
+            {
+                "tool_name": tool.name,
+                "reason": voided,
+                **denial_details(
+                    DenialInput(
+                        code=denial_code_for_policy_reason(voided),
+                        tool=tool.name,
+                        reason=voided,
+                    )
+                ),
+            },
+        )
+
+    async def _gate_undo_code(
+        self,
+        tool: ToolDefinition,
+        record: dict[str, Any],
+        *,
+        context: PolicyContext | None = None,
+        approved: bool = False,
+        on_approval: ApprovalCallback | None = None,
+        credentials: dict[str, str] | None = None,
+    ) -> dict[str, Any] | None:
+        """
+        Gate an ``undo.code`` hook exactly as execute() gates the tool
+        that declared it: voided-approval integrity, policy, HITL
+        quarantine, and per-call approval. Returns the shadow decision
+        when shadow enforcement withholds the undo, otherwise None.
+        Mirrors #gateUndoCode() in the TypeScript SDK.
+        """
+        ctx = context or PolicyContext()
+        params: dict[str, Any] = record["params"]
+        self._assert_approval_not_voided(tool, ctx)
+        decision = self._policy.can_execute(ctx, tool)
+        requires_approval, approval_bypassed = self._approval_gate(
+            tool,
+            params,
+            skip_prompt=approved,
+            environment=ctx.environment,
+        )
+        if self.get_enforcement() == "shadow":
+            if isinstance(decision, PolicyDenied):
+                policy_decision = "denied"
+                policy_reason: str | None = decision.reason
+                risk_level = decision.risk_level or classify_execution_risk(tool)
+            elif isinstance(decision, PolicyPendingApproval):
+                policy_decision = "pending_approval"
+                policy_reason = decision.reason
+                risk_level = decision.risk_level
+            else:
+                policy_decision = "allowed"
+                policy_reason = None
+                risk_level = classify_execution_risk(tool)
+            shadow_decision = classify_shadow_decision(
+                tool_name=tool.name,
+                risk_level=risk_level,
+                params=params,
+                policy_decision=policy_decision,  # type: ignore[arg-type]
+                policy_reason=policy_reason,
+                quarantine_pre_approved=(
+                    isinstance(decision, PolicyPendingApproval)
+                    and self._is_quarantine_pre_approved(tool)
+                ),
+                requires_approval=requires_approval,
+                approval_bypassed=approval_bypassed,
+            )
+            self._emit_shadow_decision(shadow_decision, ctx)
+            return None if shadow_decision["executed"] else shadow_decision
+        if isinstance(decision, PolicyDenied):
+            self._emit_event({
+                "type": "tool:execution_denied",
+                "tool_name": tool.name,
+                "reason": decision.reason,
+                "agent_id": ctx.agent_id,
+                "timestamp": _now(),
+            })
+            raise MatimoError(
+                f"Policy denied execution of '{tool.name}': {decision.reason}",
+                ErrorCode.POLICY_DENIED,
+                {
+                    "tool_name": tool.name,
+                    "reason": decision.reason,
+                    **denial_details(
+                        DenialInput(
+                            code=denial_code_for_policy_reason(decision.reason),
+                            tool=tool.name,
+                            reason=decision.reason,
+                        )
+                    ),
+                },
+            )
+        if isinstance(decision, PolicyPendingApproval):
+            hitl_approved = await self._resolve_hitl(decision, tool, ctx)
+            if not hitl_approved:
+                raise MatimoError(
+                    f"Human approval denied for tool '{tool.name}'",
+                    ErrorCode.POLICY_DENIED,
+                    {
+                        "tool_name": tool.name,
+                        "reason": decision.reason,
+                        **denial_details(
+                            DenialInput(
+                                code="quarantine_denied",
+                                tool=tool.name,
+                                reason=decision.reason,
+                            )
+                        ),
+                    },
+                )
+        undo = tool.undo
+        description = f"Undo {tool.name}"
+        if undo is not None and undo.description:
+            description = f"{description}: {undo.description}"
+        await self._require_call_approval(
+            tool,
+            params,
+            context,
+            skip_prompt=approved,
+            on_approval=on_approval,
+            credentials=credentials,
+            decision_risk=decision.risk_level
+            if isinstance(decision, PolicyPendingApproval)
+            else None,
+            description=description,
+            approval_params={"params": params, "result": record["result"]},
+            include_preview=False,
+        )
+        return None
+
     async def _require_call_approval(
         self,
         tool: ToolDefinition,
@@ -2123,6 +2140,9 @@ class Matimo:
         trusted_approval: TrustedApproval | None = None,
         decision_risk: Any = None,  # noqa: ANN401 - RiskLevel | None
         credentials: dict[str, str] | None = None,
+        description: str | None = None,
+        approval_params: dict[str, Any] | None = None,
+        include_preview: bool = True,
     ) -> None:
         """
         Per-call approval for tools that declare `requires_approval` or whose
@@ -2224,13 +2244,13 @@ class Matimo:
             # blind is worse than not approving.
             preview = (
                 await self.preview(tool.name, params, context=context, credentials=credentials)
-                if tool.preview is not None
+                if tool.preview is not None and include_preview
                 else None
             )
             request = ApprovalRequest(
                 tool_name=tool.name,
-                description=tool.description,
-                params=params,
+                description=description if description is not None else tool.description,
+                params=approval_params if approval_params is not None else params,
                 risk_level=risk,
                 requester_id=agent_id
                 or (metadata_requester if isinstance(metadata_requester, str) else None),

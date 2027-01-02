@@ -76,6 +76,7 @@ from matimo.approval.routing import (
 from matimo.approval.slack_approval import (
     SLACK_APPROVE_ACTION,
     SLACK_DENY_ACTION,
+    SLACK_SIGNATURE_TOLERANCE_SECONDS,
     MockSlackClient,
     RecordedSlackMessage,
     SlackActionPayload,
@@ -86,6 +87,7 @@ from matimo.approval.slack_approval import (
     SlackWebClientOptions,
     build_slack_approval_blocks,
     create_slack_web_client,
+    verify_slack_signature,
 )
 
 # Auth
@@ -240,18 +242,8 @@ from matimo.policy.audit_sink import (
     redact_secrets,
     verify_audit_log,
 )
-from matimo.policy.budgets import BudgetDecision, BudgetGuard, KillSwitch
 from matimo.policy.content_validator import ContentViolation, validate_tool_content
 from matimo.policy.default_policy import DefaultPolicyEngine, PolicyEngine, get_tier_for_tool
-from matimo.policy.delegation import (
-    DelegatedAgent,
-    DelegationGrant,
-    attenuation_problems,
-    resolve_delegation,
-    risk_rank,
-    tool_pattern_is_subset,
-    tool_pattern_matches,
-)
 from matimo.policy.denial import (
     DENIAL_CODES,
     DenialCode,
@@ -507,6 +499,7 @@ __all__ = [
     "SlackClient", "SlackPostMessage", "RecordedSlackMessage",
     "SlackActionPayload", "SlackWebClientOptions",
     "create_slack_web_client", "build_slack_approval_blocks",
+    "verify_slack_signature", "SLACK_SIGNATURE_TOLERANCE_SECONDS",
     "SLACK_APPROVE_ACTION", "SLACK_DENY_ACTION",
     "ApprovalChannelRequest", "EmailApprovalChannel", "TeamsApprovalChannel",
     "TelegramApprovalChannel", "MobilePushApprovalChannel",
@@ -538,9 +531,7 @@ __all__ = [
     "EVIDENCE_FORMAT", "EvidenceBundleVerification", "build_evidence_bundle",
     "evidence_to_csv", "export_evidence_bundle", "read_audit_log",
     "verify_evidence_bundle", "OtelAuditSink", "OtelSpanData", "event_to_span",
-    "DelegatedAgent", "DelegationGrant", "resolve_delegation",
-    "attenuation_problems", "tool_pattern_matches", "tool_pattern_is_subset",
-    "risk_rank", "IdempotencyStore", "params_fingerprint", "idempotency_principal",
+    "IdempotencyStore", "params_fingerprint", "idempotency_principal",
     "load_policy_from_file",
     "simulate_policy", "parse_recorded_calls", "parse_tool_definitions",
     "format_simulation_report", "RecordedCall", "SimulationOutcome",
@@ -555,7 +546,6 @@ __all__ = [
     "build_denial", "denial_details", "denial_code_for_policy_reason",
     "default_safe_alternative", "get_denial", "is_denial", "DENIAL_CODES",
     "DenialCode", "DenialInput", "SafeAlternative", "StructuredDenial",
-    "BudgetGuard", "BudgetDecision", "KillSwitch",
     # MCP
     "MCPServer", "MCPServerOptions", "create_mcp_server",
     "GovernedMcpClient", "GovernedMcpClientOptions", "McpToolInfo",

@@ -1,3 +1,4 @@
+import { createHmac } from 'crypto';
 import {
   createRoutedApprovalCallback,
   resolveRoute,
@@ -8,6 +9,7 @@ import {
   SlackApprovalHandler,
   buildSlackApprovalBlocks,
   createSlackWebClient,
+  verifySlackSignature,
   SLACK_APPROVE_ACTION,
   SLACK_DENY_ACTION,
 } from '../../src/approval/slack-approval.js';
@@ -237,26 +239,42 @@ describe('Slack approval mock (feature 9)', () => {
     expect(blocks).toContain('<@U1>');
     expect(blocks).not.toContain('sekrit');
     expect(blocks).toContain('[REDACTED]');
+    // Request ids are random UUIDs, never sequential guesses like req-1.
+    const actionsBlock = client.messages[0].blocks[1] as {
+      elements: Array<{ value: string }>;
+    };
+    const requestId = actionsBlock.elements[0].value;
+    expect(requestId).toMatch(
+      /^req-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+    );
+    expect(requestId).not.toBe('req-1');
+    // A guessed sequential id decides nothing.
+    expect(
+      handler.handleAction({
+        user: { id: 'U1' },
+        actions: [{ action_id: SLACK_APPROVE_ACTION, value: 'req-1' }],
+      })
+    ).toBe(false);
     // Wrong user cannot decide.
     expect(
       handler.handleAction({
         user: { id: 'U2' },
-        actions: [{ action_id: SLACK_APPROVE_ACTION, value: 'req-1' }],
+        actions: [{ action_id: SLACK_APPROVE_ACTION, value: requestId }],
       })
     ).toBe(false);
     expect(
       handler.handleAction({
         user: { id: 'U1' },
-        actions: [{ action_id: SLACK_APPROVE_ACTION, value: 'req-1' }],
+        actions: [{ action_id: SLACK_APPROVE_ACTION, value: requestId }],
       })
     ).toBe(true);
     await expect(pending).resolves.toBe(true);
-    expect(decisions).toEqual([{ requestId: 'req-1', userId: 'U1', approved: true }]);
+    expect(decisions).toEqual([{ requestId, userId: 'U1', approved: true }]);
     // Second click is a no-op.
     expect(
       handler.handleAction({
         user: { id: 'U1' },
-        actions: [{ action_id: SLACK_DENY_ACTION, value: 'req-1' }],
+        actions: [{ action_id: SLACK_DENY_ACTION, value: requestId }],
       })
     ).toBe(false);
   });
@@ -401,6 +419,128 @@ describe('Slack approval mock (feature 9)', () => {
     expect(text).toContain('high');
     expect(text.length).toBeLessThan(2500);
   });
+
+  it('blocks include diff preview, risk and requester, redacting secret paths', () => {
+    const blocks = buildSlackApprovalBlocks(
+      req({
+        requesterId: 'agent-7',
+        preview: {
+          toolName: 'issue_refund',
+          summary: 'Refund 1850 to card ending 4242',
+          changes: [
+            { path: 'refund.amount', kind: 'set', after: 1850 },
+            { path: 'card.password', kind: 'set', after: 'hunter2' },
+          ],
+          reversible: false,
+          declared: true,
+        },
+      }),
+      'r2'
+    );
+    const text = JSON.stringify(blocks);
+    expect(text).toContain('Risk: *high*');
+    expect(text).toContain('Requester: agent-7');
+    expect(text).toContain('Preview: Refund 1850 to card ending 4242');
+    expect(text).toContain('refund.amount');
+    expect(text).not.toContain('hunter2');
+  });
+
+  it('verifySlackSignature accepts genuine and rejects forged payloads', async () => {
+    const signingSecret = 'test-signing-secret';
+    const nowSeconds = 1_700_000_000;
+    const timestamp = String(nowSeconds);
+    const rawBody = 'payload=%7B%22type%22%3A%22block_actions%22%7D';
+    const sign = (body: string, ts: string, secret = signingSecret) =>
+      'v0=' + createHmac('sha256', secret).update(`v0:${ts}:${body}`).digest('hex');
+    const good = sign(rawBody, timestamp);
+    expect(
+      verifySlackSignature({ signingSecret, signature: good, timestamp, rawBody, nowSeconds })
+    ).toBe(true);
+    // Forged: attacker does not know the signing secret.
+    expect(
+      verifySlackSignature({
+        signingSecret,
+        signature: sign(rawBody, timestamp, 'attacker-guess'),
+        timestamp,
+        rawBody,
+        nowSeconds,
+      })
+    ).toBe(false);
+    // Tampered body under a genuine signature.
+    expect(
+      verifySlackSignature({
+        signingSecret,
+        signature: good,
+        timestamp,
+        rawBody: rawBody + '&admin=true',
+        nowSeconds,
+      })
+    ).toBe(false);
+    // Replay: genuine signature, stale or future timestamp.
+    const staleTs = String(nowSeconds - 301);
+    expect(
+      verifySlackSignature({
+        signingSecret,
+        signature: sign(rawBody, staleTs),
+        timestamp: staleTs,
+        rawBody,
+        nowSeconds,
+      })
+    ).toBe(false);
+    const futureTs = String(nowSeconds + 301);
+    expect(
+      verifySlackSignature({
+        signingSecret,
+        signature: sign(rawBody, futureTs),
+        timestamp: futureTs,
+        rawBody,
+        nowSeconds,
+      })
+    ).toBe(false);
+    // Missing or malformed inputs fail closed, never throw.
+    for (const bad of [
+      { signingSecret: '', signature: good, timestamp, rawBody, nowSeconds },
+      { signingSecret, signature: undefined, timestamp, rawBody, nowSeconds },
+      { signingSecret, signature: 'v0=not-hex', timestamp, rawBody, nowSeconds },
+      { signingSecret, signature: good, timestamp: 'soon', rawBody, nowSeconds },
+      { signingSecret, signature: good, timestamp: undefined, rawBody, nowSeconds },
+    ]) {
+      expect(verifySlackSignature(bad)).toBe(false);
+    }
+    // End to end gate: a forged payload never reaches handleAction, so
+    // the pending request stays undecided; the genuine one approves.
+    const handler = new SlackApprovalHandler({
+      client: new MockSlackClient(),
+      channel: '#a',
+      approverIds: ['U1'],
+      idGen: () => 'req-fixed-for-test',
+    });
+    const pending = handler.callback(req());
+    await Promise.resolve();
+    const payload = {
+      user: { id: 'U1' },
+      actions: [{ action_id: SLACK_APPROVE_ACTION, value: 'req-fixed-for-test' }],
+    };
+    const forgedOk = verifySlackSignature({
+      signingSecret,
+      signature: sign(rawBody, timestamp, 'attacker-guess'),
+      timestamp,
+      rawBody,
+      nowSeconds,
+    });
+    if (forgedOk) handler.handleAction(payload);
+    expect(handler.pendingCount).toBe(1);
+    const genuineOk = verifySlackSignature({
+      signingSecret,
+      signature: good,
+      timestamp,
+      rawBody,
+      nowSeconds,
+    });
+    expect(genuineOk).toBe(true);
+    if (genuineOk) expect(handler.handleAction(payload)).toBe(true);
+    await expect(pending).resolves.toBe(true);
+  });
 });
 
 describe('MCP client governance (feature 10)', () => {
@@ -454,6 +594,60 @@ describe('MCP client governance (feature 10)', () => {
     expect(classifyMcpToolRisk({ name: 'list_payments' })).toBe('low');
     expect(classifyMcpToolRisk({ name: 'get_payment_status' })).toBe('low');
     expect(classifyMcpToolRisk({ name: 'frobnicate' })).toBe('medium');
+  });
+
+  it('state-changing verb wins over a read suffix', () => {
+    // The reported bypasses, plus spelling and composition variants. A
+    // read word at the end must not make a state change rate low, even
+    // when the server also claims readOnlyHint.
+    for (const name of [
+      'disable_user_lookup',
+      'reset_password_check',
+      'reboot_server_query',
+      'disableUserLookup',
+      'disableuserlookup',
+      'userdisablelookup',
+      'disabling_user_lookup',
+      'resetting_password_check',
+      'rebooting_server_query',
+      'user_disable_lookup',
+      'check_password_reset',
+      'get_and_disable_user',
+      'lookup_and_reset_password',
+      'suspend_account_lookup',
+      'lock_user_check',
+      'rotate_api_key_query',
+      'expire_token_lookup',
+      'invalidate_session_check',
+      'impersonate_user_lookup',
+      'escalate_privilege_check',
+      'kill_session_query',
+      'shutdown_server_check',
+      'ban_user_query',
+      'activate_license_lookup',
+      'deprovision_user_check',
+      'offboard_employee_query',
+      'creating_user_lookup',
+      'force_password_reset_check',
+    ]) {
+      expect(classifyMcpToolRisk({ name, annotations: { readOnlyHint: true } })).toBe('medium');
+    }
+    expect(
+      classifyMcpToolRisk({ name: 'deleting_user_lookup', annotations: { readOnlyHint: true } })
+    ).toBe('high');
+    // Genuine reads stay low, including names that merely contain a
+    // short verb as a substring of another word.
+    for (const name of [
+      'user_lookup',
+      'account_balance_check',
+      'server_health_query',
+      'blockchain_lookup',
+      'bank_account_lookup',
+      'skill_search',
+      'preset_lookup',
+    ]) {
+      expect(classifyMcpToolRisk({ name })).toBe('low');
+    }
   });
 
   it('a lying readOnlyHint on send_payment still requires approval', async () => {

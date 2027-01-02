@@ -55,7 +55,13 @@ _DENY_WORDS = frozenset({"denied", "deny", "rejected", "reject", "no", "false"})
 
 @dataclass
 class ApprovalChannelRequest:
-    """One approval ask. Mirrors ApprovalChannelRequest in channels.ts."""
+    """One approval ask. Mirrors ApprovalChannelRequest in channels.ts.
+
+    ``risk_level``, ``requester_id`` and ``preview`` (a DiffPreview, a
+    dict, or a summary string) are shown to the approver in every channel
+    payload, so the decision is made on the change, its risk, and who is
+    asking, not on raw params alone.
+    """
 
     tool_name: str
     description: str | None = None
@@ -63,6 +69,9 @@ class ApprovalChannelRequest:
     request_id: str | None = None
     approve_url: str | None = None
     deny_url: str | None = None
+    risk_level: Any = None
+    requester_id: str | None = None
+    preview: Any = None
 
     def resolved_id(self) -> str:
         return self.request_id or uuid.uuid4().hex
@@ -133,6 +142,83 @@ def redact_params(params: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+_SECRET_PREVIEW_PATH = re.compile(
+    r"(secret|password|passwd|token|api[-_]?key|authorization|credential|cookie|session)",
+    re.IGNORECASE,
+)
+
+
+def normalize_approval_preview(preview: Any) -> dict[str, Any] | None:  # noqa: ANN401
+    """Normalise a diff preview for an approver payload: deep-redacted
+    copy, or None when there is no preview. A change whose path names a
+    secret has its before/after values replaced, because the path, not a
+    key name, is what marks those values as secret. Mirrors
+    normalizeApprovalPreview in channels.ts.
+    """
+    if preview is None:
+        return None
+    if isinstance(preview, str):
+        return {"summary": _scrub_string(preview)} if preview else None
+    to_dict = getattr(preview, "to_dict", None)
+    if callable(to_dict):
+        preview = to_dict()
+    if not isinstance(preview, dict):
+        return {"summary": _scrub_string(str(preview))}
+    redacted: dict[str, Any] = _redact_value(preview, 0, set())
+    changes = redacted.get("changes")
+    if isinstance(changes, list):
+        cleaned: list[Any] = []
+        for change in changes:
+            if isinstance(change, dict):
+                entry = dict(change)
+                path = entry.get("path")
+                if isinstance(path, str) and _SECRET_PREVIEW_PATH.search(path):
+                    if "before" in entry:
+                        entry["before"] = "[REDACTED]"
+                    if "after" in entry:
+                        entry["after"] = "[REDACTED]"
+                cleaned.append(entry)
+            else:
+                cleaned.append(change)
+        redacted["changes"] = cleaned
+    return redacted
+
+
+def _preview_value_text(value: Any) -> str:  # noqa: ANN401
+    if isinstance(value, str):
+        return value
+    return json.dumps(value, default=str)
+
+
+def preview_summary_lines(preview: dict[str, Any]) -> list[str]:
+    """Human-readable preview lines for approver messages: the summary,
+    then one line per change. Mirrors previewSummaryLines in channels.ts.
+    """
+    lines: list[str] = []
+    summary = preview.get("summary")
+    if isinstance(summary, str) and summary:
+        lines.append(f"Preview: {summary}")
+    changes = preview.get("changes")
+    if isinstance(changes, list):
+        for change in changes:
+            if not isinstance(change, dict):
+                continue
+            path = change.get("path")
+            if not isinstance(path, str) or not path:
+                continue
+            kind = change.get("kind")
+            kind_text = kind if isinstance(kind, str) and kind else "set"
+            line = f"- {path} ({kind_text})"
+            if "before" in change or "after" in change:
+                before = _preview_value_text(change["before"]) if "before" in change else "(none)"
+                after = _preview_value_text(change["after"]) if "after" in change else "(none)"
+                line += f": {before} -> {after}"
+            lines.append(line[:300])
+    if not lines:
+        lines.append("Preview: " + json.dumps(preview, default=str)[:500])
+    return lines
+
+
 def parse_approval_decision(response: Any) -> bool | None:  # noqa: ANN401
     """Extract an approve/deny decision from a sender response, else None."""
     if isinstance(response, bool):
@@ -156,6 +242,13 @@ def _summary_lines(request: ApprovalChannelRequest, request_id: str) -> list[str
     lines = [f"Approval requested for tool: {request.tool_name}"]
     if request.description:
         lines.append(request.description)
+    if request.risk_level:
+        lines.append(f"Risk: {request.risk_level}")
+    if request.requester_id:
+        lines.append(f"Requester: {request.requester_id}")
+    preview = normalize_approval_preview(request.preview)
+    if preview:
+        lines.extend(preview_summary_lines(preview))
     lines.append(f"Request: {request_id}")
     lines.append("Params: " + json.dumps(redact_params(request.params), sort_keys=True, default=str))
     if request.approve_url:
@@ -163,6 +256,15 @@ def _summary_lines(request: ApprovalChannelRequest, request_id: str) -> list[str
     if request.deny_url:
         lines.append(f"Deny: {request.deny_url}")
     return lines
+
+
+def _approval_context_fields(request: ApprovalChannelRequest) -> dict[str, Any]:
+    """Structured risk/requester/preview fields carried by every payload."""
+    return {
+        "risk_level": str(request.risk_level) if request.risk_level else None,
+        "requester_id": request.requester_id,
+        "preview": normalize_approval_preview(request.preview),
+    }
 
 
 class _BaseChannel:
@@ -224,6 +326,7 @@ class EmailApprovalChannel(_BaseChannel):
             "body": "\n".join(_summary_lines(request, request_id)),
             "request_id": request_id,
             "tool_name": request.tool_name,
+            **_approval_context_fields(request),
         }
 
 
@@ -268,6 +371,7 @@ class TeamsApprovalChannel(_BaseChannel):
             "webhook_url": self.webhook_url,
             "request_id": request_id,
             "tool_name": request.tool_name,
+            **_approval_context_fields(request),
             "card": card,
         }
 
@@ -305,6 +409,7 @@ class TelegramApprovalChannel(_BaseChannel):
             "reply_markup": {"inline_keyboard": [buttons] if buttons else []},
             "request_id": request_id,
             "tool_name": request.tool_name,
+            **_approval_context_fields(request),
         }
 
 
@@ -331,20 +436,30 @@ class MobilePushApprovalChannel(_BaseChannel):
         self.title = title
 
     def build_payload(self, request: ApprovalChannelRequest, request_id: str) -> dict[str, Any]:
+        context = _approval_context_fields(request)
+        body_lines = [f"{request.tool_name} needs your approval"]
+        if request.risk_level:
+            body_lines.append(f"Risk: {request.risk_level}")
+        if request.requester_id:
+            body_lines.append(f"Requester: {request.requester_id}")
+        if context["preview"]:
+            body_lines.extend(preview_summary_lines(context["preview"]))
         return {
             "channel": "mobile_push",
             "device_tokens": list(self.device_tokens),
             "title": self.title,
-            "body": f"{request.tool_name} needs your approval",
+            "body": "\n".join(body_lines),
             "data": {
                 "request_id": request_id,
                 "tool_name": request.tool_name,
                 "approve_url": request.approve_url,
                 "deny_url": request.deny_url,
                 "params": redact_params(request.params),
+                **context,
             },
             "request_id": request_id,
             "tool_name": request.tool_name,
+            **context,
         }
 
 
@@ -377,7 +492,10 @@ class MultiChannelApprovalChannel:
 def create_approval_callback(
     channel: _BaseChannel | MultiChannelApprovalChannel,
 ) -> Callable[[Any], Awaitable[bool]]:
-    """Adapt a channel to ApprovalHandler's approval callback shape."""
+    """Adapt a channel to ApprovalHandler's approval callback shape. The
+    diff preview, risk level and requester are forwarded, not dropped, so
+    the approver sees what will change, how risky it is, and who is asking.
+    """
 
     async def callback(approval_request: Any) -> bool:  # noqa: ANN401
         return await channel.request_approval(
@@ -385,6 +503,9 @@ def create_approval_callback(
                 tool_name=approval_request.tool_name,
                 description=getattr(approval_request, "description", None),
                 params=dict(getattr(approval_request, "params", {}) or {}),
+                risk_level=getattr(approval_request, "risk_level", None),
+                requester_id=getattr(approval_request, "requester_id", None),
+                preview=getattr(approval_request, "preview", None),
             )
         )
 
@@ -400,6 +521,8 @@ __all__ = [
     "TeamsApprovalChannel",
     "TelegramApprovalChannel",
     "create_approval_callback",
+    "normalize_approval_preview",
     "parse_approval_decision",
+    "preview_summary_lines",
     "redact_params",
 ]

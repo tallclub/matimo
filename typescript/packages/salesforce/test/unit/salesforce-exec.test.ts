@@ -53,6 +53,31 @@ describe('salesforce_update_opportunity execution', () => {
     await matimo.close();
   });
 
+  it('create_record sends fields_json as the JSON object, not a quoted string', async () => {
+    (mockedAxios.request as jest.Mock).mockClear();
+    const matimo = await MatimoInstance.init({
+      toolPaths: [toolsPath],
+      trustedPaths: [toolsPath],
+      logLevel: 'silent',
+      onApproval: async () => true,
+    });
+    const result = (await matimo.execute('salesforce_create_record', {
+      instance: 'acme',
+      object_type: 'Account',
+      fields_json: '{"Name": "Acme Corp", "AnnualRevenue": 1000}',
+    })) as Record<string, unknown>;
+    expect(result.success).toBe(true);
+    const callArg = mockedAxios.request.mock.calls[0][0] as Record<string, unknown>;
+    expect(callArg.method).toBe('POST');
+    expect(callArg.url).toBe('https://acme.salesforce.com/services/data/v60.0/sobjects/Account');
+    expect(callArg.data).toBe('{"Name": "Acme Corp", "AnnualRevenue": 1000}');
+    expect(JSON.parse(callArg.data as string)).toEqual({
+      Name: 'Acme Corp',
+      AnnualRevenue: 1000,
+    });
+    await matimo.close();
+  });
+
   it('denied: approval refusal means no HTTP call at all', async () => {
     (mockedAxios.request as jest.Mock).mockClear();
     const matimo = await MatimoInstance.init({

@@ -12,7 +12,10 @@
  * A log whose chain is already broken still exports, the bundle records
  * `verification.valid: false` with the first bad line, because evidence of
  * tampering is still evidence. A line that is not JSON at all cannot be
- * bundled and throws.
+ * bundled and throws. Verification of such a bundle fails: recomputing
+ * the chain never upgrades a recorded invalid result (for example an
+ * anchor mismatch or tail truncation, where the bundled entries chain
+ * cleanly) to valid.
  *
  * Not tamper-proof: the chain and `bundleHash` are unkeyed SHA-256, so
  * anyone who can edit the bundle can also recompute the entry hashes, the
@@ -205,6 +208,15 @@ export function verifyEvidenceBundle(
   }
   const { bundleHash, ...unsigned } = bundle;
   if (bundleHashOf(unsigned) !== bundleHash) return fail('bundleHash does not match the bundle');
+  // A recorded invalid verification stays invalid, even when the
+  // bundled entries recompute cleanly (anchor mismatch, tail
+  // truncation) and bundleHash was recomputed over the whole document.
+  const recorded = bundle.verification;
+  if (!recorded || recorded.valid !== true) {
+    const detail = recorded?.reason ? `: ${recorded.reason}` : '';
+    const line = recorded?.line !== undefined ? ` (line ${recorded.line})` : '';
+    return fail(`recorded verification is invalid${detail}${line}`);
+  }
   return { valid: true, entries: entries.length };
 }
 

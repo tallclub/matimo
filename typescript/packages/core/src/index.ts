@@ -194,8 +194,6 @@ export type {
   StructuredDenial,
   DenialInput,
 } from './policy/denial.js';
-export { BudgetGuard, KillSwitch } from './policy/budgets.js';
-export type { BudgetCode, BudgetDecision, BudgetGuardOptions } from './policy/budgets.js';
 export type { MatimoEvent, MatimoEventHandler } from './policy/events.js';
 export {
   JsonlFileSink,
@@ -264,20 +262,6 @@ export type {
 } from './policy/evidence.js';
 export { OtelAuditSink, eventToSpan } from './policy/otel.js';
 export type { OtelSpanData, OtelSpanLike, OtelTracerLike } from './policy/otel.js';
-export {
-  DelegatedAgent,
-  resolveDelegation,
-  attenuationProblems,
-  toolPatternMatches,
-  toolPatternIsSubset,
-  riskRank,
-} from './policy/delegation.js';
-export type {
-  DelegationRequest,
-  DelegationGrant,
-  DelegationChainState,
-  DelegatedExecutor,
-} from './policy/delegation.js';
 export { IdempotencyStore, paramsFingerprint, idempotencyPrincipal } from './policy/idempotency.js';
 
 // Schema validation
@@ -338,8 +322,10 @@ export {
   MockSlackClient,
   createSlackWebClient,
   buildSlackApprovalBlocks,
+  verifySlackSignature,
   SLACK_APPROVE_ACTION,
   SLACK_DENY_ACTION,
+  SLACK_SIGNATURE_TOLERANCE_SECONDS,
 } from './approval/slack-approval.js';
 export type {
   SlackClient,
@@ -348,6 +334,7 @@ export type {
   SlackPostMessage,
   RecordedSlackMessage,
   SlackWebClientOptions,
+  VerifySlackSignatureOptions,
 } from './approval/slack-approval.js';
 export {
   GovernedMcpClient,

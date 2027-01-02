@@ -23,7 +23,9 @@
  * the redacted params as `set` changes, claiming no before-state it
  * cannot know declaratively; `previewCodeNotExecuted` flags tools
  * that declared a hook. `undo.code` remains a compensating action run
- * only when `undo()` is explicitly called. The content validator
+ * only when `undo()` is explicitly called, and then only after the
+ * same policy, quarantine and approval gates execute() applies to the
+ * tool that declared it. The content validator
  * still blocks both on agent-created tools unless function tools are
  * allowed.
  *

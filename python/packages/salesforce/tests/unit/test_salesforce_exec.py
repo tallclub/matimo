@@ -79,6 +79,35 @@ async def test_approved_sends_governed_write_with_env_credential() -> None:
 
 
 @respx.mock
+async def test_create_record_sends_fields_json_as_json_object_not_quoted_string() -> None:
+    """body: '{fields_json}' must send the JSON object itself. A quoted
+    JSON string body is rejected by Salesforce."""
+    route = respx.route(
+        method="POST",
+        url="https://acme.salesforce.com/services/data/v60.0/sobjects/Account",
+    ).mock(return_value=httpx.Response(201, json={"id": "001xx", "success": True}))
+    matimo = await _init(approve=True)
+    try:
+        result = await matimo.execute(
+            "salesforce_create_record",
+            {
+                "instance": "acme",
+                "object_type": "Account",
+                "fields_json": '{"Name": "Acme Corp", "AnnualRevenue": 1000}',
+            },
+        )
+    finally:
+        await matimo.close()
+    assert result == {"id": "001xx", "success": True}
+    request = route.calls[0].request
+    assert request.content == b'{"Name": "Acme Corp", "AnnualRevenue": 1000}'
+    import json
+
+    assert json.loads(request.content) == {"Name": "Acme Corp", "AnnualRevenue": 1000}
+    assert request.headers["Authorization"] == "Bearer test-token"
+
+
+@respx.mock
 async def test_denied_means_no_http_call_at_all() -> None:
     route = respx.route(
         method="PATCH",
