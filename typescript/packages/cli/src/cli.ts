@@ -5,6 +5,8 @@ import { searchCommand } from './commands/search.js';
 import { mcpCommand } from './commands/mcp.js';
 import { doctorCommand } from './commands/doctor.js';
 import { reviewCommand } from './commands/review.js';
+import { demoCommand } from './commands/demo.js';
+import { simulateCommand } from './commands/simulate.js';
 import { getPackageVersion } from './version.js';
 
 export function showHelp(): void {
@@ -30,13 +32,25 @@ Commands:
   mcp setup             Generate config for Claude Desktop / Cursor
                        Example: matimo mcp setup
   
-  doctor               Diagnose your Matimo setup (env vars, YAML validity, Node version)
-                       Example: matimo doctor
+  doctor               Diagnose your Matimo setup: config/policy gaps, tool
+                       definitions, reviewer wiring, audit log + anchor
+                       Example: matimo doctor --strict --json
+                       Options: --root <dir> --policy <path> --tools <dir>
+                                --audit-log <path> --strict --json
+
+  demo                 Run a zero-credential governance demo (local mocks,
+                       scripted approver): a read flows, a risky refund is
+                       held for approval, denied, then approved
+                       Example: matimo demo
+                       Example: matimo demo --json
   
   review               Review agent-created tools awaiting human approval
                        Example: matimo review list
                        Example: matimo review approve my_tool
                        Example: matimo review reject my_tool
+
+  simulate             Replay recorded calls against a candidate policy
+                       Example: matimo simulate --calls calls.jsonl --policy policy.yaml
   
   help                  Show this help message
   
@@ -72,6 +86,9 @@ Examples:
   # Generate Claude Desktop config
   $ matimo mcp setup
 
+  # See governance work end to end (no API keys)
+  $ npx matimo demo
+
 Documentation: https://github.com/tallclub/matimo#readme
 Issues: https://github.com/tallclub/matimo/issues
 `);
@@ -105,11 +122,19 @@ export async function main(cliArgs?: string[]): Promise<void> {
         await mcpCommand(params);
         break;
       case 'doctor':
-        await doctorCommand();
+        await doctorCommand(params);
+        break;
+      case 'demo':
+        await demoCommand(params);
         break;
       case 'review':
         await reviewCommand(params);
         break;
+      case 'simulate': {
+        const exitCode = await simulateCommand(params);
+        if (exitCode !== 0) process.exit(exitCode);
+        break;
+      }
       case 'help':
       case '-h':
       case '--help':

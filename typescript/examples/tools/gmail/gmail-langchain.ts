@@ -73,7 +73,7 @@ import {
  * tools with MATIMO_APPROVED_PATTERNS instead.
  */
 async function approveInTerminal(request: ApprovalRequest): Promise<boolean> {
-  console.info(`\n🔒 Approval required — ${request.toolName}: ${JSON.stringify(request.params)}`);
+  console.info(`\n🔒 Approval required, ${request.toolName}: ${JSON.stringify(request.params)}`);
   if (!process.stdin.isTTY) {
     console.info(
       `   ❌ Rejected: no terminal. Pre-approve with MATIMO_APPROVED_PATTERNS="${request.toolName}"`

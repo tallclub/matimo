@@ -25,12 +25,12 @@
  *    MICROSOFT_GRAPH_ACCESS_TOKEN=eyJ0eXAiOiJKV1Qi...
  *    OPENAI_API_KEY=sk-xxxxxxxxxxxxx
  *    TEST_EMAIL=you@example.com           # who ms_send_email sends the test email to
- *    TEST_TEAM_ID=...                     # optional — enables the Teams message task
- *    TEST_CHANNEL_ID=...                  # optional — enables the Teams message task
+ *    TEST_TEAM_ID=...                     # optional, enables the Teams message task
+ *    TEST_CHANNEL_ID=...                  # optional, enables the Teams message task
  *
  * APPROVAL:
  * ─────────────────────────────────────────────────────────────────────────
- * `ms_send_email` is `risk: high` + `requires_approval: true` — Matimo routes it
+ * `ms_send_email` is `risk: high` + `requires_approval: true`, Matimo routes it
  * through the human-in-the-loop approval flow before the executor ever runs. This
  * example registers an interactive approval callback (you'll be prompted in the
  * terminal), or you can pre-approve it for unattended runs:
@@ -46,7 +46,7 @@
  * ─────────────────────────────────────────────────────────────────────────
  * The agent autonomously:
  * 1. Reads recent inbox messages (ms_get_email)
- * 2. Sends a test email — pausing for your approval first (ms_send_email)
+ * 2. Sends a test email, pausing for your approval first (ms_send_email)
  * 3. Schedules an online calendar event / Teams meeting (ms_create_calendar_event)
  * 4. Posts a message to a Teams channel, if TEST_TEAM_ID/TEST_CHANNEL_ID are set
  *    (ms_send_teams_message)
@@ -76,13 +76,13 @@ function createApprovalCallback() {
     const isInteractive = process.stdin.isTTY;
 
     console.info('\n' + '═'.repeat(70));
-    console.info('🔒 APPROVAL REQUIRED — HIGH-RISK MICROSOFT GRAPH OPERATION');
+    console.info('🔒 APPROVAL REQUIRED, HIGH-RISK MICROSOFT GRAPH OPERATION');
     console.info('═'.repeat(70));
     console.info(`📋 Tool: ${request.toolName}`);
     console.info(`📝 Params: ${JSON.stringify(request.params, null, 2)}`);
 
     if (!isInteractive) {
-      console.info('\n❌ REJECTED — non-interactive environment (no terminal)');
+      console.info('\n❌ REJECTED, non-interactive environment (no terminal)');
       console.info('💡 To pre-approve this tool: export MATIMO_APPROVED_PATTERNS="ms_send_email"');
       console.info('═'.repeat(70) + '\n');
       return false;
@@ -142,8 +142,8 @@ async function runMicrosoftAIAgent() {
     const approvedPatterns = process.env.MATIMO_APPROVED_PATTERNS;
     console.info(
       approvedPatterns
-        ? `🔐 MATIMO_APPROVED_PATTERNS="${approvedPatterns}" — matching operations are pre-approved; others prompt.`
-        : '🔐 Interactive approval enabled — you will be prompted before ms_send_email runs.'
+        ? `🔐 MATIMO_APPROVED_PATTERNS="${approvedPatterns}", matching operations are pre-approved; others prompt.`
+        : '🔐 Interactive approval enabled, you will be prompted before ms_send_email runs.'
     );
 
     console.info('\n📬 Loading Microsoft Graph tools...');
@@ -185,7 +185,7 @@ async function runMicrosoftAIAgent() {
       {
         title: 'Example 3: Schedule an online meeting',
         request:
-          'Create a 30-minute online Teams meeting titled "Matimo LangChain Agent — Sync" starting at 2026-06-17T10:00:00 and ending at 2026-06-17T10:30:00, in the UTC timezone.',
+          'Create a 30-minute online Teams meeting titled "Matimo LangChain Agent, Sync" starting at 2026-06-17T10:00:00 and ending at 2026-06-17T10:30:00, in the UTC timezone.',
       },
     ];
 
@@ -225,7 +225,7 @@ async function runMicrosoftAIAgent() {
 
     if (!teamId || !channelId) {
       console.info(
-        '⊘ Skipped Teams channel message — set TEST_TEAM_ID and TEST_CHANNEL_ID to enable it.\n'
+        '⊘ Skipped Teams channel message, set TEST_TEAM_ID and TEST_CHANNEL_ID to enable it.\n'
       );
     }
 

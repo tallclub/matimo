@@ -8,7 +8,7 @@ import { MatimoInstance } from '../../src/matimo-instance';
  * Targets: Policy file loading (line 288), Skill discovery logging (line 319),
  * Skill origin tracking (builtin vs user), and permission handling
  */
-describe('MatimoInstance — Initialization Coverage', () => {
+describe('MatimoInstance, Initialization Coverage', () => {
   let tmpDir: string;
 
   beforeEach(() => {

@@ -111,6 +111,28 @@ describe('mcpCommand', () => {
     });
   });
 
+  describe('HTTP hardening flags', () => {
+    it('parses --allowed-origins and --max-body-bytes', async () => {
+      await mcpCommand([
+        '--transport',
+        'http',
+        '--allowed-origins',
+        'https://app.example.com, http://localhost:5173',
+        '--max-body-bytes',
+        '2048',
+      ]);
+      expect(mockMCPServerOptions.allowedOrigins).toEqual([
+        'https://app.example.com',
+        'http://localhost:5173',
+      ]);
+      expect(mockMCPServerOptions.maxBodyBytes).toBe(2048);
+    });
+
+    it.each(['0', '-5', 'abc', '1.5'])('rejects --max-body-bytes %s', async (value) => {
+      await expect(mcpCommand(['--max-body-bytes', value])).rejects.toThrow('process.exit called');
+    });
+  });
+
   // ─── Transport flag ─────────────────────────────────────────────────────
 
   describe('--transport', () => {

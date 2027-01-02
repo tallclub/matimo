@@ -2,7 +2,7 @@
  * Default Policy Engine for Matimo.
  *
  * Conservative defaults that protect against malicious agent-created tools.
- * Frozen at boot time — agents cannot modify policy at runtime.
+ * Frozen at boot time, agents cannot modify policy at runtime.
  */
 
 import type { ToolDefinition } from '../core/schema.js';
@@ -25,9 +25,9 @@ import {
 import { extractAuthPlaceholders } from '../mcp/tool-converter.js';
 
 type ResolvedPolicyConfig = Required<
-  Omit<PolicyConfig, 'approvalTtlSeconds' | 'hitlMinRiskLevel' | 'governanceMode'>
+  Omit<PolicyConfig, 'approvalTtlSeconds' | 'hitlMinRiskLevel' | 'governanceMode' | 'enforcement'>
 > &
-  Pick<PolicyConfig, 'approvalTtlSeconds' | 'hitlMinRiskLevel' | 'governanceMode'>;
+  Pick<PolicyConfig, 'approvalTtlSeconds' | 'hitlMinRiskLevel' | 'governanceMode' | 'enforcement'>;
 
 const DEFAULT_CONFIG: ResolvedPolicyConfig = {
   allowedDomains: [],
@@ -59,7 +59,7 @@ export class DefaultPolicyEngine implements PolicyEngine {
   /**
    * Check whether an already-legitimately-approved tool may be reloaded.
    * Same evaluation as `canCreate`, except the two rules whose sole purpose is
-   * "a *new proposal* cannot self-declare approval/non-draft status" are skipped —
+   * "a *new proposal* cannot self-declare approval/non-draft status" are skipped,
    * a real approval via matimo_approve_tool legitimately changes those fields.
    * All other content rules (SSRF, credentials, namespace, HTTP method/domain,
    * production risk gate) still apply in full.
@@ -73,7 +73,7 @@ export class DefaultPolicyEngine implements PolicyEngine {
     toolDef: ToolDefinition,
     skipRules: string[]
   ): PolicyDecision {
-    // Hard TIER 3 gate — blocked regardless of content validator.
+    // Hard TIER 3 gate, blocked regardless of content validator.
     // Each check uses a reason string that the policy tests assert (.toContain).
     const protectedNamespaces = this.config.protectedNamespaces;
     if (protectedNamespaces.some((ns) => toolDef.name.startsWith(ns))) {
@@ -126,8 +126,15 @@ export class DefaultPolicyEngine implements PolicyEngine {
         };
       }
       // No high/critical violations, but the content is still invalid.
-      // Treat these (e.g., medium "forced-draft-status") as policy violations:
-      // either deny or quarantine for HITL, rather than silently allowing.
+      // A "forced-draft-status" violation means the tool claims a non-draft
+      // status (e.g. `status: approved`) without a legitimate approval,
+      // canReload() skips that rule only when the on-disk YAML hash matches a
+      // signed approval record. Such a tool is either forged or was edited
+      // after approval, which voids that approval. Reject it outright, never
+      // quarantine it: quarantine registers the tool and a generic HITL
+      // approval at execution time would then re-sign the edited definition
+      // without the admin/creator checks matimo_approve_tool enforces.
+      // Other remaining violations may still quarantine when HITL is on.
       if (result.violations.length > 0) {
         const orderedSeverities: RiskLevel[] = ['low', 'medium', 'high', 'critical'];
         const mostSevere = result.violations
@@ -138,7 +145,12 @@ export class DefaultPolicyEngine implements PolicyEngine {
         const reason = result.violations.map((v) => `[${v.rule}] ${v.message}`).join('; ');
         // Gate pending_approval behind quarantineRiskLevels: only quarantine if this risk level
         // is explicitly configured for HITL. High/critical violations block unless explicitly allowed.
-        if (this.config.enableHITL && this.config.quarantineRiskLevels.includes(mostSevere)) {
+        const claimsApproval = result.violations.some((v) => v.rule === 'forced-draft-status');
+        if (
+          !claimsApproval &&
+          this.config.enableHITL &&
+          this.config.quarantineRiskLevels.includes(mostSevere)
+        ) {
           return {
             allowed: 'pending_approval',
             reason,
@@ -154,7 +166,7 @@ export class DefaultPolicyEngine implements PolicyEngine {
       }
     }
 
-    // In production, block anything above low risk — unless HITL is enabled
+    // In production, block anything above low risk, unless HITL is enabled
     // for the tool's risk level, in which case quarantine it for human review
     const risk = classifyRisk(toolDef);
     if (isProductionEnvironment(context.environment) && risk !== 'low') {
@@ -274,13 +286,13 @@ export class DefaultPolicyEngine implements PolicyEngine {
  * - `approval-required`: any auth credential, non-GET HTTP method, any data write
  * - `auto`: low-risk read-only HTTP GET with no auth
  *
- * This runs BEFORE content validation and is a hard gate — `blocked` tools
+ * This runs BEFORE content validation and is a hard gate, `blocked` tools
  * are rejected immediately without running the full content-validator.
  */
 export function getTierForTool(tool: ToolDefinition, config?: PolicyConfig): PolicyTier {
   const protectedNamespaces = config?.protectedNamespaces ?? ['matimo_'];
 
-  // TIER 3 — ALWAYS BLOCKED
+  // TIER 3, ALWAYS BLOCKED
   if (protectedNamespaces.some((ns) => tool.name.startsWith(ns))) return 'blocked';
   if (tool.execution.type === 'function') return 'blocked';
   if (tool.execution.type === 'command') return 'blocked';
@@ -289,7 +301,7 @@ export function getTierForTool(tool: ToolDefinition, config?: PolicyConfig): Pol
     if (isBlockedUrl(url)) return 'blocked';
   }
 
-  // TIER 2 — APPROVAL REQUIRED
+  // TIER 2, APPROVAL REQUIRED
   if (tool.execution.type === 'http') {
     const method = (tool.execution.method ?? 'GET').toUpperCase();
     if (method !== 'GET') return 'approval-required';
@@ -297,12 +309,12 @@ export function getTierForTool(tool: ToolDefinition, config?: PolicyConfig): Pol
     if (authVars.length > 0) return 'approval-required';
   }
 
-  // TIER 1 — AUTO (low-risk read-only)
+  // TIER 1, AUTO (low-risk read-only)
   return 'auto';
 }
 
 /**
- * Substring/case-insensitive match on the environment string — mirrors Python's
+ * Substring/case-insensitive match on the environment string, mirrors Python's
  * `_is_production()` (`"prod" in environment`). An exact `=== 'prod'` match would
  * silently miss values like 'production' or 'PRODUCTION-us-east' that Matimo's own
  * docs/examples use.

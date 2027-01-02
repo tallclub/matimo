@@ -64,7 +64,8 @@ execution:
 
       // safe-tool uses command executor, so execute it
       // command tools need per-call approval by default; this test is not about that
-      const result = await matimo.execute('safe-tool', {}, { approved: true });
+      matimo.setApprovalCallback(async () => true);
+      const result = await matimo.execute('safe-tool', {});
       expect(result).toBeDefined();
     });
 
@@ -92,7 +93,7 @@ execution:
       });
 
       // A command tool is high risk, which is at or above the default HITL
-      // threshold (medium) — trusted or not, a rejecting reviewer blocks it.
+      // threshold (medium), trusted or not, a rejecting reviewer blocks it.
       await expect(matimo.execute('rejected-tool', {})).rejects.toThrow(
         /quarantined and was not approved/
       );
@@ -156,7 +157,8 @@ execution:
       });
 
       // command tools need per-call approval by default; this test is not about that
-      const result = await matimo.execute('post-init-tool', {}, { approved: true });
+      matimo.setApprovalCallback(async () => true);
+      const result = await matimo.execute('post-init-tool', {});
       expect(result).toBeDefined();
     });
 
@@ -491,7 +493,7 @@ execution:
       // Update the file on disk
       fs.writeFileSync(policyPath, `enableHITL: true\n`);
 
-      // Reload without arguments — should re-read the original file
+      // Reload without arguments, should re-read the original file
       const result = await matimo.reloadPolicy();
       expect(result.loaded).toBeGreaterThanOrEqual(1);
     });

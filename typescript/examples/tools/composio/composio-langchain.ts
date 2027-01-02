@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
  * ============================================================================
- * @matimo/composio — LangChain AI Agent Example
+ * @matimo/composio, LangChain AI Agent Example
  * ============================================================================
  *
  * PATTERN: True AI Agent with OpenAI + LangChain
  * ─────────────────────────────────────────────────────────────────────────
  * A real LangChain agent that selects and calls composio tools autonomously
  * based on natural language instructions. The LLM decides which composio
- * tool to call and what parameters to use — your code just describes the
+ * tool to call and what parameters to use, your code just describes the
  * task and supplies the connected account credentials.
  *
  * Use this pattern when:
@@ -16,7 +16,7 @@
  * ✅ Complex multi-step workflows across Jira + Drive + Calendar
  * ✅ Users give high-level instructions, not specific API calls
  *
- * ⚠️  TOOL COUNT — LangChain has a hard limit of 128 tools per call.
+ * ⚠️  TOOL COUNT, LangChain has a hard limit of 128 tools per call.
  * @matimo/composio currently ships 449 tools across 14 toolkits. This
  * example filters to a curated subset before binding to the LLM. In
  * production, bind only the toolkits relevant to the agent's task.
@@ -74,7 +74,7 @@ async function main(): Promise<void> {
   }
 
   console.info('\n' + '='.repeat(70));
-  console.info('🤖 @matimo/composio — LangChain Agent');
+  console.info('🤖 @matimo/composio, LangChain Agent');
   console.info('='.repeat(70));
 
   const matimo = await MatimoInstance.init({ toolPaths: [TOOLS_DIR] });
@@ -86,7 +86,7 @@ async function main(): Promise<void> {
 
   // Filter to only the toolkits relevant to this agent.
   // With 342+ composio tools, binding all of them to LangChain exceeds the
-  // OpenAI 128-tool limit — always curate the set to what the agent needs.
+  // OpenAI 128-tool limit, always curate the set to what the agent needs.
   const ENABLED_TOOLKITS = new Set<string>();
   if (JIRA_ACCOUNT_ID) ENABLED_TOOLKITS.add('jira');
   if (DRIVE_ACCOUNT_ID) ENABLED_TOOLKITS.add('googledrive');
@@ -94,7 +94,7 @@ async function main(): Promise<void> {
   if (GMAIL_ACCOUNT_ID) ENABLED_TOOLKITS.add('gmail');
 
   if (ENABLED_TOOLKITS.size === 0) {
-    console.error('\n❌ No connected accounts configured — set at least one of:');
+    console.error('\n❌ No connected accounts configured, set at least one of:');
     console.error('   JIRA_CONNECTED_ACCOUNT_ID, GOOGLEDRIVE_CONNECTED_ACCOUNT_ID,');
     console.error('   GOOGLECALENDAR_CONNECTED_ACCOUNT_ID, GMAIL_CONNECTED_ACCOUNT_ID');
     process.exit(1);
@@ -129,7 +129,7 @@ async function main(): Promise<void> {
 
   // composio_user_id and composio_connected_account_id are tool parameters that
   // the LLM must supply on every call. Tell the agent what values to use via
-  // the task description — in production you'd inject these via a system prompt.
+  // the task description, in production you'd inject these via a system prompt.
   const userContext = `Use composio_user_id="${COMPOSIO_USER_ID}" and the appropriate connected_account_id for each toolkit: ${Object.entries(
     accountIdFor
   )

@@ -1,5 +1,5 @@
 /**
- * `matimo review` — Human oversight for agent-created tools.
+ * `matimo review`, Human oversight for agent-created tools.
  *
  * Subcommands:
  *   matimo review list              Show all tools awaiting approval
@@ -71,7 +71,7 @@ async function listPending(dir: string): Promise<void> {
 
   if (pending.length > 0) {
     console.info('\n⏳ Pending approval:\n');
-    const rows = pending.map((name: string) => [name, 'pending', '—', '—']);
+    const rows = pending.map((name: string) => [name, 'pending', '-', '-']);
     printTable(['Tool name', 'Status', 'Approved by', 'Approved at'], rows);
   }
 
@@ -79,7 +79,7 @@ async function listPending(dir: string): Promise<void> {
     console.info('\n✅ Approved tools:\n');
     const rows = approved.map((name) => {
       const rec = manifest.getApproval(name)!;
-      return [name, 'approved', rec.approvedBy ?? '—', rec.approvedAt];
+      return [name, 'approved', rec.approvedBy ?? '-', rec.approvedAt];
     });
     printTable(['Tool name', 'Status', 'Approved by', 'Approved at'], rows);
   }
@@ -116,7 +116,7 @@ async function approveTool(toolName: string, dir: string): Promise<void> {
     process.exit(1);
   }
 
-  // Require a human-set approval secret — not the auto-generated one
+  // Require a human-set approval secret, not the auto-generated one
   const secret = process.env.MATIMO_APPROVAL_SECRET;
   if (!secret) {
     console.error(
@@ -181,7 +181,7 @@ async function rejectTool(toolName: string, dir: string): Promise<void> {
   const wasApproved = manifest.revoke(toolName);
   // Remove from pending even if it wasn't in approved set
   // (revoke only removes from approved; pending is cleaned up on next loadFromDisk)
-  // Re-save by marking and un-marking is not clean — just confirm action
+  // Re-save by marking and un-marking is not clean, just confirm action
   const pending = manifest.getPendingTools();
   const wasPending = pending.includes(toolName);
 
@@ -192,7 +192,7 @@ async function rejectTool(toolName: string, dir: string): Promise<void> {
 
   console.info(`🗑  Tool "${toolName}" has been rejected/revoked.`);
   if (wasApproved) {
-    console.info('   (Approval signature removed — the tool will be blocked until re-approved.)');
+    console.info('   (Approval signature removed, the tool will be blocked until re-approved.)');
   }
 }
 

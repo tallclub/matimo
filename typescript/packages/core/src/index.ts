@@ -66,6 +66,11 @@ export {
   ErrorCode,
   createValidationError,
   createExecutionError,
+  fromHttpError,
+  redactSensitiveText,
+  sanitizeErrorValue,
+  sanitizeErrorCause,
+  ERROR_REDACTED,
 } from './errors/matimo-error.js';
 
 // Logging
@@ -122,7 +127,15 @@ export type {
   HITLCallback,
   HITLRequest,
   GovernanceMode,
+  EnforcementMode,
 } from './policy/types.js';
+export { classifyShadowDecision, assertEnforcementMode } from './policy/shadow.js';
+export type {
+  ShadowDecision,
+  ShadowDecisionInput,
+  ShadowDecisionKind,
+  ShadowGate,
+} from './policy/shadow.js';
 export { DefaultPolicyEngine, getTierForTool } from './policy/default-policy.js';
 export { validateToolContent, isSSRFTarget } from './policy/content-validator.js';
 export {
@@ -131,20 +144,134 @@ export {
   meetsRiskThreshold,
 } from './policy/risk-classifier.js';
 export { ToolIntegrityTracker } from './policy/integrity-tracker.js';
-export { ApprovalManifest } from './policy/approval-manifest.js';
+export {
+  ApprovalManifest,
+  approvalSecretProblem,
+  timingSafeEqualStrings,
+  MIN_APPROVAL_SECRET_LENGTH,
+} from './policy/approval-manifest.js';
+export type { ApprovalManifestOptions } from './policy/approval-manifest.js';
 export { loadPolicyFromFile, parsePolicyFile } from './policy/policy-loader.js';
+export {
+  listPolicyPacks,
+  getPolicyPack,
+  createPolicyPack,
+  evaluatePolicyPack,
+  evaluatePolicyPacks,
+  isReadOnlyToolName,
+} from './policy/packs.js';
+export type {
+  PackDecision,
+  PackRiskLevel,
+  PolicyPack,
+  PolicyPackRule,
+  PolicyPackEvaluation,
+} from './policy/packs.js';
+export { evaluatePreflight, checkPreflightParameters } from './policy/preflight.js';
+export type {
+  PreflightDecision,
+  PreflightCode,
+  PreflightDiffEntry,
+  PreflightSafeAlternative,
+  PreflightParameterError,
+  PreflightLimitExceeded,
+  PreflightResult,
+  PreflightOptions,
+  PreflightInput,
+} from './policy/preflight.js';
+export {
+  buildDenial,
+  denialDetails,
+  denialCodeForPolicyReason,
+  defaultSafeAlternative,
+  getDenial,
+  isDenial,
+  DENIAL_CODES,
+} from './policy/denial.js';
+export type {
+  DenialCode,
+  SafeAlternative,
+  StructuredDenial,
+  DenialInput,
+} from './policy/denial.js';
 export type { MatimoEvent, MatimoEventHandler } from './policy/events.js';
 export {
   JsonlFileSink,
+  FileAuditAnchorStore,
   verifyAuditLog,
+  createAuditAnchor,
+  defaultAuditAnchorPath,
   redactSecrets,
   hashAuditEntry,
   AUDIT_GENESIS_HASH,
+  AUDIT_ANCHOR_SECRET_ENV,
 } from './policy/audit-sink.js';
-export type { AuditSink, AuditLogEntry, AuditLogVerification } from './policy/audit-sink.js';
+export type {
+  AuditSink,
+  AuditLogEntry,
+  AuditLogVerification,
+  AuditAnchor,
+  AuditAnchorStore,
+  JsonlFileSinkOptions,
+  VerifyAuditLogOptions,
+} from './policy/audit-sink.js';
+export {
+  simulatePolicy,
+  parseRecordedCalls,
+  parseToolDefinitions,
+  serializeSimulationReport,
+  formatSimulationReport,
+} from './policy/simulator.js';
+export type {
+  SimulationOutcome,
+  SimulationGate,
+  RecordedCall,
+  SimulationOptions,
+  SimulationResult,
+  SimulationSummary,
+  SimulationReport,
+} from './policy/simulator.js';
+export {
+  buildPreview,
+  normalizeChange,
+  renderTemplate,
+  resolveUndoParams,
+  validatePreviewUndo,
+} from './policy/preview.js';
+export type {
+  PreviewDeclaration,
+  UndoDeclaration,
+  DiffPreview,
+  PreviewChange,
+  ChangeKind,
+  ExecutionReceipt,
+} from './policy/preview.js';
+export {
+  EVIDENCE_FORMAT,
+  buildEvidenceBundle,
+  evidenceToCsv,
+  exportEvidenceBundle,
+  readAuditLog,
+  verifyEvidenceBundle,
+} from './policy/evidence.js';
+export type {
+  EvidenceBundle,
+  EvidenceBundleVerification,
+  EvidenceSummary,
+  ExportEvidenceOptions,
+} from './policy/evidence.js';
+export { OtelAuditSink, eventToSpan } from './policy/otel.js';
+export type { OtelSpanData, OtelSpanLike, OtelTracerLike } from './policy/otel.js';
+export { IdempotencyStore, paramsFingerprint, idempotencyPrincipal } from './policy/idempotency.js';
 
 // Schema validation
 export { ToolDefinitionSchema, validateToolDefinition } from './core/schema.js';
+export {
+  validateToolParameters,
+  assertValidToolParameters,
+  type ParameterValidationError,
+  type ParameterValidationErrorCode,
+} from './core/parameter-validation.js';
 
 // Hot-reload
 export type { ReloadResult } from './matimo-instance.js';
@@ -154,10 +281,84 @@ export type { ReloadResult } from './matimo-instance.js';
 // Single approval callback handles all tools - no per-provider logic needed
 export {
   ApprovalHandler,
+  DEFAULT_DESTRUCTIVE_KEYWORDS,
   definitionRequiresApproval,
   getGlobalApprovalHandler,
+  isWaiverStrictMode,
 } from './approval/approval-handler.js';
-export type { ApprovalRequest, ApprovalCallback } from './approval/approval-handler.js';
+export type {
+  ApprovalRequest,
+  ApprovalCallback,
+  ApprovalDecision,
+} from './approval/approval-handler.js';
+export {
+  AsyncApprovalStore,
+  hashApprovalToken,
+  hashApprovalParams,
+  signApprovalSnapshot,
+  DEFAULT_ASYNC_APPROVAL_TTL_SECONDS,
+  MAX_ASYNC_APPROVAL_TTL_SECONDS,
+} from './approval/async-approval.js';
+export type {
+  AsyncApprovalStatus,
+  AsyncApprovalErrorCode,
+  AsyncApprovalRequestOptions,
+  AsyncApprovalTicket,
+  AsyncApprovalView,
+  AsyncApprovalRecord,
+  AsyncApprovalSnapshot,
+} from './approval/async-approval.js';
+export { createRoutedApprovalCallback, resolveRoute } from './approval/routing.js';
+export type {
+  ApprovalRoute,
+  ApproverTier,
+  ApproverFn,
+  RoutedApprovalOptions,
+  RoutingEvent,
+  RoutingEventType,
+} from './approval/routing.js';
+export {
+  SlackApprovalHandler,
+  MockSlackClient,
+  createSlackWebClient,
+  buildSlackApprovalBlocks,
+  verifySlackSignature,
+  SLACK_APPROVE_ACTION,
+  SLACK_DENY_ACTION,
+  SLACK_SIGNATURE_TOLERANCE_SECONDS,
+} from './approval/slack-approval.js';
+export type {
+  SlackClient,
+  SlackApprovalOptions,
+  SlackActionPayload,
+  SlackPostMessage,
+  RecordedSlackMessage,
+  SlackWebClientOptions,
+  VerifySlackSignatureOptions,
+} from './approval/slack-approval.js';
+export {
+  GovernedMcpClient,
+  governMcpClient,
+  classifyMcpToolRisk,
+} from './mcp/client-governance.js';
+export type {
+  McpClientLike,
+  McpToolInfo,
+  GovernedMcpClientOptions,
+  McpGovernanceEvent,
+  McpGovernanceEventType,
+} from './mcp/client-governance.js';
+export {
+  EmailApprovalChannel,
+  TeamsApprovalChannel,
+  TelegramApprovalChannel,
+  MobilePushApprovalChannel,
+  MultiChannelApprovalChannel,
+  createApprovalCallback,
+  parseApprovalDecision,
+  redactParams,
+} from './approval/channels.js';
+export type { ApprovalChannelRequest, ApprovalSender } from './approval/channels.js';
 
 // MCP Server - Model Context Protocol integration
 // Exposes all Matimo tools via MCP for Claude Desktop, Cursor, etc.

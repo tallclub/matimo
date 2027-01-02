@@ -199,7 +199,7 @@ export class FunctionExecutor {
           // Requires explicit admin opt-in: MATIMO_ALLOW_EMBEDDED_CODE=true
           // Even when enabled, a static security scan runs before evaluation
           // to block known exploit patterns. No dangerous globals are passed
-          // into the sandbox — only `params` is accessible.
+          // into the sandbox, only `params` is accessible.
 
           if (process.env.MATIMO_ALLOW_EMBEDDED_CODE !== 'true') {
             throw new MatimoError(
@@ -215,7 +215,7 @@ export class FunctionExecutor {
             );
           }
 
-          // Static security scan — reject code containing dangerous constructs
+          // Static security scan, reject code containing dangerous constructs
           // BEFORE new Function() is ever called.
           const BLOCKED_PATTERNS: { re: RegExp; label: string }[] = [
             { re: /\brequire\s*\(/u, label: 'require()' },
@@ -245,7 +245,7 @@ export class FunctionExecutor {
           );
 
           // Execute with strict mode and only params in scope.
-          // No fs, path, axios, or require are passed — embedded code is
+          // No fs, path, axios, or require are passed, embedded code is
           // intentionally limited to pure data transformation of params.
           const fn = new Function('params', '"use strict";\nreturn (' + code + ')(params);') as (
             input: Record<string, unknown>

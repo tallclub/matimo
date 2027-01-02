@@ -506,7 +506,7 @@ describe('HttpExecutor - GitHub Approval Flows', () => {
     } catch (err) {
       expect(err).toBeInstanceOf(MatimoError);
       // A plain Error with no `.response` and no axios markers has no real
-      // HTTP status — it's classified UNKNOWN_ERROR rather than a faked 500.
+      // HTTP status, it's classified UNKNOWN_ERROR rather than a faked 500.
       expect((err as MatimoError).code).toBe(ErrorCode.UNKNOWN_ERROR);
       expect((err as MatimoError).details?.statusCode).toBeUndefined();
     }

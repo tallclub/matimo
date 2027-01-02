@@ -29,7 +29,7 @@
  *    TWILIO_TO_NUMBER=+15558675310
  *    OPENAI_API_KEY=sk-xxxxxxxxxxxxx
  *
- *    Matimo automatically handles base64 Basic Auth encoding — no extra steps!
+ *    Matimo automatically handles base64 Basic Auth encoding, no extra steps!
  *
  * USAGE:
  * ─────────────────────────────────────────────────────────────────────────

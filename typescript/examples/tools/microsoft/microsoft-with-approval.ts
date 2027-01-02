@@ -5,12 +5,12 @@ import { MatimoInstance, type ApprovalRequest } from 'matimo';
 import * as readline from 'readline';
 
 /**
- * Microsoft Graph Tools — Human-in-the-Loop Approval Flow Example
+ * Microsoft Graph Tools, Human-in-the-Loop Approval Flow Example
  *
  * Demonstrates Matimo's generic HITL approval system applied to the two
  * high-risk Microsoft Graph tools:
- *   - ms_send_email             (risk: high — sends mail on the user's behalf)
- *   - ms_publish_to_sharepoint  (risk: high — publishes a page visible site-wide)
+ *   - ms_send_email             (risk: high, sends mail on the user's behalf)
+ *   - ms_publish_to_sharepoint  (risk: high, publishes a page visible site-wide)
  *
  * Both are declared `requires_approval: true` in their YAML definitions, so
  * MatimoInstance.execute() routes them through the approval handler BEFORE
@@ -124,13 +124,13 @@ async function main() {
     console.info(`\n📋 Microsoft Graph Tools Inventory:`);
     console.info(`   Total: ${tools.length}`);
     console.info(
-      `   High-risk (require approval): ${highRiskTools.length} — ${highRiskTools.map((t) => t.name).join(', ')}`
+      `   High-risk (require approval): ${highRiskTools.length}, ${highRiskTools.map((t) => t.name).join(', ')}`
     );
     console.info(
       `   Everything else (no approval needed): ${tools.length - highRiskTools.length}\n`
     );
 
-    // Example 1: Read-only operation — no approval needed
+    // Example 1: Read-only operation, no approval needed
     console.info('═'.repeat(70));
     console.info('Example 1: Read-Only Operation (no approval gate)');
     console.info('═'.repeat(70));
@@ -147,16 +147,16 @@ async function main() {
       } else {
         const { messages } = result as { messages?: unknown[] };
         console.info(
-          `✅ Success — retrieved ${messages?.length ?? 0} message(s), no approval required\n`
+          `✅ Success, retrieved ${messages?.length ?? 0} message(s), no approval required\n`
         );
       }
     } catch (error) {
       console.error(`❌ Error: ${error instanceof Error ? error.message : String(error)}\n`);
     }
 
-    // Example 2: High-risk operation — sending an email
+    // Example 2: High-risk operation, sending an email
     console.info('═'.repeat(70));
-    console.info('Example 2: High-Risk Operation — Send Email');
+    console.info('Example 2: High-Risk Operation, Send Email');
     console.info('═'.repeat(70));
     console.info('\n✉️  Operation: Send an email as the signed-in user');
     console.info('   Tool: ms_send_email   Risk: HIGH (requires_approval: true)\n');
@@ -165,7 +165,7 @@ async function main() {
         'ms_send_email',
         {
           to: [userEmail],
-          subject: 'Approval Flow Demo — Matimo Microsoft Graph Tools',
+          subject: 'Approval Flow Demo, Matimo Microsoft Graph Tools',
           body: 'This email was sent only after passing through the human-in-the-loop approval gate.',
         },
         { credentials: { MICROSOFT_GRAPH_ACCESS_TOKEN: accessToken } }
@@ -174,7 +174,7 @@ async function main() {
         console.info(`❌ ${result.code ?? 'ERROR'}: ${result.error}\n`);
       } else {
         const { message_id } = result as { message_id?: string };
-        console.info(`✅ Success — email sent! message_id: ${message_id}\n`);
+        console.info(`✅ Success, email sent! message_id: ${message_id}\n`);
       }
     } catch (error: any) {
       // The approval handler throws MatimoError when a request is rejected
@@ -182,14 +182,14 @@ async function main() {
       console.info(`❌ Not sent: ${error.message}\n`);
     }
 
-    // Example 3: High-risk operation — publishing a SharePoint page
+    // Example 3: High-risk operation, publishing a SharePoint page
     console.info('═'.repeat(70));
-    console.info('Example 3: High-Risk Operation — Publish to SharePoint');
+    console.info('Example 3: High-Risk Operation, Publish to SharePoint');
     console.info('═'.repeat(70));
     console.info('\n📰 Operation: Create + publish a SharePoint site page');
     console.info('   Tool: ms_publish_to_sharepoint   Risk: HIGH (requires_approval: true)\n');
     if (!siteId) {
-      console.info('⊘ Skipping — pass TEST_SITE_ID to try this (publishing makes the page');
+      console.info('⊘ Skipping, pass TEST_SITE_ID to try this (publishing makes the page');
       console.info("   visible to everyone with site access, so we don't guess at a site).\n");
     } else {
       try {
@@ -208,7 +208,7 @@ async function main() {
           console.info(`❌ ${result.code ?? 'ERROR'}: ${result.error}\n`);
         } else {
           const { page_id, web_url } = result as { page_id?: string; web_url?: string };
-          console.info(`✅ Success — page published! page_id: ${page_id}, url: ${web_url}\n`);
+          console.info(`✅ Success, page published! page_id: ${page_id}, url: ${web_url}\n`);
         }
       } catch (error: any) {
         console.info(`❌ Not published: ${error.message}\n`);
@@ -223,7 +223,7 @@ async function main() {
     console.info('      send_teams_message, create_document) execute immediately');
     console.info('   2. High-risk operations (ms_send_email, ms_publish_to_sharepoint) are');
     console.info('      gated by requires_approval: true and pause for approval BEFORE the');
-    console.info('      executor — and its own input validation — ever runs');
+    console.info('      executor, and its own input validation, ever runs');
     console.info('   3. Approval comes from pre-approved patterns or the onApproval callback:');
     console.info('\n🔐 Supported Approval Modes:');
     console.info('   • MATIMO_APPROVED_PATTERNS     → Approve only matching tool names');

@@ -6,7 +6,7 @@ import { checkBruVersion } from '../bru-utils.js';
 
 const logger = getGlobalMatimoLogger();
 
-/** Count .bru files recursively — works on all supported Node versions. */
+/** Count .bru files recursively, works on all supported Node versions. */
 async function countBruFilesRecursively(dir: string): Promise<number> {
   let count = 0;
   let entries: string[];

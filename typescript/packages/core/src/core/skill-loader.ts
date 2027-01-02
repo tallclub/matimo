@@ -1,5 +1,5 @@
 /**
- * Skill Loader — loads and validates skills from multiple sources
+ * Skill Loader, loads and validates skills from multiple sources
  *
  * Implements agentskills.io specification with proper YAML parsing and Zod validation.
  *
@@ -147,7 +147,7 @@ export function parseSkillContent(content: string): ParsedSkill & { error?: stri
 /**
  * Extract ONLY metadata from SKILL.md without parsing body/sections.
  *
- * Optimized for matimo_list_skills — reads YAML frontmatter only.
+ * Optimized for matimo_list_skills, reads YAML frontmatter only.
  * This avoids the overhead of parsing sections and body content.
  *
  * Returns SkillSummary: name, description, version, license, metadata, source.

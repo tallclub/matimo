@@ -82,7 +82,9 @@ function parameterToZod(param: Parameter): z.ZodType<unknown> {
   } else {
     switch (param.type) {
       case 'string':
-        schema = z.string();
+        schema = param.pattern
+          ? z.string().regex(new RegExp(`^(?:${param.pattern})$`))
+          : z.string();
         break;
       case 'number':
         schema = z.number();
@@ -94,7 +96,7 @@ function parameterToZod(param: Parameter): z.ZodType<unknown> {
         // z.unknown() serializes to a JSON-schema items entry with no 'type' key,
         // which OpenAI's function-calling schema validator rejects outright
         // (especially once wrapped in the anyOf an optional field produces).
-        // Default untyped items to string — the overwhelming majority of
+        // Default untyped items to string, the overwhelming majority of
         // undeclared array params in this codebase are string lists.
         const itemSchema = param.items ? parameterToZod(param.items) : z.string();
         schema = z.array(itemSchema);
@@ -121,7 +123,7 @@ function parameterToZod(param: Parameter): z.ZodType<unknown> {
     schema = schema.describe(param.description);
   }
 
-  // Make optional before applying default — same ordering rule as tool-converter.ts:
+  // Make optional before applying default, same ordering rule as tool-converter.ts:
   // .optional().default(val) → ZodDefault(ZodOptional), so parse(undefined) returns the default.
   if (!param.required) {
     schema = schema.optional();
@@ -272,16 +274,16 @@ export async function convertToolsToLangChain(
 // are not surfaced via MCP Resources.  These helpers provide a spec-compliant
 // alternative that preserves the progressive disclosure model:
 //
-//   Level 1 — Discovery : getSkillsMetadata()      → name + description only
-//   Level 2 — Activation: buildRelevantSkillPrompt() → semantic search → load matched content
+//   Level 1, Discovery : getSkillsMetadata()      → name + description only
+//   Level 2, Activation: buildRelevantSkillPrompt() → semantic search → load matched content
 //
 // NOTE: Avoid loading all skill content upfront (getSkillContent for every skill).
 // That defeats the purpose of progressive disclosure and bloats the context window.
 // The agentskills.io spec and Matimo's TF-IDF search exist precisely to avoid this.
 //
 // Correct pattern for non-MCP LangChain usage:
-//   1. At startup — inject Level 1 metadata (name + description) via getSkillsMetadata()
-//   2. Per-request — call buildRelevantSkillPrompt(matimo, userQuery) to load only the
+//   1. At startup, inject Level 1 metadata (name + description) via getSkillsMetadata()
+//   2. Per-request, call buildRelevantSkillPrompt(matimo, userQuery) to load only the
 //      skills that are semantically relevant to the current request.
 
 export interface SkillContext {
@@ -293,7 +295,7 @@ export interface SkillContext {
 /**
  * Return Level 1 metadata (name + description) for all available skills.
  *
- * Token-safe — only a few lines per skill. Include this in the system prompt
+ * Token-safe, only a few lines per skill. Include this in the system prompt
  * so the agent knows what skills exist and can request them by name, mirroring
  * what `matimo_list_skills` does in the tool-based flow.
  *
@@ -365,7 +367,7 @@ export async function buildRelevantSkillPrompt(
 
   const header =
     options.header ??
-    'The following skills are relevant to the current request — apply their guidelines:';
+    'The following skills are relevant to the current request, apply their guidelines:';
 
   return [header, ...blocks].join('\n\n');
 }

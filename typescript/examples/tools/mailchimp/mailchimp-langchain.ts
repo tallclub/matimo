@@ -4,9 +4,9 @@
  * MAILCHIMP TOOLS - LANGCHAIN AI AGENT EXAMPLE
  * ============================================================================
  *
- * PATTERN: Autonomous AI Agent — Goal-Driven Workflow
+ * PATTERN: Autonomous AI Agent, Goal-Driven Workflow
  * ─────────────────────────────────────────────────────────────────────────
- * The agent receives BUSINESS GOALS in natural language — it decides which
+ * The agent receives BUSINESS GOALS in natural language, it decides which
  * Mailchimp tools to call, in what order, and how to chain results between
  * them. No tool names, no API concepts, no IDs are given in the prompts.
  *
@@ -41,7 +41,7 @@ import { MatimoInstance, convertToolsToLangChain, type ApprovalRequest } from 'm
  * tools with MATIMO_APPROVED_PATTERNS instead.
  */
 async function approveInTerminal(request: ApprovalRequest): Promise<boolean> {
-  console.info(`\n🔒 Approval required — ${request.toolName}: ${JSON.stringify(request.params)}`);
+  console.info(`\n🔒 Approval required, ${request.toolName}: ${JSON.stringify(request.params)}`);
   if (!process.stdin.isTTY) {
     console.info(
       `   ❌ Rejected: no terminal. Pre-approve with MATIMO_APPROVED_PATTERNS="${request.toolName}"`
@@ -75,7 +75,7 @@ async function runMailchimpAIAgent() {
   }
 
   // The server prefix is infrastructure context required by every Mailchimp
-  // API call — it is derived from the API key, not a business concept.
+  // API call, it is derived from the API key, not a business concept.
   const serverPrefix = apiKey.split('-').pop()!;
   console.info(`🔑 API Key is configured... 📍 Server`);
   console.info(`🤖 Using GPT-4o-mini\n`);
@@ -90,7 +90,7 @@ async function runMailchimpAIAgent() {
   mailchimpToolDefs.forEach((t) => console.info(`   🔧 ${t.name}`));
   console.info();
 
-  // Convert Matimo tools to LangChain format — inject the API key once
+  // Convert Matimo tools to LangChain format, inject the API key once
   const langchainTools = await convertToolsToLangChain(mailchimpToolDefs as any[], matimo, {
     MAILCHIMP_API_KEY: apiKey,
   });
@@ -101,7 +101,7 @@ async function runMailchimpAIAgent() {
   console.info('🔧 Creating agent...\n');
   const agent = await createAgent({ model, tools: langchainTools as any[] });
 
-  // ── Business goals — agent decides which tools to use ───────────────────
+  // ── Business goals, agent decides which tools to use ───────────────────
   //
   // The prompts contain ONLY business intent. The agent reads the tool
   // descriptions and autonomously chooses, orders, and chains tool calls.
@@ -113,23 +113,23 @@ async function runMailchimpAIAgent() {
 
   const goals = [
     {
-      label: 'Goal 1 — What mailing lists do I have?',
+      label: 'Goal 1, What mailing lists do I have?',
       prompt: `${context} Show me all my mailing lists with their names and subscriber counts.`,
     },
     {
-      label: 'Goal 2 — Who are my subscribers?',
+      label: 'Goal 2, Who are my subscribers?',
       prompt:
         `${context} Show me the 5 most recent active subscribers in my first mailing list. ` +
         `Include their email addresses and statuses.`,
     },
     {
-      label: "Goal 3 — Update a contact's profile",
+      label: "Goal 3, Update a contact's profile",
       prompt:
         `${context} Get my first mailing list and find the first subscriber. ` +
         `Confirm they are still subscribed by updating their status to subscribed. Confirm the update.`,
     },
     {
-      label: 'Goal 4 — Draft a new email campaign',
+      label: 'Goal 4, Draft a new email campaign',
       prompt:
         `${context} Create a draft email campaign for my first mailing list. ` +
         `Use the first subscriber's email as the reply-to address. ` +
@@ -138,7 +138,7 @@ async function runMailchimpAIAgent() {
     },
   ];
 
-  console.info('🧠 Running Goals — Agent Decides Which Tools to Use');
+  console.info('🧠 Running Goals, Agent Decides Which Tools to Use');
   console.info('═'.repeat(60));
 
   for (const goal of goals) {

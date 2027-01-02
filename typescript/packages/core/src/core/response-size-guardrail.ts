@@ -2,7 +2,7 @@
  * Response Size Guardrail
  *
  * Caps the size of a tool's serialized result before it reaches the caller
- * (direct SDK, LangChain, CrewAI, or MCP) — a tool result with a generous
+ * (direct SDK, LangChain, CrewAI, or MCP), a tool result with a generous
  * page size (e.g. a Slack channel history or a HubSpot contact list) would
  * otherwise be returned unbounded, silently consuming the calling agent's
  * entire context budget.
@@ -20,7 +20,7 @@ export const DEFAULT_MAX_RESPONSE_SIZE_BYTES = 262_144; // 256 KB
 /**
  * Apply the response-size guardrail to a tool's raw execution result.
  * Returns the result unchanged when it already fits within the effective
- * limit (the common case — this is a cheap size check, not a deep clone).
+ * limit (the common case, this is a cheap size check, not a deep clone).
  */
 export function applyResponseSizeGuardrail(
   tool: ToolDefinition,
@@ -37,7 +37,7 @@ export function applyResponseSizeGuardrail(
   const { value, truncated } = truncateValue(result, limit);
 
   // Decorate only the outermost object, exactly once, regardless of how
-  // deep the actual truncation happened — array/string fields already
+  // deep the actual truncation happened, array/string fields already
   // carry their own inline "...truncated, N of M ..." marker.
   if (truncated && value !== null && typeof value === 'object' && !Array.isArray(value)) {
     return { ...(value as Record<string, unknown>), _truncated: true };
@@ -72,7 +72,7 @@ function truncateValue(
     return truncateObject(value as Record<string, unknown>, budgetBytes);
   }
   // A scalar (number/boolean/null) exceeding the budget can't happen in
-  // practice — leave it untouched rather than fabricating a truncated scalar.
+  // practice, leave it untouched rather than fabricating a truncated scalar.
   return { value, truncated: false };
 }
 
@@ -85,7 +85,7 @@ function truncateArray(
   }
 
   // Estimate average item size from a sample rather than stringifying the
-  // whole array — keeps this O(sample) instead of O(items) on huge arrays.
+  // whole array, keeps this O(sample) instead of O(items) on huge arrays.
   const sampleSize = Math.min(arr.length, 20);
   let sampleBytes = 0;
   for (let i = 0; i < sampleSize; i++) {
@@ -100,7 +100,7 @@ function truncateArray(
   );
   let sliced = arr.slice(0, n);
 
-  // Re-measure once and shrink proportionally if the estimate overshot —
+  // Re-measure once and shrink proportionally if the estimate overshot,
   // bounded to a single extra pass rather than iterating item-by-item.
   const actualBytes = byteSizeOf(sliced);
   if (actualBytes > budgetBytes && n > 0) {
@@ -120,7 +120,7 @@ function truncateString(str: string, budgetBytes: number): { value: string; trun
   const reserve = Buffer.byteLength(markerFor(totalLength), 'utf-8');
   const contentBudget = Math.max(0, budgetBytes - reserve);
 
-  // Slice on the raw UTF-8 bytes then decode back — toString('utf-8') drops/
+  // Slice on the raw UTF-8 bytes then decode back, toString('utf-8') drops/
   // replaces any multi-byte character split by the cut, so this never
   // produces invalid UTF-8 even though the cut point is byte-based.
   const buf = Buffer.from(str, 'utf-8');

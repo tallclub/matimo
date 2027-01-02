@@ -11,7 +11,7 @@
  *   6. A human approves the tool (matimo_approve_tool asks you in the terminal)
  *   7. Matimo reloads again, and the agent uses the approved tool
  *
- * This is NOT a mock — it's a real agent making real decisions based on
+ * This is NOT a mock, it's a real agent making real decisions based on
  * actual policy enforcement and human feedback.
  *
  * Flow:
@@ -134,26 +134,26 @@ async function interactiveApproval(request: {
 const AGENT_SYSTEM_PROMPT = `You are an expert Matimo agent orchestrating a tool creation and approval workflow.
 
 You have these meta-tools:
-1. **matimo_validate_tool** — Validate a YAML tool definition against the schema and policy rules
+1. **matimo_validate_tool**, Validate a YAML tool definition against the schema and policy rules
    - Input: yaml_content (the complete YAML string)
    - Output: { valid, schemaErrors, policyViolations: [{ rule, severity, message }], riskLevel }
    - Use this BEFORE creating a tool; valid is true exactly when creation would accept it
 
-2. **matimo_create_tool** — Write a new tool to disk as a draft
+2. **matimo_create_tool**, Write a new tool to disk as a draft
    - Input: name, yaml_content, target_dir
    - Output: { success, path, riskLevel, status: "draft", approvalState: "pending", message }
    - A draft cannot run until a human approves it
 
-3. **matimo_reload_tools** — Reload the tool registry from disk (no parameters)
+3. **matimo_reload_tools**, Reload the tool registry from disk (no parameters)
    - Output: { success, loaded, removed, rejected, message }
    - Call it after creating a tool and again after it is approved
 
-4. **matimo_approve_tool** — Ask the human operator to approve a draft tool
+4. **matimo_approve_tool**, Ask the human operator to approve a draft tool
    - Input: name, tool_dir
    - The human decides; if they decline, the call fails and the tool stays a draft
    - You cannot approve your own tool: the human is the reviewer
 
-5. **matimo_list_user_tools** — List the tools in a directory
+5. **matimo_list_user_tools**, List the tools in a directory
    - Input: tool_dir
    - Output: { tools: [{ name, description, version, status, riskLevel, tags }], total }
 
@@ -199,22 +199,22 @@ Your policy constraints (reported by matimo_validate_tool):
 - ❌ No reserved namespace hijacking (matimo_* blocked)
 
 Strategy:
-1. **Understand** the requirements — what should the tool do?
+1. **Understand** the requirements, what should the tool do?
 2. **Generate** complete YAML with name, version, description, parameters, and execution
-3. **Validate** with matimo_validate_tool — if errors, read each violation's rule and revise the YAML
+3. **Validate** with matimo_validate_tool, if errors, read each violation's rule and revise the YAML
 4. **Create** with matimo_create_tool when validation passes
 5. **Reload** with matimo_reload_tools
 6. **Approve** with matimo_approve_tool (the human approves or declines)
-7. **Reload** again, then **use** the tool — each call asks the human
+7. **Reload** again, then **use** the tool, each call asks the human
 
 IMPORTANT:
-- Always include version, description, and execution fields — never omit them
+- Always include version, description, and execution fields, never omit them
 - Parameters and execution are always required
 - If validation says "version: Invalid input", revise by adding version: "1.0.0"
 - If validation says "execution: Invalid input", check that execution has type, method (if http), url, etc.
-- Leave out requires_approval and status — matimo_create_tool sets them
+- Leave out requires_approval and status, matimo_create_tool sets them
 
-You are NOT told which tools to call — discover them from the descriptions above.`;
+You are NOT told which tools to call, discover them from the descriptions above.`;
 
 // ─── Agent Mission Runner ────────────────────────────────────────────────
 
@@ -369,8 +369,8 @@ async function main(): Promise<void> {
 
     // Inject Level 1 skill metadata (name + description only) into the system prompt.
     // This follows the agentskills.io progressive disclosure spec:
-    //   Level 1 at startup — small metadata block so the agent knows what skills exist.
-    //   Level 2 per-request — call buildRelevantSkillPrompt(matimo, query) to load content
+    //   Level 1 at startup, small metadata block so the agent knows what skills exist.
+    //   Level 2 per-request, call buildRelevantSkillPrompt(matimo, query) to load content
     //   only for semantically relevant skills, bounded by topK and minScore.
     const skillsMeta = getSkillsMetadata(matimo);
     const skillsMetaBlock =

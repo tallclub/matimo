@@ -9,7 +9,7 @@
  * Interface for resolving secrets from any backend.
  *
  * Implementations should be stateless per-call (caching is allowed internally).
- * resolve() returns undefined for missing keys — the chain tries the next resolver.
+ * resolve() returns undefined for missing keys, the chain tries the next resolver.
  */
 export interface SecretResolver {
   /** Human-readable name for logging (e.g., 'env', 'vault', 'aws-sm') */

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * ============================================================================
- * @matimo/composio — Human-in-the-Loop (HITL) Approval Example
+ * @matimo/composio, Human-in-the-Loop (HITL) Approval Example
  * ============================================================================
  *
  * PATTERN: Risk-aware custom PolicyEngine + onHITL callback
@@ -15,14 +15,14 @@
  * DefaultPolicyEngine with `enableHITL: true` quarantines every tool whose
  * classifyExecutionRisk() is at or above `hitlMinRiskLevel`. Every Composio
  * action is sent to Composio as an HTTP POST, so that classification is at
- * least `medium` for all of them — read-only tools such as
+ * least `medium` for all of them, read-only tools such as
  * composio_jira_get_current_user would pause for approval too.
  *
  * The generated YAML declares `risk:` from the underlying action (read →
  * low, write → medium, delete → high). This engine quarantines Composio
  * tools by that declared risk instead, and returns
  * { allowed: 'pending_approval' } for the levels in QUARANTINE_LEVELS.
- * Matimo's execute() then invokes onHITL before proceeding — wire it to an
+ * Matimo's execute() then invokes onHITL before proceeding, wire it to an
  * interactive prompt, a Slack message, an approval queue, or any async
  * mechanism you choose.
  *
@@ -124,7 +124,7 @@ function createApprovalCallback(): HITLCallback {
 
     console.info('\n' + '='.repeat(70));
     console.info(
-      `${riskEmoji} APPROVAL REQUIRED — ${request.riskLevel.toUpperCase()} RISK COMPOSIO TOOL`
+      `${riskEmoji} APPROVAL REQUIRED, ${request.riskLevel.toUpperCase()} RISK COMPOSIO TOOL`
     );
     console.info('='.repeat(70));
     console.info(`\n🔧 Tool:   ${request.toolName}`);
@@ -132,7 +132,7 @@ function createApprovalCallback(): HITLCallback {
     console.info(`📝 Reason: ${request.reason}`);
 
     if (!process.stdin.isTTY) {
-      console.info('\n❌ Rejected — non-interactive terminal');
+      console.info('\n❌ Rejected, non-interactive terminal');
       console.info(
         '💡 Run in a terminal to approve, or route this callback to an approval service'
       );
@@ -166,7 +166,7 @@ async function main(): Promise<void> {
   }
 
   console.info('\n' + '='.repeat(70));
-  console.info('🔒 @matimo/composio — HITL Approval Flow');
+  console.info('🔒 @matimo/composio, HITL Approval Flow');
   console.info('='.repeat(70));
   console.info('\nRisk policy:');
   console.info('  • risk: low    → executes immediately');
@@ -181,7 +181,7 @@ async function main(): Promise<void> {
 
   if (!jiraAccountId) {
     console.error(
-      '\n⚠️  JIRA_CONNECTED_ACCOUNT_ID not set — using dummy values to demonstrate policy flow'
+      '\n⚠️  JIRA_CONNECTED_ACCOUNT_ID not set, using dummy values to demonstrate policy flow'
     );
   }
 
@@ -212,7 +212,7 @@ async function main(): Promise<void> {
   } catch (err) {
     const msg = (err as Error).message;
     if (msg.includes('rejected') || msg.includes('denied')) {
-      console.info('⛔ Tool execution rejected by approver — no issue created');
+      console.info('⛔ Tool execution rejected by approver, no issue created');
     } else {
       console.info('⚠️  Error:', msg);
     }
@@ -229,7 +229,7 @@ async function main(): Promise<void> {
   } catch (err) {
     const msg = (err as Error).message;
     if (msg.includes('rejected') || msg.includes('denied')) {
-      console.info('⛔ Tool execution rejected by approver — no issue deleted');
+      console.info('⛔ Tool execution rejected by approver, no issue deleted');
     } else {
       console.info('⚠️  Error:', msg);
     }
@@ -238,7 +238,7 @@ async function main(): Promise<void> {
   // ── Gmail: same three-tier risk demo, different toolkit ────────────────────
   if (!gmailAccountId) {
     console.error(
-      '\n⚠️  GMAIL_CONNECTED_ACCOUNT_ID not set — using dummy values to demonstrate policy flow'
+      '\n⚠️  GMAIL_CONNECTED_ACCOUNT_ID not set, using dummy values to demonstrate policy flow'
     );
   }
 
@@ -269,7 +269,7 @@ async function main(): Promise<void> {
   } catch (err) {
     const msg = (err as Error).message;
     if (msg.includes('rejected') || msg.includes('denied')) {
-      console.info('⛔ Tool execution rejected by approver — no email sent');
+      console.info('⛔ Tool execution rejected by approver, no email sent');
     } else {
       console.info('⚠️  Error:', msg);
     }
@@ -286,14 +286,14 @@ async function main(): Promise<void> {
   } catch (err) {
     const msg = (err as Error).message;
     if (msg.includes('rejected') || msg.includes('denied')) {
-      console.info('⛔ Tool execution rejected by approver — no message deleted');
+      console.info('⛔ Tool execution rejected by approver, no message deleted');
     } else {
       console.info('⚠️  Error:', msg);
     }
   }
 
   console.info('\n' + '='.repeat(70));
-  console.info('✅ Done — governance policy enforced at execute() time');
+  console.info('✅ Done, governance policy enforced at execute() time');
   console.info('='.repeat(70) + '\n');
 }
 

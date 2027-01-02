@@ -1,12 +1,12 @@
 /**
- * TF-IDF Embedding Provider — zero-dependency semantic search
+ * TF-IDF Embedding Provider, zero-dependency semantic search
  * (Term Frequency–Inverse Document Frequency)
  * Provides a lightweight text-to-vector implementation using TF-IDF (Term
  * Frequency–Inverse Document Frequency) for cosine-similarity ranking. This
  * is good enough for 10–200 skills. For production enterprise deployments,
  * plug in an OpenAI/Cohere `EmbeddingProvider` instead.
  *
- * No external dependencies — works out of the box.
+ * No external dependencies, works out of the box.
  */
 
 import { EmbeddingProvider } from './types.js';

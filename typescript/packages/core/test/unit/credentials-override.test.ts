@@ -126,7 +126,7 @@ describe('HttpExecutor – credential override', () => {
 
     mockedAxios.request.mockResolvedValue({ status: 200, data: { ok: true } });
 
-    // No credentials argument — old API
+    // No credentials argument, old API
     await executor.execute(basicAuthTool, {});
 
     const callArgs = mockedAxios.request.mock.calls[0][0];
@@ -364,7 +364,7 @@ describe('MatimoInstance.execute() – credential override', () => {
   });
 
   it('should accept execute() options without credentials (backward compat)', async () => {
-    // execute() with no options at all — must not throw a TypeError
+    // execute() with no options at all, must not throw a TypeError
     await expect(instance.execute('non-existent-tool', {})).rejects.toThrow('not found');
   });
 
@@ -381,7 +381,7 @@ describe('MatimoInstance.execute() – credential override', () => {
 
     // gmail-send-email expects GMAIL_ACCESS_TOKEN in the Authorization header
     // With credentials it should try to make an HTTP call (which will fail at
-    // network level or schema validation) — NOT at the auth-injection layer.
+    // network level or schema validation), NOT at the auth-injection layer.
     // We're confirming it advances past auth injection.
     try {
       await instance.execute(
@@ -390,7 +390,7 @@ describe('MatimoInstance.execute() – credential override', () => {
         { credentials: { GMAIL_ACCESS_TOKEN: 'tenant-gmail-token' } }
       );
     } catch (err) {
-      // Should NOT fail with "missing token" style message — the token was supplied
+      // Should NOT fail with "missing token" style message, the token was supplied
       const msg = (err as Error).message ?? '';
       expect(msg).not.toMatch(/token.*required|auth.*required/i);
     }
@@ -445,7 +445,7 @@ describe('MatimoInstance.execute() – credential override', () => {
         { credentials: { SECRET_KEY: 'should-not-leak', API_TOKEN: 'never-persist' } }
       );
     } catch {
-      // expected — tool not found
+      // expected, tool not found
     }
 
     // process.env must be unchanged
@@ -585,7 +585,7 @@ describe('MatimoInstance.getRequiredCredentials()', () => {
   });
 
   it('should return an empty array for a tool with no auth parameters', () => {
-    // edge-case-tool only has {value1} and {value2} — no auth patterns
+    // edge-case-tool only has {value1} and {value2}, no auth patterns
     const keys = instance.getRequiredCredentials('edge-case-tool');
     expect(keys).toEqual([]);
   });

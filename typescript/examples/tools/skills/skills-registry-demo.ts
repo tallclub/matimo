@@ -1,16 +1,16 @@
 /**
  * ============================================================================
- * SKILLS FROM ANYWHERE — register, mount, select and observe skills
+ * SKILLS FROM ANYWHERE, register, mount, select and observe skills
  * ============================================================================
  *
  * Skills don't have to live next to your code:
- *   1. registerSkill()          — push a skill fetched from a database or API
- *   2. addSkillPath() + reloadSkills() — mount another directory at runtime
+ *   1. registerSkill(): push a skill fetched from a database or API
+ *   2. addSkillPath() + reloadSkills(), mount another directory at runtime
  *   3. getSkillSections() / getSkillContent({ sections, maxTokens })
- *                               — load only the part of a skill a task needs
- *   4. buildSkillPromptContext() — pick the skills relevant to a request and
+ *: load only the part of a skill a task needs
+ *   4. buildSkillPromptContext(), pick the skills relevant to a request and
  *                               format them for a system prompt
- *   5. defaultSkillWriteDir + the `skill:created` event — decide where an
+ *   5. defaultSkillWriteDir + the `skill:created` event, decide where an
  *      agent's new skills are written, and hear about each one
  *
  * No API keys needed.

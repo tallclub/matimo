@@ -34,7 +34,7 @@ import { MatimoInstance, tool, setGlobalMatimoInstance } from 'matimo';
 
 /**
  * Function-tool failures resolve as `{ success: false, error, code, details }`
- * rather than throwing — callers must check `success` before treating the
+ * rather than throwing, callers must check `success` before treating the
  * result as the expected success payload (see FunctionExecutor.handleError).
  */
 function isToolFailure(
@@ -54,7 +54,7 @@ function printOutcome(
   onSuccess: (data: Record<string, unknown>) => void
 ) {
   if (isToolFailure(result)) {
-    console.info(`❌ ${label} — ${result.code ?? 'ERROR'}: ${result.error}`);
+    console.info(`❌ ${label}, ${result.code ?? 'ERROR'}: ${result.error}`);
   } else {
     console.info(`✅ ${label}`);
     onSuccess(result as Record<string, unknown>);
@@ -63,7 +63,7 @@ function printOutcome(
 
 /**
  * Microsoft Graph Manager - class-based interface to Microsoft Graph tools.
- * Each method is decorated with @tool() which auto-executes via Matimo —
+ * Each method is decorated with @tool() which auto-executes via Matimo,
  * Matimo injects MICROSOFT_GRAPH_ACCESS_TOKEN from the environment.
  */
 class MicrosoftGraphManager {
@@ -146,7 +146,7 @@ async function runDecoratorPatternExamples() {
         const results = (data.results ?? []) as Array<{ name: string; web_url: string }>;
         console.info(`   Found ${(data.total_count as number) ?? 0} result(s):`);
         results.slice(0, 3).forEach((hit, idx) => {
-          console.info(`   ${idx + 1}. ${hit.name} — ${hit.web_url}`);
+          console.info(`   ${idx + 1}. ${hit.name}, ${hit.web_url}`);
         });
       });
     } catch (error) {
@@ -162,7 +162,7 @@ async function runDecoratorPatternExamples() {
         const messages = (data.messages ?? []) as Array<{ subject: string; from: string }>;
         console.info(`   Found ${messages.length} unread message(s):`);
         messages.slice(0, 3).forEach((msg, idx) => {
-          console.info(`   ${idx + 1}. "${msg.subject}" — from ${msg.from}`);
+          console.info(`   ${idx + 1}. "${msg.subject}", from ${msg.from}`);
         });
       });
     } catch (error) {
@@ -174,7 +174,7 @@ async function runDecoratorPatternExamples() {
     console.info('─'.repeat(60));
     if (!teamId || !channelId) {
       console.info(
-        '⊘ Skipping — pass --team:<team_id> --channel:<channel_id> (or set TEST_TEAM_ID / TEST_CHANNEL_ID) to try this'
+        '⊘ Skipping, pass --team:<team_id> --channel:<channel_id> (or set TEST_TEAM_ID / TEST_CHANNEL_ID) to try this'
       );
     } else {
       try {
@@ -196,7 +196,7 @@ async function runDecoratorPatternExamples() {
     console.info('─'.repeat(60));
     try {
       const result = await manager.createCalendarEvent(
-        'Matimo Decorator Pattern — Sync',
+        'Matimo Decorator Pattern, Sync',
         '2026-06-16T10:00:00',
         '2026-06-16T10:30:00',
         'UTC',

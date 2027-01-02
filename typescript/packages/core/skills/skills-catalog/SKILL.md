@@ -1,6 +1,6 @@
 ---
 name: skills-catalog
-description: "Discover, search, and use skills from the Matimo Skills Catalog — browse provider skills, core skills, and user-created skills. USE THIS SKILL whenever the you(agent) asks what skills are available, wants to find a skill for a specific task, needs to understand what a skill does, or wants to browse the skill catalog."
+description: "Discover, search, and use skills from the Matimo Skills Catalog, browse provider skills, core skills, and user-created skills. USE THIS SKILL whenever the you(agent) asks what skills are available, wants to find a skill for a specific task, needs to understand what a skill does, or wants to browse the skill catalog."
 version: "1.0.0"
 license: "MIT"
 metadata:
@@ -80,7 +80,7 @@ Returns each skill's name, description, and optional metadata (license, category
 
 ### Read a Specific Skill
 
-Use `matimo_get_skill` for Level 2 activation — the full SKILL.md content:
+Use `matimo_get_skill` for Level 2 activation, the full SKILL.md content:
 
 ```
 matimo_get_skill({ name: "slack" })

@@ -2,7 +2,9 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { MatimoError, ErrorCode } from '../errors/matimo-error.js';
 import type { ToolDefinition } from '../core/schema.js';
-import type { GovernanceMode } from '../policy/types.js';
+import type { GovernanceMode, RiskLevel } from '../policy/types.js';
+import { classifyExecutionRisk, meetsRiskThreshold } from '../policy/risk-classifier.js';
+import { denialDetails } from '../policy/denial.js';
 
 /**
  * Tools whose approval prompt nothing may skip: neither MATIMO_AUTO_APPROVE
@@ -30,9 +32,14 @@ export function requiresMandatoryHumanApproval(
  * Whether a tool's definition alone makes every call need approval.
  * An explicit `requires_approval` in the YAML always wins, so a developer can
  * opt a tool out with `requires_approval: false`. When it is absent, in
- * `secure` mode the calls that can't be undone or can do anything need
- * approval by default: HTTP DELETE and `type: command` (shell) tools. `legacy`
- * mode has no such default.
+ * `secure` mode every tool whose execution risk is medium or above needs
+ * approval by default, HTTP POST/PUT/PATCH/DELETE writes, `type: command`
+ * (shell) tools, and function tools declaring `risk: medium` or higher (or
+ * no risk at all). Wiring an `onApproval` reviewer therefore gates medium
+ * writes without also having to enable HITL quarantine; the two callbacks
+ * are no longer a trap where the reviewer is silently never called.
+ * `legacy` mode keeps the earlier default: nothing needs approval unless
+ * declared. Mirrors definition_requires_approval() in the Python SDK.
  */
 export function definitionRequiresApproval(
   tool: ToolDefinition,
@@ -44,11 +51,57 @@ export function definitionRequiresApproval(
   if (mode === 'legacy') {
     return false;
   }
-  const exec = tool.execution;
-  return (
-    exec.type === 'command' || (exec.type === 'http' && exec.method.toUpperCase() === 'DELETE')
-  );
+  return meetsRiskThreshold(classifyExecutionRisk(tool), 'medium');
 }
+
+/**
+ * Destructive keywords that trigger an approval prompt when found in scanned
+ * content (a command tool's `command` param, or a `sql` param). Mirrors
+ * DEFAULT_DESTRUCTIVE_KEYWORDS in the Python SDK, keep the two lists equal,
+ * the policy simulator's cross-SDK conformance fixture relies on it.
+ */
+export const DEFAULT_DESTRUCTIVE_KEYWORDS: readonly string[] = [
+  'CREATE',
+  'DELETE',
+  'DESTROY',
+  'DROP',
+  'ALTER',
+  'TRUNCATE',
+  'UPDATE',
+  'INSERT',
+  'UPSERT',
+  'REPLACE',
+  'MERGE',
+  'GRANT',
+  'REVOKE',
+  'EDIT',
+  'WRITE',
+  'APPEND',
+  'REMOVE',
+  'PURGE',
+  'RENAME',
+  'SHUTDOWN',
+  'EXECUTE',
+  'EXEC',
+  // SQL escape hatches: file/OS/remote access and session control, even inside a SELECT
+  'COPY',
+  'PROGRAM',
+  'CALL',
+  'DO $$',
+  'DO LANGUAGE',
+  'VACUUM',
+  'REINDEX',
+  'PG_READ_FILE',
+  'PG_READ_BINARY_FILE',
+  'PG_LS_DIR',
+  'PG_STAT_FILE',
+  'LO_IMPORT',
+  'LO_EXPORT',
+  'DBLINK',
+  'SET_CONFIG',
+  'PG_TERMINATE_BACKEND',
+  'PG_CANCEL_BACKEND',
+];
 
 /**
  * Approval request for any tool operation
@@ -57,13 +110,134 @@ export interface ApprovalRequest {
   toolName: string;
   description?: string;
   params: Record<string, unknown>;
+  /** Risk of this call, when known, approver routing matches on it. */
+  riskLevel?: RiskLevel;
+  /**
+   * Identity of the caller asking for the call (`PolicyContext.agentId`),
+   * when the host supplied one. Lets the approver see who is asking, routing
+   * never lets the requester approve their own call, and Matimo refuses a
+   * decision where approver and requester are the same identity
+   * (see `ApprovalDecision.approverId`).
+   */
+  requesterId?: string;
+  /** Deployment environment from the policy context, when supplied. */
+  environment?: string;
+  metadata?: Record<string, unknown>;
+  /**
+   * Diff preview of what this call will change, when the tool declares a
+   * `preview:` block. Secret-named values are already redacted. Approvers
+   * should decide on this, not on raw params alone.
+   */
+  preview?: import('../policy/preview.js').DiffPreview;
 }
 
 /**
- * Generic approval callback - simple and scalable
- * Returns true if approved, false if rejected or user declines
+ * An approval decision that also names who decided. Returning this instead
+ * of a bare boolean lets Matimo enforce requester != approver: a decision
+ * whose `approverId` matches the request's `requesterId` (compared trimmed
+ * and case-insensitively) is refused as self-approval. A bare boolean
+ * carries no approver identity, so there is nothing to compare, the host
+ * wiring the callback remains responsible for who it asks.
  */
-export type ApprovalCallback = (request: ApprovalRequest) => Promise<boolean>;
+export interface ApprovalDecision {
+  approved: boolean;
+  approverId?: string;
+}
+
+/**
+ * Generic approval callback - simple and scalable.
+ * Returns true if approved, false if rejected or user declines, or an
+ * `ApprovalDecision` naming the approver.
+ */
+export type ApprovalCallback = (request: ApprovalRequest) => Promise<boolean | ApprovalDecision>;
+
+/**
+ * Normalise whatever an approval callback returned. Only an exact `true`
+ * or `{ approved: true }` approves, truthy stand-ins (`'yes'`, `1`,
+ * `{ approved: 'true' }`) fail closed. `approverId` counts only as a
+ * non-empty string. Mirrors normalize_approval_decision() in Python.
+ */
+export function normalizeApprovalDecision(decision: boolean | ApprovalDecision): ApprovalDecision {
+  if (decision === true) return { approved: true };
+  if (typeof decision === 'object' && decision !== null && decision.approved === true) {
+    const approverId =
+      typeof decision.approverId === 'string' && decision.approverId.trim()
+        ? decision.approverId.trim()
+        : undefined;
+    return approverId ? { approved: true, approverId } : { approved: true };
+  }
+  if (typeof decision === 'object' && decision !== null) {
+    const approverId =
+      typeof decision.approverId === 'string' && decision.approverId.trim()
+        ? decision.approverId.trim()
+        : undefined;
+    return approverId ? { approved: false, approverId } : { approved: false };
+  }
+  return { approved: false };
+}
+
+/** Whether two identities name the same party (trimmed, case-insensitive). */
+export function identitiesMatch(a?: string, b?: string): boolean {
+  if (!a?.trim() || !b?.trim()) return false;
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
+/**
+ * Whether an environment name means production. Substring/case-insensitive,
+ * mirroring the policy engine's production check (`prod`, `production`,
+ * `prod-eu` all count).
+ */
+export function isProductionEnvironmentName(environment?: string): boolean {
+  return (environment ?? '').toLowerCase().includes('prod');
+}
+
+/**
+ * Waiver strict mode (B4): whether per-call approval waivers, `approved:
+ * true` and a per-call `onApproval` callback supplied to `execute()`, are
+ * ignored, so only the host-configured approval path (instance
+ * `onApproval`, global handler, operator pre-approval) can decide.
+ *
+ * Strict in the default `secure` governance mode and whenever the call is
+ * in production (policy-context environment, or `NODE_ENV`/`MATIMO_ENV`
+ * set to `production`/`prod`). The only escape is explicit: `legacy`
+ * governance mode outside production. Mirrors is_waiver_strict_mode() in
+ * the Python SDK; both run conformance/approval/waiver-strict-mode.json.
+ */
+export function isWaiverStrictMode(
+  mode: GovernanceMode,
+  environment?: string,
+  processEnv: Record<string, string | undefined> = process.env
+): boolean {
+  if (mode !== 'legacy') return true;
+  if (isProductionEnvironmentName(environment)) return true;
+  return [processEnv.NODE_ENV, processEnv.MATIMO_ENV].some((value) =>
+    ['production', 'prod'].includes((value ?? '').trim().toLowerCase())
+  );
+}
+
+/**
+ * Internal channel for approvals a host integration has already obtained
+ * through its own human confirmation (MCP elicitation, MCP
+ * `trustClientApproval`, framework confirmation). Keyed by a symbol that
+ * is not exported from the package index, so code that only holds the
+ * public `execute()` options cannot mint it the way it can set
+ * `approved: true`. Not part of the public API.
+ */
+export const TRUSTED_APPROVAL_OPTION: unique symbol = Symbol('matimo.trustedApproval');
+
+export interface TrustedApprovalOptions {
+  approved?: boolean;
+  onApproval?: ApprovalCallback;
+  /**
+   * One-call quarantine waiver: this exact call may pass a
+   * `pending_approval` policy decision without a HITL prompt and
+   * without writing a permanent approval-manifest record. Set only by
+   * `resumeAsyncApproval`, where a human approved these exact params;
+   * it must never unquarantine the tool for other calls. Policy
+   * denials and voided tool approvals still block the call.
+   */
+  quarantineApproved?: boolean;
+}
 
 /**
  * Generic, simple approval handler for all tools
@@ -165,45 +339,7 @@ export class ApprovalHandler {
    * Set default destructive keywords
    */
   private useDefaultKeywords(): void {
-    this.destructiveKeywords = [
-      'CREATE',
-      'DELETE',
-      'DROP',
-      'ALTER',
-      'TRUNCATE',
-      'UPDATE',
-      'INSERT',
-      'UPSERT',
-      'REPLACE',
-      'MERGE',
-      'GRANT',
-      'REVOKE',
-      'COPY',
-      'PROGRAM',
-      'CALL',
-      'DO $$',
-      'DO LANGUAGE',
-      'VACUUM',
-      'REINDEX',
-      'PG_READ_FILE',
-      'PG_READ_BINARY_FILE',
-      'PG_LS_DIR',
-      'PG_STAT_FILE',
-      'LO_IMPORT',
-      'LO_EXPORT',
-      'DBLINK',
-      'SET_CONFIG',
-      'PG_TERMINATE_BACKEND',
-      'PG_CANCEL_BACKEND',
-      'EDIT',
-      'WRITE',
-      'APPEND',
-      'REMOVE',
-      'RENAME',
-      'SHUTDOWN',
-      'EXECUTE',
-      'EXEC',
-    ];
+    this.destructiveKeywords = [...DEFAULT_DESTRUCTIVE_KEYWORDS];
   }
 
   /**
@@ -295,7 +431,7 @@ export class ApprovalHandler {
   async requestApproval(
     request: ApprovalRequest,
     callback: ApprovalCallback | null = this.approvalCallback
-  ): Promise<void> {
+  ): Promise<ApprovalDecision> {
     // If no callback set, fail safely
     if (!callback) {
       throw new MatimoError(
@@ -304,22 +440,46 @@ export class ApprovalHandler {
         {
           toolName: request.toolName,
           hint: 'Pass onApproval to MatimoInstance.init() (or matimo.setApprovalCallback()) to have a human decide, or pre-approve trusted tools with MATIMO_APPROVED_PATTERNS',
+          ...denialDetails({
+            code: 'approval_unavailable',
+            tool: request.toolName,
+            reason: `Destructive operation requires approval: ${request.toolName}`,
+          }),
         }
       );
     }
 
     // Call callback to get approval
-    const approved = await callback(request);
-    if (!approved) {
+    const decision = normalizeApprovalDecision(await callback(request));
+    if (decision.approved && identitiesMatch(request.requesterId, decision.approverId)) {
+      throw new MatimoError(
+        `Self-approval refused for '${request.toolName}': approver '${decision.approverId}' ` +
+          `is the requester '${request.requesterId}'`,
+        ErrorCode.EXECUTION_FAILED,
+        {
+          toolName: request.toolName,
+          requesterId: request.requesterId,
+          approverId: decision.approverId,
+          approvalErrorCode: 'self_approval',
+        }
+      );
+    }
+    if (!decision.approved) {
       throw new MatimoError(
         `Operation rejected by approval handler: ${request.toolName}`,
         ErrorCode.EXECUTION_FAILED,
         {
           toolName: request.toolName,
           message: 'User or policy rejected the operation',
+          ...denialDetails({
+            code: 'approval_denied',
+            tool: request.toolName,
+            reason: `Operation rejected by approval handler: ${request.toolName}`,
+          }),
         }
       );
     }
+    return decision;
   }
 
   /**

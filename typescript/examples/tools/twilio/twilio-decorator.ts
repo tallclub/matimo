@@ -23,7 +23,7 @@
  *    TWILIO_FROM_NUMBER=+15557122661
  *    TWILIO_TO_NUMBER=+15558675310
  *
- *    Matimo automatically handles base64 Basic Auth encoding — no extra steps!
+ *    Matimo automatically handles base64 Basic Auth encoding, no extra steps!
  *
  * USAGE:
  * ─────────────────────────────────────────────────────────────────────────
@@ -158,7 +158,7 @@ async function runTwilioDecoratorExamples() {
   }
 
   if (!accountSid || !authToken || !fromNumber || !toNumber) {
-    console.info('⚠️  Missing credentials — skipping live API calls.\n');
+    console.info('⚠️  Missing credentials, skipping live API calls.\n');
   }
 
   console.info(`🔑 Account SID: ${accountSid ? 'Configured' : '(not set)'}`);
@@ -192,7 +192,7 @@ async function runTwilioDecoratorExamples() {
         console.info(`✅ Found ${listData.messages.length} recent message(s):`);
         listData.messages.slice(0, 3).forEach((msg: any, idx: number) => {
           console.info(
-            `   ${idx + 1}. ${msg.sid} — ${msg.status} — "${msg.body?.substring(0, 40)}"`
+            `   ${idx + 1}. ${msg.sid}, ${msg.status}, "${msg.body?.substring(0, 40)}"`
           );
         });
       } else {
@@ -208,7 +208,7 @@ async function runTwilioDecoratorExamples() {
     console.info('─'.repeat(60));
 
     if (!accountSid || !fromNumber || !toNumber) {
-      console.info('⏭️  Skipping — credentials not set');
+      console.info('⏭️  Skipping, credentials not set');
     } else {
       try {
         const smsResult = await agent.sms(
@@ -253,7 +253,7 @@ async function runTwilioDecoratorExamples() {
     console.info('─'.repeat(60));
 
     if (!accountSid || !fromNumber) {
-      console.info('⏭️  Skipping — credentials not set');
+      console.info('⏭️  Skipping, credentials not set');
     } else {
       try {
         const fromResult = await agent.list({ from: fromNumber, pageSize: 5 });
@@ -262,7 +262,7 @@ async function runTwilioDecoratorExamples() {
         if (fromData.messages && Array.isArray(fromData.messages)) {
           console.info(`✅ Found ${fromData.messages.length} message(s) from ${fromNumber}`);
           fromData.messages.slice(0, 3).forEach((msg: any, idx: number) => {
-            console.info(`   ${idx + 1}. ${msg.sid} — ${msg.status}`);
+            console.info(`   ${idx + 1}. ${msg.sid}, ${msg.status}`);
           });
         } else {
           console.info(`ℹ️  Response: ${JSON.stringify(fromData).substring(0, 100)}`);

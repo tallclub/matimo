@@ -7,6 +7,7 @@
 
 import type { RiskLevel } from './types.js';
 import type { Violation } from './types.js';
+import type { ShadowDecisionKind, ShadowGate } from './shadow.js';
 
 export type MatimoEvent =
   | {
@@ -89,9 +90,20 @@ export type MatimoEvent =
       timestamp: string;
     }
   | {
+      /** An async approval was requested; a human decides out-of-band. */
+      type: 'tool:async_approval_requested';
+      toolName: string;
+      approvalId: string;
+      agentId?: string;
+      expiresAt: string;
+      timestamp: string;
+    }
+  | {
       type: 'tool:approval_granted';
       toolName: string;
       agentId?: string;
+      /** Who approved, when the approval callback named an approver. */
+      approverId?: string;
       timestamp: string;
     }
   | {
@@ -99,6 +111,61 @@ export type MatimoEvent =
       toolName: string;
       reason: string;
       agentId?: string;
+      timestamp: string;
+    }
+  | {
+      /**
+       * One call observed under `enforcement: 'shadow'`. Emitted for every
+       * shadow call, allowed ones included; `executed` means "not withheld"
+       * (the run itself still ends in `tool:executed`/`tool:execution_failed`).
+       * `redactedParams` never contains secret-named values.
+       */
+      type: 'tool:shadow_decision';
+      toolName: string;
+      agentId?: string;
+      decision: ShadowDecisionKind;
+      gate: ShadowGate;
+      executed: boolean;
+      riskLevel: RiskLevel;
+      reason: string;
+      redactedParams: Record<string, unknown>;
+      timestamp: string;
+    }
+  | {
+      /** A diff preview was computed for a call (see policy/preview.ts). */
+      type: 'tool:previewed';
+      toolName: string;
+      agentId?: string;
+      summary: string;
+      changeCount: number;
+      reversible: boolean;
+      timestamp: string;
+    }
+  | {
+      /** A compensating action undid an earlier execution. */
+      type: 'tool:undone';
+      toolName: string;
+      agentId?: string;
+      /** traceId of the original execution that was undone. */
+      executionId: string;
+      /** Compensating tool that ran, when undo declared one. */
+      undoTool?: string;
+      timestamp: string;
+    }
+  | {
+      type: 'tool:undo_failed';
+      toolName: string;
+      agentId?: string;
+      executionId: string;
+      error: string;
+      timestamp: string;
+    }
+  | {
+      /** An idempotency-key retry replayed the first call's result. */
+      type: 'tool:idempotent_replay';
+      toolName: string;
+      agentId?: string;
+      idempotencyKey: string;
       timestamp: string;
     }
   | {
