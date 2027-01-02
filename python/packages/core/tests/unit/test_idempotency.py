@@ -104,6 +104,12 @@ async def matimo(tmp_path: Path) -> Any:  # noqa: ANN401
     )
     _write_tool(
         tmp_path,
+        "declined_charge",
+        "medium",
+        bump + "def run(params):\n" + "    return {'success': False, 'charge': bump()}\n",
+    )
+    _write_tool(
+        tmp_path,
         "slow_charge",
         "medium",
         bump
