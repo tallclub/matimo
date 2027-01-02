@@ -1,0 +1,17 @@
+{
+  "name": "matimo-langchain-template",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx main.ts"
+  },
+  "dependencies": {
+    "@langchain/core": "^1.0.0",
+    "@matimo/core": "^0.6.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.0.0",
+    "typescript": "^5.0.0"
+  }
+}

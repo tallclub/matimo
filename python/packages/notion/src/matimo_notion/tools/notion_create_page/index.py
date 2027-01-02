@@ -1,5 +1,5 @@
 """
-notion_create_page — Creates a new page in a Notion database or as a child page.
+notion_create_page, Creates a new page in a Notion database or as a child page.
 Mirrors: typescript/packages/notion/tools/notion_create_page/index.ts
 """
 from __future__ import annotations

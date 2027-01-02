@@ -32,18 +32,18 @@
  *
  * SLACK TOOLS TESTED (in order):
  * ─────────────────────────────────────────────────────────────────────────
- *  1. slack-list-channels        — list workspace channels
- *  2. slack_create_channel       — create a new channel
- *  3. slack_send_channel_message  — send a message
- *  4. slack_get_channel_history   — read recent messages
- *  5. slack_add_reaction          — add emoji reaction
- *  6. slack_get_reactions         — read reactions
- *  7. slack_reply_to_message      — threaded reply
- *  8. slack_get_thread_replies    — read thread
- *  9. slack_search_messages       — search history
- * 10. slack_get_user_info         — look up a user
- * 11. slack_set_channel_topic     — update topic
- * 12. slack_send_dm               — send direct message
+ *  1. slack-list-channels: list workspace channels
+ *  2. slack_create_channel: create a new channel
+ *  3. slack_send_channel_message, send a message
+ *  4. slack_get_channel_history: read recent messages
+ *  5. slack_add_reaction: add emoji reaction
+ *  6. slack_get_reactions: read reactions
+ *  7. slack_reply_to_message: threaded reply
+ *  8. slack_get_thread_replies: read thread
+ *  9. slack_search_messages: search history
+ * 10. slack_get_user_info: look up a user
+ * 11. slack_set_channel_topic: update topic
+ * 12. slack_send_dm: send direct message
  *
  * ============================================================================
  */
@@ -189,7 +189,7 @@ async function runMcpHttpAgent() {
       },
       {
         title: 'Example 10: Get User Info (slack_get_user_info / slack-get-user)',
-        request: 'Get information about the bot user — its display name, real name, and user ID.',
+        request: 'Get information about the bot user, its display name, real name, and user ID.',
       },
       {
         title: 'Example 11: Set Channel Topic (slack_set_channel_topic)',
@@ -238,18 +238,18 @@ async function runMcpHttpAgent() {
       `Results: ${passed} passed, ${failed} failed out of ${userRequests.length} tasks\n`
     );
     console.info('Slack Tools Tested:');
-    console.info('  ✅ slack-list-channels — list workspace channels');
-    console.info('  ✅ slack_create_channel — create a new channel');
-    console.info('  ✅ slack_send_channel_message — send message to channel');
-    console.info('  ✅ slack_get_channel_history — get recent messages');
-    console.info('  ✅ slack_add_reaction — add emoji reaction to message');
-    console.info('  ✅ slack_get_reactions — get reactions on a message');
-    console.info('  ✅ slack_reply_to_message — threaded reply');
-    console.info('  ✅ slack_get_thread_replies — read thread replies');
-    console.info('  ✅ slack_search_messages — search message history');
-    console.info('  ✅ slack_get_user_info / slack-get-user — user lookup');
-    console.info('  ✅ slack_set_channel_topic — update channel topic');
-    console.info('  ✅ slack_send_dm — send direct message\n');
+    console.info('  ✅ slack-list-channels, list workspace channels');
+    console.info('  ✅ slack_create_channel, create a new channel');
+    console.info('  ✅ slack_send_channel_message, send message to channel');
+    console.info('  ✅ slack_get_channel_history, get recent messages');
+    console.info('  ✅ slack_add_reaction, add emoji reaction to message');
+    console.info('  ✅ slack_get_reactions, get reactions on a message');
+    console.info('  ✅ slack_reply_to_message, threaded reply');
+    console.info('  ✅ slack_get_thread_replies, read thread replies');
+    console.info('  ✅ slack_search_messages, search message history');
+    console.info('  ✅ slack_get_user_info / slack-get-user, user lookup');
+    console.info('  ✅ slack_set_channel_topic, update channel topic');
+    console.info('  ✅ slack_send_dm, send direct message\n');
   } catch (error) {
     console.error('❌ Error:', error instanceof Error ? error.message : String(error));
     if (error instanceof Error && error.stack) console.error('Stack:', error.stack);

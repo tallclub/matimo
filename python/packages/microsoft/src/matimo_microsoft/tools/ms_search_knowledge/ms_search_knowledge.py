@@ -1,5 +1,5 @@
 """
-ms_search_knowledge — POST /search/query
+ms_search_knowledge, POST /search/query
 https://learn.microsoft.com/en-us/graph/api/search-query
 Mirrors: typescript/packages/microsoft/tools/ms_search_knowledge/ms_search_knowledge.ts
 """
@@ -50,7 +50,7 @@ async def run(params: dict[str, Any]) -> dict[str, Any]:
         )
 
     # Microsoft Search has no dedicated site/drive filter for driveItem/listItem/site
-    # entity types — fold the IDs into the query string as a best-effort scoping hint.
+    # entity types, fold the IDs into the query string as a best-effort scoping hint.
     # This is documented in the tool description so callers don't expect a hard filter.
     scope_hints = [
         value

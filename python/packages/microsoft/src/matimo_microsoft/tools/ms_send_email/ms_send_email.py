@@ -1,5 +1,5 @@
 """
-ms_send_email — draft + send, two Graph calls
+ms_send_email, draft + send, two Graph calls
   1. POST /me/messages           https://learn.microsoft.com/en-us/graph/api/user-post-messages
   2. POST /me/messages/{id}/send https://learn.microsoft.com/en-us/graph/api/message-send
 Mirrors: typescript/packages/microsoft/tools/ms_send_email/ms_send_email.ts

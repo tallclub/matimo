@@ -1,6 +1,6 @@
 ---
 name: mailchimp
-description: "Guide to the Mailchimp tools — audiences, subscribers, and creating and sending campaigns."
+description: "Guide to the Mailchimp tools, audiences, subscribers, and creating and sending campaigns."
 version: "1.0.0"
 license: "MIT"
 metadata:
@@ -70,7 +70,7 @@ Both take `subscriber_hash`: the MD5 of the lowercase email address (`md5("alice
 
 ### Creating
 
-`mailchimp-create-campaign` with `server_prefix`, `type` (`regular`, `plaintext`, `rss`, `variate`), and — for `regular` and `plaintext` — `list_id`; optional `subject_line`, `preview_text`, `title`, `from_name`, `reply_to`.
+`mailchimp-create-campaign` with `server_prefix`, `type` (`regular`, `plaintext`, `rss`, `variate`), and, for `regular` and `plaintext`, `list_id`; optional `subject_line`, `preview_text`, `title`, `from_name`, `reply_to`.
 
 ```json
 {

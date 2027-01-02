@@ -1,5 +1,5 @@
 """
-ms_read_file — GET /drives/{drive_id}/items/{item_id}/content
+ms_read_file, GET /drives/{drive_id}/items/{item_id}/content
 https://learn.microsoft.com/en-us/graph/api/driveitem-get-content
 Mirrors: typescript/packages/microsoft/tools/ms_read_file/ms_read_file.ts
 
@@ -7,7 +7,7 @@ Scope decision (documented, not a shortcut): this tool performs REAL UTF-8 text
 extraction only for plain-text formats. Rich document formats (PDF/Word/Excel/
 PowerPoint) return `content: ""` with a format-specific warning rather than
 bundling unverified parsing dependencies. Truly-unsupported binaries get the exact
-warning the tool's contract specifies: "Binary file — text extraction not supported".
+warning the tool's contract specifies: "Binary file, text extraction not supported".
 """
 from __future__ import annotations
 
@@ -81,7 +81,7 @@ async def run(params: dict[str, Any]) -> dict[str, Any]:
             "mime_type": mime_type,
             "size_bytes": size_bytes,
             "warning": (
-                f"{rich_document_label} — text extraction for this format is not implemented to avoid "
+                f"{rich_document_label}, text extraction for this format is not implemented to avoid "
                 "bundling unverified parsing dependencies. Share the file via its web URL instead."
             ),
         }
@@ -92,5 +92,5 @@ async def run(params: dict[str, Any]) -> dict[str, Any]:
         "name": name,
         "mime_type": mime_type,
         "size_bytes": size_bytes,
-        "warning": "Binary file — text extraction not supported",
+        "warning": "Binary file, text extraction not supported",
     }
