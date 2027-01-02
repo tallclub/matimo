@@ -3,6 +3,7 @@ version: '1.0.0'
 description: Update a customer record (email, name, description, invoice prefix). Always requires human approval.
 risk: medium
 requires_approval: true
+require_any_of: [email, name, description]
 
 parameters:
   customer_id:

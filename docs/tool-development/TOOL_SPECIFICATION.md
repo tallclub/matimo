@@ -420,6 +420,7 @@ deprecation_message: 'Use slack_send_channel_message instead'
 
 | Field | Effect |
 |-------|--------|
+| `require_any_of` | List of parameter names. A call that supplies none of them is rejected before approval or execution |
 | `requires_approval` | `true`: every call waits for an approval callback ([Approval System](../api-reference/APPROVAL-SYSTEM.md)). Unset: HTTP `DELETE` and `type: command` tools still ask (the 0.2.0 secure default); everything else doesn't. `false`: opts a DELETE or command tool out of that default, the destructive-keyword scan of `sql`/`command` arguments still applies. HTTP DELETE tools in this repo must say `requires_approval: true`; the validator enforces it |
 | `risk` | Raises the automatically computed risk (GET low; POST/PUT/PATCH medium; DELETE, command, or `requires_approval` high), never lowers it. For function tools it **is** the risk, and is required |
 | `status` | `draft` tools never run in production and run elsewhere only for an `admin` caller; `deprecated` tools never run. Agent-created tools start as `draft` |

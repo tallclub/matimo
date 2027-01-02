@@ -3,6 +3,7 @@ version: '1.0.0'
 description: Refund a charge or payment intent. Moves money back to the customer; always requires human approval.
 risk: critical
 requires_approval: true
+require_any_of: [charge, payment_intent]
 
 parameters:
   charge:
@@ -20,7 +21,8 @@ parameters:
   reason:
     type: string
     required: false
-    description: 'Reason: duplicate, fraudulent, requested_by_customer or expired_uncaptured_charge.'
+    description: 'Reason: duplicate, fraudulent or requested_by_customer.'
+    enum: [duplicate, fraudulent, requested_by_customer]
 
 execution:
   type: http

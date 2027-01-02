@@ -42,7 +42,7 @@ async def main() -> None:
         await matimo.execute(
             "salesforce_update_opportunity",
             {
-                "instance": "acme",
+                "instance": "acme.my",
                 "opportunity_id": "006xx000004TmiQAAS",
                 "stage_name": "Closed Won",
             },

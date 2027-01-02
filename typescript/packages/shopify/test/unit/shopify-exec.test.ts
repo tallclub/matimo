@@ -44,7 +44,7 @@ describe('shopify_cancel_order execution', () => {
     const callArg = mockedAxios.request.mock.calls[0][0] as Record<string, unknown>;
     expect(callArg.method).toBe('POST');
     expect(callArg.url).toBe(
-      'https://my-store.myshopify.com/admin/api/2024-10/orders/987654321/cancel.json'
+      'https://my-store.myshopify.com/admin/api/2026-07/orders/987654321/cancel.json'
     );
     const headers = callArg.headers as Record<string, unknown>;
     expect(headers['X-Shopify-Access-Token']).toBe('test-token');

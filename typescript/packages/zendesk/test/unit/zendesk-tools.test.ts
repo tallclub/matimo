@@ -17,7 +17,7 @@ const EXPECTED_RISK: Record<string, string> = {
   zendesk_create_user: 'medium',
   zendesk_update_user: 'high',
 };
-const ENV_VAR = 'MATIMO_ZENDESK_API_TOKEN';
+const ENV_VAR = 'MATIMO_ZENDESK_ACCESS_TOKEN';
 const toolsDir = path.join(__dirname, '../../tools');
 const toolNames = fs
   .readdirSync(toolsDir, { withFileTypes: true })

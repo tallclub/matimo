@@ -42,7 +42,7 @@ def _token(monkeypatch: pytest.MonkeyPatch) -> None:
     # otherwise depend on the host resolver (some sandboxes resolve
     # public names to internal proxy addresses).
     monkeypatch.setenv("MATIMO_ALLOW_PRIVATE_DNS", "true")
-    monkeypatch.setenv("MATIMO_ZENDESK_API_TOKEN", "test-token")
+    monkeypatch.setenv("MATIMO_ZENDESK_ACCESS_TOKEN", "test-token")
 
 
 async def _init(approve: bool) -> Matimo:

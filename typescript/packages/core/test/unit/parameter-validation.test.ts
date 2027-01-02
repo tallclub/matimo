@@ -226,3 +226,24 @@ describe('MatimoInstance.execute argument validation ordering', () => {
     expect(JSON.stringify(result)).toContain('refunded');
   });
 });
+
+describe('require_any_of', () => {
+  const tool = {
+    parameters: {
+      a: { type: 'string' as const, description: 'a' },
+      b: { type: 'boolean' as const, description: 'b' },
+    },
+    require_any_of: ['a', 'b'],
+  };
+
+  it('rejects a call with none of the fields', () => {
+    expect(validateToolParameters(tool, { a: null })).toEqual([
+      { field: 'a|b', code: 'missing_required', message: 'at least one of a, b is required' },
+    ]);
+  });
+
+  it('accepts false and empty string as supplied values', () => {
+    expect(validateToolParameters(tool, { b: false })).toEqual([]);
+    expect(validateToolParameters(tool, { a: '' })).toEqual([]);
+  });
+});

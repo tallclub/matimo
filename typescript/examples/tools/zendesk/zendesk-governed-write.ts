@@ -4,7 +4,7 @@
  * Every @matimo/zendesk tool declares requires_approval: true, so the
  * call below is held for onApproval. This example's scripted approver
  * denies it, proving the write never reaches Zendesk, which is why it
- * runs without MATIMO_ZENDESK_API_TOKEN set. Wire a human approver and set MATIMO_ZENDESK_API_TOKEN
+ * runs without MATIMO_ZENDESK_ACCESS_TOKEN set. Wire a human approver and set MATIMO_ZENDESK_ACCESS_TOKEN
  * to run it for real.
  *
  * Run from typescript/examples/tools: npx tsx zendesk/zendesk-governed-write.ts

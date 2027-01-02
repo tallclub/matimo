@@ -17,7 +17,7 @@ Salesforce governed write tools for Matimo, records, tasks and opportunities, ea
 
 ## Authentication
 
-Set `MATIMO_SALESFORCE_ACCESS_TOKEN` to a Salesforce OAuth access token. Pass `instance` (your My Domain host prefix, e.g. `acme` for acme.salesforce.com, or an instance host like `na123`) on every call. Generic record tools take `fields_json`: a JSON object string of field API names to values.
+Set `MATIMO_SALESFORCE_ACCESS_TOKEN` to a Salesforce OAuth access token. Pass `instance`, your My Domain host without `.salesforce.com` (e.g. `acme.my` for acme.my.salesforce.com, or `acme--uat.sandbox.my` for a sandbox), on every call. Generic record tools take `fields_json`: a JSON object string of field API names to values.
 
 ## Tools
 

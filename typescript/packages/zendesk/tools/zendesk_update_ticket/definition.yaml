@@ -3,6 +3,7 @@ version: '1.0.0'
 description: Update a ticket status or priority. Always requires human approval.
 risk: medium
 requires_approval: true
+require_any_of: [status, priority]
 
 parameters:
   subdomain:
@@ -29,7 +30,7 @@ execution:
   url: 'https://{subdomain}.zendesk.com/api/v2/tickets/{ticket_id}.json'
   allowed_hosts: ['*.zendesk.com']
   headers:
-    Authorization: 'Bearer {MATIMO_ZENDESK_API_TOKEN}'
+    Authorization: 'Bearer {MATIMO_ZENDESK_ACCESS_TOKEN}'
     Content-Type: application/json
   body:
     ticket:
@@ -42,7 +43,7 @@ authentication:
   location: header
   name: Authorization
   notes:
-    env: MATIMO_ZENDESK_API_TOKEN
+    env: MATIMO_ZENDESK_ACCESS_TOKEN
 
 output_schema:
   type: object

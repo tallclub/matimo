@@ -24,7 +24,7 @@ EXPECTED_RISK = {
     "zendesk_create_user": "medium",
     "zendesk_update_user": "high",
 }
-ENV_VAR = "MATIMO_ZENDESK_API_TOKEN"
+ENV_VAR = "MATIMO_ZENDESK_ACCESS_TOKEN"
 PACKAGE_ROOT = Path(__file__).resolve().parent.parent.parent
 TOOLS_ROOT = PACKAGE_ROOT / "src" / "matimo_zendesk" / "tools"
 TS_TOOLS_ROOT = (

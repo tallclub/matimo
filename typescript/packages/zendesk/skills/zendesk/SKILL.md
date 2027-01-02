@@ -17,7 +17,7 @@ Zendesk governed write tools for Matimo, tickets and users, each approval-gated.
 
 ## Authentication
 
-Set `MATIMO_ZENDESK_API_TOKEN` to a Zendesk OAuth access token with write scope. Pass `subdomain` (the part before `.zendesk.com`) on every call.
+Set `MATIMO_ZENDESK_ACCESS_TOKEN` to a Zendesk OAuth access token with write scope. Pass `subdomain` (the part before `.zendesk.com`) on every call.
 
 ## Tools
 

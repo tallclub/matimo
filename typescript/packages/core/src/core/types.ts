@@ -163,6 +163,8 @@ export interface ToolDefinition {
    * Set to true for destructive operations (CREATE, DELETE, DROP, etc.)
    */
   requires_approval?: boolean;
+  /** At least one of these parameters must be supplied (non-null). */
+  require_any_of?: string[];
   /**
    * Declared risk level. It can only raise the automatically computed risk,
    * never lower it; a function tool is classified by it (and must declare it).

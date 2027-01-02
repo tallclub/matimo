@@ -169,7 +169,7 @@ function validateParameterMap(
  * Returns every violation found (empty array = valid). Never throws.
  */
 export function validateToolParameters(
-  tool: Pick<ToolDefinition, 'parameters'>,
+  tool: Pick<ToolDefinition, 'parameters' | 'require_any_of'>,
   params: unknown
 ): ParameterValidationError[] {
   if (typeof params !== 'object' || params === null || Array.isArray(params)) {
@@ -185,6 +185,15 @@ export function validateToolParameters(
   }
   const errors: ParameterValidationError[] = [];
   validateParameterMap(tool.parameters ?? {}, params as Record<string, unknown>, '', errors);
+  const anyOf = tool.require_any_of ?? [];
+  const values = params as Record<string, unknown>;
+  if (anyOf.length > 0 && anyOf.every((name) => values[name] === undefined || values[name] === null)) {
+    errors.push({
+      field: anyOf.join('|'),
+      code: 'missing_required',
+      message: `at least one of ${anyOf.join(', ')} is required`,
+    } as ParameterValidationError);
+  }
   return errors;
 }
 
@@ -194,7 +203,7 @@ export function validateToolParameters(
  * before policy/approval/execution.
  */
 export function assertValidToolParameters(
-  tool: Pick<ToolDefinition, 'name' | 'parameters'>,
+  tool: Pick<ToolDefinition, 'name' | 'parameters' | 'require_any_of'>,
   params: unknown
 ): void {
   const errors = validateToolParameters(tool, params);

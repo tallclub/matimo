@@ -3,13 +3,14 @@ version: '1.0.0'
 description: Update an opportunity stage, amount or close date. Pipeline numbers move, so this always requires human approval.
 risk: high
 requires_approval: true
+require_any_of: [stage_name, amount, close_date]
 
 parameters:
   instance:
     type: string
     required: true
-    pattern: '^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$'
-    description: Salesforce host prefix, e.g. acme for acme.salesforce.com. Single DNS label only (lowercase letters, digits, hyphens); the request host is pinned to *.salesforce.com.
+    pattern: '^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:(?:\.(?:sandbox|develop|scratch|demo|patch|free|trailblaze))?\.my)?$'
+    description: Salesforce host without .salesforce.com, e.g. acme.my for acme.my.salesforce.com, or acme--uat.sandbox.my for a sandbox. The request host is pinned to *.salesforce.com.
   opportunity_id:
     type: string
     required: true
@@ -62,7 +63,7 @@ error_handling:
 examples:
   - name: 'salesforce_update_opportunity example'
     params:
-      instance: 'acme'
+      instance: 'acme.my'
       opportunity_id: '006xx000004TmiQAAS'
       stage_name: 'Closed Won'
     expected_result: 'Empty success response (204); the opportunity is updated.'

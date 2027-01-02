@@ -224,3 +224,21 @@ class TestExecuteOrdering:
         assert result == {"ok": True}
         on_approval.assert_awaited_once()
         matimo._dispatch.assert_awaited_once()  # type: ignore[attr-defined]
+
+
+def test_require_any_of_rejects_a_call_with_none_of_the_fields() -> None:
+    tool = ToolDefinition.model_validate(
+        {
+            "name": "update_thing",
+            "description": "d",
+            "version": "1.0.0",
+            "parameters": {"a": {"type": "string"}, "b": {"type": "boolean"}},
+            "require_any_of": ["a", "b"],
+            "execution": {"type": "http", "method": "PUT", "url": "https://example.com"},
+        }
+    )
+    assert validate_tool_parameters(tool, {"a": None}) == [
+        {"field": "a|b", "code": "missing_required", "message": "at least one of a, b is required"}
+    ]
+    assert validate_tool_parameters(tool, {"b": False}) == []
+    assert validate_tool_parameters(tool, {"a": ""}) == []

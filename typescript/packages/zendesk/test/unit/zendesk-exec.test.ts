@@ -14,7 +14,7 @@ describe('zendesk_add_ticket_comment execution', () => {
   const toolsPath = path.join(__dirname, '../../tools');
 
   beforeAll(() => {
-    process.env.MATIMO_ZENDESK_API_TOKEN = 'test-token';
+    process.env.MATIMO_ZENDESK_ACCESS_TOKEN = 'test-token';
     mockedAxios.request = jest.fn().mockResolvedValue({
       status: 200,
       data: { id: 'ok_1' },
@@ -23,7 +23,7 @@ describe('zendesk_add_ticket_comment execution', () => {
   });
 
   afterAll(() => {
-    delete process.env.MATIMO_ZENDESK_API_TOKEN;
+    delete process.env.MATIMO_ZENDESK_ACCESS_TOKEN;
     jest.resetAllMocks();
   });
 

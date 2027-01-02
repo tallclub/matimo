@@ -60,7 +60,7 @@ async def _init(approve: bool) -> Matimo:
 async def test_approved_sends_governed_write_with_env_credential() -> None:
     route = respx.route(
         method="POST",
-        url="https://my-store.myshopify.com/admin/api/2024-10/orders/987654321/cancel.json",
+        url="https://my-store.myshopify.com/admin/api/2026-07/orders/987654321/cancel.json",
     ).mock(return_value=httpx.Response(200, json={"id": "ok_1"}))
     matimo = await _init(approve=True)
     try:
@@ -78,7 +78,7 @@ async def test_approved_sends_governed_write_with_env_credential() -> None:
 async def test_denied_means_no_http_call_at_all() -> None:
     route = respx.route(
         method="POST",
-        url="https://my-store.myshopify.com/admin/api/2024-10/orders/987654321/cancel.json",
+        url="https://my-store.myshopify.com/admin/api/2026-07/orders/987654321/cancel.json",
     ).mock(return_value=httpx.Response(200, json={"id": "ok_1"}))
     matimo = await _init(approve=False)
     try:

@@ -213,6 +213,15 @@ def validate_tool_parameters(
         ]
     errors: list[dict[str, Any]] = []
     _validate_parameter_map(tool.parameters or {}, params, "", errors)
+    any_of = tool.require_any_of or []
+    if any_of and all(params.get(name) is None for name in any_of):
+        errors.append(
+            {
+                "field": "|".join(any_of),
+                "code": "missing_required",
+                "message": f"at least one of {', '.join(any_of)} is required",
+            }
+        )
     return errors
 
 

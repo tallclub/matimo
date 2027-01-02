@@ -8,8 +8,8 @@ parameters:
   instance:
     type: string
     required: true
-    pattern: '^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$'
-    description: Salesforce host prefix, e.g. acme for acme.salesforce.com. Single DNS label only (lowercase letters, digits, hyphens); the request host is pinned to *.salesforce.com.
+    pattern: '^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:(?:\.(?:sandbox|develop|scratch|demo|patch|free|trailblaze))?\.my)?$'
+    description: Salesforce host without .salesforce.com, e.g. acme.my for acme.my.salesforce.com, or acme--uat.sandbox.my for a sandbox. The request host is pinned to *.salesforce.com.
   object_type:
     type: string
     required: true
@@ -55,7 +55,7 @@ error_handling:
 examples:
   - name: 'salesforce_update_record example'
     params:
-      instance: 'acme'
+      instance: 'acme.my'
       object_type: 'Account'
       record_id: '001xx000003DGb2AAG'
       fields_json: '{"Industry": "Technology"}'

@@ -35,7 +35,7 @@ describe('salesforce_update_opportunity execution', () => {
       onApproval: async () => true,
     });
     const result = (await matimo.execute('salesforce_update_opportunity', {
-      instance: 'acme',
+      instance: 'acme.my',
       opportunity_id: '006xx',
       stage_name: 'Closed Won',
       amount: 5000,
@@ -45,7 +45,7 @@ describe('salesforce_update_opportunity execution', () => {
     const callArg = mockedAxios.request.mock.calls[0][0] as Record<string, unknown>;
     expect(callArg.method).toBe('PATCH');
     expect(callArg.url).toBe(
-      'https://acme.salesforce.com/services/data/v60.0/sobjects/Opportunity/006xx'
+      'https://acme.my.salesforce.com/services/data/v60.0/sobjects/Opportunity/006xx'
     );
     const headers = callArg.headers as Record<string, unknown>;
     expect(headers['Authorization']).toBe('Bearer test-token');
@@ -62,14 +62,14 @@ describe('salesforce_update_opportunity execution', () => {
       onApproval: async () => true,
     });
     const result = (await matimo.execute('salesforce_create_record', {
-      instance: 'acme',
+      instance: 'acme.my',
       object_type: 'Account',
       fields_json: '{"Name": "Acme Corp", "AnnualRevenue": 1000}',
     })) as Record<string, unknown>;
     expect(result.success).toBe(true);
     const callArg = mockedAxios.request.mock.calls[0][0] as Record<string, unknown>;
     expect(callArg.method).toBe('POST');
-    expect(callArg.url).toBe('https://acme.salesforce.com/services/data/v60.0/sobjects/Account');
+    expect(callArg.url).toBe('https://acme.my.salesforce.com/services/data/v60.0/sobjects/Account');
     expect(callArg.data).toBe('{"Name": "Acme Corp", "AnnualRevenue": 1000}');
     expect(JSON.parse(callArg.data as string)).toEqual({
       Name: 'Acme Corp',
@@ -88,7 +88,7 @@ describe('salesforce_update_opportunity execution', () => {
     });
     await expect(
       matimo.execute('salesforce_update_opportunity', {
-        instance: 'acme',
+        instance: 'acme.my',
         opportunity_id: '006xx',
         stage_name: 'Closed Won',
         amount: 5000,
@@ -119,6 +119,71 @@ describe('salesforce_update_opportunity execution', () => {
       })
     ).rejects.toThrow(/does not match the required pattern/);
     expect(approvalAsked).toBe(false);
+    expect(mockedAxios.request).not.toHaveBeenCalled();
+    await matimo.close();
+  });
+});
+
+describe('salesforce instance and empty updates', () => {
+  const toolsPath = path.join(__dirname, '../../tools');
+  const mockedAxios = axios as jest.Mocked<typeof axios>;
+
+  beforeAll(() => {
+    process.env.MATIMO_SALESFORCE_ACCESS_TOKEN = 'test-token';
+  });
+  afterAll(() => {
+    delete process.env.MATIMO_SALESFORCE_ACCESS_TOKEN;
+  });
+  beforeEach(() => {
+    mockedAxios.request = jest.fn().mockResolvedValue({ status: 204, data: '', headers: {} });
+  });
+
+  const init = (approve: jest.Mock) =>
+    MatimoInstance.init({
+      toolPaths: [toolsPath],
+      trustedPaths: [toolsPath],
+      logLevel: 'silent',
+      onApproval: approve,
+    });
+
+  it.each(['acme.my', 'acme--uat.sandbox.my', 'acme-dev-ed.develop.my', 'na123'])(
+    'accepts the host %s',
+    async (instance) => {
+      const matimo = await init(jest.fn().mockResolvedValue(true));
+      await matimo.execute('salesforce_delete_record', {
+        instance,
+        object_type: 'Account',
+        record_id: '001',
+      });
+      const call = mockedAxios.request.mock.calls[0][0] as { url: string };
+      expect(call.url.startsWith(`https://${instance}.salesforce.com/`)).toBe(true);
+      await matimo.close();
+    }
+  );
+
+  it.each(['acme.evil', 'evil.com', 'acme.my.evil', 'acme.my/x'])(
+    'refuses the host %s',
+    async (instance) => {
+      const matimo = await init(jest.fn().mockResolvedValue(true));
+      await expect(
+        matimo.execute('salesforce_delete_record', {
+          instance,
+          object_type: 'Account',
+          record_id: '001',
+        })
+      ).rejects.toThrow(/pattern/);
+      expect(mockedAxios.request).not.toHaveBeenCalled();
+      await matimo.close();
+    }
+  );
+
+  it('rejects an update with nothing to change before asking anyone', async () => {
+    const approve = jest.fn().mockResolvedValue(true);
+    const matimo = await init(approve);
+    await expect(
+      matimo.execute('salesforce_update_opportunity', { instance: 'acme.my', opportunity_id: '006' })
+    ).rejects.toThrow(/at least one of stage_name, amount, close_date is required/);
+    expect(approve).not.toHaveBeenCalled();
     expect(mockedAxios.request).not.toHaveBeenCalled();
     await matimo.close();
   });

@@ -277,6 +277,8 @@ class ToolDefinition(BaseModel):
     error_handling: ErrorHandlingConfig | None = None
     rate_limiting: RateLimitConfig | None = None
     requires_approval: bool = False
+    # At least one of these parameters must be supplied (non-null).
+    require_any_of: list[str] | None = None
     risk: str | None = None  # optional explicit override: 'low' | 'medium' | 'high' | 'critical'
     examples: list[ToolExample] = Field(default_factory=list)
     deprecated: bool = False

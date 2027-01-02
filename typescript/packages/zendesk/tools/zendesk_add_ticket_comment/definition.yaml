@@ -29,7 +29,7 @@ execution:
   url: 'https://{subdomain}.zendesk.com/api/v2/tickets/{ticket_id}.json'
   allowed_hosts: ['*.zendesk.com']
   headers:
-    Authorization: 'Bearer {MATIMO_ZENDESK_API_TOKEN}'
+    Authorization: 'Bearer {MATIMO_ZENDESK_ACCESS_TOKEN}'
     Content-Type: application/json
   body:
     ticket:
@@ -43,7 +43,7 @@ authentication:
   location: header
   name: Authorization
   notes:
-    env: MATIMO_ZENDESK_API_TOKEN
+    env: MATIMO_ZENDESK_ACCESS_TOKEN
 
 output_schema:
   type: object

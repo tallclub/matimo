@@ -34,7 +34,7 @@ parameters:
 execution:
   type: http
   method: POST
-  url: 'https://{shop_domain}/admin/api/2024-10/price_rules.json'
+  url: 'https://{shop_domain}/admin/api/2026-07/price_rules.json'
   allowed_hosts: ['*.myshopify.com']
   headers:
     X-Shopify-Access-Token: '{MATIMO_SHOPIFY_ACCESS_TOKEN}'

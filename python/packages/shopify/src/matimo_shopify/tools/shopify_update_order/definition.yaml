@@ -3,6 +3,7 @@ version: '1.0.0'
 description: Update an order note or tags. Always requires human approval.
 risk: medium
 requires_approval: true
+require_any_of: [note, tags]
 
 parameters:
   shop_domain:
@@ -26,7 +27,7 @@ parameters:
 execution:
   type: http
   method: PUT
-  url: 'https://{shop_domain}/admin/api/2024-10/orders/{order_id}.json'
+  url: 'https://{shop_domain}/admin/api/2026-07/orders/{order_id}.json'
   allowed_hosts: ['*.myshopify.com']
   headers:
     X-Shopify-Access-Token: '{MATIMO_SHOPIFY_ACCESS_TOKEN}'

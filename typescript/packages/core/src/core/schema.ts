@@ -200,6 +200,7 @@ export const ToolDefinitionSchema = z.object({
   error_handling: ErrorHandlingSchema.optional(),
   rate_limiting: RateLimitingSchema.optional(),
   requires_approval: z.boolean().optional(),
+  require_any_of: z.array(z.string()).min(1).optional(),
   risk: z.enum(['low', 'medium', 'high', 'critical']).optional(),
   examples: z
     .array(

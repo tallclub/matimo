@@ -25,7 +25,11 @@ parameters:
   requester_email:
     type: string
     required: false
-    description: Requester email; creates the user if needed.
+    description: Requester email. For a requester Zendesk does not know yet, also pass requester_name.
+  requester_name:
+    type: string
+    required: false
+    description: Requester display name, used with requester_email.
 
 execution:
   type: http
@@ -33,7 +37,7 @@ execution:
   url: 'https://{subdomain}.zendesk.com/api/v2/tickets.json'
   allowed_hosts: ['*.zendesk.com']
   headers:
-    Authorization: 'Bearer {MATIMO_ZENDESK_API_TOKEN}'
+    Authorization: 'Bearer {MATIMO_ZENDESK_ACCESS_TOKEN}'
     Content-Type: application/json
   body:
     ticket:
@@ -41,6 +45,7 @@ execution:
       priority: '{priority}'
       requester:
         email: '{requester_email}'
+        name: '{requester_name}'
       comment:
         body: '{comment_body}'
   timeout: 30000
@@ -50,7 +55,7 @@ authentication:
   location: header
   name: Authorization
   notes:
-    env: MATIMO_ZENDESK_API_TOKEN
+    env: MATIMO_ZENDESK_ACCESS_TOKEN
 
 output_schema:
   type: object

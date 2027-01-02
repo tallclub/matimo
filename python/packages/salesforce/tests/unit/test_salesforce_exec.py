@@ -20,7 +20,7 @@ TOOLS = (
     / "tools"
 )
 PARAMS = {
-    "instance": "acme",
+    "instance": "acme.my",
     "opportunity_id": "006xx",
     "stage_name": "Closed Won",
     "amount": 5000,
@@ -64,7 +64,7 @@ async def _init(approve: bool) -> Matimo:
 async def test_approved_sends_governed_write_with_env_credential() -> None:
     route = respx.route(
         method="PATCH",
-        url="https://acme.salesforce.com/services/data/v60.0/sobjects/Opportunity/006xx",
+        url="https://acme.my.salesforce.com/services/data/v60.0/sobjects/Opportunity/006xx",
     ).mock(return_value=httpx.Response(200, json={"id": "ok_1"}))
     matimo = await _init(approve=True)
     try:
@@ -84,14 +84,14 @@ async def test_create_record_sends_fields_json_as_json_object_not_quoted_string(
     JSON string body is rejected by Salesforce."""
     route = respx.route(
         method="POST",
-        url="https://acme.salesforce.com/services/data/v60.0/sobjects/Account",
+        url="https://acme.my.salesforce.com/services/data/v60.0/sobjects/Account",
     ).mock(return_value=httpx.Response(201, json={"id": "001xx", "success": True}))
     matimo = await _init(approve=True)
     try:
         result = await matimo.execute(
             "salesforce_create_record",
             {
-                "instance": "acme",
+                "instance": "acme.my",
                 "object_type": "Account",
                 "fields_json": '{"Name": "Acme Corp", "AnnualRevenue": 1000}',
             },
@@ -111,7 +111,7 @@ async def test_create_record_sends_fields_json_as_json_object_not_quoted_string(
 async def test_denied_means_no_http_call_at_all() -> None:
     route = respx.route(
         method="PATCH",
-        url="https://acme.salesforce.com/services/data/v60.0/sobjects/Opportunity/006xx",
+        url="https://acme.my.salesforce.com/services/data/v60.0/sobjects/Opportunity/006xx",
     ).mock(return_value=httpx.Response(200, json={"id": "ok_1"}))
     matimo = await _init(approve=False)
     try:

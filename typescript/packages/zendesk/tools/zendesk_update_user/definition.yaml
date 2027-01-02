@@ -3,6 +3,7 @@ version: '1.0.0'
 description: Update a user (name, email, role, suspension). Role/suspension changes always require human approval.
 risk: high
 requires_approval: true
+require_any_of: [name, email, role, suspended]
 
 parameters:
   subdomain:
@@ -21,7 +22,7 @@ parameters:
   email:
     type: string
     required: false
-    description: New email.
+    description: Email to add as a secondary address. It does not replace the primary email.
   role:
     type: string
     required: false
@@ -37,7 +38,7 @@ execution:
   url: 'https://{subdomain}.zendesk.com/api/v2/users/{user_id}.json'
   allowed_hosts: ['*.zendesk.com']
   headers:
-    Authorization: 'Bearer {MATIMO_ZENDESK_API_TOKEN}'
+    Authorization: 'Bearer {MATIMO_ZENDESK_ACCESS_TOKEN}'
     Content-Type: application/json
   body:
     user:
@@ -52,7 +53,7 @@ authentication:
   location: header
   name: Authorization
   notes:
-    env: MATIMO_ZENDESK_API_TOKEN
+    env: MATIMO_ZENDESK_ACCESS_TOKEN
 
 output_schema:
   type: object
